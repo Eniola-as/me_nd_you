@@ -12,7 +12,7 @@
     <p class="draft-banner">Draft: under review. This text is not final yet.</p>
   {% endif %}
   <p class="help-text">Version: {{ policy_version }}</p>
-<p><strong>Me &amp; You is in beta.</strong> It's a free, early version: features may change, and it may sometimes be unavailable or lose live updates (see "Beta limits" below).</p>
+<p><strong>Me &amp; You is in beta.</strong> It's an early version: features may change, and it may sometimes be unavailable or lose live updates (see "Beta limits" below).</p>
 <p>Me &amp; You is run by Adewale Saheed, based in Nigeria. Contact: <strong>{{ contact_email }}</strong>. We reply within 30 days.</p>
   <h2 id="playing-safely">Playing safely</h2>
   <ul><li>Me &amp; You is for adults aged 18 or older.</li><li>Prompts and dares are suggestions, not obligations. Either partner can skip a prompt or stop playing at any time.</li><li>Me &amp; You is a game, not relationship, medical or psychological advice.</li></ul>
@@ -30,8 +30,8 @@
 <h2>How long we keep it</h2>
 <ul>
   <li><strong>Your account and what you wrote:</strong> until you delete your account.</li>
-  <li><strong>Deleting your account:</strong> it's closed immediately. After a 7-day cancellation period, it is permanently deleted, usually within a day, and always within 30 days, with your chat messages, reactions, and the custom questions we know you wrote.</li>
-  <li><strong>A closed couple space</strong> (if either of you leaves or deletes their account): permanently deleted, with everything in it, 30 days after closing. Until then, each of you can download your data from it.</li>
+  <li><strong>Deleting your account:</strong> your account is closed immediately. You can cancel by signing in again within 7 days. After that, it is eligible for permanent deletion with your chat messages, reactions, and the custom questions we know you wrote. Cleanup runs when the app is active, so deletion may take longer if the beta is idle.</li>
+  <li><strong>A closed couple space</strong> (if either of you leaves or deletes their account): eligible for permanent deletion 30 days after closing. Cleanup runs when the app is active, so the data may remain longer if the beta is idle. Each of you can download its data during the 30-day retention period; after that, it is no longer included in downloads even if cleanup has been delayed.</li>
   <li><strong>Answers in Questions and Spicy Only:</strong> deleted when either of you moves to the next question or resets the game, and when the space closes. Only the previous question's text is kept, never its answers.</li><li><strong>Notifications:</strong> kept with your couple space and deleted with it, or with your account. A device's push address is deleted when you turn notifications off on it, sign out on it, or delete your account.</li>
   <li><strong>Server logs:</strong> the Render dashboard currently shows 14-day log retention for this workspace. Render controls log retention under its current plan and policies.</li>
   <li><strong>Database and backups:</strong> the PostgreSQL database is in Oregon and uses Render's free plan. It has a 1 GB limit, no backups, expires 30 days after creation, and has a 14-day period to upgrade before Render deletes it. If not upgraded, stored account and game data may be permanently lost. See <a href="https://render.com/docs/free" target="_blank" rel="noopener noreferrer">Render's free-instance limits</a>.</li>
@@ -43,7 +43,7 @@
 <ul>
   <li>One server handles everything. If it restarts or is redeployed, open games and chats drop and reconnect. A partner who loses signal without closing the app may show as online for a while.</li>
   <li>The planned free Render web service may spin down after 15 minutes without traffic and can take about a minute to start again. The first visit after it sleeps may be slow, and live connections can drop.</li>
-  <li>The planned free Render database has a 1 GB limit, no backups, and expires after 30 days. It can be upgraded during the following 14 days; otherwise it is deleted. This means beta data could be permanently lost.</li>
+  <li>The free Render database has a 1 GB limit, no backups, and expires after 30 days. It can be upgraded during the following 14 days; otherwise it is deleted. This means beta data could be permanently lost.</li>
   <li>The current Render Hobby workspace includes 5 GB of bandwidth; additional usage is listed at $0.15/GB. The account owner must monitor usage to avoid unexpected charges. Render also lists 500 build minutes, 2 custom domains (additional domains at $0.25/domain), and up to 25 services for this workspace. Compute costs depend on the service plans selected.</li>
   <li>Email delivery is disabled for this beta until a provider is configured. Email verification is unavailable and password recovery is unavailable; account-deletion and couple-space closure email notices are also not sent. Email verification is optional and not required to play.</li>
   <li>Without a connection, the installed app opens to an offline page: playing and chatting need a connection. Nothing personal is stored on your device for offline use.</li>

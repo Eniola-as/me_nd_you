@@ -23,8 +23,8 @@ migrations in the build command instead. This means the current database is
 changed during the build while the previous app version may still be serving;
 take a database backup before deploying whenever the data must be retained.
 The Free PostgreSQL database has no backups and expires after 30 days, so do
-not treat beta data as durable. Account and couple retention cleanup also runs
-hourly in the app.
+not treat beta data as durable. Account and couple retention cleanup runs at
+most hourly on app requests; it can be delayed while the service is idle.
 
 ## Current Hobby workspace limits
 
@@ -158,11 +158,9 @@ data and that system has been removed. The PostgreSQL database starts empty.
   while email is intentionally disabled; otherwise verify the provider and
   sending-address warnings (`accounts.W002`/`W003`), and resolve the remaining
   database, proxy and policy warnings (`game.W001`/`W002`, `accounts.E001`-`E004`).
-- The pre-deploy log shows `Purged N account(s) and N closed couple
-  space(s).` (`purge_deleted_accounts` runs after `migrate`). It permanently
-  deletes accounts deleted over 7 days ago and couple spaces closed over 30
-  days ago. **On a database copied from elsewhere, spaces closed over 30
-  days ago are deleted on the first deploy.**
+- Retention cleanup runs at most once an hour on an app request. It is not
+  run by the Render build or deploy. Due records may remain longer when the
+  service is idle; the privacy notice describes this beta limitation.
 - `/privacy/` shows the contact address and no yellow notes; `/terms/` is not
   published (deferred).
 - When email is configured: test password recovery end to end. While it is

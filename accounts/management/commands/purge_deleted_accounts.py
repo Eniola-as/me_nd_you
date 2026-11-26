@@ -5,7 +5,7 @@ from accounts.deletion import purge_due
 
 class Command(BaseCommand):
     help = ("Permanently delete accounts deleted over 7 days ago and couple spaces closed over "
-            "30 days ago. Runs on every deploy; the app also runs it at most hourly.")
+            "30 days ago. The app also runs cleanup at most hourly when it receives a request.")
 
     def handle(self, *args, **options):
         result = purge_due()

@@ -9,8 +9,8 @@ data) and the account itself. Closed couple spaces are deleted, with
 everything in them, CLOSED_SPACE_RETENTION after closing.
 
 There is no background worker: the app purges at most hourly, on the first
-request after that (maybe_purge), and every deploy runs
-`manage.py purge_deleted_accounts`."""
+request after that (maybe_purge). `manage.py purge_deleted_accounts` can also
+be run manually."""
 
 import logging
 from datetime import timedelta
@@ -104,4 +104,4 @@ def maybe_purge():
     try:
         purge_due()
     except Exception:
-        logger.exception("The scheduled purge failed; it will run again on the next deploy or hour.")
+        logger.exception("The scheduled purge failed; it will retry after the interval or on a manual run.")

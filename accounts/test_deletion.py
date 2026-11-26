@@ -1,7 +1,7 @@
 """Deleting an account: closed at once (signed out everywhere, couple space
 closed for both), a 7-day window in which signing in cancels it, then
 everything the user wrote is permanently deleted. Purging runs in the app
-at most hourly and on every deploy."""
+at most hourly when the app receives a request."""
 
 import uuid
 from datetime import timedelta
@@ -30,8 +30,9 @@ from game.models import CustomQuestion
 
 PASSWORD = "a-long-passphrase-1"
 URL = "/accounts/profile/delete/"
-POLICY_WORDING = ("Your account is closed immediately. After a 7-day cancellation period, it is permanently "
-                  "deleted, usually within a day, and always within 30 days.")
+POLICY_WORDING = ("Your account is closed immediately. You can cancel by signing in again within 7 days. "
+                  "After that, it is eligible for permanent deletion. Cleanup runs when the app is active, "
+                  "so deletion may take longer if the beta is idle.")
 
 
 def make_user(email, name):
@@ -88,7 +89,11 @@ class DeleteAccountTests(TestCase):
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertEqual(other_device.get("/space/").status_code, 302)  # Signed out there too.
         self.assertFalse(any(s.get_decoded().get("_auth_user_id") == str(self.ann.pk) for s in Session.objects.all()))
-        self.assertEqual(Client().get("/accounts/deleted/").status_code, 200)
+        deleted_page = Client().get("/accounts/deleted/")
+        self.assertEqual(deleted_page.status_code, 200)
+        self.assertContains(deleted_page, "eligible for permanent deletion")
+        self.assertContains(deleted_page, "may take longer if the beta is idle")
+        self.assertNotContains(deleted_page, "We've emailed you the date")
 
     def test_deleting_closes_the_couple_space_for_both(self):
         self.delete()

@@ -181,10 +181,10 @@ Built:
 - An 18+ age confirmation at sign-up (no birth date)
 - A beta privacy notice (`/privacy/`, linked from every page), with explicit, separate consents at sign-up (18+; the beta notice; intimate content; data stored outside Nigeria), each stored with its time and version; existing accounts accept before continuing. The full privacy policy and the Terms of Use are deferred and unpublished until their legal review
 - Self-hosted fonts, so no third party sees visitors
-- "Download my data" from the profile page (password, 3 an hour), including a closed space's data during its 30 days
+- "Download my data" from the profile page (password, 3 an hour), including viewer-specific game progress and a closed space's data while retained
 - Account deletion by users, with a 7-day undo (signing in cancels); email confirmation is available only when an email provider is configured
-- Closed couple spaces permanently deleted 30 days after closing, with in-app notices; email notices are available only when a provider is configured
-- Purging without a worker: at most hourly in the app, and `python manage.py purge_deleted_accounts` on every deploy
+- Closed couple spaces become eligible for deletion 30 days after closing, with in-app notices; email notices are available only when a provider is configured
+- Purging without a worker: at most hourly when the app receives a request; it may be delayed while idle. `python manage.py purge_deleted_accounts` can also be run manually
 - The admin pages never show custom-question text
 
 Still to do by the owner before launch:
@@ -219,21 +219,19 @@ In this order, each with its own plan and approval first:
 
 ## Known Limitations
 
-> ## Live Demo Notice
+> ## Live Beta Notice
 
-The live version of this application is hosted on **Render's free hosting tier**. Because of the limitations of the free plan, some features that depend on persistent connections or online session sharing (such as multiplayer gameplay) may not function as intended in the deployed version.
+The live version is a small beta on Render's free hosting tier. The app supports real-time multiplayer while its single server process is running. The service can sleep, restart or redeploy; those events disconnect live sessions, which reconnect when possible. The first request after sleep may be slow.
 
 Live updates between partners use Channels' in-memory layer, which works within one server process. Running several processes would need a shared layer such as Redis.
 
 Changing an account's email address isn't possible yet.
 
-Deleted accounts (after their 7 days) and couple spaces closed over 30 days ago are purged on every deploy and, in between, at most once an hour on the first request after that. The hourly timer is kept per server process, like the rate limits; with no traffic and no deploys, a purge waits for the next request. The privacy policy promises deletion "always within 30 days".
+Accounts whose 7-day cancellation window has ended and couple spaces closed more than 30 days ago are eligible for permanent deletion. Cleanup runs at most once an hour per server process on an app request; the Render build does not run cleanup. If the beta is idle, cleanup can happen later than those eligibility periods. Email notices are disabled in the beta.
 
-Signing up with an email that already has an account shows a generic message and emails that account's owner (at most once a day). Because sign-up signs new users in straight away, the page still differs from a successful sign-up, so checking whether an email is registered is slowed (5 attempts per minute per client) and reported to the owner, not prevented.
+Email verification, password reset and account/closure email notices are intentionally disabled for this beta because no email provider is configured. Users who forget their password currently cannot recover their account. Local development uses the console email backend.
 
-Verification and password-reset emails are sent from a background thread. If the server restarts mid-send, that email is lost; requesting another one works. Like the rate limits, the one-verification-email-per-2-minutes limit is counted per server process.
-
-Locally, emails are printed in the terminal running the server (no provider needed); copy the link from there.
+Signing up with an email that already has an account shows a generic message. Because sign-up signs new users in straight away, the page still differs from a successful sign-up, so checking whether an email is registered is slowed (5 attempts per minute per client), not prevented.
 
 Chat messages are encrypted at rest with the key in `CHAT_ENCRYPTION_KEYS`. This is **not end-to-end encryption**: the server decrypts messages to deliver them, so anyone with both the server's configuration and the database could read them. **Losing every key in `CHAT_ENCRYPTION_KEYS` permanently loses every chat message**; there is no recovery (see docs/DEPLOYMENT.md).
 

@@ -43,9 +43,11 @@ couple space, on the server-held game engine.
 Open: confirm the "closes for both" rule.
 
 Update (2026-10-28): closed spaces are no longer kept forever. A closed
-space, with everything in it, is permanently deleted 30 days after closing;
-until then an admin can restore it and each member can download their data.
-Both members get a neutral closure email and in-app notice (section 6).
+space, with everything in it, becomes eligible for permanent deletion 30
+days after closing; cleanup may be delayed while the beta is idle. Until
+cleanup an admin can restore it and each member can download their data.
+Both members get a neutral closure email when email delivery is enabled and
+an in-app notice (section 6).
 
 ## 4. Questions mode: private answers and a reveal (decided 2026-10-27)
 
@@ -117,18 +119,21 @@ custom questions) and adds optional private answers:
 - **Download my data:** JSON with the account, consents, the couple's custom
   questions (marked yours where known: authors are recorded from this
   release), your own chat messages (decrypted) and reactions, never the
-  partner's. Includes a closed space during its 30 days. Password required;
-  3 an hour per account.
+  partner's. Includes viewer-specific game progress for open or recently
+  closed spaces, including only the exporter's private answers. Password
+  required; 3 an hour per account.
 - **Account deletion:** password and a confirmation box. Closed at once
   (inactive, signed out everywhere, couple space closed for both), with a
-  confirmation email giving the date. Signing in within 7 days cancels.
-  After that, the account and everything the user wrote is permanently
-  deleted, "usually within a day, and always within 30 days".
-- **Closed spaces:** permanently deleted 30 days after closing. Both
-  members get the approved neutral email and in-app notice: never who closed
-  it, why, the partner's name or any content.
-- **Purging:** no worker; at most hourly in the app, plus
-  `purge_deleted_accounts` on every deploy.
+  confirmation email when email delivery is enabled. Signing in within 7
+  days cancels. After that, the account and everything the user wrote is
+  eligible for permanent deletion. Cleanup runs at most hourly when the app
+  receives a request, so deletion may take longer while the beta is idle.
+- **Closed spaces:** eligible for deletion 30 days after closing. Both
+  members get the approved neutral in-app notice and, when email delivery is
+  enabled, the neutral email: never who closed it, why, the partner's name
+  or any content. Cleanup may be delayed while the beta is idle.
+- **Purging:** no worker; at most hourly in the app when it receives a
+  request. `purge_deleted_accounts` can also be run manually.
 
 ## 7. Public-signup beta (decided 2026-10-29)
 
