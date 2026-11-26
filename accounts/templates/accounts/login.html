@@ -1,5 +1,6 @@
 {% extends "accounts/base.html" %}
 {% block title %}Sign in{% endblock %}
+{% block head_extra %}{% include "accounts/_share.html" %}{% endblock %}
 {% block content %}
   <h1>Sign in</h1>
   {% if request.session.pending_invite %}

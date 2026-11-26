@@ -21,8 +21,8 @@
       href="{% static 'manifest.json' %}"
       crossorigin="use-credentials"
     />
-    <link rel="icon" type="image/png" href="{% static 'icons/icon-192.png' %}" />
-    <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}" />
+    {% include "accounts/_icons.html" %}
+    {% include "accounts/_share.html" %}
     <meta name="theme-color" content="#e75480" />
 
     {% include "accounts/_font.html" %}

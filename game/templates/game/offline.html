@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Me & You - Offline</title>
     <link rel="manifest" href="{% static 'manifest.json' %}" crossorigin="use-credentials" />
-    <link rel="icon" type="image/png" href="{% static 'icons/icon-192.png' %}" />
+    {% include "accounts/_icons.html" %}
     <meta name="theme-color" content="#e75480" />
     {% include "accounts/_font.html" %}
     <style>

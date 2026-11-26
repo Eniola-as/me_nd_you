@@ -53,6 +53,111 @@ class ServiceWorkerTests(TestCase):
         self.assertEqual((manifest["start_url"], manifest["scope"], manifest["display"]), ("/", "/", "standalone"))
 
 
+class IconTests(TestCase):
+    """The logo (owner, 2026-11-26): favicon.svg is the main icon and
+    favicon-32.png the fallback for browsers without SVG icons, on every
+    page, from one shared include."""
+
+    ICONS = Path(settings.BASE_DIR) / "static" / "icons"
+
+    @staticmethod
+    def png_size(path):
+        header = path.read_bytes()[:24]
+        assert header[:8] == b"\x89PNG\r\n\x1a\n", path
+        return int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")
+
+    def test_every_page_has_the_svg_icon_with_a_png_fallback(self):
+        member = member_client()
+        for page in PUBLIC_PAGES + MEMBER_PAGES:
+            with self.subTest(page):
+                client = member if page in MEMBER_PAGES else Client()
+                html = client.get(page).content.decode()
+                svg = html.find('rel="icon" type="image/svg+xml"')
+                png = html.find('rel="icon" type="image/png" sizes="32x32"')
+                self.assertEqual(html.count('rel="icon"'), 2)
+                self.assertIn("icons/favicon.svg", html)
+                self.assertIn("icons/favicon-32.png", html)
+                # Browsers that can show SVG take the later SVG link.
+                self.assertTrue(0 < png < svg)
+                self.assertEqual(html.count('rel="apple-touch-icon"'), 1)
+
+    def test_the_icon_files_have_their_sizes(self):
+        for name, size in [("icon-192.png", 192), ("icon-512.png", 512), ("icon-maskable-512.png", 512),
+                           ("icon-maskable-192.png", 192), ("icon-monochrome-512.png", 512),
+                           ("apple-touch-icon.png", 180), ("favicon-32.png", 32)]:
+            self.assertEqual(self.png_size(self.ICONS / name), (size, size), name)
+        self.assertTrue((self.ICONS / "favicon.ico").read_bytes().startswith(b"\x00\x00\x01\x00"))
+        svg = (self.ICONS / "favicon.svg").read_text(encoding="utf-8")
+        self.assertIn("<svg", svg)
+        self.assertNotIn("<script", svg.lower())
+
+    def test_the_manifest_uses_the_logo_plum(self):
+        import json
+
+        manifest = json.loads((Path(settings.BASE_DIR) / "static" / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["theme_color"], "#25213D")
+        self.assertEqual((manifest["name"], manifest["background_color"]), ("Me & You", "#0d0d0d"))
+
+    def test_the_manifest_lists_every_app_icon_once(self):
+        import json
+
+        manifest = json.loads((Path(settings.BASE_DIR) / "static" / "manifest.json").read_text(encoding="utf-8"))
+        icons = {(icon["src"], icon["sizes"], icon["purpose"]) for icon in manifest["icons"]}
+        self.assertEqual(icons, {
+            ("/static/icons/icon-192.png", "192x192", "any"),
+            ("/static/icons/icon-512.png", "512x512", "any"),
+            ("/static/icons/icon-maskable-192.png", "192x192", "maskable"),
+            ("/static/icons/icon-maskable-512.png", "512x512", "maskable"),
+            ("/static/icons/icon-monochrome-512.png", "512x512", "monochrome"),
+        })
+        self.assertEqual(len(manifest["icons"]), 5)
+        for icon in manifest["icons"]:
+            self.assertTrue((Path(settings.BASE_DIR) / icon["src"].lstrip("/")).exists(), icon["src"])
+
+    def test_installed_apps_pick_up_the_new_icons(self):
+        source = (Path(settings.BASE_DIR) / "static" / "service-worker.js").read_text(encoding="utf-8")
+        self.assertIn('const CACHE_NAME = "me-and-you-v7";', source)
+
+
+class SharePreviewTests(TestCase):
+    """Link previews (owner, 2026-11-26) on the public pages only: a shared
+    link shows the logo card, never anything from a member page."""
+
+    SHARE_PAGES = ["/", "/accounts/login/", "/accounts/register/", "/privacy/"]
+    TAGS = [
+        '<meta property="og:title" content="Me &amp; You" />',
+        '<meta property="og:description" content="Every connection deserves a little play." />',
+        '<meta name="twitter:card" content="summary_large_image" />',
+    ]
+
+    def test_public_pages_have_the_preview_tags_once(self):
+        for page in self.SHARE_PAGES:
+            with self.subTest(page):
+                html = Client().get(page).content.decode()
+                for tag in self.TAGS:
+                    self.assertEqual(html.count(tag), 1, tag)
+                self.assertEqual(html.count('property="og:image"'), 1)
+
+    def test_the_image_is_an_absolute_url_on_the_sites_own_address(self):
+        with self.settings(SITE_URL="https://me-nd-you.onrender.com"):
+            html = Client().get("/privacy/").content.decode()
+        self.assertIn('<meta property="og:image" content="https://me-nd-you.onrender.com/static/'
+                      'social/share-preview-1200x630', html)
+        # From the configured address, never the request's Host header.
+        self.assertNotIn("//testserver", html)
+        image = Path(settings.BASE_DIR) / "static" / "social" / "share-preview-1200x630.png"
+        self.assertEqual(IconTests.png_size(image), (1200, 630))
+
+    def test_member_and_other_pages_have_none(self):
+        member = member_client()
+        for page in MEMBER_PAGES + ["/offline/"]:
+            with self.subTest(page):
+                client = member if page in MEMBER_PAGES else Client()
+                html = client.get(page).content.decode()
+                self.assertNotIn('property="og:', html)
+                self.assertNotIn("twitter:card", html)
+
+
 class OfflinePageTests(TestCase):
     def test_it_is_public_and_says_what_works_offline(self):
         response = Client().get("/offline/")
