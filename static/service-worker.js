@@ -6,13 +6,13 @@
 // The API, sockets, account actions and the admin are left to the browser.
 //
 // Bump the version whenever the cached files change, so old caches are dropped.
-const CACHE_NAME = "me-and-you-v7";
+const CACHE_NAME = "me-and-you-v8";
 const OFFLINE_PAGE = "/offline/";
 const PRECACHE = [
   OFFLINE_PAGE,
   "/static/manifest.json",
-  "/static/icons/icon-192.png",
-  "/static/icons/icon-512.png",
+  "/static/icons/icon-192-v2.png",
+  "/static/icons/icon-512-v2.png",
   "/static/fonts/outfit-latin.woff2",
   "/static/fonts/outfit-latin-ext.woff2",
 ];
@@ -89,8 +89,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(note.title, {
       body: note.body,
       tag: note.tag, // A newer one of the same kind replaces the older.
-      icon: "/static/icons/icon-192.png",
-      badge: "/static/icons/icon-192.png",
+      icon: "/static/icons/icon-192-v2.png",
+      badge: "/static/icons/icon-192-v2.png",
       data: { url: sitePath(note.url) },
     })
   );

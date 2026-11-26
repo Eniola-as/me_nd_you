@@ -82,9 +82,9 @@ class IconTests(TestCase):
                 self.assertEqual(html.count('rel="apple-touch-icon"'), 1)
 
     def test_the_icon_files_have_their_sizes(self):
-        for name, size in [("icon-192.png", 192), ("icon-512.png", 512), ("icon-maskable-512.png", 512),
-                           ("icon-maskable-192.png", 192), ("icon-monochrome-512.png", 512),
-                           ("apple-touch-icon.png", 180), ("favicon-32.png", 32)]:
+        for name, size in [("icon-192-v2.png", 192), ("icon-512-v2.png", 512), ("icon-maskable-512-v2.png", 512),
+                           ("icon-maskable-192-v2.png", 192), ("icon-monochrome-512-v2.png", 512),
+                           ("apple-touch-icon-v2.png", 180), ("favicon-32.png", 32)]:
             self.assertEqual(self.png_size(self.ICONS / name), (size, size), name)
         self.assertTrue((self.ICONS / "favicon.ico").read_bytes().startswith(b"\x00\x00\x01\x00"))
         svg = (self.ICONS / "favicon.svg").read_text(encoding="utf-8")
@@ -104,11 +104,11 @@ class IconTests(TestCase):
         manifest = json.loads((Path(settings.BASE_DIR) / "static" / "manifest.json").read_text(encoding="utf-8"))
         icons = {(icon["src"], icon["sizes"], icon["purpose"]) for icon in manifest["icons"]}
         self.assertEqual(icons, {
-            ("/static/icons/icon-192.png", "192x192", "any"),
-            ("/static/icons/icon-512.png", "512x512", "any"),
-            ("/static/icons/icon-maskable-192.png", "192x192", "maskable"),
-            ("/static/icons/icon-maskable-512.png", "512x512", "maskable"),
-            ("/static/icons/icon-monochrome-512.png", "512x512", "monochrome"),
+            ("/static/icons/icon-192-v2.png", "192x192", "any"),
+            ("/static/icons/icon-512-v2.png", "512x512", "any"),
+            ("/static/icons/icon-maskable-192-v2.png", "192x192", "maskable"),
+            ("/static/icons/icon-maskable-512-v2.png", "512x512", "maskable"),
+            ("/static/icons/icon-monochrome-512-v2.png", "512x512", "monochrome"),
         })
         self.assertEqual(len(manifest["icons"]), 5)
         for icon in manifest["icons"]:
@@ -116,7 +116,26 @@ class IconTests(TestCase):
 
     def test_installed_apps_pick_up_the_new_icons(self):
         source = (Path(settings.BASE_DIR) / "static" / "service-worker.js").read_text(encoding="utf-8")
-        self.assertIn('const CACHE_NAME = "me-and-you-v7";', source)
+        self.assertIn('const CACHE_NAME = "me-and-you-v8";', source)
+
+    def test_the_app_icons_have_new_names_so_phones_fetch_them_again(self):
+        """Versioned names (owner, 2026-11-27): a phone that cached an old
+        icon by its URL can't keep showing it."""
+        old = ["icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png",
+               "icon-monochrome-512.png", "apple-touch-icon.png"]
+        for name in old:
+            self.assertFalse((self.ICONS / name).exists(), name)
+        base = Path(settings.BASE_DIR)
+        sources = [base / "static" / "manifest.json", base / "static" / "service-worker.js",
+                   base / "accounts" / "templates" / "accounts" / "_icons.html",
+                   base / "game" / "templates" / "game" / "offline.html"]
+        for source in sources:
+            text = source.read_text(encoding="utf-8")
+            for name in old:
+                self.assertNotIn(f"icons/{name}", text, (source.name, name))
+        self.assertIn("icons/apple-touch-icon-v2", Client().get("/").content.decode())
+        worker = (base / "static" / "service-worker.js").read_text(encoding="utf-8")
+        self.assertIn('"/static/icons/icon-192-v2.png"', worker)
 
 
 class SharePreviewTests(TestCase):
