@@ -222,7 +222,8 @@ class PurgeTests(TestCase):
         self.assertIn("1 account", out.getvalue())
         self.assertFalse(get_user_model().objects.filter(pk=self.ann.pk).exists())
 
-    def test_render_runs_the_purge_on_every_deploy(self):
+    def test_render_does_not_claim_to_purge_during_the_build(self):
         render_yaml = (Path(settings.BASE_DIR) / "render.yaml").read_text()
-        self.assertIn("preDeployCommand: python manage.py migrate --noinput && python manage.py "
-                      "purge_deleted_accounts", render_yaml)
+        build = next(line for line in render_yaml.splitlines() if "buildCommand:" in line)
+        self.assertNotIn("purge_deleted_accounts", build)
+        self.assertNotIn("preDeployCommand:", render_yaml)

@@ -64,8 +64,8 @@ class WidgetTests(TestCase):
     def test_pages_leave_room_so_the_icon_never_covers_buttons(self):
         html = self.client.get("/play/?mode=truth").content.decode()
         self.assertIn("padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px))", html)
-        # On phones the page scrolls above a strip kept for the icon.
-        self.assertIn("height: calc(100% - 88px - env(safe-area-inset-bottom, 0px));", html)
+        self.assertIn("min-height: 100dvh;", html)
+        self.assertIn("height: auto;", html)
 
     def test_the_plus_box_keeps_what_you_typed_across_redraws(self):
         html = self.client.get("/modes/").content.decode()

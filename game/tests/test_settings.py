@@ -62,11 +62,11 @@ class DeploymentFilesTests(SimpleTestCase):
         self.assertIn("startCommand: daphne -b 0.0.0.0 -p $PORT me_nd_you.asgi:application", render_yaml)
         self.assertNotIn("gunicorn", render_yaml)
 
-    def test_render_migrates_before_deploy_not_during_build(self):
+    def test_render_migrates_during_build_for_the_free_plan(self):
         render_yaml = (self.root / "render.yaml").read_text()
         build = next(l for l in render_yaml.splitlines() if "buildCommand:" in l)
-        self.assertNotIn("migrate", build)
-        self.assertIn("preDeployCommand: python manage.py migrate --noinput", render_yaml)
+        self.assertIn("python manage.py migrate --noinput", build)
+        self.assertNotIn("preDeployCommand:", render_yaml)
 
     def test_render_takes_database_url_from_the_dashboard_and_provisions_nothing(self):
         render_yaml = (self.root / "render.yaml").read_text()
