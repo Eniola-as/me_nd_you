@@ -41,8 +41,10 @@ class FileTests(TestCase):
 class BankTests(TestCase):
     def test_each_imported_question_is_in_its_mode_once(self):
         for row in IMPORTED:
-            self.assertEqual(list(Question.objects.filter(text=row["text"]).values_list("mode", "kind")),
-                             [(row["mode"], row["kind"])], row["number"])
+            found = list(Question.objects.filter(text=row["text"]).values_list("mode", "kind"))
+            self.assertEqual([mode for mode, _ in found], [row["mode"]], row["number"])
+            if row["mode"] != "mixed":  # Mixed kinds come later, from game 0013.
+                self.assertEqual(found[0][1], row["kind"], row["number"])
 
     def test_the_dropped_rows_are_not_in_the_bank(self):
         for row in ROWS:

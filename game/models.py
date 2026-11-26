@@ -2,12 +2,16 @@ from django.conf import settings
 from django.db import models
 
 from .levels import LEVELS, SPICY
+from .card_types import MIXED, MIXED_KINDS
 from .truth_or_dare import KINDS, MODE as TRUTH_OR_DARE
 
-# Truth or Dare questions are truths or dares; no other mode has a kind.
+# Truth or Dare questions are truths or dares. A Mixed card may be a truth,
+# dare or challenge, or have no kind (a plain question; game.card_types).
+# No other mode has a kind.
 KIND_MATCHES_MODE = (
     models.Q(mode=TRUTH_OR_DARE, kind__in=[value for value, _ in KINDS])
-    | (~models.Q(mode=TRUTH_OR_DARE) & models.Q(kind=""))
+    | models.Q(mode=MIXED, kind__in=["", *(value for value, _ in MIXED_KINDS)])
+    | (~models.Q(mode__in=[TRUTH_OR_DARE, MIXED]) & models.Q(kind=""))
 )
 
 
@@ -23,7 +27,7 @@ class Question(models.Model):
     ]
     text = models.TextField()
     mode = models.CharField(max_length=20, choices=MODES)
-    kind = models.CharField(max_length=5, choices=KINDS, blank=True, default="")
+    kind = models.CharField(max_length=10, choices=MIXED_KINDS, blank=True, default="")
     # From the owner-approved classification (game migration 0012). A new
     # question is Spicy until someone marks it Sweet, so nothing unreviewed
     # reaches a Sweet couple.
@@ -45,7 +49,7 @@ class CustomQuestion(models.Model):
     )
     text = models.TextField()
     mode = models.CharField(max_length=20, choices=Question.MODES)
-    kind = models.CharField(max_length=5, choices=KINDS, blank=True, default="")
+    kind = models.CharField(max_length=10, choices=MIXED_KINDS, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     # Who added it, recorded from the pre-launch release on; older questions
     # have none. Used for "Download my data" and account deletion.

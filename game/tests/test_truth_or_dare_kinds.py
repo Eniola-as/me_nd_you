@@ -50,7 +50,8 @@ class BankSplitTests(TestCase):
         self.assertEqual(truth_mode.filter(kind=DARE).count(), 101)
 
     def test_other_modes_have_no_kind(self):
-        self.assertFalse(Question.objects.exclude(mode="truth").exclude(kind="").exists())
+        # Mixed cards have kinds too, from game 0013 (test_mixed_card_types).
+        self.assertFalse(Question.objects.exclude(mode__in=["truth", "mixed"]).exclude(kind="").exists())
 
     def test_stored_text_keeps_its_prefix(self):
         self.assertTrue(Question.objects.filter(mode="truth", text__startswith="Dare:").exists())

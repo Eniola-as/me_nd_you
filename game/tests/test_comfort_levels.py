@@ -80,7 +80,8 @@ class BankLevelTests(TestCase):
 
     def test_the_imported_questions_are_all_sweet(self):
         for row in IMPORTED:
-            question = Question.objects.get(text=row["text"], mode=row["mode"], kind=row["kind"])
+            # Mixed cards got their kinds later (game 0013), so not by kind.
+            question = Question.objects.get(text=row["text"], mode=row["mode"])
             self.assertEqual(question.level, levels.SWEET, row["number"])
 
     def test_the_bank_totals(self):
@@ -110,6 +111,8 @@ class MarkSweetTests(TestCase):
 
     def setUp(self):
         Question.objects.update(level=levels.SPICY)
+        # As when 0012 ran: before game 0013 gave Mixed cards their kinds.
+        Question.objects.filter(mode="mixed").update(kind="")
 
     def run_step(self):
         with mock.patch("builtins.print") as printed:
