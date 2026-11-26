@@ -40,6 +40,15 @@ def new_seed():
     return random.SystemRandom().randrange(1, 10**9)
 
 
+def _refit(keys, allowed, new, rng):
+    """`keys` without those no longer allowed, plus `new` keys at random
+    places (the comfort level changed; play.comfort)."""
+    kept = [key for key in keys if key in allowed]
+    for key in new:
+        kept.insert(rng.randint(0, len(kept)), key)
+    return kept
+
+
 class QuestionsGame:
     """A shared shuffled deck: Next shows the next card, Reset reshuffles.
     Covers today's modes (questions, truth, challenge, spicy, mixed, would)."""
@@ -78,6 +87,33 @@ class QuestionsGame:
         if state["finished"]:
             new.update(finished=False, current=card, position=deck.index(card["key"]))
         return new
+
+    def refit(self, state, cards, seed, added=()):
+        """The couple's comfort level changed: `cards` is everything they may
+        now see, `added` the cards that only the new level allows. Cards no
+        longer allowed leave the deck, including the one on screen (the next
+        allowed card replaces it); added cards join the unplayed part at
+        random places. Played cards stay played."""
+        source = as_source(cards)
+        allowed = {card["key"] for card in source.all()}
+        deck, position = state["deck"], state["position"]
+        new = [card["key"] for card in added if card["key"] not in deck]
+        past = deck[:position]  # Played: only keys, never shown again.
+        current = state["current"] if not state["finished"] else None
+        keep_current = current is not None and current["key"] in allowed
+        future = _refit(deck[position + 1:] if current is not None else deck[position:], allowed, new,
+                        random.Random(seed))
+        upcoming = ([current["key"]] if keep_current else []) + future
+        new_state = dict(state, deck=past + upcoming, position=len(past), finished=not upcoming)
+        if keep_current:
+            return new_state
+        new_state["current"] = self._card(source, upcoming[0]) if upcoming else None
+        return self._card_replaced(new_state)
+
+    @staticmethod
+    def _card_replaced(state):
+        """What else goes when the card on screen is replaced."""
+        return state
 
     def view(self, state, viewer_slot):
         """What a player may see. The deck order stays on the server."""
@@ -158,6 +194,16 @@ class AnswerRevealGame(QuestionsGame):
     @staticmethod
     def forget_answers(state):
         return dict(state, answers={}, phase="answering", reactions={}, seen=[])
+
+    def refit(self, state, cards, seed, added=()):
+        new = super().refit(state, cards, seed, added)
+        previous = state.get("previous")
+        if previous and as_source(cards).get(previous["key"]) is None:
+            new["previous"] = None  # Its text is above the level now.
+        return new
+
+    def _card_replaced(self, state):
+        return self.forget_answers(state)
 
     @staticmethod
     def _seen(state, actor_slot, payload):
@@ -274,6 +320,9 @@ class PickRevealGame(QuestionsGame):
         """Called on Next and when the couple closes (as for answers)."""
         return dict(state, picks={}, phase="picking")
 
+    def _card_replaced(self, state):
+        return self.forget_answers(state)
+
     def _pick(self, state, actor_slot, payload):
         if state["finished"] or state["current"] is None:
             raise ActionInvalid("There's no card to pick on.")
@@ -338,6 +387,30 @@ class TruthOrDareGame:
         keys = list(state[pool])
         keys.insert(random.Random(seed).randint(0, len(keys)), card["key"])
         return dict(state, **{pool: keys}, finished=False)
+
+    def refit(self, state, cards, seed, added=()):
+        """The comfort level changed (see QuestionsGame.refit): each pool
+        loses the cards no longer allowed and gains the added ones of its
+        kind; a card on screen that isn't allowed is replaced by the next of
+        its kind, and the turn stays as it is. Drawn cards stay drawn."""
+        rng = random.Random(seed)
+        allowed = {card["key"] for card in as_source(cards).all()}
+        current = state["current"]
+        held = set(state["truths"]) | set(state["dares"]) | ({current["key"]} if current else set())
+        new_state = dict(state)
+        for kind, pool in self.POOLS.items():
+            new = [card["key"] for card in added if card.get("kind") == kind and card["key"] not in held]
+            new_state[pool] = _refit(state[pool], allowed, new, rng)
+        if current is not None and current["key"] not in allowed:
+            pool = self.POOLS[current["kind"]]
+            keys = list(new_state[pool])
+            if keys:
+                new_state[pool] = keys[1:]
+                new_state["current"] = self._card(cards, keys[0], current["kind"])
+            else:
+                new_state.update(current=None, drawn_by=None)
+        new_state["finished"] = not (new_state["truths"] or new_state["dares"])
+        return new_state
 
     def view(self, state, viewer_slot):
         """What a player may see. Pool order stays on the server."""
@@ -428,6 +501,25 @@ class ChallengeTurnsGame:
         pile = list(state["pile"])
         pile.insert(random.Random(seed).randint(0, len(pile)), card["key"])
         return dict(state, pile=pile, finished=False)
+
+    def refit(self, state, cards, seed, added=()):
+        """The comfort level changed (see QuestionsGame.refit): the pile
+        loses the challenges no longer allowed and gains the added ones; a
+        challenge on screen that isn't allowed is replaced by the next one,
+        and the turn stays as it is. Drawn challenges stay drawn."""
+        allowed = {card["key"] for card in as_source(cards).all()}
+        current = state["current"]
+        held = set(state["pile"]) | ({current["key"]} if current else set())
+        new = [card["key"] for card in added if card["key"] not in held]
+        pile = _refit(state["pile"], allowed, new, random.Random(seed))
+        new_state = dict(state, pile=pile)
+        if current is not None and current["key"] not in allowed:
+            if pile:
+                new_state.update(pile=pile[1:], current=self._card(cards, pile[0]))
+            else:
+                new_state.update(current=None, drawn_by=None)
+        new_state["finished"] = not new_state["pile"]
+        return new_state
 
     def view(self, state, viewer_slot):
         """What a player may see. The pile order stays on the server."""

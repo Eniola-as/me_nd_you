@@ -25,9 +25,11 @@ class DatabaseCards:
     or below the couple's level exist here, for building a deck and for
     showing one card: this is where every mode's level is enforced."""
 
-    def __init__(self, couple, mode):
+    def __init__(self, couple, mode, level=None):
         self.couple, self.mode = couple, mode
-        self.level = couple_level(couple.pk)
+        # The couple's level now, unless a level is given (play.comfort
+        # compares the cards of two levels when it changes).
+        self.level = level or couple_level(couple.pk)
 
     def _bank(self):
         return Question.objects.filter(level__in=allowed(self.level))
