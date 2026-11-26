@@ -14,6 +14,11 @@ CHAT = "chat_message"
 ANSWERED = "partner_answered"
 REVEALED = "answers_revealed"
 TRUTH_ANSWERED = "truth_answered"  # A typed truth (Truth or Dare).
+DONE_CLAIMED = "done_claimed"  # "I did it": a dare or challenge.
+DONE_NOT_YET = "done_not_yet"
+DONE_CONFIRMED = "done_confirmed"
+# About the card on screen in a turn-based game; read once it moves on.
+TURN_KINDS = (TRUTH_ANSWERED, DONE_CLAIMED, DONE_NOT_YET, DONE_CONFIRMED)
 MODE_REQUESTED = "mode_requested"
 MODE_SWITCHED = "mode_switched"
 
@@ -25,6 +30,9 @@ PUSH_TEXT = {
     ANSWERED: "Your partner answered a question.",
     REVEALED: "Your answers are revealed.",
     TRUTH_ANSWERED: "Your partner answered their truth.",
+    DONE_CLAIMED: "Your partner says they did it. Did they?",
+    DONE_NOT_YET: "Your partner says not yet.",
+    DONE_CONFIRMED: "Your partner confirmed it.",
     MODE_REQUESTED: "Your partner wants to switch games.",
     MODE_SWITCHED: "Your game changed.",
 }
@@ -113,6 +121,9 @@ def describe(note, partner_name):
         ANSWERED: f"{partner_name} answered a question in {label}",
         REVEALED: f"Your answers in {label} are revealed",
         TRUTH_ANSWERED: f"{partner_name} answered their truth in {label}",
+        DONE_CLAIMED: f"{partner_name} says they did it in {label}",
+        DONE_NOT_YET: f"{partner_name} says not yet in {label}",
+        DONE_CONFIRMED: f"{partner_name} confirmed it in {label}",
         MODE_REQUESTED: f"{partner_name} wants to switch to {label}",
         MODE_SWITCHED: f"Now playing {label}",
     }
@@ -125,6 +136,6 @@ def url_for(kind, mode=""):
         return "/space/?chat=1"
     if kind == MODE_REQUESTED:
         return "/modes/"
-    if kind in (ANSWERED, REVEALED, TRUTH_ANSWERED, MODE_SWITCHED) and mode:
+    if kind in (ANSWERED, REVEALED, *TURN_KINDS, MODE_SWITCHED) and mode:
         return f"/play/?mode={mode}"
     return "/space/"

@@ -165,7 +165,7 @@ def play_page(request):
     if current != mode:
         return redirect(f"/play/?mode={current}")
     # Opening the game shows what these said (who answered, what's playing).
-    for kind in (notifications.ANSWERED, notifications.REVEALED, notifications.TRUTH_ANSWERED,
+    for kind in (notifications.ANSWERED, notifications.REVEALED, *notifications.TURN_KINDS,
                  notifications.MODE_SWITCHED):
         notifications.mark_read(request.user, kind=kind, mode=mode)
     return render(request, "game/play.html", {**modes.page_context(request.user), "game": modes.MODE_GAMES[mode]})

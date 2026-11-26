@@ -9,6 +9,7 @@ import random
 import re
 
 from chat.reaction_emoji import is_single_emoji
+from game.card_types import CHALLENGE, card_type
 from game.truth_or_dare import DARE, TRUTH, display_text
 
 
@@ -339,7 +340,64 @@ class PickRevealGame(QuestionsGame):
         return dict(state, picks=picks, phase="revealed" if len(picks) == 2 else "picking")
 
 
-class TruthOrDareGame:
+class DoneFlow:
+    """Dares and challenges (owner, 2026-11-26): the player taps Done, the
+    partner answers "Yes, they did it" or "Not yet", and "Not yet" sends it
+    back. Kept only while the card is on screen, so absent until then.
+    Nothing waits on it: the next card can always be drawn."""
+
+    VERDICTS = {"yes": "confirmed", "not_yet": "not_yet"}
+
+    @staticmethod
+    def _doable(card):
+        return card_type(card) in (DARE, CHALLENGE)
+
+    def _done(self, state, actor_slot, payload):
+        current = self._own_card(state, payload)
+        if not self._doable(current):
+            raise ActionInvalid("Only dares and challenges are marked done.")
+        if state["drawn_by"] != actor_slot:
+            raise ActionInvalid("Only the player whose card it is can mark it done.")
+        if state.get("done") == "claimed":
+            raise ActionInvalid("Waiting for your partner to confirm.")
+        if state.get("done") == "confirmed":
+            raise ActionInvalid("Your partner already confirmed it.")
+        return dict(state, done="claimed")
+
+    def _confirm(self, state, actor_slot, payload):
+        self._own_card(state, payload)
+        if state["drawn_by"] == actor_slot:
+            raise ActionInvalid("Your partner confirms this one.")
+        if state.get("done") != "claimed":
+            raise ActionInvalid("There's nothing to confirm yet.")
+        verdict = payload.get("verdict")
+        if not isinstance(verdict, str) or verdict not in self.VERDICTS:
+            raise ActionInvalid("Choose yes or not yet.")
+        return dict(state, done=self.VERDICTS[verdict])
+
+    @staticmethod
+    def _check_skip(state):
+        if state.get("done") == "confirmed":
+            raise ActionInvalid("It's done: your partner confirmed it.")
+
+    @staticmethod
+    def _own_card(state, payload):
+        """The card on screen, if the action names it."""
+        current = state["current"]
+        if current is None:
+            raise ActionInvalid("There's no card to answer.")
+        if payload.get("card") != current["key"]:
+            raise ActionInvalid("That card has moved on.")
+        return current
+
+    @classmethod
+    def forget_answers(cls, state):
+        """What belongs to the card on screen goes: called when the card
+        moves on, the mode is left and the couple closes."""
+        return {key: value for key, value in state.items() if key not in cls.ANSWER_KEYS}
+
+
+class TruthOrDareGame(DoneFlow):
     """Turn-based Truth or Dare. The player whose turn it is picks Truth or
     Dare; the server draws the next card from that pool and the turn passes
     to the partner. The player whose card is up may skip it as often as they
@@ -352,9 +410,9 @@ class TruthOrDareGame:
     shows_names = True  # The turn banner names the partner.
     POOLS = {TRUTH: "truths", DARE: "dares"}
     MAX_ANSWER = 500
-    # A truth's answer and its reactions (owner, 2026-11-26): kept only while
-    # the card is on screen, so absent until there is one.
-    ANSWER_KEYS = ("response", "response_reactions")
+    # A truth's answer and its reactions, and a dare's Done (owner,
+    # 2026-11-26): kept only while the card is on screen.
+    ANSWER_KEYS = ("response", "response_reactions", "done")
 
     def start(self, cards, seed):
         rng = random.Random(seed)
@@ -384,15 +442,13 @@ class TruthOrDareGame:
             return self._respond(state, actor_slot, payload or {})
         if action == "react":
             return self._react(state, actor_slot, payload or {})
+        if action == "done":
+            return self._done(state, actor_slot, payload or {})
+        if action == "confirm":
+            return self._confirm(state, actor_slot, payload or {})
         if action == "reset":
             return self.start(cards, seed if seed is not None else new_seed())
         raise ActionInvalid("Unknown action.")
-
-    @classmethod
-    def forget_answers(cls, state):
-        """The truth's answer and reactions go: called when the card moves
-        on, the mode is left and the couple closes."""
-        return {key: value for key, value in state.items() if key not in cls.ANSWER_KEYS}
 
     def _respond(self, state, actor_slot, payload):
         """The player answers their truth for the partner, once: typed (seen
@@ -425,16 +481,6 @@ class TruthOrDareGame:
         else:
             reactions[str(actor_slot)] = emoji
         return dict(state, response_reactions=reactions)
-
-    @staticmethod
-    def _own_card(state, payload):
-        """The card on screen, if the action names it."""
-        current = state["current"]
-        if current is None:
-            raise ActionInvalid("There's no card to answer.")
-        if payload.get("card") != current["key"]:
-            raise ActionInvalid("That card has moved on.")
-        return current
 
     def insert_card(self, state, card, seed):
         """Add a new card to its own pool, at a random place, once."""
@@ -484,6 +530,7 @@ class TruthOrDareGame:
             # The truth's answer: typed (seen by both at once) or out loud.
             "response": dict(response, by_you=state["drawn_by"] == viewer_slot) if response else None,
             "reactions": {"me": reactions.get(str(viewer_slot)), "partner": reactions.get(str(3 - viewer_slot))},
+            "done": state.get("done"),  # None, "claimed", "not_yet" or "confirmed".
             "your_turn": state["turn"] == viewer_slot,
             "first_turn_yours": state["first_turn"] == viewer_slot,
             "drawn_by_you": state["drawn_by"] == viewer_slot,
@@ -516,13 +563,14 @@ class TruthOrDareGame:
             raise ActionInvalid("Only the player whose card it is can skip it.")
         if state.get("response"):
             raise ActionInvalid("You've already answered this one.")
+        self._check_skip(state)
         kind = current["kind"]
         pool = self.POOLS[kind]
         if not state[pool]:
             raise ActionInvalid(f"That was the last {kind}.")
         keys = list(state[pool]) + [current["key"]]  # Skipped card to the bottom.
         drawn = keys.pop(0)
-        return dict(state, **{pool: keys}, current=self._card(cards, drawn, kind))
+        return dict(self.forget_answers(state), **{pool: keys}, current=self._card(cards, drawn, kind))
 
     @staticmethod
     def _card(cards, key, kind):
@@ -532,7 +580,7 @@ class TruthOrDareGame:
         return dict(card, kind=kind)
 
 
-class ChallengeTurnsGame:
+class ChallengeTurnsGame(DoneFlow):
     """Turn-based Challenges (owner, 2026-10-29). The player whose turn it is
     draws the next challenge and the turn passes to the partner. The player
     whose challenge is up may skip it as often as they like: they get the
@@ -542,6 +590,7 @@ class ChallengeTurnsGame:
     key = "challenge_turns"
     variants = {"challenge"}
     shows_names = True  # The turn banner names the partner.
+    ANSWER_KEYS = ("done",)  # Kept only while the challenge is on screen.
 
     def start(self, cards, seed):
         rng = random.Random(seed)
@@ -556,6 +605,10 @@ class ChallengeTurnsGame:
             return self._draw(state, actor_slot, cards)
         if action == "skip":
             return self._skip(state, actor_slot, cards)
+        if action == "done":
+            return self._done(state, actor_slot, payload or {})
+        if action == "confirm":
+            return self._confirm(state, actor_slot, payload or {})
         if action == "reset":
             return self.start(cards, seed if seed is not None else new_seed())
         raise ActionInvalid("Unknown action.")
@@ -585,6 +638,7 @@ class ChallengeTurnsGame:
                 new_state.update(pile=pile[1:], current=self._card(cards, pile[0]))
             else:
                 new_state.update(current=None, drawn_by=None)
+            new_state = self.forget_answers(new_state)  # It went with its card.
         new_state["finished"] = not new_state["pile"]
         return new_state
 
@@ -596,6 +650,7 @@ class ChallengeTurnsGame:
             "first_turn_yours": state["first_turn"] == viewer_slot,
             "drawn_by_you": state["drawn_by"] == viewer_slot,
             "draws": state["draws"],
+            "done": state.get("done"),  # None, "claimed", "not_yet" or "confirmed".
             "remaining": len(state["pile"]),
             "finished": state["finished"],
         }
@@ -607,15 +662,17 @@ class ChallengeTurnsGame:
             raise ActionInvalid("No challenges left. Reset to play again.")
         pile = list(state["pile"])
         drawn = pile.pop(0)
-        return dict(state, pile=pile, current=self._card(cards, drawn), drawn_by=actor_slot,
-                    turn=3 - actor_slot, draws=state["draws"] + 1, finished=not pile)
+        # Whoever's turn it is may draw, done or not: the game never waits.
+        return dict(self.forget_answers(state), pile=pile, current=self._card(cards, drawn),
+                    drawn_by=actor_slot, turn=3 - actor_slot, draws=state["draws"] + 1, finished=not pile)
 
     def _skip(self, state, actor_slot, cards):
         if state["current"] is None or state["drawn_by"] != actor_slot:
             raise ActionInvalid("Only the player whose challenge it is can skip it.")
+        self._check_skip(state)
         pile = list(state["pile"]) + [state["current"]["key"]]  # Skipped one to the bottom.
         drawn = pile.pop(0)
-        return dict(state, pile=pile, current=self._card(cards, drawn), finished=not pile)
+        return dict(self.forget_answers(state), pile=pile, current=self._card(cards, drawn), finished=not pile)
 
     @staticmethod
     def _card(cards, key):

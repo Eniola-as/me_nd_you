@@ -122,7 +122,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
         new_state = history.on_action(room, action, previous_state, new_state)
         _commit(room, new_state, kind=action, actor=user, payload=payload, request_id=request_id)
         _notify_answers(room, user, action, previous_state, new_state)
-        _notify_truths(room, user, action, previous_state, new_state)
+        _notify_turns(room, user, action, new_state)
     return room
 
 
@@ -143,17 +143,27 @@ def _notify_answers(room, user, action, before, after):
                 notifications.mark_read(member.user, kind=kind, couple_id=room.couple_id, mode=room.variant)
 
 
-def _notify_truths(room, user, action, before, after):
-    """Truth or Dare: "<name> answered their truth" for the partner, only for
-    a typed answer (out loud, they're together). Never the answer's text.
-    Gone once the next card is drawn."""
-    if room.game != games.TruthOrDareGame.key:
+def _notify_turns(room, user, action, after):
+    """Truth or Dare and Challenges. A typed truth: "<name> answered their
+    truth" (out loud, they're together). A dare or challenge: Done asks the
+    partner, and their yes or not yet goes back. Never any text. All gone
+    once the card moves on."""
+    if room.game not in (games.TruthOrDareGame.key, games.ChallengeTurnsGame.key):
         return
+    couple_id, mode = room.couple_id, room.variant
     if action == "respond" and (after.get("response") or {}).get("text"):
-        notifications.notify_partner(user, room.couple_id, notifications.TRUTH_ANSWERED, room.variant)
-    elif action in ("choose", "reset"):
-        for member in Membership.objects.active().filter(couple_id=room.couple_id).select_related("user"):
-            notifications.mark_read(member.user, kind=notifications.TRUTH_ANSWERED, couple_id=room.couple_id)
+        notifications.notify_partner(user, couple_id, notifications.TRUTH_ANSWERED, mode)
+    elif action == "done":
+        notifications.mark_read(user, kind=notifications.DONE_NOT_YET, couple_id=couple_id)
+        notifications.notify_partner(user, couple_id, notifications.DONE_CLAIMED, mode)
+    elif action == "confirm":
+        notifications.mark_read(user, kind=notifications.DONE_CLAIMED, couple_id=couple_id)
+        verdict = notifications.DONE_CONFIRMED if after.get("done") == "confirmed" else notifications.DONE_NOT_YET
+        notifications.notify_partner(user, couple_id, verdict, mode)
+    elif action in ("choose", "draw", "skip", "reset"):
+        for member in Membership.objects.active().filter(couple_id=couple_id).select_related("user"):
+            for kind in notifications.TURN_KINDS:
+                notifications.mark_read(member.user, kind=kind, couple_id=couple_id)
 
 
 def add_custom_card(question):

@@ -247,7 +247,8 @@
       }
       /* Questions mode: private answers, revealed when both have answered. */
       #answer-panel,
-      #truth-panel {
+      #truth-panel,
+      #done-panel {
         width: 90%;
         max-width: 400px;
         margin-top: 20px;
@@ -426,6 +427,7 @@
         .flip-container,
         #answer-panel,
         #truth-panel,
+        #done-panel,
         #pick-panel,
         #previous-question,
         #next-warning {
@@ -515,6 +517,15 @@
       <p id="truth-status" role="status"></p>
       <div id="truth-answer" class="answer-box" hidden>
         <h3 id="truth-answer-name">Your answer</h3><p id="truth-answer-text"></p><div id="truth-reactions"></div>
+      </div>
+    </section>
+
+    <section id="done-panel" aria-label="Done" hidden>
+      <p id="done-status" role="status"></p>
+      <div class="warning-buttons">
+        <button type="button" id="doneBtn" hidden>Done</button>
+        <button type="button" id="confirmYesBtn" hidden>Yes, they did it</button>
+        <button type="button" id="confirmNotYetBtn" hidden>Not yet</button>
       </div>
     </section>
 
@@ -727,7 +738,9 @@
         .getElementById("dareBtn")
         .addEventListener("click", (e) => drawAfterWarning(() => room.act("choose", { kind: "dare" }), e.currentTarget));
       document.getElementById("skipBtn").addEventListener("click", () => room.act("skip"));
-      document.getElementById("drawBtn").addEventListener("click", () => room.act("draw"));
+      document
+        .getElementById("drawBtn")
+        .addEventListener("click", (e) => drawAfterWarning(() => room.act("draw"), e.currentTarget));
       document.getElementById("switchBtn").addEventListener("click", () => {
         window.location.href = "/modes/";
       });
@@ -811,6 +824,11 @@
               renderTruthReactions(lastTruthReactions);
             }
             return;
+          }
+          if (doneRequest && error.requestId === doneRequest) {
+            doneRequest = null; // Refused or stale: the latest state shows what's true; tap again.
+            renderDone(lastTurns.state, lastTurns.partner);
+            if (error.reason === "stale") return;
           }
           if (truthRequest && error.requestId === truthRequest.id) {
             if (error.reason === "stale") {
@@ -1166,11 +1184,40 @@
         }
       }
 
+      // Dares and challenges: the player taps Done; the partner says yes or not yet.
+      const donePanelEl = document.getElementById("done-panel");
+      const doneButtons = {
+        done: document.getElementById("doneBtn"),
+        yes: document.getElementById("confirmYesBtn"),
+        notYet: document.getElementById("confirmNotYetBtn"),
+      };
+      let doneRequest = null; // The tap's id until the next state arrives.
+      function sendDone(action, payload) {
+        if (doneRequest || !lastTurns || !lastTurns.state.current) return;
+        doneRequest = room.act(action, { card: lastTurns.state.current.key, ...payload });
+        for (const button of Object.values(doneButtons)) button.disabled = true;
+      }
+      doneButtons.done.addEventListener("click", () => sendDone("done", {}));
+      doneButtons.yes.addEventListener("click", () => sendDone("confirm", { verdict: "yes" }));
+      doneButtons.notYet.addEventListener("click", () => sendDone("confirm", { verdict: "not_yet" }));
+
+      function renderDone(state, partner) {
+        const panel = turnAnswers.donePanel(state, partner);
+        donePanelEl.hidden = !panel.show;
+        document.getElementById("done-status").textContent = panel.status;
+        doneButtons.done.hidden = !panel.done;
+        doneButtons.yes.hidden = !panel.confirm;
+        doneButtons.notYet.hidden = !panel.confirm;
+        for (const button of Object.values(doneButtons)) button.disabled = Boolean(doneRequest);
+      }
+
       function renderTurns({ state, names }) {
         const partner = (names && names.partner) || "Your partner";
-        if (challengeTurns) return renderChallengeTurns(state, partner);
         lastTurns = { state, partner };
-        if (!turnAnswers.moveOnWarning(state, partner)) hideNextWarning(); // Answered, or moved on.
+        doneRequest = null; // Each update shows where the card stands.
+        if (!turnAnswers.moveOnWarning(state, partner)) hideNextWarning(); // Finished, or moved on.
+        renderDone(state, partner);
+        if (challengeTurns) return renderChallengeTurns(state, partner);
         renderTruth(state, partner);
         remainingCountSpan.textContent = state.remaining;
         if (state.finished && !state.current) {
@@ -1203,8 +1250,9 @@
         truthBtn.disabled = !state.your_turn || state.truths_left === 0;
         dareBtn.disabled = !state.your_turn || state.dares_left === 0;
         const kindLeft = current && (current.kind === "truth" ? state.truths_left : state.dares_left);
-        // An answered truth stays (the server refuses to skip it too).
-        skipBtn.disabled = !(current && state.drawn_by_you && kindLeft > 0 && !state.response);
+        // An answered truth or a confirmed dare stays (the server refuses to skip it too).
+        skipBtn.disabled = !(current && state.drawn_by_you && kindLeft > 0 && !state.response
+          && state.done !== "confirmed");
       }
 
       // Challenges: whoever's turn it is draws; the drawer may skip.
@@ -1233,7 +1281,7 @@
           }
         }
         drawBtn.disabled = !state.your_turn || state.remaining === 0;
-        skipBtn.disabled = !(current && state.drawn_by_you && state.remaining > 0);
+        skipBtn.disabled = !(current && state.drawn_by_you && state.remaining > 0 && state.done !== "confirmed");
       }
 
       const modeMap = {
