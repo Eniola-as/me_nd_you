@@ -2,7 +2,9 @@
 
 Covers active couple spaces and spaces that closed less than 30 days ago
 (they become eligible for deletion after that). The partner's own messages,
-reactions, email and name are theirs, so they're left out."""
+reactions, email and name are theirs, so they're left out. So are their
+custom questions above the level the couple plays at (comfort levels,
+owner 2026-11-26): a Sweet export leaves out what you chose not to see."""
 
 from urllib.parse import urlsplit
 
@@ -12,7 +14,9 @@ from django.utils import timezone
 from chat import crypto
 from chat.models import ChatMessage, ChatReaction
 from couples.models import CLOSED_SPACE_RETENTION, Membership
+from game.levels import lowest
 from game.models import CustomQuestion
+from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
 from play.models import GameRoom
 
@@ -31,11 +35,15 @@ def exportable_memberships(user, now=None):
 
 def _space(user, membership):
     couple = membership.couple
+    # The level the couple plays (or played) at: the lower of both
+    # settings, including a member who has left a closed space.
+    level = lowest(Membership.objects.filter(couple=couple).values_list("comfort", flat=True))
     space = {
         "status": "closed" if couple.closed_at else "active",
         "created_at": _time(couple.created_at),
         "you_joined_at": _time(membership.joined_at),
         "you_left_at": _time(membership.left_at),
+        "your_comfort_level": membership.comfort,
     }
     if couple.closed_at:
         space["closed_at"] = _time(couple.closed_at)
@@ -49,8 +57,11 @@ def _space(user, membership):
             # True: you wrote it; False: your partner did; null: added before
             # authors were recorded.
             "yours": None if q.author_id is None else q.author_id == user.pk,
+            # Sweet or Spicy; null: added before comfort levels, not reviewed.
+            "level": q.level,
         }
         for q in CustomQuestion.objects.filter(space=couple).order_by("created_at", "pk")
+        if q.author_id == user.pk or card_allowed(q.level, level)
     ]
     space["game_rooms"] = [
         {
@@ -59,7 +70,9 @@ def _space(user, membership):
             "status": room.status,
             "version": room.version,
             "updated_at": _time(room.updated_at),
-            "state": get_game(room.game).view(room.state, viewer_slot=membership.slot),
+            # Spicy Only below Spicy keeps its progress for later, unshown.
+            "state": (get_game(room.game).view(room.state, viewer_slot=membership.slot)
+                      if mode_allowed(room.variant, level) else None),
         }
         for room in GameRoom.objects.filter(couple=couple).order_by("created_at", "pk")
     ]
