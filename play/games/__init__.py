@@ -9,7 +9,7 @@ import random
 import re
 
 from chat.reaction_emoji import is_single_emoji
-from game.card_types import CHALLENGE, card_type
+from game.card_types import CHALLENGE, QUESTION, WOULD, card_type
 from game.truth_or_dare import DARE, TRUTH, display_text
 
 
@@ -52,10 +52,12 @@ def _refit(keys, allowed, new, rng):
 
 class QuestionsGame:
     """A shared shuffled deck: Next shows the next card, Reset reshuffles.
-    Covers today's modes (questions, truth, challenge, spicy, mixed, would)."""
+    The base of the other games; today no mode plays it on its own (a
+    couple's earlier Spicy Only deck is kept as it was)."""
 
     key = "questions"
-    variants = None  # Every mode.
+    # Every mode but Mixed, which plays MixedGame (owner, 2026-11-26).
+    variants = {"questions", "truth", "challenge", "spicy", "would"}
     shows_names = False
 
     def start(self, cards, seed):
@@ -450,6 +452,16 @@ class TruthOrDareGame(DoneFlow):
             return self.start(cards, seed if seed is not None else new_seed())
         raise ActionInvalid("Unknown action.")
 
+    @staticmethod
+    def truth_view(state, viewer_slot):
+        """The truth's answer (typed, seen by both at once, or out loud) and
+        the reactions to it, from this viewer's side."""
+        response, reactions = state.get("response"), state.get("response_reactions", {})
+        return {
+            "response": dict(response, by_you=state["drawn_by"] == viewer_slot) if response else None,
+            "reactions": {"me": reactions.get(str(viewer_slot)), "partner": reactions.get(str(3 - viewer_slot))},
+        }
+
     def _respond(self, state, actor_slot, payload):
         """The player answers their truth for the partner, once: typed (seen
         at once) or said out loud."""
@@ -523,13 +535,9 @@ class TruthOrDareGame(DoneFlow):
         if current:
             current = dict(current, text=display_text(current["text"]))
         truths, dares = len(state["truths"]), len(state["dares"])
-        response = state.get("response")
-        reactions = state.get("response_reactions", {})
         return {
             "current": current,
-            # The truth's answer: typed (seen by both at once) or out loud.
-            "response": dict(response, by_you=state["drawn_by"] == viewer_slot) if response else None,
-            "reactions": {"me": reactions.get(str(viewer_slot)), "partner": reactions.get(str(3 - viewer_slot))},
+            **self.truth_view(state, viewer_slot),
             "done": state.get("done"),  # None, "claimed", "not_yet" or "confirmed".
             "your_turn": state["turn"] == viewer_slot,
             "first_turn_yours": state["first_turn"] == viewer_slot,
@@ -681,8 +689,136 @@ class ChallengeTurnsGame(DoneFlow):
         }
 
 
+class MixedGame(DoneFlow, QuestionsGame):
+    """Mixed Mode (owner, 2026-11-26): one shuffled deck of every mode's
+    cards, each played its own mode's way, from stored data
+    (game.card_types): a question is answered privately by both and
+    revealed together, Would You Rather is picked by both and revealed
+    together, a truth is answered by its player, and a dare or challenge is
+    done by its player and confirmed by the partner.
+
+    Truths, dares and challenges belong to one player at a time and
+    alternate; the first goes to a random player. Questions and Would You
+    Rather are for both and use up no turn. Either partner presses Next.
+    Only a card's player can Skip it: it goes to the end of the deck and the
+    same player gets the next truth, dare or challenge. What belongs to the
+    card on screen goes when it moves on, as in each mode."""
+
+    key = "mixed_turns"
+    variants = {"mixed"}
+    shows_names = True  # "Your truth", "<name>'s dare".
+    TURN_TYPES = (TRUTH, DARE, CHALLENGE)
+    ANSWER_KEYS = ("phase", "answers", "reactions", "seen", "picks", "response", "response_reactions", "done")
+    _PREFIX = re.compile(r"^\s*(truth|dare|challenge)\s*[:\-]\s*", re.IGNORECASE)
+
+    def __init__(self):
+        # Each card type's rules, from its own mode's game.
+        self._answers, self._picks, self._truths = AnswerRevealGame(), PickRevealGame(), TruthOrDareGame()
+
+    def start(self, cards, seed):
+        first = random.Random(seed).choice([1, 2])
+        return self._enter(dict(super().start(cards, seed), turn=first, first_turn=first))
+
+    def apply(self, state, action, actor_slot, cards, payload=None, seed=None):
+        payload = payload or {}
+        if action == "next":
+            return self._enter(self._next(state, cards))  # Dealing starts the card fresh.
+        if action == "reset":
+            return self.start(cards, seed if seed is not None else new_seed())
+        if action == "skip":
+            return self._skip(state, actor_slot, cards)
+        if action == "done":
+            return self._done(state, actor_slot, payload)
+        if action == "confirm":
+            return self._confirm(state, actor_slot, payload)
+        kind = card_type(state["current"]) if state["current"] else None
+        rules = {
+            QUESTION: {"answer": self._answers._answer, "react": self._answers._react, "seen": self._answers._seen},
+            WOULD: {"pick": self._picks._pick},
+            TRUTH: {"respond": self._truths._respond, "react": self._truths._react},
+        }
+        rule = rules.get(kind, {}).get(action)
+        if rule is None:
+            raise ActionInvalid("This card isn't played that way." if kind else "There's no card to play.")
+        return rule(state, actor_slot, payload)
+
+    def forget_answers(self, state):
+        """The card on screen starts fresh; it stays its player's."""
+        return dict(self._strip(state), **self._fresh(state["current"]))
+
+    def insert_card(self, state, card, seed):
+        new = super().insert_card(state, card, seed)
+        return self._enter(new) if state["finished"] and not new["finished"] else new
+
+    def view(self, state, viewer_slot):
+        current = state["current"]
+        kind = card_type(current) if current else None
+        shown = super().view(state, viewer_slot)
+        prefix = self._PREFIX.match(current["text"]) if current else None
+        if prefix:  # The card shows its kind itself, so not its prefix.
+            shown["current"] = dict(current, text=current["text"][prefix.end():].strip() or current["text"])
+        shown.update(type=kind, drawn_by_you=state.get("drawn_by") == viewer_slot,
+                     for_both=state.get("drawn_by") is None)
+        if kind == QUESTION:
+            answers = self._answers.view(state, viewer_slot)
+            shown.update({key: answers[key] for key in
+                          ("phase", "my_answer", "partner_answered", "partner_answer", "partner_seen", "reactions")})
+        elif kind == WOULD:
+            picks = self._picks.view(state, viewer_slot)
+            shown.update({key: picks[key] for key in ("phase", "options", "my_pick", "partner_picked", "partner_pick")})
+        elif kind == TRUTH:
+            shown.update(self._truths.truth_view(state, viewer_slot))
+        elif kind in (DARE, CHALLENGE):
+            shown["done"] = state.get("done")  # None, "claimed", "not_yet" or "confirmed".
+        return shown
+
+    def _enter(self, state):
+        """Deal the card on screen: a truth, dare or challenge goes to the
+        player whose turn it is, and the turn passes; every card starts
+        fresh."""
+        current = state["current"]
+        new = dict(self._strip(state), drawn_by=None)
+        if current is not None and card_type(current) in self.TURN_TYPES:
+            new.update(drawn_by=state["turn"], turn=3 - state["turn"])
+        return dict(new, **self._fresh(current))
+
+    @staticmethod
+    def _fresh(card):
+        kind = card_type(card) if card else None
+        if kind == QUESTION:
+            return {"phase": "answering", "answers": {}, "reactions": {}, "seen": []}
+        if kind == WOULD:
+            return {"phase": "picking", "picks": {}}
+        return {}
+
+    def _strip(self, state):
+        return {key: value for key, value in state.items() if key not in self.ANSWER_KEYS}
+
+    def _skip(self, state, actor_slot, cards):
+        current = state["current"]
+        if current is None or state.get("drawn_by") != actor_slot:
+            raise ActionInvalid("Only the player whose card it is can skip it.")
+        if state.get("response"):
+            raise ActionInvalid("You've already answered this one.")
+        self._check_skip(state)
+        deck, position = list(state["deck"]), state["position"]
+        if position + 1 >= len(deck):
+            raise ActionInvalid("That was the last card.")
+        deck.append(deck.pop(position))  # To the end of the deck.
+        # The same player gets the next truth, dare or challenge.
+        return self._enter(dict(self._strip(state), deck=deck, turn=actor_slot,
+                                current=self._card(as_source(cards), deck[position])))
+
+    def _card_replaced(self, state):
+        """A comfort change replaced the card on screen: its player gets the
+        turn back, and the new card is dealt."""
+        if state.get("drawn_by"):
+            state = dict(state, turn=state["drawn_by"])
+        return self._enter(state)
+
+
 GAMES = {game.key: game for game in (QuestionsGame(), AnswerRevealGame(), PickRevealGame(), TruthOrDareGame(),
-                                     ChallengeTurnsGame())}
+                                     ChallengeTurnsGame(), MixedGame())}
 
 
 def get_game(key):

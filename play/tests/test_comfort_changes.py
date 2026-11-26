@@ -67,7 +67,7 @@ class ChangeSetup(TestCase):
             if LEAK in self.current_text(player):
                 return
             game = player.room.game
-            if game in ("answer_reveal", "pick_reveal", "questions"):
+            if game in ("answer_reveal", "pick_reveal", "questions", "mixed_turns"):
                 state = player.act(self.ann, "next")
             elif game == "truth_or_dare":
                 turn = self.ann if state["your_turn"] else self.ben

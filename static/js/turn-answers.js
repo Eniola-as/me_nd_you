@@ -7,6 +7,8 @@
 //   or "Not yet" (then it's back to you).
 //   Drawing the next card is always allowed, but warns first while the
 //   partner's card is unfinished.
+//   Mixed: each card plays its own mode's way; a truth, dare or challenge
+//   says whose it is.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
@@ -81,5 +83,11 @@
     return null;
   }
 
-  return { truthPanel, donePanel, moveOnWarning };
+  // Mixed: "Your truth", "<name>'s dare"; nothing on a card for both of you.
+  function turnLabel(state, partner) {
+    if (!state.current || state.for_both) return null;
+    return `${state.drawn_by_you ? "Your" : `${partner}'s`} ${state.type}`;
+  }
+
+  return { truthPanel, donePanel, moveOnWarning, turnLabel };
 });

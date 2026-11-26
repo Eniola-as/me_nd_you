@@ -107,6 +107,21 @@ class Player:
                 state = self.act(self.users[0], "next")
             elif game == "questions":
                 state = self.act(self.users[1], "next")
+            elif game == "mixed_turns":  # Each card its own mode's way.
+                card, kind = state["current"]["key"], state["type"]
+                mine, theirs = self.users if state["drawn_by_you"] else self.users[::-1]
+                if kind == "question":
+                    self.act(self.users[0], "answer", card=card, text="Mine")
+                    self.act(self.users[1], "answer", card=card, text="Yours")
+                elif kind == "would":
+                    self.act(self.users[0], "pick", card=card, choice="a")
+                    self.act(self.users[1], "pick", card=card, choice="b")
+                elif kind == "truth":
+                    self.act(mine, "respond", card=card, text="Said")
+                else:
+                    self.act(mine, "done", card=card)
+                    self.act(theirs, "confirm", card=card, verdict="yes")
+                state = self.act(self.users[1], "next")
             elif game == "truth_or_dare":
                 turn = self.users[0] if state["your_turn"] else self.users[1]
                 kind = "truth" if state["truths_left"] else "dare"

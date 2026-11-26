@@ -647,6 +647,8 @@
       const turnBased = game === "truth_or_dare" || challengeTurns;
       const answering = game === "answer_reveal";
       const picking = game === "pick_reveal";
+      // Mixed: each card plays its own mode's way (the server says which).
+      const mixed = game === "mixed_turns";
 
       function csrfToken() {
         const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
@@ -681,7 +683,10 @@
       const nextWarning = document.getElementById("next-warning");
       let lastAnswerState = null; // { state, partner } from the last update.
       function nextWarningText() {
-        if (!answering || !lastAnswerState) return null;
+        if (mixed && lastTurns && lastTurns.state.type !== "question") {
+          return turnAnswers.moveOnWarning(lastTurns.state, lastTurns.partner);
+        }
+        if (!(answering || mixed) || !lastAnswerState) return null;
         const { state, partner } = lastAnswerState;
         if (!state.current || state.finished) return null;
         if (state.phase === "revealed") {
@@ -813,7 +818,8 @@
       let shownKey = null;
       const room = createRoomClient({
         url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws/room/${game}/${encodeURIComponent(mode)}/`,
-        onState: turnBased ? renderTurns : answering ? renderAnswers : picking ? renderPicks : renderRoomState,
+        onState: turnBased ? renderTurns : answering ? renderAnswers : picking ? renderPicks
+          : mixed ? renderMixed : renderRoomState,
         onError(error) {
           if (truthReactionTap && error.requestId === truthReactionTap.id) {
             if (error.reason === "stale") {
@@ -1091,6 +1097,33 @@
       } else if (turnBased) {
         document.getElementById("nextBtn").hidden = true;
         for (const el of [truthBtn, dareBtn, skipBtn, turnBanner]) el.hidden = false;
+      } else if (mixed) {
+        skipBtn.hidden = false; // For the player whose truth, dare or challenge it is.
+      }
+
+      // Mixed: show the panel for this card's type, and whose card it is.
+      function renderMixed(message) {
+        const { state, names } = message;
+        const partner = (names && names.partner) || "Your partner";
+        lastTurns = { state, partner };
+        doneRequest = null; // Each update shows where the card stands.
+        if (state.type === "question") {
+          renderAnswers(message);
+        } else {
+          renderRoomState(message);
+          answerPanel.hidden = true;
+          lastAnswerState = null;
+        }
+        if (state.type === "would") renderPicks(message);
+        else pickPanel.hidden = true;
+        renderTruth(state, partner);
+        renderDone(state, partner);
+        const label = turnAnswers.turnLabel(state, partner);
+        cardKind.textContent = label || "";
+        cardKind.hidden = !label;
+        skipBtn.disabled = !(state.current && state.drawn_by_you && state.remaining > 0 && !state.response
+          && state.done !== "confirmed");
+        if (!nextWarningText()) hideNextWarning(); // Finished, or moved on.
       }
 
       // Answering a truth: typed (sent once, seen by the partner at once) or

@@ -32,16 +32,16 @@ LABELS = dict(Question.MODES)
 LEVEL_LABELS = dict(LEVELS)
 # Which game each mode plays: turn-based Truth or Dare and Challenges,
 # private answers for Questions and Spicy Only (owner, 2026-10-29), private
-# picks for Would You Rather, and a shared deck either partner advances for
-# Mixed. A couple's earlier Spicy deck (the shared-deck room) is left as it
-# was; Spicy starts a fresh private-answers deck.
+# picks for Would You Rather, and for Mixed each card its own mode's way
+# (owner, 2026-11-26). A couple's earlier Spicy deck (the shared-deck room)
+# is left as it was; Spicy starts a fresh private-answers deck.
 MODE_GAMES = {
     "questions": "answer_reveal",
     "would": "pick_reveal",
     "truth": "truth_or_dare",
     "challenge": "challenge_turns",
     "spicy": "answer_reveal",
-    "mixed": "questions",
+    "mixed": "mixed_turns",
 }
 
 

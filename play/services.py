@@ -128,8 +128,9 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
 
 def _notify_answers(room, user, action, before, after):
     """Private-answer games: "<name> answered" for the partner, and "your
-    answers are revealed" for whoever answered first. No answer text."""
-    if room.game != games.AnswerRevealGame.key:
+    answers are revealed" for whoever answered first. No answer text.
+    Mixed's questions too."""
+    if room.game not in (games.AnswerRevealGame.key, games.MixedGame.key):
         return
     if action == "answer":
         notifications.mark_read(user, kind=notifications.ANSWERED, couple_id=room.couple_id, mode=room.variant)
@@ -147,8 +148,8 @@ def _notify_turns(room, user, action, after):
     """Truth or Dare and Challenges. A typed truth: "<name> answered their
     truth" (out loud, they're together). A dare or challenge: Done asks the
     partner, and their yes or not yet goes back. Never any text. All gone
-    once the card moves on."""
-    if room.game not in (games.TruthOrDareGame.key, games.ChallengeTurnsGame.key):
+    once the card moves on. Mixed's truths, dares and challenges too."""
+    if room.game not in (games.TruthOrDareGame.key, games.ChallengeTurnsGame.key, games.MixedGame.key):
         return
     couple_id, mode = room.couple_id, room.variant
     if action == "respond" and (after.get("response") or {}).get("text"):
@@ -160,7 +161,7 @@ def _notify_turns(room, user, action, after):
         notifications.mark_read(user, kind=notifications.DONE_CLAIMED, couple_id=couple_id)
         verdict = notifications.DONE_CONFIRMED if after.get("done") == "confirmed" else notifications.DONE_NOT_YET
         notifications.notify_partner(user, couple_id, verdict, mode)
-    elif action in ("choose", "draw", "skip", "reset"):
+    elif action in ("choose", "draw", "next", "skip", "reset"):
         for member in Membership.objects.active().filter(couple_id=couple_id).select_related("user"):
             for kind in notifications.TURN_KINDS:
                 notifications.mark_read(member.user, kind=kind, couple_id=couple_id)

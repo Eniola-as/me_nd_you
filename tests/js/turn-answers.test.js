@@ -1,7 +1,7 @@
 // What the truth panel shows in Truth or Dare, and when moving on warns first.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { truthPanel, donePanel, moveOnWarning } = require("../../static/js/turn-answers.js");
+const { truthPanel, donePanel, moveOnWarning, turnLabel } = require("../../static/js/turn-answers.js");
 
 const truth = { key: "t1", kind: "truth", text: "Question?" };
 const dare = { key: "d1", kind: "dare", text: "Do it." };
@@ -73,6 +73,15 @@ test("their dare or challenge: confirm once they tap Done", () => {
   assert.deepEqual(theirs("claimed"), { show: true, done: false, confirm: true, status: "Ben says they did it." });
   assert.equal(theirs("not_yet").status, "You said not yet. Waiting for Ben.");
   assert.equal(theirs("confirmed").status, "You confirmed it.");
+});
+
+test("Mixed: whose card it is, or nothing for a card for both", () => {
+  assert.equal(turnLabel({ current: truth, type: "truth", drawn_by_you: true, for_both: false }, "Ben"), "Your truth");
+  assert.equal(turnLabel({ current: dare, type: "dare", drawn_by_you: false, for_both: false }, "Ben"), "Ben's dare");
+  assert.equal(turnLabel({ current: challenge, type: "challenge", drawn_by_you: false, for_both: false }, "Ben"),
+    "Ben's challenge");
+  assert.equal(turnLabel({ current: { key: "q1" }, type: "question", drawn_by_you: false, for_both: true }, "Ben"), null);
+  assert.equal(turnLabel({ current: null, type: null, for_both: true }, "Ben"), null);
 });
 
 test("drawing while the partner's dare or challenge isn't confirmed warns first", () => {
