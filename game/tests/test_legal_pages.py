@@ -65,6 +65,16 @@ class LegalPagesTests(TestCase):
         for draft_only in ["Terms of Use", "Notes for the owner", "Legal basis"]:
             self.assertNotIn(draft_only, html)
 
+    def test_the_comfort_setting_is_described_and_everyone_agrees_again(self):
+        """Comfort levels (owner, 2026-11-26): the setting is collected, and
+        with two people the level can reveal the partner's choice."""
+        text = " ".join(strip_tags(Client().get("/privacy/").content.decode()).split())
+        self.assertIn("and your comfort level (Sweet or Spicy) and the level chosen for each custom question. "
+                      "You play at the lower of your two settings, so your partner can sometimes tell which "
+                      "level you picked.", text)
+        self.assertNotEqual(settings.POLICY_VERSION, "beta-2026-10-30-6")
+        self.assertNotIn("draft", settings.POLICY_VERSION)
+
     def test_the_contact_email_and_policy_version_come_from_settings(self):
         response = Client().get("/privacy/")
         self.assertContains(response, "privacy@example.com")
