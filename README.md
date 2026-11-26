@@ -21,6 +21,7 @@ visit https://me-nd-you.onrender.com
 - One shared mode per couple, shown on every member page ("Now playing"); switching is a request the partner accepts, and every mode keeps its progress
 - Truth or Dare and Challenges in turns (unlimited skips); Spicy Only and Mixed as a shared deck either partner advances
 - Would You Rather: each partner picks privately, and both picks are revealed together
+- A comfort level, Sweet or Spicy, that each partner sets on the space page; the couple plays at the lower of the two ("Playing at: Sweet"), enforced on the server in every mode. Spicy Only needs Spicy, and lowering the level mid-game replaces a Spicy card at once
 - Adding your own prompt matches the mode: a Truth/Dare choice in Truth or Dare, and a category in Mixed Mode
 - A server-held game: both partners always see the same card, in real time over WebSockets
 - Questions mode: each partner can answer privately, and both answers are revealed together once you've both answered (answering is optional)
@@ -199,7 +200,7 @@ Still to do by the owner before launch:
 
 In this order, each with its own plan and approval first:
 
-1. Comfort setting (Sweet / Spicy), chosen by each partner, the couple playing at the lower of the two, enforced on the server in every mode
+1. Comfort setting (Sweet / Spicy), chosen by each partner, the couple playing at the lower of the two, enforced on the server in every mode (built, not deployed yet)
 2. Would You Rather with private picks, revealed together (done for the beta)
 3. Saved answer history for Questions mode, encrypted at rest like chat, and included in data export and account deletion
 4. PWA offline loading and install (done for the beta)

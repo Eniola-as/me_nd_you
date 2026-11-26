@@ -143,6 +143,11 @@ Spicy, Challenge, Mixed, Would You Rather as plain prompts):
 - Actions: `next`, `reset` (new shuffled deck), later `skip` (no penalty).
 - Custom questions added mid-game are inserted at a random later position
   of the remaining deck, so both partners get them, once.
+- Comfort levels (play.comfort): the card source only holds cards at or
+  below the couple's level. When the level changes, `refit(state, cards,
+  seed, added)` drops cards no longer allowed from the unplayed part
+  (replacing the one on screen) and mixes in the `added` ones; played and
+  drawn cards stay played.
 
 Later types plug into the same engine: "answer then reveal" (simultaneous
 answers, hidden until both submit), turn-based Truth or Dare (whose turn is

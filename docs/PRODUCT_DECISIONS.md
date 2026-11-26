@@ -179,3 +179,40 @@ custom questions) and adds optional private answers:
 - **Deploy safety:** with `DEBUG` off, `check --deploy` errors on a draft
   policy version, unresolved placeholders in the published notice, or a
   missing privacy contact.
+
+## 8. Comfort levels: Sweet and Spicy (decided 2026-10-28 and 2026-11-26)
+
+- **Two levels:** Spicy is explicit or sexual content; Sweet is everything
+  else. The 2,067 original questions and dares use the owner-approved
+  classification (`game/data/sweet_spicy_classification.tsv`, 700 Sweet);
+  the 1,038 imported questions are all Sweet, so 1,738 Sweet in all.
+  Anything unclassified, including a question edited in the admin, counts
+  as Spicy.
+- **Whose setting:** each partner sets their own on the couple space page;
+  the couple plays at the lower of the two. Pages say only "Playing at:
+  Sweet", never whose setting it is, though with two people a partner can
+  sometimes tell (the privacy notice says so).
+- **Defaults:** members from before comfort levels are Spicy, so nothing
+  changed for them; new members start at Sweet, including someone joining
+  an existing space.
+- **Enforced on the server** in every mode: decks, Truth or Dare pools,
+  Challenge piles, Mixed, Would You Rather and private answers only hold
+  cards at or below the level. Spicy Only needs Spicy; below it the tile is
+  locked with "Spicy Only opens when you both choose Spicy."
+- **Changing mid-game:** lowering replaces a card on screen above the new
+  level straight away for both (its answers or picks go with it) and
+  forgets a "previous question" above it. Raising mixes the newly allowed
+  cards into the unplayed part of open games. Dropping below Spicy while
+  playing Spicy Only switches the couple to Questions; Spicy Only keeps its
+  progress for later, and a pending request for it is cancelled.
+- **Custom questions:** the author picks Sweet or Spicy, defaulting to the
+  couple's level. Questions from before comfort levels count as Spicy until
+  reviewed: the space page says "You have N custom questions to review"
+  and lists them with a keyword-rule guess already chosen. The author
+  confirms; either partner may when the author isn't known.
+- **Download my data:** your own setting and each custom question's level.
+  Your own custom questions are always included; your partner's only at or
+  below the couple's level. Spicy Only's saved progress is left out while
+  the couple plays below Spicy.
+- **Later:** the same levels will keep intimate content out of Friends
+  spaces (docs/EXPANSION_PLAN.md).

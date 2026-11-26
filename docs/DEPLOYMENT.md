@@ -171,8 +171,9 @@ data and that system has been removed. The PostgreSQL database starts empty.
 - The site loads over HTTPS, and `/admin/` is not the admin path.
 - Two browsers on the same couple: Next on one shows the question on the
   other (WebSockets work).
-- A new couple's first load in "Questions" mode shows 889 left: 890
-  questions, with the first one on the card.
+- A new couple (both at Sweet) first loading "Questions" mode shows 769
+  left: 770 Sweet questions, with the first one on the card. An existing
+  couple from before comfort levels is at Spicy and still sees 889 left.
 - In "Questions" mode, answer on one device: the other shows "<name> has
   answered." but not the answer, until it answers too.
 - Chat: a message sent on one device arrives on the other with an unread
@@ -253,6 +254,12 @@ Limits:
   written after that backup is lost, so take it right before deploying.
 
 ## Migration history notes
+
+- `game/migrations/0012_comfort_levels.py` marks the approved Sweet
+  questions by their exact text and prints `Comfort levels: N questions
+  marked Sweet, 1738 expected.` in the build log. A lower N means some
+  questions were edited or removed; they stay Spicy (hidden from Sweet
+  couples) until fixed. Reversing it removes only the new fields.
 
 - `game/migrations/0001_squashed_0005_repair_questions.py` replaces
   `0001`-`0005`. Fresh databases (and PostgreSQL in particular) use only the
