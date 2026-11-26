@@ -53,8 +53,8 @@ class SignUpConsentTests(TestCase):
             "I've read the beta privacy notice and its safety rules and understand Me & You is a beta.",
             "I consent to Me & You storing and processing the intimate and sensitive things I share (such as "
             "answers and messages about my relationship and sex life), only to run the app for me and my partner. "
-            "Chat messages are encrypted when stored. Answers in Questions and Spicy Only aren't encrypted, "
-            "but they're deleted as soon as either of you moves to the next question or resets the game. "
+            "Chat messages are encrypted when stored. Answers in games, including typed answers to truths, "
+            "aren't encrypted, but they're deleted as soon as the card moves on or the game is reset. "
             "Custom questions are kept until your couple space is deleted, or until the person who wrote them "
             "deletes their account.",
             "I consent to Me & You using Render (web service and PostgreSQL database in Oregon, USA) "

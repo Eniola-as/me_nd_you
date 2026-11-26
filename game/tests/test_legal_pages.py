@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+from html import unescape
 from pathlib import Path
 
 from django.conf import settings
@@ -74,6 +75,23 @@ class LegalPagesTests(TestCase):
                       "level you picked.", text)
         self.assertNotEqual(settings.POLICY_VERSION, "beta-2026-10-30-6")
         self.assertNotIn("draft", settings.POLICY_VERSION)
+
+    def test_game_answers_include_typed_truths_and_everyone_agrees_again(self):
+        """Truth answers and Done (owner-approved wording, 2026-11-27)."""
+        text = " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+        for approved in [
+            "Answers in games (Questions, Spicy Only, Mixed, and typed answers to truths), with their emoji "
+            "reactions, are kept only until the card moves on (Next, the next draw, or a reset). We also keep "
+            "whether each of you has seen the revealed answers and whether a dare or challenge was marked done.",
+            "your answers (only after you've both answered) and your typed answers to truths, as soon as you "
+            "send them,",
+            "Answers in games (including typed answers to truths), and custom questions, are not encrypted.",
+            "Answers in games (including typed answers to truths): deleted when the card moves on or the game "
+            "is reset, when you switch games, and when the space closes.",
+        ]:
+            self.assertIn(approved, text)
+        self.assertNotIn("Answers in Questions and Spicy Only", text)
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-27-1")
 
     def test_the_contact_email_and_policy_version_come_from_settings(self):
         response = Client().get("/privacy/")
