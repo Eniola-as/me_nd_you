@@ -1,0 +1,49 @@
+{% extends "accounts/base.html" %}
+{% block title %}Saved answers{% endblock %}
+{% block content %}
+  <h1>Saved answers</h1>
+  <p class="links"><a href="/space/">Back to your couple space</a> · <a href="/play/?mode=questions">Play Questions</a></p>
+  {% if hidden %}
+    <p class="banner" role="status"><span>Spicy cards stay hidden while you play at Sweet.</span></p>
+  {% endif %}
+  {% for card in page %}
+    <section class="saved-card" style="border-top: 1px solid var(--border); padding: 12px 0">
+      <h2 style="font-size: 17px; margin: 0 0 4px">{{ card.question }}</h2>
+      <p class="help-text" style="margin: 0 0 8px">{{ card.revealed_at|date:"j F Y" }}</p>
+      {% for answer in card.answers %}
+        <div style="margin: 0 0 8px">
+          <strong>{{ answer.who }}</strong>
+          <p style="margin: 2px 0">{{ answer.text }}</p>
+          {% if answer.reactions %}<p style="margin: 0" aria-label="Reactions">{{ answer.reactions|join:" " }}</p>{% endif %}
+        </div>
+      {% endfor %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="record" value="{{ card.id }}" />
+        <button type="submit" name="action" value="delete" class="secondary">Delete for both of us</button>
+      </form>
+    </section>
+  {% empty %}
+    <p>No saved answers yet.</p>
+  {% endfor %}
+  {% if page.has_other_pages %}
+    <p class="links">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
+      {% if page.has_previous and page.has_next %} · {% endif %}
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older</a>{% endif %}
+    </p>
+  {% endif %}
+  {% if total or hidden %}
+    <details>
+      <summary class="links">Delete all saved answers</summary>
+      <p>This deletes every saved card, including any hidden while you play at Sweet, for both of you.
+        It can't be undone.</p>
+      <form method="post">
+        {% csrf_token %}
+        <label><input type="checkbox" name="confirm" value="yes" required style="width: auto" />
+          I understand that this deletes them for both of us</label>
+        <button type="submit" name="action" value="delete_all" class="secondary">Delete all</button>
+      </form>
+    </details>
+  {% endif %}
+{% endblock %}

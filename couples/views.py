@@ -11,7 +11,7 @@ from django.views.decorators.http import require_http_methods
 from accounts.views import rate_limited
 from notifications import services as notifications
 from game.levels import suggest
-from play import comfort, modes
+from play import comfort, history, modes
 
 from . import services
 from .notices import closure_notice_for, send_closure_notices
@@ -84,6 +84,8 @@ def space(request):
         "closure_notice": closure_notice_for(user),
         # Custom questions from before comfort levels, with a first guess.
         "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user)],
+        # "Save our answers": each partner's own choice, seen by both.
+        "save_answers": history.choices(user),
         **modes.page_context(user),
     })
 
@@ -166,6 +168,9 @@ def _handle_action(request):
                     choices[int(pk)] = value
             saved = comfort.review_questions(user, choices)
             messages.success(request, f"Saved {saved} question{'s' if saved != 1 else ''}.")
+        elif action in ("save_answers_on", "save_answers_off"):
+            history.set_saving(user, action == "save_answers_on")
+            messages.success(request, "Saved.")
         elif action == "set_comfort":
             level = comfort.set_level(user, request.POST.get("level"))
             messages.success(request, f"Saved. You're playing at {modes.LEVEL_LABELS[level]}.")

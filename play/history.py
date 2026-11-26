@@ -115,3 +115,68 @@ def _save_reactions(record_id, couple_id, reactions):
         for owner, by in reactions.items() for reactor, emoji in by.items()
         if authors.get(int(owner)) in by_author and int(reactor) in authors
     )
+
+
+CANT_SHOW_CARD = "This card can't be shown."
+CANT_SHOW_ANSWER = "This answer can't be shown."
+PAGE_SIZE = 20
+
+
+def records_for(user):
+    """(cards, hidden): the couple's saved cards this member may see now,
+    newest first, decrypted; and whether any are hidden because they are
+    above the level the couple plays at (kept, not deleted)."""
+    from couples.services import active_couple, partner_of
+
+    from .comfort import card_allowed, couple_level
+
+    couple = active_couple(user)
+    if couple is None:
+        return [], False
+    level = couple_level(couple.pk)
+    partner = partner_of(user)
+    partner_name = partner.name_for_partner if partner else "Your partner"
+    records = AnswerRecord.objects.filter(couple=couple).order_by("-revealed_at", "-pk").prefetch_related(
+        "answers__reactions")
+    cards, hidden = [], False
+    for record in records:
+        if not card_allowed(record.level, level):
+            hidden = True
+            continue
+        answers = sorted(record.answers.all(), key=lambda answer: answer.author_id != user.pk)  # Yours first.
+        cards.append({
+            "id": record.pk,
+            "question": crypto.decrypt(record.question) or CANT_SHOW_CARD,
+            "revealed_at": record.revealed_at,
+            "answers": [{
+                "who": "You" if answer.author_id == user.pk else partner_name,
+                "text": crypto.decrypt(answer.body) or CANT_SHOW_ANSWER,
+                "reactions": [reaction.emoji for reaction in answer.reactions.all()],
+            } for answer in answers],
+        })
+    return cards, hidden
+
+
+def delete_record(user, record_id):
+    """Either partner deletes a saved card, for both. True if one went."""
+    from couples.services import active_couple
+
+    couple = active_couple(user)
+    if couple is None:
+        return False
+    deleted, _ = AnswerRecord.objects.filter(couple=couple, pk=record_id).delete()
+    return bool(deleted)
+
+
+def delete_all(user):
+    """Either partner deletes every saved card, for both, including any
+    hidden while the couple plays below their level. Returns how many."""
+    from couples.services import active_couple
+
+    couple = active_couple(user)
+    if couple is None:
+        return 0
+    records = AnswerRecord.objects.filter(couple=couple)
+    count = records.count()
+    records.delete()
+    return count

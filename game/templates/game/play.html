@@ -377,6 +377,14 @@
         color: #aaa;
         font-size: 14px;
       }
+      /* Saved answers (Questions only): a quiet link, like the previous question. */
+      #saved-answers-link {
+        margin: 10px 0 0;
+        font-size: 14px;
+      }
+      #saved-answers-link a {
+        color: var(--accent);
+      }
       #previous-question summary {
         min-height: 44px;
         padding: 12px 0;
@@ -519,6 +527,10 @@
         <h3 id="truth-answer-name">Your answer</h3><p id="truth-answer-text"></p><div id="truth-reactions"></div>
       </div>
     </section>
+
+    {% if mode_state.mode == "questions" %}
+      <p id="saved-answers-link"><a href="/answers/">Saved answers</a></p>
+    {% endif %}
 
     <section id="done-panel" aria-label="Done" hidden>
       <p id="done-status" role="status"></p>

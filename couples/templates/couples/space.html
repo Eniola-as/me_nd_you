@@ -114,6 +114,24 @@
       </fieldset>
       <button type="submit" name="action" value="set_comfort" class="secondary">Save my setting</button>
     </form>
+    {% if partner %}
+      <h2 id="save-answers">Save our answers</h2>
+      <p>Keep the cards you both answer and reveal in Questions, with your reactions, so you can look back
+        at them. They're saved only while both of you have this on, and they're encrypted when stored.
+        Turning it off stops saving and keeps what's saved. Either of you can delete a saved card, or all
+        of them, for both of you.</p>
+      <p>You: {{ save_answers.mine|yesno:"on,off" }} · {{ partner.name_for_partner }}: {{ save_answers.partner|yesno:"on,off" }}</p>
+      <p>{% if save_answers.mine and save_answers.partner %}Saving: your revealed answers in Questions are kept.{% else %}Not saving yet: you both need to turn it on.{% endif %}</p>
+      <form method="post">
+        {% csrf_token %}
+        {% if save_answers.mine %}
+          <button type="submit" name="action" value="save_answers_off" class="secondary">Turn off</button>
+        {% else %}
+          <button type="submit" name="action" value="save_answers_on" class="secondary">Turn on</button>
+        {% endif %}
+      </form>
+      <a class="button" href="/answers/">See saved answers</a>
+    {% endif %}
     {% if review_questions %}
       <h2 id="review">Review your custom questions</h2>
       <p>These were added before Sweet and Spicy existed, so they count as Spicy until you choose.

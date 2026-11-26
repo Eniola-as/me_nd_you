@@ -9,6 +9,7 @@ urlpatterns = [
     path("offline/", views.offline_page, name="offline"),
     path("modes/", views.mode_select_page, name="modes"),
     path("play/", views.play_page, name="play"),
+    path("answers/", views.answers_page, name="answers"),
     path("api/space/mode/", views.space_mode, name="space_mode"),
     path(
         "api/space/custom-questions/",

@@ -5,9 +5,11 @@ from django.contrib.staticfiles import finders
 from django.templatetags.static import static
 from django.http import HttpResponse
 from django.views.decorators.cache import cache_control
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_http_methods
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
@@ -18,7 +20,7 @@ from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 
 from couples.services import active_couple
 from notifications import services as notifications
-from play import comfort, modes
+from play import comfort, history, modes
 from play.services import add_custom_card
 
 from .models import CustomQuestion
@@ -145,6 +147,37 @@ def couple_member_required(view):
 @ensure_csrf_cookie  # The mode API needs the CSRF token for POSTs.
 def mode_select_page(request):
     return render(request, "game/mode_select.html", modes.page_context(request.user))
+
+
+class SpaceActionThrottle(ClientRateThrottle):
+    scope = "space_action"  # The same limit as the space page's forms.
+
+
+@couple_member_required
+@require_http_methods(["GET", "POST"])
+def answers_page(request):
+    """Saved answers (play.history): the couple's revealed Questions cards,
+    newest first; either partner deletes one, or all, for both."""
+    if request.method == "POST":
+        if not SpaceActionThrottle().allow_request(request, None):
+            return HttpResponse("Too many attempts. Please wait a minute and try again.", status=429)
+        action = request.POST.get("action")
+        if action == "delete":
+            record = request.POST.get("record", "")
+            if record.isdigit() and history.delete_record(request.user, int(record)):
+                messages.success(request, "Deleted for both of you.")
+        elif action == "delete_all":
+            if request.POST.get("confirm") != "yes":
+                messages.error(request, "Tick the box to confirm that you want to delete every saved card.")
+            else:
+                count = history.delete_all(request.user)
+                messages.success(request, f"Deleted {count} saved card{'s' if count != 1 else ''} for both of you.")
+        return redirect("/answers/")
+    cards, hidden = history.records_for(request.user)
+    page = Paginator(cards, history.PAGE_SIZE).get_page(request.GET.get("page"))
+    response = render(request, "game/answers.html", {"page": page, "hidden": hidden, "total": len(cards)})
+    response["Cache-Control"] = "no-store"  # Never kept by the browser.
+    return response
 
 
 @couple_member_required
