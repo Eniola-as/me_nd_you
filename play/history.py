@@ -1,0 +1,117 @@
+"""Saved answer history for Questions (owner, 2026-11-26).
+
+Off by default. Each partner turns "Save our answers" on or off, and sees
+the other's choice; cards are saved only while both have it on. Turning it
+off stops saving and keeps what is saved. Only a revealed card is saved:
+its question's text and level, both answers with their authors, and the
+emoji reactions until the card moves on. A lone answer is still deleted
+unseen on Next, and Spicy Only is never saved.
+
+Everything readable is encrypted with the chat keys (chat.crypto), so it
+rotates with them. Without a key nothing is saved; never in plain text.
+"""
+
+import logging
+
+from chat import crypto
+from couples.models import Membership
+from game.levels import SPICY
+from game.models import CustomQuestion, Question
+
+from .models import AnswerRecord, SavedAnswer, SavedReaction
+
+logger = logging.getLogger(__name__)
+
+GAME, MODE = "answer_reveal", "questions"
+
+
+def set_saving(user, on):
+    """Turn this member's own choice on or off."""
+    from couples.services import active_couple
+
+    couple = active_couple(user)
+    if couple is None:
+        return
+    Membership.objects.active().filter(couple=couple, user=user).update(save_answers=bool(on))
+
+
+def choices(user):
+    """{"mine": bool, "partner": bool}, for the space page. A shared choice:
+    each partner sees the other's."""
+    from couples.services import active_couple
+
+    couple = active_couple(user)
+    members = Membership.objects.active().filter(couple=couple) if couple else Membership.objects.none()
+    mine = partner = False
+    for member in members:
+        if member.user_id == user.pk:
+            mine = member.save_answers
+        else:
+            partner = member.save_answers
+    return {"mine": mine, "partner": partner}
+
+
+def saving_on(couple_id):
+    """Both members are here and both have it on."""
+    on = list(Membership.objects.active().filter(couple_id=couple_id).values_list("save_answers", flat=True))
+    return len(on) == 2 and all(on)
+
+
+def on_action(room, action, before, after):
+    """Called by play.services inside the room's transaction, before the new
+    state is stored. Returns the state to store: on a saved reveal it
+    carries the record's id ("saved", never sent to players), so reactions
+    reach this reveal's record only."""
+    if room.game != GAME or room.variant != MODE:
+        return after
+    if action == "answer" and before.get("phase") != "revealed" and after.get("phase") == "revealed":
+        if saving_on(room.couple_id):
+            record = _save(room, after)
+            if record is not None:
+                return dict(after, saved=record.pk)
+    elif action == "react" and after.get("saved"):
+        _save_reactions(after["saved"], room.couple_id, after.get("reactions", {}))
+    return after
+
+
+def _authors(couple_id):
+    return dict(Membership.objects.active().filter(couple_id=couple_id).values_list("slot", "user_id"))
+
+
+def _save(room, state):
+    card = state["current"]
+    try:
+        question = crypto.encrypt(card["text"])
+        answers = {int(slot): crypto.encrypt(text) for slot, text in state["answers"].items()}
+    except crypto.ChatKeyMissing:
+        logger.warning("Answer history: no encryption key set, so a revealed card wasn't saved.")
+        return None
+    authors = _authors(room.couple_id)
+    record = AnswerRecord.objects.create(couple_id=room.couple_id, card=card["key"], question=question,
+                                         level=_level(card["key"]))
+    SavedAnswer.objects.bulk_create(
+        SavedAnswer(record=record, author_id=authors[slot], body=body) for slot, body in answers.items()
+    )
+    return record
+
+
+def _level(key):
+    """The card's level now; a custom question not reviewed yet counts as
+    Spicy, as in play."""
+    kind, _, pk = key.partition(":")
+    model = {"q": Question, "c": CustomQuestion}.get(kind)
+    level = model.objects.filter(pk=pk).values_list("level", flat=True).first() if model and pk.isdigit() else None
+    return level or SPICY
+
+
+def _save_reactions(record_id, couple_id, reactions):
+    """Make the record's reactions match the game's ({answer's slot:
+    {reactor's slot: emoji}}). The record may have been deleted."""
+    authors = _authors(couple_id)
+    by_author = {a.author_id: a for a in SavedAnswer.objects.filter(record_id=record_id, record__couple_id=couple_id)}
+    SavedReaction.objects.filter(answer__in=by_author.values()).delete()
+    SavedReaction.objects.bulk_create(
+        SavedReaction(answer=by_author[authors[int(owner)]], user_id=authors[int(reactor)], emoji=emoji)
+        for owner, by in reactions.items() for reactor, emoji in by.items()
+        if authors.get(int(owner)) in by_author and int(reactor) in authors
+    )

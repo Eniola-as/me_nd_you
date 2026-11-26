@@ -194,4 +194,5 @@ class ComfortMigrationTests(TransactionTestCase):
         user = get_user_model().objects.create_user(email="old@example.com", password="a-long-passphrase-1")
         couple = old.get_model("couples", "Couple").objects.create()
         old.get_model("couples", "Membership").objects.create(couple=couple, user_id=user.pk, slot=1)
-        self.assertEqual(Membership.objects.get(user_id=user.pk).comfort, levels.SWEET)
+        # Only this column: later migrations add others that don't exist yet here.
+        self.assertEqual(Membership.objects.values_list("comfort", flat=True).get(user_id=user.pk), levels.SWEET)

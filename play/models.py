@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from game.levels import LEVELS
+
 
 class GameRoom(models.Model):
     """The authoritative state of one game for one couple space. Every change
@@ -79,3 +81,43 @@ class CoupleMode(models.Model):
 
     def __str__(self):
         return f"{self.couple}: {self.mode}{' (switch requested)' if self.pending_mode else ''}"
+
+
+class AnswerRecord(models.Model):
+    """One revealed Questions card in the couple's saved answer history
+    (owner, 2026-11-26; play.history). The question's text is encrypted with
+    the chat keys (chat.crypto), as are the answers."""
+
+    couple = models.ForeignKey("couples.Couple", on_delete=models.CASCADE, related_name="answer_records")
+    card = models.CharField(max_length=40)  # The card's key, e.g. "q:12".
+    question = models.TextField()  # Encrypted: the text as it was shown.
+    level = models.CharField(max_length=10, choices=LEVELS)  # The card's level then.
+    revealed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["couple", "-revealed_at"], name="play_answer_record_list")]
+
+    def __str__(self):
+        return f"Saved answers {self.pk} for {self.couple}"  # Never the text.
+
+
+class SavedAnswer(models.Model):
+    """One partner's answer in a record; deleted with its author's account."""
+
+    record = models.ForeignKey(AnswerRecord, on_delete=models.CASCADE, related_name="answers")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    body = models.TextField()  # Encrypted.
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["record", "author"], name="play_one_saved_answer_each")]
+
+
+class SavedReaction(models.Model):
+    """An emoji on a saved answer, as it was when the card moved on."""
+
+    answer = models.ForeignKey(SavedAnswer, on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    emoji = models.CharField(max_length=32)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["answer", "user"], name="play_one_saved_reaction_each")]

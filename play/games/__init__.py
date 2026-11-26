@@ -193,7 +193,9 @@ class AnswerRevealGame(QuestionsGame):
 
     @staticmethod
     def forget_answers(state):
-        return dict(state, answers={}, phase="answering", reactions={}, seen=[])
+        # "saved" links the card to its record in the answer history (play.history).
+        kept = {key: value for key, value in state.items() if key != "saved"}
+        return dict(kept, answers={}, phase="answering", reactions={}, seen=[])
 
     def refit(self, state, cards, seed, added=()):
         new = super().refit(state, cards, seed, added)

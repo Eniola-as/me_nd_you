@@ -71,6 +71,9 @@ class Membership(models.Model):
     # db_default too: the old version still serving during a deploy can
     # still add members.
     comfort = models.CharField(max_length=10, choices=LEVELS, default=SWEET, db_default=SWEET)
+    # "Save our answers": Questions answers are kept only while both members
+    # have it on (play.history). Off by default; the partner sees it.
+    save_answers = models.BooleanField(default=False, db_default=False)
 
     objects = MembershipQuerySet.as_manager()
 

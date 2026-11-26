@@ -19,7 +19,7 @@ from couples.services import active_couple
 from game.models import Question
 from notifications import services as notifications
 
-from . import comfort, games
+from . import comfort, games, history
 from .cards import DatabaseCards, card_for_question
 from .groups import room_group_name, user_group_name
 from .models import CoupleMode, GameRoom, RoomEvent
@@ -119,6 +119,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
         except games.ActionInvalid as error:
             raise Invalid(str(error)) from None
         previous_state = room.state
+        new_state = history.on_action(room, action, previous_state, new_state)
         _commit(room, new_state, kind=action, actor=user, payload=payload, request_id=request_id)
         _notify_answers(room, user, action, previous_state, new_state)
     return room
