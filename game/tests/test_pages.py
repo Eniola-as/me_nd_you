@@ -72,6 +72,7 @@ class GamePageAccessTests(TestCase):
             self.assertContains(page, f'data-mode="{mode}"')
 
     def test_play_page_runs_on_the_server_room_only(self):
+        self.ann.memberships.update(comfort="spicy")  # Spicy Only needs Spicy.
         html = signed_in(self.ann).get("/play/?mode=spicy").content.decode()
         self.assertIn("js/room-client.js", html)
         self.assertIn('"questions"', html)  # The shared-deck game for this mode.

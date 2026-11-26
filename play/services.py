@@ -19,7 +19,7 @@ from couples.services import active_couple
 from game.models import Question
 from notifications import services as notifications
 
-from . import games
+from . import comfort, games
 from .cards import DatabaseCards, card_for_question
 from .groups import room_group_name, user_group_name
 from .models import CoupleMode, GameRoom, RoomEvent
@@ -40,6 +40,11 @@ class Forbidden(PlayError):
 
 class Invalid(PlayError):
     reason = "invalid"
+
+
+class Locked(Forbidden):
+    """The mode needs a higher comfort level than the couple plays at
+    (Spicy Only below Spicy). Like Forbidden, nothing of the room is sent."""
 
 
 class Stale(PlayError):
@@ -63,6 +68,8 @@ def room_for(user, game_key, variant):
     couple = active_couple(user)
     if couple is None:
         raise Forbidden()
+    if not comfort.mode_allowed(variant, comfort.couple_level(couple.pk)):
+        raise Locked()
     room = _active_room(couple, game_key, variant)
     if room:
         return room
@@ -138,6 +145,8 @@ def add_custom_card(question):
     """Put a couple's new custom question into their open rooms for its mode."""
     if question.space_id is None:
         return
+    if not comfort.card_allowed(question.level, comfort.couple_level(question.space_id)):
+        return  # Above the couple's level: it waits until they both choose it.
     card = card_for_question(question)
     rooms = GameRoom.objects.filter(couple_id=question.space_id, status=GameRoom.ACTIVE)
     for room_id in rooms.filter(variant__in=[question.mode, "mixed"]).values_list("pk", flat=True):
@@ -196,6 +205,8 @@ def _membership(user, room):
     # version) counts as no access, on connect and on every action/update.
     if membership is None or missing_consents(user):
         raise Forbidden()
+    if not comfort.mode_allowed(room.variant, comfort.couple_level(room.couple_id)):
+        raise Locked()
     return membership
 
 

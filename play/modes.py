@@ -22,6 +22,7 @@ from couples.services import active_couple
 from game.models import Question
 from notifications import services as notifications
 
+from . import comfort
 from .games import get_game
 from .groups import mode_group_name
 from .models import CoupleMode, GameRoom
@@ -72,6 +73,12 @@ def _valid(mode):
         raise Invalid("Unknown game mode.")
 
 
+def _unlocked(couple, mode):
+    """Spicy Only needs both partners at Spicy (play.comfort)."""
+    if not comfort.mode_allowed(mode, comfort.couple_level(couple.pk)):
+        raise Invalid(comfort.LOCKED_MODE_MESSAGE)
+
+
 def snapshot(couple, viewer):
     """What one partner's page shows: the current mode, the version to send
     back, and any pending request (and whether it's theirs)."""
@@ -109,6 +116,7 @@ def start(user, mode):
     """Set the first mode. If one is already set, nothing changes."""
     _valid(mode)
     couple = _couple(user)
+    _unlocked(couple, mode)
     try:
         with transaction.atomic():
             row = CoupleMode.objects.create(couple=couple, mode=mode)
@@ -126,6 +134,7 @@ def request_switch(user, mode, version):
             raise Invalid("A switch is already waiting for an answer.")
         if mode == row.mode:
             raise Invalid("You're already playing that.")
+        _unlocked(couple, mode)
         row.pending_mode, row.requested_by = mode, user
         _save(row)
         _tell_both(couple, row, "requested", mode, actor=user)
@@ -144,6 +153,7 @@ def respond(user, accept, version):
             raise Invalid("Your partner has to answer your request.")
         requested = row.pending_mode
         if accept:
+            _unlocked(couple, requested)
             _leave(couple, row.mode)
             row.mode = requested
         row.pending_mode, row.requested_by = "", None

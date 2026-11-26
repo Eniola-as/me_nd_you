@@ -17,7 +17,7 @@ from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 
 from couples.services import active_couple
 from notifications import services as notifications
-from play import modes
+from play import comfort, modes
 from play.services import add_custom_card
 
 from .models import CustomQuestion
@@ -105,8 +105,10 @@ def add_space_custom_question(request):
     kind = ""
     if data["mode"] == TRUTH_OR_DARE:
         kind = data.get("kind") or classify(data["text"])
+    # The author picks the level; by default, the level the couple plays at.
+    level = data.get("level") or comfort.couple_level(couple.pk)
     question = CustomQuestion.objects.create(
-        space=couple, text=data["text"], mode=data["mode"], kind=kind, author=request.user
+        space=couple, text=data["text"], mode=data["mode"], kind=kind, author=request.user, level=level
     )
     # Server-authoritative rooms get it too, so both partners see it once.
     add_custom_card(question)
@@ -155,7 +157,10 @@ def play_page(request):
         return redirect("/modes/")
     current = modes.current_mode(request.user)
     if current is None:
-        current = modes.start(request.user, mode)["mode"]
+        try:
+            current = modes.start(request.user, mode)["mode"]
+        except modes.Invalid:  # Spicy Only, below Spicy: its tile explains.
+            return redirect("/modes/")
     if current != mode:
         return redirect(f"/play/?mode={current}")
     # Opening the game shows what these said (who answered, what's playing).

@@ -33,6 +33,8 @@ def make_couple():
                 for e, n in (("ann@example.com", "Annie"), ("ben@example.com", "Benny"))]
     couple = couples.create_couple(ann)
     couples.redeem_invitation(ben, couples.create_invitation(ann))
+    # A couple from before comfort levels: both at Spicy (couples 0008).
+    couple.memberships.update(comfort="spicy")
     return couple, ann, ben
 
 

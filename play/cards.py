@@ -1,7 +1,12 @@
 """Where a couple space's cards come from: the shared question bank plus the
-couple's own custom questions."""
+couple's own custom questions, at or below the couple's comfort level."""
 
+from django.db.models import Q
+
+from game.levels import SPICY, allowed
 from game.models import CustomQuestion, Question
+
+from .comfort import couple_level
 
 
 def card_for_question(question):
@@ -16,14 +21,26 @@ def card_for_question(question):
 
 
 class DatabaseCards:
-    """The card source for one couple space and question mode."""
+    """The card source for one couple space and question mode. Only cards at
+    or below the couple's level exist here, for building a deck and for
+    showing one card: this is where every mode's level is enforced."""
 
     def __init__(self, couple, mode):
         self.couple, self.mode = couple, mode
+        self.level = couple_level(couple.pk)
+
+    def _bank(self):
+        return Question.objects.filter(level__in=allowed(self.level))
+
+    def _custom(self):
+        levels = Q(level__in=allowed(self.level))
+        if SPICY in allowed(self.level):  # Not reviewed yet: counts as Spicy.
+            levels |= Q(level__isnull=True)
+        return CustomQuestion.objects.filter(levels, space=self.couple)
 
     def all(self):
-        bank = Question.objects.all()
-        custom = CustomQuestion.objects.filter(space=self.couple)
+        bank = self._bank()
+        custom = self._custom()
         if self.mode != "mixed":
             bank, custom = bank.filter(mode=self.mode), custom.filter(mode=self.mode)
         cards, seen = [], set()
@@ -39,9 +56,9 @@ class DatabaseCards:
         if not pk.isdigit():
             return None
         if kind == "q":
-            question = Question.objects.filter(pk=pk).first()
+            question = self._bank().filter(pk=pk).first()
         elif kind == "c":
-            question = CustomQuestion.objects.filter(pk=pk, space=self.couple).first()
+            question = self._custom().filter(pk=pk).first()
         else:
             return None
         return card_for_question(question) if question else None

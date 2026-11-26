@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from .levels import LEVELS
 from .models import Question
 from .truth_or_dare import KINDS
 
@@ -13,3 +14,5 @@ class QuestionInputSerializer(serializers.Serializer):
     mode = serializers.ChoiceField(choices=[(value, label) for value, label in Question.MODES if value != "mixed"])
     # Truth or Dare only; other modes ignore it.
     kind = serializers.ChoiceField(choices=KINDS, required=False)
+    # Sweet or Spicy, picked by the author; the couple's level if left out.
+    level = serializers.ChoiceField(choices=LEVELS, required=False)

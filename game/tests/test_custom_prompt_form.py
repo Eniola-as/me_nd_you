@@ -25,7 +25,8 @@ class PromptFormTestCase(TestCase):
     def setUp(self):
         cache.clear()
         self.ann = get_user_model().objects.create_user(email="ann@example.com", password="a-long-passphrase-1")
-        services.create_couple(self.ann)
+        # At Spicy, as couples from before comfort levels: every mode opens.
+        services.create_couple(self.ann).memberships.update(comfort="spicy")
         self.client = Client()
         self.client.force_login(self.ann)
 
@@ -56,7 +57,7 @@ class FormControlTests(PromptFormTestCase):
                 # A couple of its own for each mode (a couple has one mode).
                 self.ann = get_user_model().objects.create_user(email=f"{mode}@example.com",
                                                                 password="a-long-passphrase-1")
-                services.create_couple(self.ann)
+                services.create_couple(self.ann).memberships.update(comfort="spicy")
                 self.client = Client()
                 self.client.force_login(self.ann)
                 html = self.play(mode)

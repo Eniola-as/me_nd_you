@@ -33,6 +33,8 @@ def make_couple(a_email="ann@example.com", b_email="ben@example.com"):
     ann, ben = make_user(a_email, "Ann"), make_user(b_email, "Ben")
     couple = services.create_couple(ann)
     services.redeem_invitation(ben, services.create_invitation(ann))
+    # A couple from before comfort levels: both at Spicy (couples 0008).
+    couple.memberships.update(comfort="spicy")
     return couple, ann, ben
 
 
