@@ -9,7 +9,7 @@ databases):
 - the 1,038 questions imported in 0011, all Sweet.
 The level belongs to the text, so every exact match is marked. A question
 that isn't found (say, edited in the admin) simply stays Spicy, never the
-other way round; the build log says when the count isn't the expected 1,738.
+other way round. The build log shows the count (1,738 expected).
 Custom questions get an empty level: the couple reviews them, and
 they count as Spicy until then. No text changes; reversing removes only the
 two fields.
@@ -57,9 +57,9 @@ def mark_sweet(apps, schema_editor):
     pks = sorted(pks)
     for start in range(0, len(pks), 500):
         Question.objects.filter(pk__in=pks[start:start + 500]).update(level="sweet")
-    if len(pks) != len(wanted):
-        print(f"\n  Comfort levels: {len(pks)} questions marked Sweet, {len(wanted)} expected; "
-              "any not found stay Spicy.")
+    # Always in the build log, so the deploy can be checked.
+    note = "" if len(pks) == len(wanted) else "; any not found stay Spicy"
+    print(f"\n  Comfort levels: {len(pks)} questions marked Sweet, {len(wanted)} expected{note}.")
 
 
 class Migration(migrations.Migration):

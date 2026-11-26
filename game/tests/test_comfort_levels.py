@@ -122,7 +122,7 @@ class MarkSweetTests(TestCase):
         log = self.run_step()
         self.assertEqual(Question.objects.get(pk=edited.pk).level, levels.SPICY)
         self.assertEqual(Question.objects.filter(level=levels.SWEET).count(), 1737)
-        self.assertIn("1737 questions marked Sweet, 1738 expected", log)
+        self.assertIn("1737 questions marked Sweet, 1738 expected; any not found stay Spicy.", log)
 
     def test_an_exact_copy_of_a_sweet_question_is_sweet_too(self):
         original = find(next(row for row in ROWS if row["level"] == "Sweet")).get()
@@ -136,8 +136,8 @@ class MarkSweetTests(TestCase):
         self.run_step()
         self.assertEqual(Question.objects.get(pk=other.pk).level, levels.SPICY)
 
-    def test_a_complete_bank_logs_nothing(self):
-        self.assertEqual(self.run_step(), "")
+    def test_a_complete_bank_logs_the_count_for_the_build_log(self):
+        self.assertEqual(self.run_step().strip(), "Comfort levels: 1738 questions marked Sweet, 1738 expected.")
         self.assertEqual(Question.objects.filter(level=levels.SWEET).count(), 1738)
 
 
