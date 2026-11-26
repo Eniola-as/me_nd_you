@@ -168,7 +168,7 @@ class AccessTests(NotificationSetup):
 
 
 class PushTests(NotificationSetup):
-    def subscribe(self, user, endpoint="https://push.example/abc"):
+    def subscribe(self, user, endpoint="https://fcm.googleapis.com/fcm/send/abc"):
         return self.client_for(user).post("/api/push/subscribe/", {
             "endpoint": endpoint, "keys": {"p256dh": "key", "auth": "secret"},
         }, content_type="application/json")
@@ -183,12 +183,85 @@ class PushTests(NotificationSetup):
         self.assertEqual(list(PushSubscription.objects.values_list("user__email", flat=True)), ["ben@example.com"])
 
     def test_bad_subscriptions_are_refused(self):
-        for body in [{}, {"endpoint": "http://insecure.example/x", "keys": {"p256dh": "k", "auth": "a"}},
-                     {"endpoint": "https://push.example/x", "keys": {}}]:
+        for body in [
+            {},
+            {"endpoint": "http://fcm.googleapis.com/x", "keys": {"p256dh": "k", "auth": "a"}},
+            {"endpoint": "https://127.0.0.1/x", "keys": {"p256dh": "k", "auth": "a"}},
+            {"endpoint": "https://evil.example/x", "keys": {"p256dh": "k", "auth": "a"}},
+            {"endpoint": "https://fcm.googleapis.com.attacker.example/x",
+             "keys": {"p256dh": "k", "auth": "a"}},
+            {"endpoint": "https://user@fcm.googleapis.com/x", "keys": {"p256dh": "k", "auth": "a"}},
+            {"endpoint": "https://fcm.googleapis.com:444/x", "keys": {"p256dh": "k", "auth": "a"}},
+            {"endpoint": "https://fcm.googleapis.com/x#fragment", "keys": {"p256dh": "k", "auth": "a"}},
+            {"endpoint": "https://fcm.googleapis.com/x", "keys": {}},
+        ]:
             with self.subTest(body=body):
                 response = self.client_for(self.ben).post("/api/push/subscribe/", body,
                                                           content_type="application/json")
                 self.assertEqual(response.status_code, 400)
+
+    def test_supported_browser_push_services_are_accepted(self):
+        for endpoint in [
+            "https://fcm.googleapis.com/fcm/send/device",
+            "https://web.push.apple.com/device",
+            "https://updates.push.services.mozilla.com/wpush/v2/device",
+            "https://wns2-par02p.notify.windows.com/w/?token=device",
+        ]:
+            with self.subTest(endpoint=endpoint):
+                response = self.subscribe(self.ben, endpoint)
+                self.assertEqual(response.status_code, 201)
+                PushSubscription.objects.all().delete()
+
+    def test_endpoint_hosts_match_only_on_a_dot_boundary(self):
+        for endpoint in [
+            "https://evil-googleapis.com/x",
+            "https://evilfcm.googleapis.com/x",
+            "https://googleapis.com.evil.net/x",
+            "https://fcm.googleapis.com.evil.net/x",
+            "https://evilnotify.windows.com/x",
+            "https://notify.windows.com.evil.net/x",
+            "https://evilpush.services.mozilla.com/x",
+            "https://push.services.mozilla.com.evil.net/x",
+            "https://web.push.apple.com.evil.net/x",
+            "https://fcm.googleapis.com\\@evil.net/x",
+        ]:
+            with self.subTest(endpoint=endpoint):
+                self.assertFalse(push.valid_endpoint(endpoint))
+
+    def test_endpoints_must_be_https_named_hosts_on_the_default_port(self):
+        for endpoint in [
+            "http://wns2-par02p.notify.windows.com/w/",
+            "wss://fcm.googleapis.com/x",
+            "https://127.0.0.1/x",
+            "https://8.8.8.8/x",
+            "https://[::1]/x",
+            "https://[2001:4860::1]/x",
+            "https://2130706433/x",
+            "https://fcm.googleapis.com:8443/x",
+            "https://wns2-par02p.notify.windows.com:444/w/",
+            "https://fcm.googleapis.com:0/x",
+            "https://fcm.googleapis.com:notaport/x",
+            None,
+            "",
+        ]:
+            with self.subTest(endpoint=endpoint):
+                self.assertFalse(push.valid_endpoint(endpoint))
+
+    def test_ip_addresses_are_refused_even_if_listed(self):
+        with mock.patch.object(push, "PUSH_ENDPOINT_HOSTS", {"127.0.0.1", "::1", "2130706433"}):
+            for endpoint in ["https://127.0.0.1/x", "https://[::1]/x", "https://2130706433/x"]:
+                with self.subTest(endpoint=endpoint):
+                    self.assertFalse(push.valid_endpoint(endpoint))
+
+    def test_existing_unsupported_subscriptions_are_removed_without_sending(self):
+        subscription = PushSubscription.objects.create(
+            user=self.ben, endpoint="https://127.0.0.1/private", p256dh="k", auth="a",
+        )
+
+        push._send_all([subscription], "{}")
+
+        self.assertFalse(PushSubscription.objects.filter(pk=subscription.pk).exists())
+        self.webpush.assert_not_called()
 
     def test_a_new_notification_pushes_once_with_no_names_or_content(self):
         self.subscribe(self.ben)
@@ -221,11 +294,13 @@ class PushTests(NotificationSetup):
         self.assertTrue(Notification.objects.filter(user=self.ben).exists())
 
     def test_unsubscribing_removes_only_your_device(self):
-        self.subscribe(self.ben, "https://push.example/ben")
-        response = self.client_for(self.ann).post("/api/push/unsubscribe/", {"endpoint": "https://push.example/ben"},
+        self.subscribe(self.ben, "https://fcm.googleapis.com/fcm/send/ben")
+        response = self.client_for(self.ann).post(
+            "/api/push/unsubscribe/", {"endpoint": "https://fcm.googleapis.com/fcm/send/ben"},
                                                   content_type="application/json")
         self.assertEqual(response.status_code, 204)
         self.assertTrue(PushSubscription.objects.exists())
-        self.client_for(self.ben).post("/api/push/unsubscribe/", {"endpoint": "https://push.example/ben"},
+        self.client_for(self.ben).post(
+            "/api/push/unsubscribe/", {"endpoint": "https://fcm.googleapis.com/fcm/send/ben"},
                                        content_type="application/json")
         self.assertFalse(PushSubscription.objects.exists())

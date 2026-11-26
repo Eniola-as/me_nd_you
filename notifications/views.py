@@ -7,6 +7,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.views.decorators.http import require_GET, require_POST
 
+from . import push
 from . import services
 from .models import Notification, PushSubscription
 
@@ -64,7 +65,7 @@ def push_subscribe(request):
     device someone else turned on before moves to this person."""
     body = _json_body(request)
     endpoint, keys = body.get("endpoint"), body.get("keys")
-    valid = (isinstance(endpoint, str) and endpoint.startswith("https://") and len(endpoint) <= 1000
+    valid = (push.valid_endpoint(endpoint)
              and isinstance(keys, dict) and all(isinstance(keys.get(k), str) and 0 < len(keys[k]) <= 200
                                                 for k in ("p256dh", "auth")))
     if not valid:

@@ -7,9 +7,11 @@ Needs VAPID keys in the environment (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY;
 everything else works. Delivery is up to each browser's push service, so it
 isn't guaranteed. The text never has names or content."""
 
+import ipaddress
 import json
 import logging
 import threading
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.db import connections
@@ -24,6 +26,44 @@ logger = logging.getLogger(__name__)
 TIMEOUT_SECONDS = 10
 TTL_SECONDS = 24 * 60 * 60  # Not delivered within a day: drop it.
 GONE = {404, 410}  # The browser unsubscribed: forget the device.
+PUSH_ENDPOINT_HOSTS = {
+    "fcm.googleapis.com",
+    "web.push.apple.com",
+}
+# Subdomains only: each suffix starts with a dot, so the match is on a label
+# boundary (evilpush.services.mozilla.com is refused).
+PUSH_ENDPOINT_HOST_SUFFIXES = (".push.services.mozilla.com", ".notify.windows.com")
+
+
+def _is_ip_address(host):
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return host.isdigit()  # A bare number is an IPv4 address to some clients.
+    return True
+
+
+def valid_endpoint(endpoint):
+    """Only allow HTTPS endpoints operated by supported browser push services:
+    a named host (never an IP address) on the default port."""
+    if not isinstance(endpoint, str) or len(endpoint) > 1000:
+        return False
+    try:
+        parsed = urlsplit(endpoint)
+        host = (parsed.hostname or "").rstrip(".").lower()
+        port = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "https"
+        and host
+        and not _is_ip_address(host)
+        and (host in PUSH_ENDPOINT_HOSTS or host.endswith(PUSH_ENDPOINT_HOST_SUFFIXES))
+        and port in (None, 443)
+        and parsed.username is None
+        and parsed.password is None
+        and not parsed.fragment
+    )
 
 
 def enabled():
@@ -63,6 +103,10 @@ def notify_user(user_id, kind, url):
 
 def _send_all(subscriptions, payload):
     for subscription in subscriptions:
+        if not valid_endpoint(subscription.endpoint):
+            PushSubscription.objects.filter(pk=subscription.pk).delete()
+            logger.warning("Skipped a push subscription with an unsupported endpoint.")
+            continue
         try:
             webpush(
                 subscription_info={"endpoint": subscription.endpoint,
