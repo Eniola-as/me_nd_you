@@ -48,7 +48,8 @@ class ConsentRequiredMiddleware:
 
 class HourlyPurgeMiddleware:
     """Runs the purge of deleted accounts and old closed spaces at most once
-    an hour, on the first request after that (accounts.deletion)."""
+    an hour, on the first request after that (accounts.deletion). Not on
+    the purge trigger, which runs and reports its own purge."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -56,5 +57,6 @@ class HourlyPurgeMiddleware:
     def __call__(self, request):
         from . import deletion
 
-        deletion.maybe_purge()
+        if request.path != "/internal/purge/":
+            deletion.maybe_purge()
         return self.get_response(request)

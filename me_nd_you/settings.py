@@ -219,6 +219,8 @@ REST_FRAMEWORK = {
         "space_action": "30/min",
         "space_mode": "30/min",
         "invite_link": "20/min",
+        # The daily purge trigger; one shared bucket until TRUSTED_PROXY_COUNT is set.
+        "purge_trigger": "5/min",
     },
     # How many proxies in front of the app append to X-Forwarded-For. Rate
     # limits identify clients by the address the last trusted proxy added;
@@ -273,6 +275,10 @@ VAPID_SUBJECT = config(
     "VAPID_SUBJECT",
     default=f"mailto:{PRIVACY_CONTACT_EMAIL}" if PRIVACY_CONTACT_EMAIL else "https://me-nd-you.onrender.com",
 )
+# The daily purge trigger (accounts.views.purge_trigger): a scheduled GitHub
+# Actions job POSTs to /internal/purge/ with this as a bearer token. Unset or
+# shorter than 32 characters, the trigger is disabled (deploy check W005/W006).
+PURGE_TOKEN = config("PURGE_TOKEN", default="")
 # The version of the privacy notice and terms that sign-up consents refer to.
 # Change it when the policy changes so everyone is asked to agree again. A
 # version containing "draft" marks the pages as under review.

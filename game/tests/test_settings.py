@@ -25,6 +25,8 @@ PRODUCTION_ENV = {
     "PRIVACY_CONTACT_EMAIL": "privacy@me-nd-you.example",
     # Generated for this test run; not a real key.
     "CHAT_ENCRYPTION_KEYS": Fernet.generate_key().decode(),
+    # Test value only (43 characters, like secrets.token_urlsafe(32)).
+    "PURGE_TOKEN": "test-only-fake-purge-token-0123456789abcdef",
 }
 
 

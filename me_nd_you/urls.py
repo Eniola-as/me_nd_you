@@ -20,12 +20,13 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
-from accounts.views import privacy_notice
+from accounts.views import privacy_notice, purge_trigger
 
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("privacy/", privacy_notice, name="privacy"),
+    path("internal/purge/", purge_trigger, name="purge_trigger"),
     path("", include("couples.urls")),
     path("", include("notifications.urls")),
     path("", include("game.urls")),

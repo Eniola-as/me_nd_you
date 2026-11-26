@@ -80,3 +80,26 @@ def check_policy(app_configs, **kwargs):
             id="accounts.E004",
         ))
     return errors
+
+
+# secrets.token_urlsafe(32) is 43 characters; shorter tokens are refused.
+PURGE_TOKEN_MIN_LENGTH = 32
+
+
+@register(Tags.security, deploy=True)
+def check_purge_token(app_configs, **kwargs):
+    """The daily purge trigger (/internal/purge/) only works with a long
+    PURGE_TOKEN. Never puts the token itself in the message."""
+    if not settings.PURGE_TOKEN:
+        return [Warning(
+            "PURGE_TOKEN is not set, so the daily purge trigger is disabled.",
+            hint="Cleanup still runs at most hourly on app requests. See docs/DEPLOYMENT.md to set it up.",
+            id="accounts.W005",
+        )]
+    if len(settings.PURGE_TOKEN) < PURGE_TOKEN_MIN_LENGTH:
+        return [Warning(
+            f"PURGE_TOKEN is shorter than {PURGE_TOKEN_MIN_LENGTH} characters, so the daily purge trigger is disabled.",
+            hint='Generate one with: python -c "import secrets; print(secrets.token_urlsafe(32))"',
+            id="accounts.W006",
+        )]
+    return []

@@ -1,3 +1,4 @@
+import hmac
 import json
 import logging
 from functools import wraps
@@ -10,12 +11,13 @@ from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.views import LoginView, PasswordResetDoneView, PasswordResetView
 from django.core.exceptions import ValidationError
+from django.core.cache import cache
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods, require_POST
 
 from rest_framework.throttling import UserRateThrottle
@@ -25,6 +27,7 @@ from game.views import ClientRateThrottle
 from couples.notices import send_closure_notices
 
 from . import deletion, emails
+from .checks import PURGE_TOKEN_MIN_LENGTH
 from .consents import missing_consents, record_consents
 from .export import export_for
 from .legal import email_provider_name
@@ -334,3 +337,53 @@ def password_reset_confirm(request):
         sign_out_everywhere(user)
     messages.success(request, "Your password is changed. Sign in with your new password.")
     return redirect("/accounts/login/")
+
+
+PURGE_TRIGGER_COOLDOWN = 10 * 60  # Seconds between real runs.
+PURGE_TRIGGER_LAST_RUN = "accounts:purge-trigger:last-run"
+
+
+class PurgeTriggerThrottle(ClientRateThrottle):
+    """5 attempts a minute. Per real client once TRUSTED_PROXY_COUNT is
+    verified; until then every request arrives from Render's proxy, so all
+    clients honestly share one limit instead of a fakeable per-header one."""
+
+    scope = "purge_trigger"
+
+    def get_ident(self, request):
+        if settings.TRUSTED_PROXY_COUNT is None:
+            return "all-clients"
+        return super().get_ident(request)
+
+
+def _purge_token_matches(request):
+    expected = settings.PURGE_TOKEN
+    if len(expected) < PURGE_TOKEN_MIN_LENGTH:
+        return False  # Disabled (deploy checks W005/W006).
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return False
+    return hmac.compare_digest(header[len("Bearer "):].encode(), expected.encode())
+
+
+@csrf_exempt  # Called by a scheduled job with a bearer token, never a browser.
+@require_POST
+def purge_trigger(request):
+    """The daily purge (a GitHub Actions schedule, docs/DEPLOYMENT.md): runs
+    accounts.deletion.purge_due at most once every 10 minutes and answers
+    with counts only. Anything without the right token is a 404."""
+    if not PurgeTriggerThrottle().allow_request(request, None):
+        return JsonResponse({"detail": "Too many attempts."}, status=429)
+    if not _purge_token_matches(request):
+        logger.warning("Purge trigger refused: missing or wrong token.")
+        raise Http404
+    if not cache.add(PURGE_TRIGGER_LAST_RUN, True, PURGE_TRIGGER_COOLDOWN):
+        return JsonResponse({"skipped": "ran less than 10 minutes ago"})
+    try:
+        result = deletion.purge_due()
+    except Exception:
+        cache.delete(PURGE_TRIGGER_LAST_RUN)  # Let the job's retry run it again.
+        raise
+    logger.info("Purge trigger ran: %s account(s), %s closed couple space(s).",
+                result["accounts"], result["couple_spaces"])
+    return JsonResponse(result)

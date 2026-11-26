@@ -58,3 +58,8 @@ services:
         sync: false
       - key: VAPID_PRIVATE_KEY
         sync: false
+      # The daily purge trigger's bearer token, the same value as the
+      # GitHub repository secret PURGE_TOKEN (docs/DEPLOYMENT.md). Unset,
+      # the trigger is disabled and cleanup runs only on app requests.
+      - key: PURGE_TOKEN
+        sync: false
