@@ -8,6 +8,13 @@
 > (`answer_reveal`, variant `questions` only); see docs/PRODUCT_DECISIONS.md
 > §4. The other shared-deck modes still use `questions`, and Truth or Dare
 > uses `truth_or_dare`.
+>
+> Update 2026-11-26: Truth or Dare and Challenges (`challenge_turns`) take
+> `respond`/`react` on a truth and `done`/`confirm` on a dare or challenge
+> (`DoneFlow`); what belongs to the card on screen is kept only until it
+> moves on. Mixed plays `mixed_turns`: each card its own mode's way, from
+> its stored type (`game.card_types`), with truths, dares and challenges in
+> alternating turns. See docs/PRODUCT_DECISIONS.md §9.
 
 ## Part 1: Research (publicly observable mechanics)
 

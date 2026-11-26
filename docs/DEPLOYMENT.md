@@ -176,6 +176,12 @@ data and that system has been removed. The PostgreSQL database starts empty.
   couple from before comfort levels is at Spicy and still sees 889 left.
 - In "Questions" mode, answer on one device: the other shows "<name> has
   answered." but not the answer, until it answers too.
+- The build log shows "Mixed card types: 164 cards marked, 164 expected."
+  (game 0013) and, on the first deploy with it, "Mixed rooms moved to the new
+  Mixed game: N." (play 0004). A lower first number means cards edited in the
+  admin; those play as plain questions.
+- In Truth or Dare, answer a truth on one device: the other shows it straight
+  away. On a dare, tap Done: the other shows "Yes, they did it" and "Not yet".
 - Chat: a message sent on one device arrives on the other with an unread
   badge, and presence shows where the partner is. If chat says "Chat isn't
   set up on this server yet", `CHAT_ENCRYPTION_KEYS` is missing.

@@ -164,8 +164,8 @@ custom questions) and adds optional private answers:
   its unrevealed answers and picks. Both partners are told in the app (no
   push notifications yet).
 - **Turns:** Truth or Dare and Challenges are turn-based (unlimited skips);
-  Spicy Only and Mixed are shared decks; Questions and Would You Rather keep
-  simultaneous private answers and picks.
+  Questions, Spicy Only and Would You Rather keep simultaneous private
+  answers and picks; Mixed plays each card its own way (§9).
 - **Would You Rather:** private picks, revealed together, never kept
   (Next, Reset and closing clear them).
 - **Adding a prompt:** Truth or Dare asks Truth or Dare; other modes add to
@@ -216,3 +216,35 @@ custom questions) and adds optional private answers:
   the couple plays below Spicy.
 - **Later:** the same levels will keep intimate content out of Friends
   spaces (docs/EXPANSION_PLAN.md).
+
+## 9. Truths, dares and Mixed Mode (decided 2026-11-26)
+
+- **Truths** (Truth or Dare, and Mixed): the player whose truth it is types
+  an answer for the partner, or taps "Said it out loud". A typed answer is
+  sent once, with no editing, and the partner sees it straight away; both
+  can react with one emoji each. It goes when the card moves on (the next
+  draw, Next, Reset), when the mode is left and when the space closes, and
+  is never in the game history. Nothing is saved.
+- **Dares and challenges** (Truth or Dare, Challenge Mode, Mixed): the
+  player taps Done; the partner says "Yes, they did it" or "Not yet", which
+  sends it back. Skip works until the partner says yes.
+- **Nothing waits:** whoever's turn it is can always draw the next card
+  (in Mixed, either partner presses Next). Over an unfinished truth, dare or
+  challenge the page asks "Move on anyway?" first. An offline partner gets
+  a push; there's no timer and no automatic yes, since nothing is scored.
+- **Notifications** never include any text: "Your partner answered their
+  truth." (typed answers only), "Your partner says they did it. Did they?",
+  "Your partner says not yet.", "Your partner confirmed it." In the app they
+  name the partner. All are read once the card moves on.
+- **Mixed Mode:** every card plays its own mode's way: a plain question is
+  answered by both and revealed together, Would You Rather is picked by both,
+  a truth or dare or challenge as above. The type comes from stored data,
+  never the text. The 250 Mixed bank cards got their kind from the
+  owner-approved `game/data/mixed_card_types.tsv`: 93 truths (the "Truth:"
+  cards and the "Tell me…"/"Describe…" prompts), 50 dares (the "Dare:" cards
+  and 24 unprefixed actions), 21 challenges and 86 plain questions.
+- **Turns in Mixed:** truths, dares and challenges belong to one player at a
+  time and alternate; the first goes to a random player. Questions and Would
+  You Rather are for both and use up no turn. Only a card's player can Skip
+  it: it goes to the end of the deck, and the same player gets the next
+  truth, dare or challenge. Existing Mixed games kept their deck and place.

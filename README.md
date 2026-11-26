@@ -19,7 +19,8 @@ visit https://me-nd-you.onrender.com
 - Private couple spaces, joined with a single-use invitation link
 - Multiple game modes including Questions, Truth or Dare, Challenges, Spicy Only, Mixed Mode, and Would You Rather (3,105 questions)
 - One shared mode per couple, shown on every member page ("Now playing"); switching is a request the partner accepts, and every mode keeps its progress
-- Truth or Dare and Challenges in turns (unlimited skips); Spicy Only and Mixed as a shared deck either partner advances
+- Truth or Dare and Challenges in turns (unlimited skips): a truth is answered by typing (sent once, seen straight away, with reactions) or "Said it out loud"; a dare or challenge is marked Done and the partner says "Yes, they did it" or "Not yet"
+- Mixed Mode plays each card its own mode's way (questions and Would You Rather together, truths, dares and challenges in turns), worked out from stored data
 - Would You Rather: each partner picks privately, and both picks are revealed together
 - A comfort level, Sweet or Spicy, that each partner sets on the space page; the couple plays at the lower of the two ("Playing at: Sweet"), enforced on the server in every mode. Spicy Only needs Spicy, and lowering the level mid-game replaces a Spicy card at once
 - Adding your own prompt matches the mode: a Truth/Dare choice in Truth or Dare, and a category in Mixed Mode
