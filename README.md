@@ -184,7 +184,7 @@ Built:
 - "Download my data" from the profile page (password, 3 an hour), including viewer-specific game progress and a closed space's data while retained
 - Account deletion by users, with a 7-day undo (signing in cancels); email confirmation is available only when an email provider is configured
 - Closed couple spaces become eligible for deletion 30 days after closing, with in-app notices; email notices are available only when a provider is configured
-- Purging without a worker: at most hourly when the app receives a request; it may be delayed while idle. `python manage.py purge_deleted_accounts` can also be run manually
+- Purging without a worker: at most hourly when the app receives a request, plus a daily GitHub Actions trigger once `PURGE_TOKEN` is set up (docs/DEPLOYMENT.md, "Daily purge trigger"). `python manage.py purge_deleted_accounts` can also be run manually
 - The admin pages never show custom-question text
 
 Still to do by the owner before launch:
@@ -227,7 +227,7 @@ Live updates between partners use Channels' in-memory layer, which works within 
 
 Changing an account's email address isn't possible yet.
 
-Accounts whose 7-day cancellation window has ended and couple spaces closed more than 30 days ago are eligible for permanent deletion. Cleanup runs at most once an hour per server process on an app request; the Render build does not run cleanup. If the beta is idle, cleanup can happen later than those eligibility periods. Email notices are disabled in the beta.
+Accounts whose 7-day cancellation window has ended and couple spaces closed more than 30 days ago are eligible for permanent deletion. Cleanup runs at most once an hour per server process on an app request; the Render build does not run cleanup. If the beta is idle, cleanup can happen later than those eligibility periods; once the daily purge trigger is set up, it also runs once a day (GitHub can start that run late). Email notices are disabled in the beta.
 
 Email verification, password reset and account/closure email notices are intentionally disabled for this beta because no email provider is configured. Users who forget their password currently cannot recover their account. Local development uses the console email backend.
 

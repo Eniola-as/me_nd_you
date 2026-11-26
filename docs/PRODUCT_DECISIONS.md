@@ -134,6 +134,10 @@ custom questions) and adds optional private answers:
   or any content. Cleanup may be delayed while the beta is idle.
 - **Purging:** no worker; at most hourly in the app when it receives a
   request. `purge_deleted_accounts` can also be run manually.
+  Update (2026-11-26): plus a daily GitHub Actions trigger calling the
+  secret-protected `/internal/purge/` (docs/DEPLOYMENT.md). The policy keeps
+  its "eligible for deletion" wording until the job has run cleanly for a
+  week; then the firm 30-day deadline returns (owner's decision).
 
 ## 7. Public-signup beta (decided 2026-10-29)
 

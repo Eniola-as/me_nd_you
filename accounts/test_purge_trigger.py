@@ -191,6 +191,39 @@ class PurgeTokenCheckTests(TestCase):
         self.assertNotIn("x" * 31, f"{message.msg} {message.hint}")
 
 
+class PurgeWorkflowTests(TestCase):
+    """.github/workflows/daily-purge.yml, checked as text (no YAML parser is
+    installed): least privilege, and the token only ever in an env var."""
+
+    def setUp(self):
+        self.text = (Path(settings.BASE_DIR) / ".github" / "workflows" / "daily-purge.yml").read_text()
+        self.lines = self.text.splitlines()
+
+    def test_runs_daily_and_on_demand(self):
+        self.assertRegex(self.text, r'\n  schedule:\n    - cron: "\d{1,2} \d{1,2} \* \* \*"')
+        self.assertIn("\n  workflow_dispatch:", self.text)
+
+    def test_has_no_repository_permissions_and_uses_no_actions(self):
+        self.assertIn("\npermissions: {}\n", self.text)
+        self.assertEqual([l for l in self.lines if l.strip().startswith(("uses:", "- uses:"))], [])
+
+    def test_the_secret_is_only_read_into_an_env_var(self):
+        secret_lines = [l.strip() for l in self.lines if "secrets." in l]
+        self.assertEqual(secret_lines, ["PURGE_TOKEN: ${{ secrets.PURGE_TOKEN }}"])
+        run = self.text[self.text.index("run: |"):]
+        self.assertNotIn("${{", run)  # Expressions in scripts can inject; env vars can't.
+        self.assertIn('-H "Authorization: Bearer $PURGE_TOKEN"', run)
+        for leak in ("set -x", "echo $PURGE_TOKEN", 'echo "$PURGE_TOKEN"', "--verbose", " -v "):
+            self.assertNotIn(leak, run)
+
+    def test_posts_with_retries_and_fails_the_job_on_an_error(self):
+        run = self.text[self.text.index("run: |"):]
+        for option in ("-X POST", "--fail-with-body", "--retry ", "--retry-all-errors", "--max-time "):
+            self.assertIn(option, run)
+        self.assertIn("me-nd-you.onrender.com/internal/purge/", self.text)
+        self.assertRegex(self.text, r"timeout-minutes: \d+")
+
+
 class PurgeTriggerConfigTests(TestCase):
     def test_render_takes_the_token_from_the_dashboard(self):
         render_yaml = (Path(settings.BASE_DIR) / "render.yaml").read_text()

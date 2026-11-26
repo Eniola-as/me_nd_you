@@ -24,7 +24,8 @@ changed during the build while the previous app version may still be serving;
 take a database backup before deploying whenever the data must be retained.
 The Free PostgreSQL database has no backups and expires after 30 days, so do
 not treat beta data as durable. Account and couple retention cleanup runs at
-most hourly on app requests; it can be delayed while the service is idle.
+most hourly on app requests, and once a day from GitHub Actions when the
+daily purge trigger is set up (below).
 
 ## Current Hobby workspace limits
 
@@ -71,6 +72,7 @@ question lists reset on every restart.
 | `VAPID_PUBLIC_KEY` | Optional: turns on push notifications (alerts when the app is closed). Generate the pair once with `python manage.py generate_vapid_keys`. Without both keys push is off and in-app notifications still work. | Dashboard |
 | `VAPID_PRIVATE_KEY` | The private half of that pair. **Keep it secret and stable:** a new pair unsubscribes every device. | Dashboard only |
 | `VAPID_SUBJECT` | Optional; defaults to `mailto:` + `PRIVACY_CONTACT_EMAIL`. A contact push services may use about problems. | Dashboard |
+| `PURGE_TOKEN` | Optional: turns on the daily purge trigger. A random value of at least 32 characters, the same as the GitHub repository secret of the same name (see "Daily purge trigger"). Unset or shorter, the trigger is off (`accounts.W005`/`W006`). | Dashboard only |
 | `SECURE_HSTS_SECONDS` | Optional; default 3600. Raise once HTTPS is confirmed. | Dashboard |
 | `RENDER_EXTERNAL_HOSTNAME` | Set by Render automatically | — |
 
@@ -158,9 +160,10 @@ data and that system has been removed. The PostgreSQL database starts empty.
   while email is intentionally disabled; otherwise verify the provider and
   sending-address warnings (`accounts.W002`/`W003`), and resolve the remaining
   database, proxy and policy warnings (`game.W001`/`W002`, `accounts.E001`-`E004`).
-- Retention cleanup runs at most once an hour on an app request. It is not
-  run by the Render build or deploy. Due records may remain longer when the
-  service is idle; the privacy notice describes this beta limitation.
+- Retention cleanup runs at most once an hour on an app request, and daily
+  from the purge trigger once it is set up. It is not run by the Render build
+  or deploy. Check the latest "Daily purge" run in the GitHub Actions tab is
+  green.
 - `/privacy/` shows the contact address and no yellow notes; `/terms/` is not
   published (deferred).
 - When email is configured: test password recovery end to end. While it is
@@ -175,6 +178,56 @@ data and that system has been removed. The PostgreSQL database starts empty.
 - Chat: a message sent on one device arrives on the other with an unread
   badge, and presence shows where the partner is. If chat says "Chat isn't
   set up on this server yet", `CHAT_ENCRYPTION_KEYS` is missing.
+
+## Daily purge trigger
+
+The app has no worker, and the free service sleeps when idle, so the hourly
+request-time purge can be late. A scheduled GitHub Actions workflow
+(`.github/workflows/daily-purge.yml`) runs once a day at 03:17 UTC and POSTs
+to `/internal/purge/` with a secret token. The request wakes the service and
+runs the same purge as `manage.py purge_deleted_accounts`.
+
+How it's protected:
+
+- The token is sent only in the `Authorization: Bearer` header, never in the
+  URL (Render logs URLs), and compared in constant time. It never appears in
+  logs, responses or deploy-check messages.
+- Unset or shorter than 32 characters, the endpoint is off (404). A missing
+  or wrong token also gets 404. POST only; no cookies or CSRF token involved.
+- 5 attempts a minute. Until `TRUSTED_PROXY_COUNT` is set, every request
+  reaches the app from Render's proxy, so all clients share **one** limit:
+  someone hammering the URL can make the daily run get 429 for a while (curl
+  retries for a few minutes, and the hourly purge still runs). Once
+  `TRUSTED_PROXY_COUNT` is verified and set, the limit is per real client.
+- At most one real run every 10 minutes; later calls answer "skipped". A
+  failed run answers 500 and frees the slot so the retry can run it again.
+- The answer is counts only, e.g. `{"accounts": 0, "couple_spaces": 1}`.
+- The workflow has `permissions: {}`, uses no third-party actions, and reads
+  the secret only into an environment variable. A non-2xx answer fails the
+  job, and GitHub emails the repository owner.
+
+Set up (once):
+
+1. Generate a token on your machine:
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`
+2. Render: the web service, **Environment**, add `PURGE_TOKEN` with that
+   value, save (Render redeploys).
+3. GitHub: the repository, **Settings**, **Secrets and variables**,
+   **Actions**, **New repository secret**: name `PURGE_TOKEN`, the same value.
+   Optional: a repository *variable* `PURGE_URL` if the app's address changes
+   (default `https://me-nd-you.onrender.com/internal/purge/`).
+4. GitHub: **Actions**, **Daily purge**, **Run workflow**. The log ends with
+   the counts; a red run shows the HTTP status.
+
+Limits:
+
+- GitHub can start scheduled runs late (sometimes by an hour or more) and
+  may skip one under heavy load.
+- **In a public repository, GitHub disables scheduled workflows after 60
+  days without repository activity** (it emails a warning first). Re-enable
+  it under **Actions**, **Daily purge**; any commit also resets the 60 days.
+- To rotate the token, change it in Render and GitHub together. Between the
+  two changes a run fails with 404, nothing else.
 
 ## Backups
 

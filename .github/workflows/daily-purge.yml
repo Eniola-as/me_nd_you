@@ -1,0 +1,40 @@
+# Daily retention purge (docs/DEPLOYMENT.md, "Daily purge trigger").
+# POSTs to the app's /internal/purge/ with the PURGE_TOKEN secret. The
+# request also wakes the free Render service, which can take about a minute,
+# so curl retries. The job fails, and GitHub emails the repo owner, on any
+# error answer. GitHub disables schedules in public repositories after 60 days
+# without repository activity; re-enable it from the Actions tab if so.
+name: Daily purge
+
+on:
+  # 03:17 UTC (04:17 in Lagos). Off the hour: GitHub delays on-the-hour
+  # schedules most, and any scheduled run can start late.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+# The job needs nothing from the repository.
+permissions: {}
+
+concurrency:
+  group: daily-purge
+  cancel-in-progress: false
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Wake the app and run the purge
+        env:
+          PURGE_TOKEN: ${{ secrets.PURGE_TOKEN }}
+          PURGE_URL: ${{ vars.PURGE_URL || 'https://me-nd-you.onrender.com/internal/purge/' }}
+        run: |
+          if [ -z "$PURGE_TOKEN" ]; then
+            echo "::error::The PURGE_TOKEN repository secret is not set."
+            exit 1
+          fi
+          curl --silent --show-error --fail-with-body \
+            --retry 6 --retry-delay 30 --retry-all-errors --max-time 120 \
+            -X POST -H "Authorization: Bearer $PURGE_TOKEN" "$PURGE_URL"
+          echo
