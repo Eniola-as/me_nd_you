@@ -5,6 +5,7 @@
   Cancel. Shown only once a mode has started.
 {% endcomment %}
 {% load static %}
+{% if mode_state %}{{ mode_state|json_script:"mode-state" }}{% endif %}
 {% if mode_state.mode %}
   <style>
     .mode-banner {
@@ -41,7 +42,6 @@
     }
   </style>
   <div id="mode-banner" class="mode-banner" data-partner="{{ mode_partner }}">
-    {{ mode_state|json_script:"mode-state" }}
     <p class="mode-now">Now playing: <strong>{{ mode_state.label }}</strong></p>
     <p class="mode-pending" role="status">{% if mode_state.pending %}{% if mode_state.pending.by_you %}Waiting for {{ mode_partner }} to accept a switch to {{ mode_state.pending.label }}.{% else %}{{ mode_partner }} wants to switch to {{ mode_state.pending.label }}.{% endif %}{% endif %}</p>
     <div class="mode-actions">{% if mode_state.pending %}{% if mode_state.pending.by_you %}<button type="button" data-mode-action="cancel" class="secondary">Cancel</button>{% else %}<button type="button" data-mode-action="accept">Switch</button><button type="button" data-mode-action="decline" class="secondary">Keep playing</button>{% endif %}{% endif %}</div>

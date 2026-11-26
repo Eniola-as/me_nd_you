@@ -13,7 +13,7 @@ function element() {
   return { textContent: "", dataset: {}, replaceChildren() {}, addEventListener() {}, querySelector: () => element() };
 }
 
-function load({ page = "space", state = { mode: "questions", version: 3, pending: null }, server = {} } = {}) {
+function load({ page = "space", state = { mode: "questions", version: 3, pending: null }, server = {}, elements = {} } = {}) {
   const listeners = {};
   const visited = [];
   const banner = { ...element(), dataset: { partner: "Ben" }, addEventListener: (t, fn) => (listeners[`banner:${t}`] = fn) };
@@ -21,7 +21,8 @@ function load({ page = "space", state = { mode: "questions", version: 3, pending
     document: {
       body: { dataset: page === "play" ? { playMode: state.mode } : {} },
       cookie: "csrftoken=t",
-      getElementById: (id) => (id === "mode-banner" ? banner : id === "mode-state" ? { textContent: JSON.stringify(state) } : null),
+      getElementById: (id) => (id === "mode-banner" ? banner : id === "mode-state" ? { textContent: JSON.stringify(state) }
+        : elements[id] || null),
       createElement: () => element(),
     },
     window: {
@@ -73,4 +74,55 @@ test("declining, a cancelled request or a new request moves nobody", async () =>
     await settle();
     assert.deepEqual(visited, [], event);
   }
+});
+
+// Comfort levels (owner, 2026-11-26): "Playing at" follows the couple's
+// level live, and Spicy Only's tile locks below Spicy.
+function tile() {
+  const attributes = {};
+  return {
+    attributes,
+    setAttribute: (name, value) => (attributes[name] = value),
+    removeAttribute: (name) => delete attributes[name],
+  };
+}
+
+test("a level change updates 'Playing at' and the Spicy Only tile, without naming anyone", async () => {
+  const line = { ...element(), textContent: "Sweet" };
+  const spicyTile = tile();
+  const lockNote = { hidden: false };
+  const atSpicy = { mode: "questions", version: 3, pending: null, level: "spicy" };
+  const { listeners, visited, settle } = load({
+    page: "menu", state: { mode: "questions", version: 3, pending: null, level: "sweet" },
+    server: { GET: { ok: true, status: 200, body: atSpicy } },
+    elements: { "comfort-level": line, "mode-card-spicy": spicyTile, "spicy-lock-note": lockNote },
+  });
+  assert.equal(line.textContent, "Sweet");
+  assert.equal(spicyTile.attributes["aria-disabled"], "true");
+  listeners["couple-mode"]({ detail: { event: "level", level: "spicy", mode: "questions" } });
+  await settle();
+  assert.equal(line.textContent, "Spicy");
+  assert.equal(spicyTile.attributes["aria-disabled"], undefined);
+  assert.equal(lockNote.hidden, true);
+  assert.deepEqual(visited, []);
+});
+
+test("a play page follows the couple to Questions when Spicy Only locks", async () => {
+  const { listeners, visited, settle } = load({
+    page: "play", state: { mode: "spicy", version: 3, pending: null, level: "spicy" },
+    server: { GET: { ok: true, status: 200, body: { mode: "questions", version: 4, pending: null, level: "sweet" } } },
+  });
+  listeners["couple-mode"]({ detail: { event: "level", level: "sweet", mode: "questions" } });
+  await settle();
+  assert.deepEqual(visited, ["/play/?mode=questions"]);
+});
+
+test("choosing a locked Spicy Only explains instead of asking the partner", async () => {
+  const { sandbox, visited, settle } = load({ page: "menu", state: { mode: "questions", version: 3, pending: null, level: "sweet" } });
+  let posted = false;
+  sandbox.fetch = async () => { posted = true; return { ok: true, status: 200, json: async () => ({}) }; };
+  sandbox.window.modeBanner.choose("spicy");
+  await settle();
+  assert.equal(posted, false);
+  assert.deepEqual(visited, []);
 });

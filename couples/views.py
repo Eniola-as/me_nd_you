@@ -10,7 +10,7 @@ from django.views.decorators.http import require_http_methods
 
 from accounts.views import rate_limited
 from notifications import services as notifications
-from play import modes
+from play import comfort, modes
 
 from . import services
 from .notices import closure_notice_for, send_closure_notices
@@ -155,6 +155,9 @@ def _handle_action(request):
                 request.session[PENDING_INVITE] = token
         elif action == "dismiss_invite":
             request.session.pop(PENDING_INVITE, None)
+        elif action == "set_comfort":
+            level = comfort.set_level(user, request.POST.get("level"))
+            messages.success(request, f"Saved. You're playing at {modes.LEVEL_LABELS[level]}.")
         elif action == "leave_couple":
             if request.POST.get("confirm") != "yes":
                 messages.error(request, "Tick the box to confirm that you want to close this space.")
@@ -162,5 +165,5 @@ def _handle_action(request):
                 couple = services.close_couple(user)
                 send_closure_notices(request, couple)
                 messages.success(request, "You left. The couple space is closed for both of you.")
-    except services.InvitationError as error:
+    except (services.InvitationError, comfort.LevelError) as error:
         messages.error(request, str(error))

@@ -2,6 +2,7 @@ import logging
 from functools import wraps
 
 from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.http import HttpResponse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
@@ -167,6 +168,13 @@ def play_page(request):
     for kind in (notifications.ANSWERED, notifications.REVEALED, notifications.MODE_SWITCHED):
         notifications.mark_read(request.user, kind=kind, mode=mode)
     return render(request, "game/play.html", {**modes.page_context(request.user), "game": modes.MODE_GAMES[mode]})
+
+
+@require_GET
+def favicon(request):
+    """Browsers ask the site root for /favicon.ico: send them to the icon
+    (a temporary redirect, since its static URL changes with each version)."""
+    return redirect(static("icons/favicon.ico"))
 
 
 @require_GET

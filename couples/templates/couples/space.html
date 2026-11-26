@@ -94,6 +94,20 @@
       {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
     {% endif %}
     <a class="button" href="/modes/">Play together</a>
+    <h2>How spicy?</h2>
+    {% include "game/_comfort_level.html" %}
+    <p>Sweet leaves out explicit and sexual prompts. Spicy includes them, and opens Spicy Only.
+      Each of you chooses for yourself. You play at the lower of your two settings, so your partner can
+      sometimes tell which level you picked.</p>
+    <form method="post">
+      {% csrf_token %}
+      <fieldset class="comfort-choice" style="border: none; padding: 0; margin: 0 0 8px">
+        <legend>Your setting</legend>
+        <label><input type="radio" name="level" value="sweet"{% if membership.comfort == "sweet" %} checked{% endif %} style="width: auto" /> Sweet</label>
+        <label><input type="radio" name="level" value="spicy"{% if membership.comfort == "spicy" %} checked{% endif %} style="width: auto" /> Spicy</label>
+      </fieldset>
+      <button type="submit" name="action" value="set_comfort" class="secondary">Save my setting</button>
+    </form>
 
     {% include "notifications/_panel.html" %}
 

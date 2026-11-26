@@ -29,6 +29,14 @@ test("Mixed shows the categories, and the Truth/Dare choice only for Truth or Da
     { text: "A or B?", mode: "would" });
 });
 
+test("the chosen comfort level is sent; anything else is left to the server's default", () => {
+  assert.deepEqual(promptPayload({ pageMode: "questions", level: "spicy", text: "Hi?" }),
+    { text: "Hi?", mode: "questions", level: "spicy" });
+  assert.deepEqual(promptPayload({ pageMode: "truth", kind: "dare", level: "sweet", text: "Hug me." }),
+    { text: "Hug me.", mode: "truth", kind: "dare", level: "sweet" });
+  assert.deepEqual(promptPayload({ pageMode: "questions", level: "extreme", text: "Hi?" }), { text: "Hi?", mode: "questions" });
+});
+
 test("nothing is sent without a real category or text", () => {
   assert.equal(promptPayload({ pageMode: "mixed", category: "mixed", text: "Hi?" }), null);
   assert.equal(promptPayload({ pageMode: "mixed", category: "", text: "Hi?" }), null);

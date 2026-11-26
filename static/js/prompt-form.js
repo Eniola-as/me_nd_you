@@ -19,6 +19,7 @@
     { value: "would", label: "Would You Rather" },
   ];
   const REAL = new Set(CATEGORIES.map((c) => c.value));
+  const LEVELS = new Set(["sweet", "spicy"]);
 
   function categoryFor(pageMode, category) {
     return pageMode === "mixed" ? category : pageMode;
@@ -28,11 +29,14 @@
     return { showCategory: pageMode === "mixed", showKind: categoryFor(pageMode, category) === "truth" };
   }
 
-  function promptPayload({ pageMode, category, kind, text }) {
+  function promptPayload({ pageMode, category, kind, level, text }) {
     const mode = categoryFor(pageMode, category);
     const trimmed = (text || "").trim();
     if (!REAL.has(mode) || !trimmed) return null;
-    return mode === "truth" ? { text: trimmed, mode, kind } : { text: trimmed, mode };
+    const body = mode === "truth" ? { text: trimmed, mode, kind } : { text: trimmed, mode };
+    // Sweet or Spicy, as the author chose; otherwise the couple's level.
+    if (LEVELS.has(level)) body.level = level;
+    return body;
   }
 
   return { CATEGORIES, promptControls, promptPayload };

@@ -455,6 +455,7 @@
     <h2>Let’s Play!</h2>
     <div id="mode-title">...loading</div>
     {% include "game/_mode_banner.html" %}
+    {% include "game/_comfort_level.html" %}
     {% include "notifications/_link.html" %}
     <p id="turn-banner" role="status" hidden></p>
     <p id="card-kind" hidden></p>
@@ -570,6 +571,13 @@
           <label for="new-kind-truth">Truth</label>
           <input type="radio" name="new-kind" id="new-kind-dare" value="dare" />
           <label for="new-kind-dare">Dare</label>
+        </fieldset>
+        <fieldset id="new-level-choice">
+          <legend class="visually-hidden">How spicy is it?</legend>
+          <input type="radio" name="new-level" id="new-level-sweet" value="sweet"{% if mode_state.level != "spicy" %} checked{% endif %} />
+          <label for="new-level-sweet">Sweet</label>
+          <input type="radio" name="new-level" id="new-level-spicy" value="spicy"{% if mode_state.level == "spicy" %} checked{% endif %} />
+          <label for="new-level-spicy">Spicy</label>
         </fieldset>
         <div class="modal-buttons">
           <button type="submit">Add</button>
@@ -701,6 +709,11 @@
         return document.querySelector('input[name="new-kind"]:checked').value;
       }
 
+      // Sweet or Spicy, picked by the author; it starts at the couple's level.
+      function selectedLevel() {
+        return document.querySelector('input[name="new-level"]:checked').value;
+      }
+
       // One add at a time, so a double tap can't add the question twice.
       let addingQuestion = false;
       async function submitQuestion(e) {
@@ -708,7 +721,7 @@
         if (addingQuestion) return;
         const text = document.getElementById("new-question").value.trim();
         const promptBody = promptForm.promptPayload({
-          pageMode: mode, category: newCategory.value, kind: selectedKind(), text,
+          pageMode: mode, category: newCategory.value, kind: selectedKind(), level: selectedLevel(), text,
         });
         if (!promptBody) return;
 

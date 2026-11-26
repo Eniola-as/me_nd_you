@@ -8,6 +8,9 @@
     questions: "Questions", truth: "Truth or Dare", challenge: "Challenge",
     spicy: "Spicy Only", mixed: "Mixed Mode", would: "Would You Rather",
   };
+  // The couple's comfort level (play.comfort): the lower of the two settings.
+  const LEVEL_LABELS = { sweet: "Sweet", spicy: "Spicy" };
+  const LOCKED_MESSAGE = "Spicy Only opens when you both choose Spicy.";
   const banner = document.getElementById("mode-banner");
   const stateScript = document.getElementById("mode-state");
   let state = stateScript ? JSON.parse(stateScript.textContent) : { mode: null, version: 0, pending: null };
@@ -32,7 +35,22 @@
     return b;
   }
 
+  // "Playing at" and Spicy Only's tile, which is locked below Spicy.
+  function renderLevel() {
+    const line = document.getElementById("comfort-level");
+    if (line && LEVEL_LABELS[state.level]) line.textContent = LEVEL_LABELS[state.level];
+    const locked = state.level !== "spicy";
+    const tile = document.getElementById("mode-card-spicy");
+    if (tile) {
+      if (locked) tile.setAttribute("aria-disabled", "true");
+      else tile.removeAttribute("aria-disabled");
+    }
+    const note = document.getElementById("spicy-lock-note");
+    if (note) note.hidden = !locked;
+  }
+
   function render() {
+    renderLevel();
     if (!banner) return;
     banner.querySelector(".mode-now strong").textContent = LABELS[state.mode] || "";
     const pendingText = banner.querySelector(".mode-pending");
@@ -112,6 +130,7 @@
       switched: `Now playing ${label}.`,
       declined: n.by_you ? "" : `${partner} wants to keep playing for now.`,
       cancelled: n.by_you ? "" : `${partner} cancelled the switch.`,
+      level: LEVEL_LABELS[n.level] ? `Now playing at ${LEVEL_LABELS[n.level]}.` : "",
     };
     notice(texts[n.event] || "");
     if (n.event === "switched") {
@@ -121,13 +140,17 @@
     refresh();
   });
 
+  renderLevel();
+
   // The mode menu: start or open the current mode, or ask to switch.
   window.modeBanner = {
     get state() {
       return state;
     },
     choose(mode) {
-      if (!state.mode || state.mode === mode) {
+      if (mode === "spicy" && state.level !== "spicy") {
+        notice(LOCKED_MESSAGE);  // The server refuses it too.
+      } else if (!state.mode || state.mode === mode) {
         window.location.href = `/play/?mode=${encodeURIComponent(mode)}`;
       } else if (state.pending) {
         notice("A switch is already waiting for an answer.");

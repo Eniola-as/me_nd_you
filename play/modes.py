@@ -19,6 +19,7 @@ from django.db import IntegrityError, transaction
 
 from couples.models import Membership
 from couples.services import active_couple
+from game.levels import LEVELS
 from game.models import Question
 from notifications import services as notifications
 
@@ -28,6 +29,7 @@ from .groups import mode_group_name
 from .models import CoupleMode, GameRoom
 
 LABELS = dict(Question.MODES)
+LEVEL_LABELS = dict(LEVELS)
 # Which game each mode plays: turn-based Truth or Dare and Challenges,
 # private answers for Questions and Spicy Only (owner, 2026-10-29), private
 # picks for Would You Rather, and a shared deck either partner advances for
@@ -83,12 +85,15 @@ def snapshot(couple, viewer):
     """What one partner's page shows: the current mode, the version to send
     back, and any pending request (and whether it's theirs)."""
     row = CoupleMode.objects.filter(couple=couple).first()
+    # The level the couple plays at, never whose setting it is.
+    level = comfort.couple_level(couple.pk)
     if row is None:
-        return {"mode": None, "label": None, "version": 0, "pending": None}
+        return {"mode": None, "label": None, "version": 0, "pending": None, "level": level}
     pending = None
     if row.pending_mode:
         pending = {"mode": row.pending_mode, "by_you": row.requested_by_id == viewer.pk}
-    return {"mode": row.mode, "label": LABELS[row.mode], "version": row.version, "pending": pending}
+    return {"mode": row.mode, "label": LABELS[row.mode], "version": row.version, "pending": pending,
+            "level": level}
 
 
 def page_context(user):
@@ -102,7 +107,8 @@ def page_context(user):
     state = snapshot(couple, user)
     if state["pending"]:
         state["pending"]["label"] = LABELS[state["pending"]["mode"]]
-    return {"mode_state": state, "mode_partner": partner.name_for_partner if partner else "Your partner"}
+    return {"mode_state": state, "mode_partner": partner.name_for_partner if partner else "Your partner",
+            "level_label": LEVEL_LABELS[state["level"]], "locked_mode_message": comfort.LOCKED_MODE_MESSAGE}
 
 
 def current_mode(user):

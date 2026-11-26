@@ -1,0 +1,16 @@
+{% comment %}
+  The level the couple plays at (play.comfort): the lower of the two
+  partners' settings, never whose setting it is. static/js/mode-banner.js
+  keeps it live.
+{% endcomment %}
+{% if mode_state %}
+  <style>
+    .comfort-line {
+      margin: 0 auto 12px;
+      font-size: 14px;
+      color: #ddd;
+      text-align: center;
+    }
+  </style>
+  <p class="comfort-line">Playing at: <strong id="comfort-level">{{ level_label }}</strong></p>
+{% endif %}
