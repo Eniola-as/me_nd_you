@@ -5,6 +5,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from game.levels import LEVELS, SWEET
+
 # A couple has exactly these member slots. The database refuses a second
 # active member in the same slot, so "at most two members" holds even when
 # two people accept invitations at the same moment.
@@ -63,6 +65,12 @@ class Membership(models.Model):
     chat_read_up_to = models.BigIntegerField(null=True, blank=True)
     # When this member's last chat connection closed ("Last seen ...").
     last_seen_at = models.DateTimeField(null=True, blank=True)
+    # This member's comfort level; the couple plays at the lower of the two
+    # (game.levels). New members start at Sweet; members from before comfort
+    # levels were set to Spicy, so their games didn't change (couples 0008).
+    # db_default too: the old version still serving during a deploy can
+    # still add members.
+    comfort = models.CharField(max_length=10, choices=LEVELS, default=SWEET, db_default=SWEET)
 
     objects = MembershipQuerySet.as_manager()
 

@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 
+from .levels import LEVELS, SPICY
 from .truth_or_dare import KINDS, MODE as TRUTH_OR_DARE
 
 # Truth or Dare questions are truths or dares; no other mode has a kind.
@@ -23,6 +24,10 @@ class Question(models.Model):
     text = models.TextField()
     mode = models.CharField(max_length=20, choices=MODES)
     kind = models.CharField(max_length=5, choices=KINDS, blank=True, default="")
+    # From the owner-approved classification (game migration 0012). A new
+    # question is Spicy until someone marks it Sweet, so nothing unreviewed
+    # reaches a Sweet couple.
+    level = models.CharField(max_length=10, choices=LEVELS, default=SPICY, db_default=SPICY)
 
     class Meta:
         constraints = [
@@ -47,6 +52,9 @@ class CustomQuestion(models.Model):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # Chosen by whoever adds it. None: added before comfort levels and not
+    # reviewed by the couple yet; it counts as Spicy until then.
+    level = models.CharField(max_length=10, choices=LEVELS, null=True, blank=True, default=None)
 
     class Meta:
         constraints = [
