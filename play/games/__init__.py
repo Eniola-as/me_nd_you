@@ -351,6 +351,10 @@ class TruthOrDareGame:
     variants = {"truth"}  # The Truth or Dare mode's questions.
     shows_names = True  # The turn banner names the partner.
     POOLS = {TRUTH: "truths", DARE: "dares"}
+    MAX_ANSWER = 500
+    # A truth's answer and its reactions (owner, 2026-11-26): kept only while
+    # the card is on screen, so absent until there is one.
+    ANSWER_KEYS = ("response", "response_reactions")
 
     def start(self, cards, seed):
         rng = random.Random(seed)
@@ -376,9 +380,61 @@ class TruthOrDareGame:
             return self._choose(state, actor_slot, cards, (payload or {}).get("kind"))
         if action == "skip":
             return self._skip(state, actor_slot, cards)
+        if action == "respond":
+            return self._respond(state, actor_slot, payload or {})
+        if action == "react":
+            return self._react(state, actor_slot, payload or {})
         if action == "reset":
             return self.start(cards, seed if seed is not None else new_seed())
         raise ActionInvalid("Unknown action.")
+
+    @classmethod
+    def forget_answers(cls, state):
+        """The truth's answer and reactions go: called when the card moves
+        on, the mode is left and the couple closes."""
+        return {key: value for key, value in state.items() if key not in cls.ANSWER_KEYS}
+
+    def _respond(self, state, actor_slot, payload):
+        """The player answers their truth for the partner, once: typed (seen
+        at once) or said out loud."""
+        current = self._own_card(state, payload)
+        if current["kind"] != TRUTH:
+            raise ActionInvalid("Only truths are answered.")
+        if state["drawn_by"] != actor_slot:
+            raise ActionInvalid("Only the player whose truth it is can answer it.")
+        if state.get("response"):
+            raise ActionInvalid("You've already answered this one.")
+        if payload.get("aloud") is True:
+            return dict(state, response={"text": None, "aloud": True})
+        text = payload.get("text")
+        if not isinstance(text, str) or not text.strip() or len(text.strip()) > self.MAX_ANSWER:
+            raise ActionInvalid(f"Answers need 1 to {self.MAX_ANSWER} characters.")
+        return dict(state, response={"text": text.strip(), "aloud": False})
+
+    def _react(self, state, actor_slot, payload):
+        """One emoji each on a typed answer; null removes it."""
+        self._own_card(state, payload)
+        if not (state.get("response") or {}).get("text"):
+            raise ActionInvalid("You can react once a typed answer is there.")
+        emoji = payload.get("emoji")
+        if emoji is not None and not is_single_emoji(emoji):
+            raise ActionInvalid("Pick a single emoji.")
+        reactions = dict(state.get("response_reactions", {}))
+        if emoji is None:
+            reactions.pop(str(actor_slot), None)
+        else:
+            reactions[str(actor_slot)] = emoji
+        return dict(state, response_reactions=reactions)
+
+    @staticmethod
+    def _own_card(state, payload):
+        """The card on screen, if the action names it."""
+        current = state["current"]
+        if current is None:
+            raise ActionInvalid("There's no card to answer.")
+        if payload.get("card") != current["key"]:
+            raise ActionInvalid("That card has moved on.")
+        return current
 
     def insert_card(self, state, card, seed):
         """Add a new card to its own pool, at a random place, once."""
@@ -411,6 +467,7 @@ class TruthOrDareGame:
                 new_state["current"] = self._card(cards, keys[0], current["kind"])
             else:
                 new_state.update(current=None, drawn_by=None)
+            new_state = self.forget_answers(new_state)  # It went with its card.
         new_state["finished"] = not (new_state["truths"] or new_state["dares"])
         return new_state
 
@@ -420,8 +477,13 @@ class TruthOrDareGame:
         if current:
             current = dict(current, text=display_text(current["text"]))
         truths, dares = len(state["truths"]), len(state["dares"])
+        response = state.get("response")
+        reactions = state.get("response_reactions", {})
         return {
             "current": current,
+            # The truth's answer: typed (seen by both at once) or out loud.
+            "response": dict(response, by_you=state["drawn_by"] == viewer_slot) if response else None,
+            "reactions": {"me": reactions.get(str(viewer_slot)), "partner": reactions.get(str(3 - viewer_slot))},
             "your_turn": state["turn"] == viewer_slot,
             "first_turn_yours": state["first_turn"] == viewer_slot,
             "drawn_by_you": state["drawn_by"] == viewer_slot,
@@ -442,8 +504,9 @@ class TruthOrDareGame:
             raise ActionInvalid(f"No {pool} left.")
         keys = list(state[pool])
         drawn = keys.pop(0)
-        new = dict(state, **{pool: keys}, current=self._card(cards, drawn, kind), drawn_by=actor_slot,
-                   turn=3 - actor_slot, draws=state["draws"] + 1)
+        # The partner may always draw, answered or not: the game never waits.
+        new = dict(self.forget_answers(state), **{pool: keys}, current=self._card(cards, drawn, kind),
+                   drawn_by=actor_slot, turn=3 - actor_slot, draws=state["draws"] + 1)
         new["finished"] = not (new["truths"] or new["dares"])
         return new
 
@@ -451,6 +514,8 @@ class TruthOrDareGame:
         current = state["current"]
         if current is None or state["drawn_by"] != actor_slot:
             raise ActionInvalid("Only the player whose card it is can skip it.")
+        if state.get("response"):
+            raise ActionInvalid("You've already answered this one.")
         kind = current["kind"]
         pool = self.POOLS[kind]
         if not state[pool]:

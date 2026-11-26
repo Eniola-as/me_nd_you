@@ -13,6 +13,7 @@ from .models import Notification
 CHAT = "chat_message"
 ANSWERED = "partner_answered"
 REVEALED = "answers_revealed"
+TRUTH_ANSWERED = "truth_answered"  # A typed truth (Truth or Dare).
 MODE_REQUESTED = "mode_requested"
 MODE_SWITCHED = "mode_switched"
 
@@ -23,6 +24,7 @@ PUSH_TEXT = {
     CHAT: "Your partner sent you a message.",
     ANSWERED: "Your partner answered a question.",
     REVEALED: "Your answers are revealed.",
+    TRUTH_ANSWERED: "Your partner answered their truth.",
     MODE_REQUESTED: "Your partner wants to switch games.",
     MODE_SWITCHED: "Your game changed.",
 }
@@ -110,6 +112,7 @@ def describe(note, partner_name):
         CHAT: f"{partner_name} sent you a message",
         ANSWERED: f"{partner_name} answered a question in {label}",
         REVEALED: f"Your answers in {label} are revealed",
+        TRUTH_ANSWERED: f"{partner_name} answered their truth in {label}",
         MODE_REQUESTED: f"{partner_name} wants to switch to {label}",
         MODE_SWITCHED: f"Now playing {label}",
     }
@@ -122,6 +125,6 @@ def url_for(kind, mode=""):
         return "/space/?chat=1"
     if kind == MODE_REQUESTED:
         return "/modes/"
-    if kind in (ANSWERED, REVEALED, MODE_SWITCHED) and mode:
+    if kind in (ANSWERED, REVEALED, TRUTH_ANSWERED, MODE_SWITCHED) and mode:
         return f"/play/?mode={mode}"
     return "/space/"

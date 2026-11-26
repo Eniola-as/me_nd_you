@@ -246,18 +246,21 @@
         color: #ddd;
       }
       /* Questions mode: private answers, revealed when both have answered. */
-      #answer-panel {
+      #answer-panel,
+      #truth-panel {
         width: 90%;
         max-width: 400px;
         margin-top: 20px;
       }
-      #answer-panel label {
+      #answer-panel label,
+      #truth-panel label {
         display: block;
         font-size: 14px;
         color: #ddd;
         margin-bottom: 6px;
       }
-      #answer-text {
+      #answer-text,
+      #truth-text {
         width: 100%;
         padding: 10px;
         border-radius: 10px;
@@ -268,6 +271,7 @@
         min-height: 70px;
       }
       /* Text boxes look like the rest of the app's fields, never browser white. */
+      #truth-text,
       #answer-text,
       #add-modal textarea,
       #new-category {
@@ -282,10 +286,12 @@
         transition: border-color 0.2s ease;
       }
       #answer-text::placeholder,
+      #truth-text::placeholder,
       #add-modal textarea::placeholder {
         color: #888;
       }
       #answer-text:focus,
+      #truth-text:focus,
       #add-modal textarea:focus,
       #new-category:focus {
         outline: none;
@@ -297,7 +303,8 @@
         gap: 12px;
         margin-top: 8px;
       }
-      #answer-count {
+      #answer-count,
+      #truth-count {
         flex: 1;
         font-size: 13px;
         color: #aaa;
@@ -418,6 +425,7 @@
         }
         .flip-container,
         #answer-panel,
+        #truth-panel,
         #pick-panel,
         #previous-question,
         #next-warning {
@@ -491,6 +499,22 @@
         <div class="answer-box">
           <h3 id="reveal-partner-name">Your partner</h3><p id="reveal-partner"></p><div id="reveal-partner-reactions"></div>
         </div>
+      </div>
+    </section>
+
+    <section id="truth-panel" aria-label="Your truth" hidden>
+      <form id="truth-form">
+        <label for="truth-text">Your answer. Your partner sees it as soon as you send it, and you can't change it after.</label>
+        <textarea id="truth-text" maxlength="500" rows="3" placeholder="Type your answer..."></textarea>
+        <div class="answer-row">
+          <span id="truth-count" aria-live="off">0/500</span>
+          <button type="submit" id="truthSendBtn">Send</button>
+          <button type="button" id="truthAloudBtn">Said it out loud</button>
+        </div>
+      </form>
+      <p id="truth-status" role="status"></p>
+      <div id="truth-answer" class="answer-box" hidden>
+        <h3 id="truth-answer-name">Your answer</h3><p id="truth-answer-text"></p><div id="truth-reactions"></div>
       </div>
     </section>
 
@@ -599,6 +623,7 @@
     <script src="{% static 'js/room-client.js' %}"></script>
     <script src="{% static 'js/card.js' %}"></script>
     <script src="{% static 'js/prompt-form.js' %}"></script>
+    <script src="{% static 'js/turn-answers.js' %}"></script>
     <script>
       const params = new URLSearchParams(window.location.search);
       const mode = params.get("mode");
@@ -663,27 +688,44 @@
       function hideNextWarning() {
         nextWarning.hidden = true;
       }
-      document.getElementById("nextBtn").addEventListener("click", () => {
-        const warning = nextWarningText();
-        if (!warning) return room.act("next");
-        document.getElementById("next-warning-text").textContent = warning;
+      // The same warning box asks before Next (Questions) and before drawing
+      // over an unanswered truth (Truth or Dare); confirming does `moveOn`.
+      let moveOn = null;
+      let warningFrom = null; // The button to return focus to.
+      function showWarning(text, labels, action, from) {
+        moveOn = action;
+        warningFrom = from;
+        document.getElementById("next-warning-text").textContent = text;
+        document.getElementById("nextConfirm").textContent = labels[0];
+        document.getElementById("nextStay").textContent = labels[1];
         nextWarning.hidden = false;
         document.getElementById("nextStay").focus();
+      }
+      document.getElementById("nextBtn").addEventListener("click", (e) => {
+        const warning = nextWarningText();
+        if (!warning) return room.act("next");
+        showWarning(warning, ["Next anyway", "Stay on this question"], () => room.act("next"), e.currentTarget);
       });
       document.getElementById("nextConfirm").addEventListener("click", () => {
         hideNextWarning();
-        room.act("next");
+        moveOn();
       });
       document.getElementById("nextStay").addEventListener("click", () => {
         hideNextWarning();
-        document.getElementById("nextBtn").focus();
+        warningFrom.focus();
       });
+      // Drawing is always allowed; over the partner's unanswered truth it asks first.
+      function drawAfterWarning(draw, from) {
+        const warning = lastTurns && turnAnswers.moveOnWarning(lastTurns.state, lastTurns.partner);
+        if (!warning) return draw();
+        showWarning(warning, ["Move on anyway", "Stay on this card"], draw, from);
+      }
       document
         .getElementById("truthBtn")
-        .addEventListener("click", () => room.act("choose", { kind: "truth" }));
+        .addEventListener("click", (e) => drawAfterWarning(() => room.act("choose", { kind: "truth" }), e.currentTarget));
       document
         .getElementById("dareBtn")
-        .addEventListener("click", () => room.act("choose", { kind: "dare" }));
+        .addEventListener("click", (e) => drawAfterWarning(() => room.act("choose", { kind: "dare" }), e.currentTarget));
       document.getElementById("skipBtn").addEventListener("click", () => room.act("skip"));
       document.getElementById("drawBtn").addEventListener("click", () => room.act("draw"));
       document.getElementById("switchBtn").addEventListener("click", () => {
@@ -760,6 +802,24 @@
         url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws/room/${game}/${encodeURIComponent(mode)}/`,
         onState: turnBased ? renderTurns : answering ? renderAnswers : picking ? renderPicks : renderRoomState,
         onError(error) {
+          if (truthReactionTap && error.requestId === truthReactionTap.id) {
+            if (error.reason === "stale") {
+              truthReactionTap.stale = true; // Resent on the next state if it's the same card.
+            } else {
+              truthReactionTap = null;
+              showFeedback(`Couldn't react: ${error.detail || "please try again."}`);
+              renderTruthReactions(lastTruthReactions);
+            }
+            return;
+          }
+          if (truthRequest && error.requestId === truthRequest.id) {
+            if (error.reason === "stale") {
+              truthRequest.stale = true; // Resent on the next state if it's the same card.
+              return;
+            }
+            truthRequest = null;
+            setTruthButtons(false);
+          }
           if (seenRequest && error.requestId === seenRequest) {
             seenCard = null; // Sent again with the next update (if still revealed).
             return;
@@ -1015,9 +1075,103 @@
         for (const el of [truthBtn, dareBtn, skipBtn, turnBanner]) el.hidden = false;
       }
 
+      // Answering a truth: typed (sent once, seen by the partner at once) or
+      // out loud. Both can react to a typed answer.
+      const truthPanelEl = document.getElementById("truth-panel");
+      const truthForm = document.getElementById("truth-form");
+      const truthText = document.getElementById("truth-text");
+      const truthSendBtn = document.getElementById("truthSendBtn");
+      const truthAloudBtn = document.getElementById("truthAloudBtn");
+      let lastTurns = null; // { state, partner } from the last update.
+      let truthCard = null; // The card the truth panel belongs to.
+      let truthRequest = null; // { id, payload, card, stale } until it's saved.
+      let truthReactionTap = null; // { emoji, id, card, stale } until confirmed.
+      let lastTruthReactions = null;
+      const truthReactionDrafts = {}; // card -> the "+" box's draft.
+
+      truthText.addEventListener("input", () => {
+        document.getElementById("truth-count").textContent = `${truthText.value.length}/500`;
+      });
+      function setTruthButtons(sending) {
+        truthSendBtn.disabled = sending;
+        truthAloudBtn.disabled = sending;
+      }
+      function sendTruth(payload) {
+        const id = room.act("respond", { card: truthCard, ...payload });
+        truthRequest = { id, payload, card: truthCard, stale: false };
+        setTruthButtons(true);
+      }
+      truthForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = truthText.value.trim();
+        if (text && truthCard && !truthRequest) sendTruth({ text });
+      });
+      truthAloudBtn.addEventListener("click", () => {
+        if (truthCard && !truthRequest) sendTruth({ aloud: true });
+      });
+
+      function reactToTruth(emoji) {
+        const id = room.act("react", { card: truthCard, emoji });
+        truthReactionTap = { emoji, id, card: truthCard, stale: false };
+        showFeedback("");
+        renderTruthReactions(lastTruthReactions);
+      }
+
+      function renderTruthReactions(reactions) {
+        const tools = window.meYouReactions;
+        if (!tools || !reactions) return;
+        lastTruthReactions = reactions;
+        const tap = truthReactionTap;
+        if (tap && (tap.card !== truthCard || reactions.me === tap.emoji)) {
+          truthReactionTap = null; // Confirmed, or the card moved on.
+        } else if (tap && tap.stale) {
+          reactToTruth(tap.emoji); // The partner acted at the same moment.
+          return;
+        }
+        const mine = truthReactionTap ? truthReactionTap.emoji : reactions.me;
+        truthReactionDrafts[truthCard] = truthReactionDrafts[truthCard] || {};
+        document.getElementById("truth-reactions").replaceChildren(
+          tools.chips({ mine, partner: reactions.partner }),
+          tools.picker(mine, reactToTruth, truthReactionDrafts[truthCard]),
+        );
+      }
+
+      function renderTruth(state, partner) {
+        const panel = turnAnswers.truthPanel(state, partner);
+        truthPanelEl.hidden = !panel.show;
+        if (!panel.show) {
+          truthCard = null;
+          truthRequest = null;
+          return;
+        }
+        if (state.current.key !== truthCard) {
+          truthCard = state.current.key; // A new truth: an empty box.
+          truthText.value = "";
+          document.getElementById("truth-count").textContent = "0/500";
+          truthRequest = null;
+        }
+        if (truthRequest && (state.response || truthRequest.card !== truthCard)) {
+          truthRequest = null; // Saved, or the card moved on.
+        } else if (truthRequest && truthRequest.stale) {
+          sendTruth(truthRequest.payload);
+        }
+        setTruthButtons(Boolean(truthRequest));
+        truthForm.hidden = !panel.form;
+        document.getElementById("truth-status").textContent = panel.status;
+        document.getElementById("truth-answer").hidden = panel.answer === null;
+        if (panel.answer !== null) {
+          document.getElementById("truth-answer-name").textContent = panel.heading;
+          document.getElementById("truth-answer-text").textContent = panel.answer;
+          renderTruthReactions(state.reactions);
+        }
+      }
+
       function renderTurns({ state, names }) {
         const partner = (names && names.partner) || "Your partner";
         if (challengeTurns) return renderChallengeTurns(state, partner);
+        lastTurns = { state, partner };
+        if (!turnAnswers.moveOnWarning(state, partner)) hideNextWarning(); // Answered, or moved on.
+        renderTruth(state, partner);
         remainingCountSpan.textContent = state.remaining;
         if (state.finished && !state.current) {
           turnBanner.textContent = "No cards left. Press Reset to play again.";
@@ -1049,7 +1203,8 @@
         truthBtn.disabled = !state.your_turn || state.truths_left === 0;
         dareBtn.disabled = !state.your_turn || state.dares_left === 0;
         const kindLeft = current && (current.kind === "truth" ? state.truths_left : state.dares_left);
-        skipBtn.disabled = !(current && state.drawn_by_you && kindLeft > 0);
+        // An answered truth stays (the server refuses to skip it too).
+        skipBtn.disabled = !(current && state.drawn_by_you && kindLeft > 0 && !state.response);
       }
 
       // Challenges: whoever's turn it is draws; the drawer may skip.

@@ -122,6 +122,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
         new_state = history.on_action(room, action, previous_state, new_state)
         _commit(room, new_state, kind=action, actor=user, payload=payload, request_id=request_id)
         _notify_answers(room, user, action, previous_state, new_state)
+        _notify_truths(room, user, action, previous_state, new_state)
     return room
 
 
@@ -140,6 +141,19 @@ def _notify_answers(room, user, action, before, after):
         for member in Membership.objects.active().filter(couple_id=room.couple_id).select_related("user"):
             for kind in (notifications.ANSWERED, notifications.REVEALED):
                 notifications.mark_read(member.user, kind=kind, couple_id=room.couple_id, mode=room.variant)
+
+
+def _notify_truths(room, user, action, before, after):
+    """Truth or Dare: "<name> answered their truth" for the partner, only for
+    a typed answer (out loud, they're together). Never the answer's text.
+    Gone once the next card is drawn."""
+    if room.game != games.TruthOrDareGame.key:
+        return
+    if action == "respond" and (after.get("response") or {}).get("text"):
+        notifications.notify_partner(user, room.couple_id, notifications.TRUTH_ANSWERED, room.variant)
+    elif action in ("choose", "reset"):
+        for member in Membership.objects.active().filter(couple_id=room.couple_id).select_related("user"):
+            notifications.mark_read(member.user, kind=notifications.TRUTH_ANSWERED, couple_id=room.couple_id)
 
 
 def add_custom_card(question):
@@ -193,9 +207,9 @@ def _commit(room, new_state, kind, actor, payload=None, request_id=None):
 
 
 def _event_payload(kind, payload):
-    # Keep answers, Would You Rather picks and reactions out of the history;
-    # the room state holds them until the card moves on.
-    return {} if kind in ("answer", "react", "pick") else (payload or {})
+    # Keep answers (a truth's too), Would You Rather picks and reactions out
+    # of the history; the room state holds them until the card moves on.
+    return {} if kind in ("answer", "react", "pick", "respond") else (payload or {})
 
 
 def _membership(user, room):
