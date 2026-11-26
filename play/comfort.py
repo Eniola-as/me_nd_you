@@ -110,3 +110,39 @@ def _follow(couple, before, level):
         transaction.on_commit(partial(modes.notify, member.user_id, {
             "event": "level", "level": level, "mode": row.mode if row else None,
         }))
+
+
+def reviewable_questions(user):
+    """Custom questions from before comfort levels that this member may
+    review: their own, and those whose author isn't known (owner,
+    2026-11-26). The partner's are theirs to review."""
+    from django.db.models import Q
+
+    from couples.services import active_couple
+    from game.models import CustomQuestion
+
+    couple = active_couple(user) if getattr(user, "is_authenticated", False) else None
+    if couple is None:
+        return CustomQuestion.objects.none()
+    return CustomQuestion.objects.filter(
+        Q(author=user) | Q(author__isnull=True), space=couple, level__isnull=True,
+    ).order_by("created_at", "pk")
+
+
+def review_questions(user, choices):
+    """Save the levels chosen for reviewable questions ({pk: level}); any
+    other question or level is ignored. A question now at or below the
+    couple's level joins their open games. Returns how many were saved."""
+    from .services import add_custom_card
+
+    saved = 0
+    for question in reviewable_questions(user).filter(pk__in=list(choices)):
+        level = choices[question.pk]
+        if level not in RANK:
+            continue
+        # Only if nobody reviewed it in the meantime.
+        if type(question).objects.filter(pk=question.pk, level__isnull=True).update(level=level):
+            question.level = level
+            add_custom_card(question)
+            saved += 1
+    return saved

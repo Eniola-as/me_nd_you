@@ -4,6 +4,12 @@
   {% include "accounts/_verify_banner.html" %}
   <h1>Your couple space</h1>
   {% include "game/_mode_banner.html" %}
+  {% if review_questions %}
+    <p class="banner" role="status">
+      <span>You have {{ review_questions|length }} custom question{{ review_questions|length|pluralize }} to review.
+        <a href="#review" style="color: var(--accent)">Review now</a></span>
+    </p>
+  {% endif %}
   <p class="links">
     Signed in as {{ user.display_name|default:user.email }} · <a href="/accounts/profile/">Change your name</a>
   </p>
@@ -108,6 +114,22 @@
       </fieldset>
       <button type="submit" name="action" value="set_comfort" class="secondary">Save my setting</button>
     </form>
+    {% if review_questions %}
+      <h2 id="review">Review your custom questions</h2>
+      <p>These were added before Sweet and Spicy existed, so they count as Spicy until you choose.
+        We've made a first guess for each one.</p>
+      <form method="post">
+        {% csrf_token %}
+        {% for question, suggestion in review_questions %}
+          <fieldset class="review-question" style="border: none; padding: 0; margin: 0 0 12px">
+            <legend>{{ question.text }}</legend>
+            <label><input type="radio" name="level-{{ question.pk }}" value="sweet"{% if suggestion == "sweet" %} checked{% endif %} style="width: auto" /> Sweet</label>
+            <label><input type="radio" name="level-{{ question.pk }}" value="spicy"{% if suggestion == "spicy" %} checked{% endif %} style="width: auto" /> Spicy</label>
+          </fieldset>
+        {% endfor %}
+        <button type="submit" name="action" value="review_questions" class="secondary">Save these levels</button>
+      </form>
+    {% endif %}
 
     {% include "notifications/_panel.html" %}
 

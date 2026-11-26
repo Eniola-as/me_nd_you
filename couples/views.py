@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods
 
 from accounts.views import rate_limited
 from notifications import services as notifications
+from game.levels import suggest
 from play import comfort, modes
 
 from . import services
@@ -81,6 +82,8 @@ def space(request):
         # (The unread count comes from notifications.context_processors.)
         "notification_items": notifications.recent(user) if membership else [],
         "closure_notice": closure_notice_for(user),
+        # Custom questions from before comfort levels, with a first guess.
+        "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user)],
         **modes.page_context(user),
     })
 
@@ -155,6 +158,14 @@ def _handle_action(request):
                 request.session[PENDING_INVITE] = token
         elif action == "dismiss_invite":
             request.session.pop(PENDING_INVITE, None)
+        elif action == "review_questions":
+            choices = {}
+            for name, value in request.POST.items():
+                pk = name.removeprefix("level-")
+                if name.startswith("level-") and pk.isdigit():
+                    choices[int(pk)] = value
+            saved = comfort.review_questions(user, choices)
+            messages.success(request, f"Saved {saved} question{'s' if saved != 1 else ''}.")
         elif action == "set_comfort":
             level = comfort.set_level(user, request.POST.get("level"))
             messages.success(request, f"Saved. You're playing at {modes.LEVEL_LABELS[level]}.")
