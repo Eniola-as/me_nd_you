@@ -1,7 +1,7 @@
 """Download my data: everything Me & You holds that is this user's, as JSON.
 
 Covers active couple spaces and spaces that closed less than 30 days ago
-(they're permanently deleted after that). The partner's own messages,
+(they become eligible for deletion after that). The partner's own messages,
 reactions, email and name are theirs, so they're left out."""
 
 from urllib.parse import urlsplit
@@ -13,6 +13,8 @@ from chat import crypto
 from chat.models import ChatMessage, ChatReaction
 from couples.models import CLOSED_SPACE_RETENTION, Membership
 from game.models import CustomQuestion
+from play.games import get_game
+from play.models import GameRoom
 
 
 def _time(value):
@@ -50,6 +52,17 @@ def _space(user, membership):
         }
         for q in CustomQuestion.objects.filter(space=couple).order_by("created_at", "pk")
     ]
+    space["game_rooms"] = [
+        {
+            "game": room.game,
+            "mode": room.variant,
+            "status": room.status,
+            "version": room.version,
+            "updated_at": _time(room.updated_at),
+            "state": get_game(room.game).view(room.state, viewer_slot=membership.slot),
+        }
+        for room in GameRoom.objects.filter(couple=couple).order_by("created_at", "pk")
+    ]
     space["chat_messages"] = [
         {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at)}
         for m in ChatMessage.objects.filter(couple=couple, author=user).order_by("pk")
@@ -66,7 +79,10 @@ def _space(user, membership):
 def export_for(user):
     now = timezone.now()
     return {
-        "about": "Your data from Me & You. Chat messages are your own; your partner's are theirs.",
+        "about": (
+            "Your data from Me & You. Game state is shown as you see it, including only your private "
+            "answers until they are revealed. Chat messages are your own; your partner's are theirs."
+        ),
         "exported_at": _time(now),
         "policy_version": settings.POLICY_VERSION,
         "account": {

@@ -13,11 +13,14 @@ from django.test import Client, TestCase
 from django.utils import timezone
 
 from accounts.consents import CONSENT_KINDS
+from accounts.export import export_for
 from chat import services as chat
 from chat.tests import make_couple, with_chat_key
 from couples import services as couples
 from couples.models import Couple
 from game.models import CustomQuestion
+from play import modes
+from play.services import apply_action, room_for
 
 PASSWORD = "a-long-passphrase-1"
 URL = "/accounts/profile/download/"
@@ -79,10 +82,12 @@ class DataExportTests(TestCase):
         from notifications.models import PushSubscription
 
         self.say(self.ben, "A private message for Ann")
-        PushSubscription.objects.create(user=self.ann, endpoint="https://push.example/device-1", p256dh="k", auth="a")
+        PushSubscription.objects.create(
+            user=self.ann, endpoint="https://fcm.googleapis.com/fcm/send/device-1", p256dh="k", auth="a"
+        )
         data = self.data()
         self.assertEqual([n["kind"] for n in data["notifications"]], ["chat_message"])
-        self.assertEqual(data["push_devices"], [{"push_service": "push.example",
+        self.assertEqual(data["push_devices"], [{"push_service": "fcm.googleapis.com",
                                                  "turned_on_at": data["push_devices"][0]["turned_on_at"]}])
         self.assertNotIn("A private message", json.dumps(data["notifications"]))
         self.assertNotIn("device-1", json.dumps(data))
@@ -93,6 +98,24 @@ class DataExportTests(TestCase):
         CustomQuestion.objects.create(space=self.couple, text="Before authors?", mode="questions")
         questions = {q["text"]: q["yours"] for q in self.data()["couple_spaces"][0]["custom_questions"]}
         self.assertEqual(questions, {"Mine?": True, "His?": False, "Before authors?": None})
+
+    def test_game_export_contains_the_viewers_progress_and_private_answer_only(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            modes.start(self.ann, "spicy")
+        room = room_for(self.ann, "answer_reveal", "spicy")
+        with self.captureOnCommitCallbacks(execute=True):
+            apply_action(
+                self.ann, room.pk, "answer", room.version, str(uuid.uuid4()),
+                {"card": room.state["current"]["key"], "text": "Ann's private answer"},
+            )
+
+        data = self.data()
+        game_room = data["couple_spaces"][0]["game_rooms"][0]
+        self.assertEqual((game_room["game"], game_room["mode"], game_room["status"]),
+                         ("answer_reveal", "spicy", "active"))
+        self.assertEqual(game_room["state"]["my_answer"], "Ann's private answer")
+        self.assertIsNone(game_room["state"]["partner_answer"])
+        self.assertNotIn("Ann's private answer", json.dumps(export_for(self.ben)))
 
     def test_only_your_own_messages_and_reactions_decrypted(self):
         mine = self.say(self.ann, "Ann's secret")
