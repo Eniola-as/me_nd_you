@@ -10,6 +10,7 @@ both and use up no turn. Either partner presses Next. Only a card's player
 can Skip it: it goes to the end of the deck and the same player gets the
 next truth, dare or challenge."""
 
+import importlib
 import uuid
 from unittest import mock
 
@@ -265,6 +266,35 @@ class MixedRoomsMigrationTests(TransactionTestCase):
         self.migrate(self.BEFORE)
         back = Room.objects.get(pk=room.pk)
         self.assertEqual((back.game, sorted(back.state)), ("questions", sorted(shared)))
+
+    def test_a_failure_part_way_changes_nothing(self):
+        """One transaction: if moving any room fails, no room has moved and
+        the migration isn't recorded, so the deploy stops and the old
+        version stays live."""
+        old = self.migrate(self.BEFORE)
+        couples_ = old.get_model("couples", "Couple").objects
+        plain = Question.objects.filter(mode="mixed", kind="").first()
+        card = {"key": f"q:{plain.pk}", "text": plain.text, "mode": "mixed", "kind": "", "custom": False}
+        state = {"deck": [card["key"]], "position": 0, "seed": 1, "finished": False, "current": card}
+        rooms = [old.get_model("play", "GameRoom").objects.create(
+            couple=couples_.create(), game="questions", variant="mixed", state=state) for _ in range(2)]
+        migration = importlib.import_module("play.migrations.0004_mixed_turns")
+        real, calls = migration._fresh_card, []
+
+        def fail_second(apps, current):
+            calls.append(current)
+            if len(calls) == 2:
+                raise RuntimeError("Simulated failure")
+            return real(apps, current)
+
+        with mock.patch.object(migration, "_fresh_card", fail_second), self.assertRaises(RuntimeError):
+            self.migrate(self.AFTER)
+        self.assertEqual(len(calls), 2)  # The first room had been moved before the failure...
+        for room in rooms:  # ...and is back as it was.
+            stored = old.get_model("play", "GameRoom").objects.get(pk=room.pk)
+            self.assertEqual((stored.game, stored.state), ("questions", state))
+        applied = MigrationExecutor(connection).loader.applied_migrations
+        self.assertNotIn(("play", "0004_mixed_turns"), applied)
 
     def test_a_question_on_screen_starts_with_no_answers(self):
         old = self.migrate(self.BEFORE)
