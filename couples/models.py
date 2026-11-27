@@ -17,11 +17,21 @@ MEMBER_SLOTS = (1, 2)
 # and an admin can restore it.
 CLOSED_SPACE_RETENTION = timedelta(days=30)
 
+# A space's type (owner, 2026-11-27): Couple or Friends. Spaces from before
+# are Couple. A person has at most one active Couple space and a few
+# Friends spaces; a space never changes type.
+COUPLE, FRIENDS = "couple", "friends"
+SPACE_KINDS = [(COUPLE, "Couple"), (FRIENDS, "Friends")]
+
 
 class Couple(models.Model):
-    """A private space shared by (at most) two accounts."""
+    """A private space shared by (at most) two accounts: a Couple space or a
+    Friends space. Its random id is the one in every space address."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # db_default too: the old version still serving during a deploy can still
+    # create spaces, and they are Couple.
+    kind = models.CharField(max_length=10, choices=SPACE_KINDS, default=COUPLE, db_default=COUPLE)
     created_at = models.DateTimeField(auto_now_add=True)
     # Set when a member leaves: the space closes for both. An admin can reopen
     # it (couples.services.reopen_couple) until it's permanently deleted,
@@ -74,6 +84,11 @@ class Membership(models.Model):
     # "Save our answers": Questions answers are kept only while both members
     # have it on (play.history). Off by default; the partner sees it.
     save_answers = models.BooleanField(default=False, db_default=False)
+    # The space's type, copied when joining (a space never changes type), so
+    # the database can allow only one active Couple space per person.
+    space_kind = models.CharField(max_length=10, choices=SPACE_KINDS, default=COUPLE, db_default=COUPLE)
+    # When this member last opened the space: where they land after signing in.
+    last_opened_at = models.DateTimeField(null=True, blank=True)
 
     objects = MembershipQuerySet.as_manager()
 
@@ -87,12 +102,17 @@ class Membership(models.Model):
                 condition=Q(left_at__isnull=True),
                 name="couples_membership_one_member_per_slot",
             ),
-            # The "one active couple per user" rule for now. Allowing more
-            # later means dropping this constraint in a migration.
+            # Several spaces per person (owner, 2026-11-27): never twice in
+            # one space, and at most one active Couple space.
+            models.UniqueConstraint(
+                fields=["user", "couple"],
+                condition=Q(left_at__isnull=True),
+                name="couples_membership_once_per_space",
+            ),
             models.UniqueConstraint(
                 fields=["user"],
-                condition=Q(left_at__isnull=True),
-                name="couples_membership_one_active_couple_per_user",
+                condition=Q(left_at__isnull=True, space_kind=COUPLE),
+                name="couples_membership_one_couple_space_per_user",
             ),
         ]
 
