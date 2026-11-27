@@ -1,8 +1,9 @@
-"""Re-encrypt every chat message with the first key in CHAT_ENCRYPTION_KEYS.
+"""Re-encrypt every chat message, and every saved answer (play.history),
+with the first key in CHAT_ENCRYPTION_KEYS.
 
 Rotating a key: put the new key first ("new,old"), deploy, run this
-command, then remove the old key. Messages no key can decrypt are counted
-and left as they are."""
+command, then remove the old key. Anything no key can decrypt is counted
+and left as it is."""
 
 from cryptography.fernet import InvalidToken
 from django.conf import settings
@@ -11,28 +12,41 @@ from django.db import transaction
 
 from chat import crypto
 from chat.models import ChatMessage
+from play.models import AnswerRecord, SavedAnswer
+
+
+def _rotate_all(model, field):
+    """(re-encrypted, unreadable) for one encrypted field of every row."""
+    done = unreadable = 0
+    for row_id in model.objects.values_list("pk", flat=True).iterator():
+        with transaction.atomic():
+            row = model.objects.select_for_update().filter(pk=row_id).first()
+            if row is None:
+                continue  # Deleted meanwhile.
+            try:
+                setattr(row, field, crypto.rotate(getattr(row, field)))
+            except (InvalidToken, ValueError):
+                unreadable += 1
+                continue
+            row.save(update_fields=[field])
+            done += 1
+    return done, unreadable
 
 
 class Command(BaseCommand):
-    help = "Re-encrypt every chat message with the first key in CHAT_ENCRYPTION_KEYS."
+    help = "Re-encrypt every chat message and saved answer with the first key in CHAT_ENCRYPTION_KEYS."
 
     def handle(self, *args, **options):
         if not settings.CHAT_ENCRYPTION_KEYS:
             raise CommandError("CHAT_ENCRYPTION_KEYS is not set; nothing can be re-encrypted.")
-        done = unreadable = 0
-        for message_id in ChatMessage.objects.values_list("pk", flat=True).iterator():
-            with transaction.atomic():
-                message = ChatMessage.objects.select_for_update().filter(pk=message_id).first()
-                if message is None:
-                    continue  # Deleted meanwhile.
-                try:
-                    message.body = crypto.rotate(message.body)
-                except (InvalidToken, ValueError):
-                    unreadable += 1
-                    continue
-                message.save(update_fields=["body"])
-                done += 1
+        done, unreadable = _rotate_all(ChatMessage, "body")
         summary = f"Re-encrypted {done} messages"
         if unreadable:
             summary += f"; {unreadable} could not be decrypted and were left as they are"
+        self.stdout.write(summary + ".")
+        cards, cards_unreadable = _rotate_all(AnswerRecord, "question")
+        answers, answers_unreadable = _rotate_all(SavedAnswer, "body")
+        summary = f"Saved answers: re-encrypted {cards} cards and {answers} answers"
+        if cards_unreadable + answers_unreadable:
+            summary += f"; {cards_unreadable + answers_unreadable} could not be decrypted and were left as they are"
         self.stdout.write(summary + ".")

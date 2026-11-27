@@ -205,7 +205,8 @@ class ClosedByAccountDeletionTests(TestCase):
         self.make_final()
         html = " ".join(self.ben_client.get("/space/").content.decode().split())
         self.assertIn("Your partner deleted their Me &amp; You account, so your couple space has closed.", html)
-        self.assertIn("Their messages, reactions and the questions they wrote have been permanently deleted.", html)
+        self.assertIn("Their messages, reactions, saved answers and the questions they wrote have been "
+                      "permanently deleted.", html)
         self.assertIn(f"Your own messages and the rest of the space stay until {deadline(self.couple)}.", html)
         self.assertNotIn("Annabel", html)
 

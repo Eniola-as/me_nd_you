@@ -4,7 +4,9 @@ Covers active couple spaces and spaces that closed less than 30 days ago
 (they become eligible for deletion after that). The partner's own messages,
 reactions, email and name are theirs, so they're left out. So are their
 custom questions above the level the couple plays at (comfort levels,
-owner 2026-11-26): a Sweet export leaves out what you chose not to see."""
+owner 2026-11-26): a Sweet export leaves out what you chose not to see.
+Saved answers (owner, 2026-11-26) are shared by both: a saved card comes
+in full, with both answers and their reactions, at or below that level."""
 
 from urllib.parse import urlsplit
 
@@ -18,7 +20,7 @@ from game.levels import lowest
 from game.models import CustomQuestion
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
-from play.models import GameRoom
+from play.models import AnswerRecord, GameRoom
 
 
 def _time(value):
@@ -76,6 +78,7 @@ def _space(user, membership):
         }
         for room in GameRoom.objects.filter(couple=couple).order_by("created_at", "pk")
     ]
+    space["saved_answers"] = _saved_answers(user, couple, level)
     space["chat_messages"] = [
         {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at)}
         for m in ChatMessage.objects.filter(couple=couple, author=user).order_by("pk")
@@ -87,6 +90,35 @@ def _space(user, membership):
         .order_by("created_at", "pk")
     ]
     return space
+
+
+def _saved_answers(user, couple, level):
+    """Saved Questions cards (play.history), oldest first. Your own answers
+    always; a card in full, with your partner's answer and the reactions,
+    only at or below the level the couple plays at (as for custom
+    questions). Above it, only your own answer, without the card."""
+    cards = []
+    records = AnswerRecord.objects.filter(couple=couple).order_by("revealed_at", "pk").prefetch_related(
+        "answers__reactions")
+    for record in records:
+        full = card_allowed(record.level, level)
+        answers = sorted(record.answers.all(), key=lambda answer: answer.author_id != user.pk)  # Yours first.
+        if not full:
+            answers = [answer for answer in answers if answer.author_id == user.pk]
+            if not answers:
+                continue
+        cards.append({
+            "question": crypto.decrypt(record.question) if full else None,
+            "level": record.level,
+            "saved_at": _time(record.revealed_at),
+            "answers": [{
+                "yours": answer.author_id == user.pk,
+                "text": crypto.decrypt(answer.body),
+                "reactions": [{"yours": reaction.user_id == user.pk, "emoji": reaction.emoji}
+                              for reaction in answer.reactions.all()] if full else [],
+            } for answer in answers],
+        })
+    return cards
 
 
 def export_for(user):
