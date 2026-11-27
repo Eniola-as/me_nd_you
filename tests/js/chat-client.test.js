@@ -350,3 +350,76 @@ test("an open chat on a hidden page doesn't count as read until it's on screen",
   assert.equal(chat.state.unread, 0);
   assert.deepEqual(socket().sent.at(-1), { type: "read", upTo: 4 });
 });
+
+// Replies (owner, 2026-11-27): only the earlier message's id is sent.
+test("replying: the bar shows whose message and its first line, and the send carries only the id", () => {
+  const { chat, socket } = setup();
+  socket().receive(initial([msg(1, "First line\nSecond line"), msg(2, "x".repeat(100), true)]));
+  chat.startReply(1);
+  assert.deepEqual(chat.state.replyingTo, { id: 1, mine: false, preview: "First line" });
+  chat.startReply(2);
+  assert.deepEqual(chat.state.replyingTo, { id: 2, mine: true, preview: `${"x".repeat(80)}…` });
+  assert.equal(chat.send("My reply"), true);
+  assert.deepEqual(socket().sent.at(-1), { type: "send", text: "My reply", requestId: "req-1", replyTo: 2 });
+  assert.equal(chat.state.replyingTo, null);
+  const pendingItem = chat.state.items.at(-1);
+  assert.deepEqual(pendingItem.replyTo, { id: 2, fromYou: true, preview: `${"x".repeat(80)}…` });
+});
+
+test("a plain send has no replyTo, and cancelling a reply clears it", () => {
+  const { chat, socket } = setup();
+  socket().receive(initial([msg(1, "Hi")]));
+  chat.startReply(1);
+  chat.cancelReply();
+  assert.equal(chat.state.replyingTo, null);
+  chat.send("Plain");
+  assert.deepEqual(socket().sent.at(-1), { type: "send", text: "Plain", requestId: "req-1" });
+});
+
+test("you can only reply to a message that's in the chat", () => {
+  const { chat, socket } = setup();
+  socket().receive(initial([msg(1, "Hi")]));
+  chat.startReply(99);
+  chat.startReply(null);
+  assert.equal(chat.state.replyingTo, null);
+});
+
+test("if the message you're replying to is deleted, the reply is cancelled and says why", () => {
+  const { chat, socket } = setup();
+  socket().receive(initial([msg(1, "Soon gone"), msg(2, "Quoting it", true, { replyTo: { id: 1, fromYou: false, preview: "Soon gone" } })]));
+  chat.startReply(1);
+  socket().receive({ type: "deleted", id: 1 });
+  assert.equal(chat.state.replyingTo, null);
+  assert.equal(chat.state.error, "That message was deleted.");
+  // Quotes of it now say it's gone.
+  assert.deepEqual(chat.state.items.find((i) => i.id === 2).replyTo, { id: 1, gone: true });
+});
+
+test("jumping to a quoted message that's already loaded", () => {
+  const { chat, socket } = setup();
+  socket().receive(initial([msg(5, "Original"), msg(6, "Reply")]));
+  chat.jumpTo(5);
+  assert.deepEqual(chat.state.jump, { id: 5, status: "found" });
+  chat.clearJump();
+  assert.equal(chat.state.jump, null);
+});
+
+test("jumping to an older message loads earlier pages until it's found", () => {
+  const { chat, socket } = setup();
+  socket().receive(initial([msg(50, "Recent")], { has_more: true }));
+  chat.jumpTo(3);
+  assert.deepEqual(chat.state.jump, { id: 3, status: "loading" });
+  assert.deepEqual(socket().sent.at(-1), { type: "history", before: 50 });
+  socket().receive({ type: "history", messages: [msg(20, "Older")], has_more: true });
+  assert.deepEqual(socket().sent.at(-1), { type: "history", before: 20 });
+  socket().receive({ type: "history", messages: [msg(3, "The one"), msg(4, "Next")], has_more: true });
+  assert.deepEqual(chat.state.jump, { id: 3, status: "found" });
+});
+
+test("a quoted message that's no longer there is reported missing once the start is reached", () => {
+  const { chat, socket } = setup();
+  socket().receive(initial([msg(50, "Recent")], { has_more: true }));
+  chat.jumpTo(3);
+  socket().receive({ type: "history", messages: [msg(10, "Oldest")], has_more: false });
+  assert.deepEqual(chat.state.jump, { id: 3, status: "missing" });
+});

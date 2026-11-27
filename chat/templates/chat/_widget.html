@@ -215,6 +215,81 @@
     font-size: 11px;
     text-decoration: underline;
   }
+  /* Replies (owner, 2026-11-27): a quote above the bubble, tapped to jump. */
+  #chat-messages .quote {
+    display: block;
+    max-width: 100%;
+    margin: 0 0 2px;
+    padding: 4px 8px;
+    border: none;
+    border-left: 3px solid #ff4c61;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #bbb;
+    font-size: 12px;
+    text-align: left;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #chat-messages li.mine .quote {
+    margin-left: auto;
+  }
+  #chat-messages .quote.gone {
+    font-style: italic;
+  }
+  #chat-messages li.highlight .bubble {
+    outline: 2px solid #ff4c61;
+    outline-offset: 2px;
+  }
+  #chat-messages .reply-arrow {
+    visibility: hidden;
+    border: none;
+    background: none;
+    color: #999;
+    font-size: 14px;
+    min-height: 24px;
+    padding: 0 4px;
+  }
+  @media (hover: hover) {
+    #chat-messages li:hover .reply-arrow {
+      visibility: visible;
+    }
+  }
+  #chat-reply {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 12px;
+    padding: 6px 10px;
+    border-left: 3px solid #ff4c61;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    font-size: 12px;
+  }
+  #chat-reply[hidden] {
+    display: none;
+  }
+  #chat-reply span {
+    min-width: 0;
+  }
+  #chat-reply-label {
+    color: #ff8a98;
+    white-space: nowrap;
+  }
+  #chat-reply-preview {
+    flex: 1;
+    color: #bbb;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #chat-reply-cancel {
+    min-height: 24px;
+    border: none;
+    background: none;
+    color: #bbb;
+  }
   #chat-empty {
     color: #888;
     text-align: center;
@@ -419,6 +494,11 @@
     <p id="chat-typing" aria-live="polite" hidden></p>
   </div>
   <p id="chat-error" role="alert" hidden></p>
+  <div id="chat-reply" hidden>
+    <span id="chat-reply-label"></span>
+    <span id="chat-reply-preview"></span>
+    <button type="button" id="chat-reply-cancel" aria-label="Cancel the reply">✕</button>
+  </div>
   <form id="chat-form">
     <label class="chat-sr" for="chat-input">Message</label>
     <textarea id="chat-input" maxlength="1000" rows="1" placeholder="Message…"></textarea>
@@ -429,6 +509,7 @@
 {% if load_socket %}<script src="{% static 'js/socket-client.js' %}"></script>{% endif %}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
 <script src="{% static 'js/chat-client.js' %}"></script>
+<script src="{% static 'js/chat-reply.js' %}"></script>
 <script>
   (function () {
     const fab = document.getElementById("chat-fab");
@@ -507,7 +588,13 @@
     fab.addEventListener("click", () => setOpen(!open));
     document.getElementById("chat-close").addEventListener("click", () => setOpen(false));
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && open) setOpen(false);
+      if (e.key !== "Escape" || !open) return;
+      if (chat.state.replyingTo) chat.cancelReply(); // A reply first, then the panel.
+      else setOpen(false);
+    });
+    document.getElementById("chat-reply-cancel").addEventListener("click", () => {
+      chat.cancelReply();
+      input.focus();
     });
     older.addEventListener("click", () => chat.loadOlder());
     form.addEventListener("submit", (e) => {
@@ -549,6 +636,31 @@
       errorLine.textContent = state.closed ? "Chat is no longer available." : state.error || "";
       input.disabled = sendButton.disabled = state.closed;
       if (atBottom) list.scrollTop = list.scrollHeight;
+
+      const replyBar = document.getElementById("chat-reply");
+      replyBar.hidden = !state.replyingTo;
+      if (state.replyingTo) {
+        document.getElementById("chat-reply-label").textContent =
+          window.meYouReply.replyBarLabel(state.replyingTo, state.partner);
+        document.getElementById("chat-reply-preview").textContent = state.replyingTo.preview;
+      }
+      showJump(state.jump);
+    }
+
+    // A tapped quote: scroll to the original and highlight it for a moment,
+    // or say it's gone.
+    function showJump(jump) {
+      if (!jump || jump.status === "loading") return;
+      chat.clearJump();
+      const target = items.querySelector(`li[data-id="${jump.id}"]`);
+      if (jump.status === "found" && target) {
+        target.scrollIntoView({ block: "center", behavior: "smooth" });
+        target.classList.add("highlight");
+        setTimeout(() => target.classList.remove("highlight"), 2000);
+      } else {
+        errorLine.hidden = false;
+        errorLine.textContent = window.meYouReply.GONE;
+      }
     }
 
     function describePresence({ online, where, lastSeen }) {
@@ -698,6 +810,15 @@
     function renderItem(item) {
       const li = document.createElement("li");
       li.className = [item.mine ? "mine" : "theirs", item.unreadable ? "unreadable" : ""].join(" ").trim();
+      if (item.id) li.dataset.id = item.id;
+      if (item.replyTo) {
+        const quote = document.createElement("button");
+        quote.type = "button";
+        quote.className = item.replyTo.gone ? "quote gone" : "quote";
+        quote.textContent = window.meYouReply.quoteText(item.replyTo, chat.state.partner);
+        if (!item.replyTo.gone) quote.addEventListener("click", () => chat.jumpTo(item.replyTo.id));
+        li.append(quote);
+      }
       const bubble = document.createElement("span");
       bubble.className = "bubble";
       bubble.textContent = item.text;
@@ -722,9 +843,30 @@
           render();
         });
         meta.append(reactButton);
+        const replyButton = document.createElement("button");
+        replyButton.type = "button";
+        replyButton.textContent = "Reply";
+        replyButton.addEventListener("click", () => {
+          chat.startReply(item.id);
+          input.focus();
+        });
+        meta.append(replyButton);
         if (item.mine) meta.append(...deleteControls(item.id));
       }
       li.append(bubble);
+      if (!item.pending) {
+        // Computers: a reply arrow beside the message while hovering.
+        const arrow = document.createElement("button");
+        arrow.type = "button";
+        arrow.className = "reply-arrow";
+        arrow.setAttribute("aria-label", "Reply");
+        arrow.textContent = "↩";
+        arrow.addEventListener("click", () => {
+          chat.startReply(item.id);
+          input.focus();
+        });
+        li.append(arrow);
+      }
       if (item.reactions && (item.reactions.mine || item.reactions.partner)) li.append(reactionChips(item.reactions));
       li.append(meta);
       if (!item.pending && reactingTo === item.id) {

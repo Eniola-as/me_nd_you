@@ -17,6 +17,7 @@
 
   const TYPING_EVERY_MS = 3000; // Send "typing" at most this often.
   const TYPING_SHOWN_MS = 5000; // Show the partner as typing this long.
+  const QUOTE_LENGTH = 80; // A reply's quote: the first line, at most this long (as chat.services).
 
   function createChatClient({
     url,
@@ -49,6 +50,11 @@
     // Shown straight away; the server's copy confirms, an error undoes.
     const pendingReactions = new Map();
     let presence = { online: false, where: null, lastSeen: null };
+    // Replying (owner, 2026-11-27): { id, mine, preview } of the message the
+    // next send answers; only its id goes to the server.
+    let replyingTo = null;
+    // Jumping to a quoted message: { id, status: "loading" | "found" | "missing" }.
+    let jump = null;
     let partnerTypingUntil = 0;
     let lastTypingSent = -Infinity;
     const schedule = socketOptions.schedule || ((fn, ms) => setTimeout(fn, ms));
@@ -111,6 +117,7 @@
           if (!data.has_more) hasMore = false;
           upsert(data.messages);
         }
+        followJump();
       } else if (data.type === "presence" && data.partner) {
         presence = { online: Boolean(data.partner.online), where: data.partner.where ?? null,
                      lastSeen: data.partner.lastSeen ?? null };
@@ -134,6 +141,13 @@
         const gone = messages.find((m) => m.id === data.id);
         messages = messages.filter((m) => m.id !== data.id);
         if (gone && isUnread(gone) && unread > 0) unread--;
+        // Quotes of it now say it's gone; a reply to it can't be sent.
+        messages = messages.map((m) => (m.replyTo && m.replyTo.id === data.id
+          ? { ...m, replyTo: { id: data.id, gone: true } } : m));
+        if (replyingTo && replyingTo.id === data.id) {
+          replyingTo = null;
+          error = "That message was deleted.";
+        }
       } else if (data.type === "mode") {
         onMode(data);
       } else if (data.type === "seen" && Number.isInteger(data.upTo)) {
@@ -169,11 +183,57 @@
       const trimmed = typeof text === "string" ? text.trim() : "";
       if (!trimmed || closed) return false;
       const requestId = newRequestId();
-      pending.push({ requestId, text: trimmed, failed: false });
+      const reply = replyingTo;
+      pending.push({ requestId, text: trimmed, failed: false,
+                     replyTo: reply && { id: reply.id, fromYou: reply.mine, preview: reply.preview } });
       error = null;
-      socket.send({ type: "send", text: trimmed, requestId });
+      socket.send(reply ? { type: "send", text: trimmed, requestId, replyTo: reply.id }
+        : { type: "send", text: trimmed, requestId });
+      replyingTo = null;
       onChange();
       return true;
+    }
+
+    // The quote's text: the first line, shortened (as the server does).
+    function preview(text) {
+      const first = String(text || "").trim().split(/\r?\n/)[0].trim();
+      return first.length > QUOTE_LENGTH ? `${first.slice(0, QUOTE_LENGTH)}…` : first;
+    }
+
+    function startReply(id) {
+      const m = messages.find((x) => x.id === id);
+      if (!m) return;
+      replyingTo = { id: m.id, mine: Boolean(m.mine), preview: preview(m.text) };
+      onChange();
+    }
+
+    function cancelReply() {
+      replyingTo = null;
+      onChange();
+    }
+
+    // Find a quoted message: load earlier pages until it's there, or the
+    // start is reached (then it's missing: deleted).
+    function jumpTo(id) {
+      jump = { id, status: "loading" };
+      followJump();
+      onChange();
+    }
+
+    function followJump() {
+      if (!jump || jump.status !== "loading") return;
+      if (messages.some((m) => m.id === jump.id)) {
+        jump = { id: jump.id, status: "found" };
+      } else if (hasMore && messages.length && messages[0].id > jump.id) {
+        loadOlder();
+      } else {
+        jump = { id: jump.id, status: "missing" };
+      }
+    }
+
+    function clearJump() {
+      jump = null;
+      onChange();
     }
 
     function typing() {
@@ -230,6 +290,10 @@
       react,
       remove,
       loadOlder,
+      startReply,
+      cancelReply,
+      jumpTo,
+      clearJump,
       setOpen,
       setVisible,
       get state() {
@@ -243,7 +307,7 @@
               return { ...m, reactions, pending: false, failed: false, status: statusOf(m) };
             }),
             ...pending.map((p) => ({ id: null, text: p.text, mine: true, pending: true, failed: p.failed,
-                                     status: "sending" })),
+                                     status: "sending", ...(p.replyTo ? { replyTo: p.replyTo } : {}) })),
           ],
           hasMore,
           unread,
@@ -254,6 +318,8 @@
           error,
           presence: { ...presence },
           partnerTyping: now() < partnerTypingUntil,
+          replyingTo: replyingTo && { ...replyingTo },
+          jump: jump && { ...jump },
         };
       },
     };
