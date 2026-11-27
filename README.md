@@ -33,7 +33,7 @@ visit https://me-nd-you.onrender.com
 - A short beta privacy notice (`/privacy/`); an 18+ confirmation and separate explicit consents at sign-up, asked again when the notice's version changes
 - "Download my data" (JSON) and account deletion with a 7-day undo, from the profile page
 - No third parties in the page: the Outfit font is served by the app itself
-- Private couple chat from a floating icon on the play page, space page and mode menu: unread badge, partner presence ("Playing Truth or Dare", "Last seen 5 min ago"), typing indicator, and deleting your own messages
+- Private couple chat from a floating icon on the play page, space page and mode menu: unread badge, partner presence ("Playing Truth or Dare", "Last seen 5 min ago"), typing indicator, and deleting your own messages, and replying to a message (swipe right on phones, "Reply" on computers)
 - Emoji reactions on chat messages and revealed answers, with a quick row and "+" for any emoji
 - Chat messages encrypted at rest (not end-to-end; see Known Limitations)
 - Mobile-friendly, installable PWA; offline it opens to an offline page, and nothing personal is stored on the device

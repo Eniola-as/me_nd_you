@@ -293,3 +293,24 @@ custom questions) and adds optional private answers:
   only): a 10 ms tick on every tap and a 25 ms pulse when answers or picks
   are revealed or a dare or challenge is confirmed while you're on the
   page. A Vibration switch in Settings, on by default, kept on each device.
+
+## 12. Replying to a chat message (decided 2026-11-27)
+
+- **On phones:** swipe a message right. It slides with a reply arrow; past
+  the catch point it vibrates where supported, and letting go starts a
+  reply. Up and down stays a normal scroll. **On computers:** a reply
+  arrow on hover, and "Reply" next to "React".
+- **Above the typing box:** "Replying to {Name}" (or "yourself") with a
+  short preview and an ✕; Escape cancels a reply before closing the chat.
+- **The sent reply** shows a small quote (whose it is and its first line).
+  Tapping it scrolls to the original and highlights it, loading older
+  messages if needed; if it's gone: "Message no longer available".
+- **Stored:** only a link (the earlier message's id), never a copy of its
+  text, so encryption and deletion are unchanged. The quote is worked out
+  when shown, and only ever from the same chat. A reply must be to a
+  message in the same couple space; one to a message deleted meanwhile is
+  refused: "That message was deleted." (other couples' ids get the same
+  answer, so nothing leaks).
+- **Notifications** never quote; **Download my data** has each message's
+  `reply_to` id only. The privacy notice is unchanged for now; a line about
+  replies is queued for the next policy version.
