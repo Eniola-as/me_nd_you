@@ -80,7 +80,8 @@ def _space(user, membership):
     ]
     space["saved_answers"] = _saved_answers(user, couple, level)
     space["chat_messages"] = [
-        {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at)}
+        # A reply: only the id of the message it answers (never its text).
+        {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at), "reply_to": m.replies_to}
         for m in ChatMessage.objects.filter(couple=couple, author=user).order_by("pk")
     ]
     space["chat_reactions"] = [

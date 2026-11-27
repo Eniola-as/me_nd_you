@@ -4,7 +4,9 @@ Protocol (JSON):
 - server -> client on connect: {"type": "history", "messages": [...],
   "has_more": bool}, the latest messages, oldest first.
 - client -> server:
-  {"type": "send", "text": "...", "requestId": "<uuid>"}
+  {"type": "send", "text": "...", "requestId": "<uuid>", "replyTo": n}
+  (replyTo optional: an earlier message in this chat; the message then
+  carries a quote, "replyTo": {"id", "fromYou", "preview"} or {"id", "gone"})
   {"type": "delete", "id": n}  (your own messages only)
   {"type": "history", "before": n}  (older messages)
   {"type": "read", "upTo": n}  (moves your unread marker forward; your
@@ -108,7 +110,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
         request_id = message.get("requestId") if isinstance(message.get("requestId"), str) else None
         try:
             if message["type"] == "send":
-                await call(services.send, self.user, self.couple_id, message.get("text"), message.get("requestId"))
+                await call(services.send, self.user, self.couple_id, message.get("text"), message.get("requestId"),
+                           message.get("replyTo"))
             elif message["type"] == "delete":
                 await call(services.delete, self.user, self.couple_id, message.get("id"))
             elif message["type"] == "presence":

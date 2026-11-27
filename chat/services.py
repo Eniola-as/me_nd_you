@@ -100,7 +100,7 @@ def message_for(user, couple_id, message_id):
     """One message as this user may see it; None if it no longer exists."""
     membership(user, couple_id)
     message = ChatMessage.objects.filter(pk=message_id, couple_id=couple_id).prefetch_related("reactions").first()
-    return serialize(message, user) if message else None
+    return serialize(message, user, _originals(couple_id, [message])) if message else None
 
 
 def history(user, couple_id, before=None):
@@ -113,8 +113,10 @@ def history(user, couple_id, before=None):
             raise Invalid("Bad history cursor.")
         messages = messages.filter(pk__lt=before)
     page = list(messages.order_by("-id").prefetch_related("reactions")[: PAGE_SIZE + 1])
+    shown = page[:PAGE_SIZE]
+    originals = _originals(couple_id, shown)
     result = {
-        "messages": [serialize(m, user) for m in reversed(page[:PAGE_SIZE])],
+        "messages": [serialize(m, user, originals) for m in reversed(shown)],
         "has_more": len(page) > PAGE_SIZE,
     }
     if before is None:
@@ -185,7 +187,28 @@ def react(user, couple_id, message_id, emoji):
         transaction.on_commit(partial(notify_couple, couple_id, {"type": "chat.reaction", "id": message_id}))
 
 
-def serialize(message, viewer):
+QUOTE_LENGTH = 80
+
+
+def _originals(couple_id, messages):
+    """{id: message} for the earlier messages these reply to, in one query."""
+    ids = {m.replies_to for m in messages if m is not None and m.replies_to}
+    return ChatMessage.objects.filter(couple_id=couple_id, pk__in=ids).in_bulk() if ids else {}
+
+
+def _quote(original_id, original, viewer):
+    """A reply's quote, worked out when shown and never stored: whose the
+    earlier message is and its first line, or that it's gone."""
+    if original is None:
+        return {"id": original_id, "gone": True}
+    text = crypto.decrypt(original.body)
+    first = (text if text is not None else crypto.UNREADABLE).strip().splitlines()[0].strip()
+    if len(first) > QUOTE_LENGTH:
+        first = first[:QUOTE_LENGTH] + "…"
+    return {"id": original_id, "fromYou": original.author_id == viewer.pk, "preview": first}
+
+
+def serialize(message, viewer, originals=None):
     text = crypto.decrypt(message.body)
     shown = {
         "id": message.pk,
@@ -199,6 +222,8 @@ def serialize(message, viewer):
         shown["reactions"]["mine" if reaction.user_id == viewer.pk else "partner"] = reaction.emoji
     if shown["mine"] and message.request_id:
         shown["requestId"] = str(message.request_id)  # Lets the sender match it.
+    if message.replies_to:
+        shown["replyTo"] = _quote(message.replies_to, (originals or {}).get(message.replies_to), viewer)
     return shown
 
 
