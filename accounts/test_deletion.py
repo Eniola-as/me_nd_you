@@ -68,6 +68,9 @@ class DeleteAccountTests(TestCase):
         self.assertIn(f'action="{URL}"', html)
         self.assertIn(POLICY_WORDING, html)
         self.assertIn("closes your couple space for both of you", html)
+        # Saved answers go too (owner, 2026-11-27; on-screen text, not the policy).
+        self.assertIn("(your chat messages and reactions, your saved answers, and the custom questions we know "
+                      "are yours)", html)
 
     def test_a_wrong_password_or_no_confirmation_changes_nothing(self):
         for password, confirm in [("wrong-password", "yes"), (PASSWORD, "")]:
