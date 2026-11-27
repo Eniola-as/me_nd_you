@@ -21,7 +21,7 @@ def make_couple(*emails):
         record_consents(user, CONSENT_KINDS)
     couple = couples.create_couple(users[0])
     for user in users[1:]:
-        couples.redeem_invitation(user, couples.create_invitation(users[0]))
+        couples.redeem_invitation(user, couples.create_invitation(users[0], couple))
     # A couple from before comfort levels: both at Spicy (couples 0008).
     couple.memberships.update(comfort="spicy")
     return couple, users
@@ -31,8 +31,8 @@ class SpicySetup(TestCase):
     def setUp(self):
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
-            modes.start(self.ann, "spicy")
-        self.room = services.room_for(self.ann, modes.MODE_GAMES["spicy"], "spicy")
+            modes.start(self.ann, self.couple, "spicy")
+        self.room = services.room_for(self.ann, self.couple, modes.MODE_GAMES["spicy"], "spicy")
 
     def act(self, user, action, **payload):
         self.room.refresh_from_db()
@@ -77,7 +77,7 @@ class SpicyPrivacyTests(SpicySetup):
             services.apply_action(cy, self.room.pk, "next", self.room.version, str(uuid.uuid4()))
 
     def test_spicy_and_questions_keep_separate_progress_and_answers(self):
-        questions = services.room_for(self.ann, "answer_reveal", "questions")
+        questions = services.room_for(self.ann, self.couple, "answer_reveal", "questions")
         before = dict(questions.state)
         self.act(self.ann, "answer", card=self.card(), text="Spicy only")
         self.act(self.ann, "next")

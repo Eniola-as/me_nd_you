@@ -317,8 +317,8 @@ class RoomTests(TestCase):
         patcher = mock.patch("play.modes.notify")
         patcher.start()
         self.addCleanup(patcher.stop)
-        modes.start(self.ann, "mixed")
-        self.room = services.room_for(self.ann, "mixed_turns", "mixed")
+        modes.start(self.ann, self.couple, "mixed")
+        self.room = services.room_for(self.ann, self.couple, "mixed_turns", "mixed")
 
     def act(self, user, action, **payload):
         self.room.refresh_from_db()
@@ -345,7 +345,7 @@ class RoomTests(TestCase):
 
     def test_a_shared_deck_room_for_mixed_is_refused(self):
         with self.assertRaises(services.Invalid):
-            services.room_for(self.ann, "questions", "mixed")
+            services.room_for(self.ann, self.couple, "questions", "mixed")
 
     def test_answers_truths_and_dares_notify_without_text_and_go_on_next(self):
         card = self.show(Question.objects.filter(mode="mixed", kind="").first())

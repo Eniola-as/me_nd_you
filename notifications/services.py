@@ -69,28 +69,30 @@ def notify_partner(actor, couple_id, kind, mode=""):
         notify(partner_id, couple_id, kind, mode)
 
 
-def _current(user):
-    from couples.services import active_couple
+def _current(user, couple=None):
+    """This member's notifications in this space, or (couple=None) in all
+    their active spaces; never in a space they've left."""
+    from couples.models import Membership
 
-    couple = active_couple(user)
-    if couple is None:
-        return Notification.objects.none()
-    return Notification.objects.filter(user=user, couple=couple)
-
-
-def unread_count(user):
-    return _current(user).filter(read_at__isnull=True).count()
+    spaces = Membership.objects.active().filter(user=user).values_list("couple_id", flat=True)
+    notes = Notification.objects.filter(user=user, couple_id__in=spaces)
+    return notes if couple is None else notes.filter(couple_id=getattr(couple, "pk", couple))
 
 
-def recent(user):
-    """This member's latest notifications in their current couple space,
-    each with its text and link."""
-    from couples.services import partner_of
+def unread_count(user, couple=None):
+    """Unread in this space, or (couple=None) in all the member's spaces."""
+    return _current(user, couple).filter(read_at__isnull=True).count()
 
-    partner = partner_of(user)
+
+def recent(user, couple):
+    """This member's latest notifications in this space, each with its text
+    and link."""
+    from couples.services import partner_in
+
+    partner = partner_in(user, couple)
     name = partner.name_for_partner if partner else "Your partner"
     return [dict(describe(note, name), id=note.pk, unread=note.read_at is None, at=note.updated_at)
-            for note in _current(user)[:RECENT]]
+            for note in _current(user, couple)[:RECENT]]
 
 
 def mark_read(user, kind=None, couple_id=None, mode=None, ids=None):

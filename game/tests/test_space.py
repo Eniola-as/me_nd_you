@@ -24,7 +24,7 @@ def make_couple(email_a, email_b=None):
     b = None
     if email_b:
         b = make_user(email_b)
-        services.redeem_invitation(b, services.create_invitation(a))
+        services.redeem_invitation(b, services.create_invitation(a, couple))
     return couple, a, b
 
 

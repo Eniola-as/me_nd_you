@@ -56,7 +56,7 @@ class DeleteAccountTests(TestCase):
         cache.clear()
         self.ann, self.ben = make_user("ann@example.com", "Ann"), make_user("ben@example.com", "Ben")
         self.couple = couples.create_couple(self.ann)
-        couples.redeem_invitation(self.ben, couples.create_invitation(self.ann))
+        couples.redeem_invitation(self.ben, couples.create_invitation(self.ann, self.couple))
         self.client = signed_in(self.ann)
 
     def delete(self, password=PASSWORD, confirm="yes", client=None):
@@ -170,7 +170,7 @@ class PurgeTests(TestCase):
         cache.clear()
         self.ann, self.ben = make_user("ann@example.com", "Ann"), make_user("ben@example.com", "Ben")
         self.couple = couples.create_couple(self.ann)
-        couples.redeem_invitation(self.ben, couples.create_invitation(self.ann))
+        couples.redeem_invitation(self.ben, couples.create_invitation(self.ann, self.couple))
         self.anns = chat.send(self.ann, self.couple.id, "Ann wrote this", str(uuid.uuid4()))
         self.bens = chat.send(self.ben, self.couple.id, "Ben wrote this", str(uuid.uuid4()))
         chat.react(self.ann, self.couple.id, self.bens.id, "❤️")

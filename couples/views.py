@@ -14,6 +14,7 @@ from game.levels import suggest
 from play import comfort, history, modes
 
 from . import services
+from .access import only_space
 from .notices import closure_notice_for, send_closure_notices
 
 logger = logging.getLogger(__name__)
@@ -72,22 +73,23 @@ def space(request):
         return redirect("/settings/" if request.POST.get("next") == "/settings/" else "/space/")
 
     user = request.user
-    membership = services.active_membership(user)
+    membership = only_space(user)
+    couple = membership.couple if membership else None
     return render(request, "couples/space.html", {
         "membership": membership,
-        "partner": services.partner_of(user),
-        "pending_invitation": services.pending_invitation(user),
+        "partner": services.partner_in(user, couple),
+        "pending_invitation": services.pending_invitation(user, couple),
         # Shown once, right after it was created.
         "new_invite_url": request.session.pop(NEW_INVITE_URL, None),
         "invite": _pending_invite(request),
         # (The unread count comes from notifications.context_processors.)
-        "notification_items": notifications.recent(user) if membership else [],
+        "notification_items": notifications.recent(user, couple) if membership else [],
         "closure_notice": closure_notice_for(user),
         # Custom questions from before comfort levels, with a first guess.
-        "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user)],
+        "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user, couple)],
         # "Save our answers": each partner's own choice, seen by both.
-        "save_answers": history.choices(user),
-        **modes.page_context(user),
+        "save_answers": history.choices(user, couple),
+        **modes.page_context(user, couple),
     })
 
 
@@ -112,7 +114,8 @@ def _accept_invite(request):
     if not token:
         messages.error(request, "Open the invitation link again to join.")
         return
-    previous = services.active_couple(user)
+    current = only_space(user)
+    previous = current.couple if current else None
     try:
         services.redeem_invitation(user, token, switch=request.POST.get("confirm_switch") == "yes")
     except services.SwitchNeedsConfirmation as error:
@@ -141,15 +144,17 @@ def _accept_invite(request):
 
 def _handle_action(request):
     user, action = request.user, request.POST.get("action")
+    current = only_space(user)
+    couple = current.couple if current else None  # The space these actions are for.
     try:
         if action == "create_couple":
             services.create_couple(user)
             messages.success(request, "Your couple space is ready. Invite your partner.")
         elif action == "create_invite":
-            token = services.create_invitation(user)
+            token = services.create_invitation(user, couple)
             request.session[NEW_INVITE_URL] = request.build_absolute_uri(f"/invite/#{token}")
         elif action == "revoke_invites":
-            services.revoke_invitations(user)
+            services.revoke_invitations(user, couple)
             messages.success(request, "The invitation link no longer works.")
         elif action == "accept_invite":
             _accept_invite(request)
@@ -167,19 +172,19 @@ def _handle_action(request):
                 pk = name.removeprefix("level-")
                 if name.startswith("level-") and pk.isdigit():
                     choices[int(pk)] = value
-            saved = comfort.review_questions(user, choices)
+            saved = comfort.review_questions(user, couple, choices)
             messages.success(request, f"Saved {saved} question{'s' if saved != 1 else ''}.")
         elif action in ("save_answers_on", "save_answers_off"):
-            history.set_saving(user, action == "save_answers_on")
+            history.set_saving(user, couple, action == "save_answers_on")
             messages.success(request, "Saved.")
         elif action == "set_comfort":
-            level = comfort.set_level(user, request.POST.get("level"))
+            level = comfort.set_level(user, couple, request.POST.get("level"))
             messages.success(request, f"Saved. You're playing at {modes.LEVEL_LABELS[level]}.")
         elif action == "leave_couple":
             if request.POST.get("confirm") != "yes":
                 messages.error(request, "Tick the box to confirm that you want to close this space.")
             else:
-                couple = services.close_couple(user)
+                couple = services.close_couple(user, couple)
                 send_closure_notices(request, couple)
                 messages.success(request, "You left. The couple space is closed for both of you.")
     except (services.InvitationError, comfort.LevelError) as error:

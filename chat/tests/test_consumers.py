@@ -210,7 +210,7 @@ class ChatSocketTests(TransactionTestCase):
             # in-memory SQLite test database refuses a write while another
             # thread is still reading the same table ("table is locked").
             await self.everything(a), await self.everything(b)
-            await asyncio.get_running_loop().run_in_executor(None, couples.close_couple, self.ann)
+            await asyncio.get_running_loop().run_in_executor(None, couples.close_couple, self.ann, self.couple)
             replies = []
             for page in [a, b]:
                 replies.append(await self.next_frame(page))

@@ -46,12 +46,12 @@ class ChangeSetup(TestCase):
 
     def start(self, mode):
         with self.captureOnCommitCallbacks(execute=True):
-            modes.start(self.ann, mode)
+            modes.start(self.ann, self.couple, mode)
 
     def change(self, user, level):
         with mock.patch("play.services.notify_room") as notify_room, \
                 self.captureOnCommitCallbacks(execute=True) as callbacks:
-            result = comfort.set_level(user, level)
+            result = comfort.set_level(user, self.couple, level)
         self.callbacks = callbacks
         return result, notify_room
 
@@ -172,7 +172,7 @@ class LoweringTests(ChangeSetup):
         self.mode_notify.reset_mock()
         with mock.patch("play.services.notify_room") as notify_room, \
                 self.captureOnCommitCallbacks(execute=False) as callbacks:
-            comfort.set_level(self.ann, SWEET)
+            comfort.set_level(self.ann, self.couple, SWEET)
         self.assertFalse(notify_room.called)
         self.assertFalse(self.mode_notify.called)
         for callback in callbacks:
@@ -193,11 +193,11 @@ class LoweringTests(ChangeSetup):
 
     def test_bad_requests_change_nothing(self):
         with self.assertRaises(comfort.LevelError):
-            comfort.set_level(self.ann, "extreme")
-        _, (cy,) = make_couple("cy@example.com")
+            comfort.set_level(self.ann, self.couple, "extreme")
+        cy_space, (cy,) = make_couple("cy@example.com")
         Membership.objects.filter(user=cy).update(left_at="2026-01-01T00:00:00Z")
         with self.assertRaises(comfort.LevelError):
-            comfort.set_level(cy, SWEET)
+            comfort.set_level(cy, cy_space, SWEET)
         self.assertEqual(Membership.objects.get(user=self.ann).comfort, SPICY)
 
 
@@ -229,7 +229,7 @@ class SpicyOnlyTests(ChangeSetup):
     def test_a_pending_spicy_only_request_is_cancelled(self):
         self.start("questions")
         with self.captureOnCommitCallbacks(execute=True):
-            modes.request_switch(self.ann, "spicy", CoupleMode.objects.get(couple=self.couple).version)
+            modes.request_switch(self.ann, self.couple, "spicy", CoupleMode.objects.get(couple=self.couple).version)
         self.assertTrue(Notification.objects.filter(user=self.ben, kind=notifications.MODE_REQUESTED,
                                                     read_at__isnull=True).exists())
         self.change(self.ann, SWEET)
@@ -240,7 +240,7 @@ class SpicyOnlyTests(ChangeSetup):
 
     def test_other_pending_requests_stay(self):
         self.start("questions")
-        modes.request_switch(self.ann, "would", CoupleMode.objects.get(couple=self.couple).version)
+        modes.request_switch(self.ann, self.couple, "would", CoupleMode.objects.get(couple=self.couple).version)
         self.change(self.ann, SWEET)
         self.assertEqual(CoupleMode.objects.get(couple=self.couple).pending_mode, "would")
 
@@ -330,8 +330,8 @@ class LiveUpdateTests(TransactionTestCase):
         couple, (ann, ben) = make_couple("ann@example.com", "ben@example.com")
         marked_bank(couple)
         set_comfort(couple, SPICY, SPICY)
-        modes.start(ann, "questions")
-        room = services.room_for(ann, "answer_reveal", "questions")
+        modes.start(ann, couple, "questions")
+        room = services.room_for(ann, couple, "answer_reveal", "questions")
         spicy = next(key for key in room.state["deck"] if key.startswith("q:")
                      and Question.objects.get(pk=key[2:]).level == SPICY)
         room.state = dict(room.state, current=services.card_for_question(Question.objects.get(pk=spicy[2:])))
@@ -349,7 +349,7 @@ class LiveUpdateTests(TransactionTestCase):
             assert connected
             first = await page.receive_json_from(timeout=2)
             from channels.db import database_sync_to_async
-            await database_sync_to_async(comfort.set_level)(ann, SWEET)
+            await database_sync_to_async(comfort.set_level)(ann, couple, SWEET)
             update = await page.receive_json_from(timeout=2)
             await page.disconnect()
             return first, update
@@ -371,8 +371,8 @@ class SimultaneousChangeTests(TransactionTestCase):
             set_comfort(couple, SPICY, SPICY)
             CoupleMode.objects.filter(couple=couple).delete()
             GameRoom.objects.filter(couple=couple).delete()
-            modes.start(ann, "questions")
-            room = services.room_for(ann, "answer_reveal", "questions")
+            modes.start(ann, couple, "questions")
+            room = services.room_for(ann, couple, "answer_reveal", "questions")
             barrier = threading.Barrier(2)
 
             def press():
@@ -387,7 +387,7 @@ class SimultaneousChangeTests(TransactionTestCase):
             def lower():
                 try:
                     barrier.wait()
-                    comfort.set_level(ben, SWEET)
+                    comfort.set_level(ben, couple, SWEET)
                 finally:
                     connection.close()
 

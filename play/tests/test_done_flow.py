@@ -162,8 +162,8 @@ class RoomTests(TestCase):
         patcher = mock.patch("play.modes.notify")
         patcher.start()
         self.addCleanup(patcher.stop)
-        modes.start(self.ann, self.mode)
-        self.room = services.room_for(self.ann, self.game, self.mode)
+        modes.start(self.ann, self.couple, self.mode)
+        self.room = services.room_for(self.ann, self.couple, self.game, self.mode)
         first = self.room.state["turn"]
         self.player, self.partner = (self.ann, self.ben) if first == 1 else (self.ben, self.ann)
 

@@ -44,11 +44,14 @@ FORBIDDEN_CLOSE_CODE = 4403
 
 @database_sync_to_async
 def open_chat(user):
+    from couples.access import only_space
+
     from . import services
 
-    couple_id = services.active_couple_id(user)
-    if couple_id is None:
+    membership = only_space(user)
+    if membership is None:
         return None
+    couple_id = membership.couple_id
     try:
         return couple_id, services.history(user, couple_id)
     except services.Forbidden:

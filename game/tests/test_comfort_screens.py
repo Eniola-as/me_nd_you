@@ -29,7 +29,7 @@ def make_couple(*emails):
         record_consents(user, CONSENT_KINDS)
     couple = couples.create_couple(users[0])
     for user in users[1:]:
-        couples.redeem_invitation(user, couples.create_invitation(users[0]))
+        couples.redeem_invitation(user, couples.create_invitation(users[0], couple))
     return couple, users
 
 
@@ -72,7 +72,7 @@ class SpacePageTests(ScreenSetup):
         with mock.patch("couples.views.comfort.set_level", wraps=comfort.set_level) as set_level:
             response = client_for(self.ann).post("/space/", {"action": "set_comfort", "level": SPICY})
         self.assertRedirects(response, "/space/", fetch_redirect_response=False)
-        set_level.assert_called_once_with(self.ann, SPICY)
+        set_level.assert_called_once_with(self.ann, self.couple, SPICY)
         self.assertEqual(Membership.objects.get(user=self.ann).comfort, SPICY)
 
     def test_an_unknown_level_changes_nothing(self):

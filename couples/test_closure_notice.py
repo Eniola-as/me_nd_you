@@ -45,7 +45,7 @@ class ClosureNoticeTests(TestCase):
         cache.clear()
         self.ann, self.ben = make_user("ann@example.com", "Annabel"), make_user("ben@example.com", "Benedict")
         self.couple = services.create_couple(self.ann)
-        services.redeem_invitation(self.ben, services.create_invitation(self.ann))
+        services.redeem_invitation(self.ben, services.create_invitation(self.ann, self.couple))
         CustomQuestion.objects.create(space=self.couple, text=SECRET_QUESTION, mode="questions", author=self.ann)
         chat.send(self.ben, self.couple.id, SECRET_MESSAGE, str(uuid.uuid4()))
         self.clients = {}
@@ -136,7 +136,7 @@ class ClosedByAccountDeletionTests(TestCase):
         cache.clear()
         self.ann, self.ben = make_user("ann@example.com", "Annabel"), make_user("ben@example.com", "Benedict")
         self.couple = services.create_couple(self.ann)
-        services.redeem_invitation(self.ben, services.create_invitation(self.ann))
+        services.redeem_invitation(self.ben, services.create_invitation(self.ann, self.couple))
         CustomQuestion.objects.create(space=self.couple, text=SECRET_QUESTION, mode="questions", author=self.ann)
         chat.send(self.ann, self.couple.id, SECRET_MESSAGE, str(uuid.uuid4()))
         ann_client = Client()
@@ -230,7 +230,7 @@ class ClosedByAccountDeletionTests(TestCase):
         self.assertEqual(self.couple.closed_reason, Couple.CLOSED_BY_ACCOUNT_DELETION)
         other = services.create_couple(make_user("cat@example.com", "Cat"))
         with self.captureOnCommitCallbacks(execute=True):
-            services.close_couple(get_user_model().objects.get(email="cat@example.com"))
+            services.close_couple(get_user_model().objects.get(email="cat@example.com"), other)
         other.refresh_from_db()
         self.assertEqual(other.closed_reason, Couple.CLOSED_BY_LEAVING)
 
@@ -240,14 +240,14 @@ class ClosedSpaceRetentionTests(TestCase):
     def make_couple(self, n, closed_days_ago=None):
         ann, ben = make_user(f"a{n}@example.com", "A"), make_user(f"b{n}@example.com", "B")
         couple = services.create_couple(ann)
-        services.redeem_invitation(ben, services.create_invitation(ann))
+        services.redeem_invitation(ben, services.create_invitation(ann, couple))
         CustomQuestion.objects.create(space=couple, text="Q?", mode="questions", author=ann)
         message = chat.send(ann, couple.id, "Hello", str(uuid.uuid4()))
         chat.react(ben, couple.id, message.id, "❤️")
-        play.room_for(ann, "questions", "questions")
+        play.room_for(ann, couple, "questions", "questions")
         if closed_days_ago is not None:
             with self.captureOnCommitCallbacks(execute=True):
-                services.close_couple(ann)
+                services.close_couple(ann, couple)
             Couple.objects.filter(pk=couple.pk).update(closed_at=timezone.now() - timedelta(days=closed_days_ago))
         return couple, (ann, ben)
 

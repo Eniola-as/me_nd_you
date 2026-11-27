@@ -100,7 +100,7 @@ class MemberSettingTests(TestCase):
         users = [get_user_model().objects.create_user(email=e, password="a-long-passphrase-1")
                  for e in ("ann@example.com", "ben@example.com")]
         couple = couples.create_couple(users[0])
-        couples.redeem_invitation(users[1], couples.create_invitation(users[0]))
+        couples.redeem_invitation(users[1], couples.create_invitation(users[0], couple))
         self.assertEqual(list(Membership.objects.filter(couple=couple).values_list("comfort", flat=True)),
                          [levels.SWEET, levels.SWEET])
 

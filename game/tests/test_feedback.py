@@ -19,14 +19,14 @@ MEMBER_PAGES = ["/space/", "/settings/", "/modes/", "/play/?mode=questions", "/a
 
 class FeedbackPageTests(TestCase):
     def setUp(self):
-        _, (ann, _ben) = make_couple("ann@example.com", "ben@example.com")
+        space, (ann, _ben) = make_couple("ann@example.com", "ben@example.com")
         record_consents(ann, CONSENT_KINDS)
         self.member = Client()
         self.member.force_login(ann)
         from play import modes
         from unittest import mock
         with mock.patch("play.modes.notify"):
-            modes.start(ann, "questions")
+            modes.start(ann, space, "questions")
 
     def html(self, page):
         client = self.member if page in MEMBER_PAGES else Client()

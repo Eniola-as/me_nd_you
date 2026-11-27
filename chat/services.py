@@ -57,12 +57,6 @@ def membership(user, couple_id, lock=False):
     return found
 
 
-def active_couple_id(user):
-    if not getattr(user, "is_authenticated", False):
-        return None
-    return Membership.objects.active().filter(user=user).values_list("couple_id", flat=True).first()
-
-
 def send(user, couple_id, text, request_id, reply_to=None):
     """Save a message, optionally a reply to an earlier one in this chat
     (`reply_to`, its id; only the id is stored)."""

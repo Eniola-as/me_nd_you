@@ -29,7 +29,7 @@ def make_couple(*emails):
         record_consents(user, CONSENT_KINDS)
     couple = couples.create_couple(users[0])
     for user in users[1:]:
-        couples.redeem_invitation(user, couples.create_invitation(users[0]))
+        couples.redeem_invitation(user, couples.create_invitation(users[0], couple))
     return couple, users
 
 
@@ -143,8 +143,8 @@ class ReviewSaveTests(ReviewSetup):
 
     def test_a_question_confirmed_sweet_joins_a_sweet_couples_open_game(self):
         sweet, spicy = self.custom("Sweet one?", self.ann), self.custom("Spicy one?", self.ann)
-        modes.start(self.ann, "questions")
-        room = services.room_for(self.ann, "answer_reveal", "questions")
+        modes.start(self.ann, self.couple, "questions")
+        room = services.room_for(self.ann, self.couple, "answer_reveal", "questions")
         self.assertNotIn(f"c:{sweet.pk}", room.state["deck"])  # Unreviewed: counted as Spicy.
         self.post(self.ann, {f"level-{sweet.pk}": SWEET, f"level-{spicy.pk}": SPICY})
         room.refresh_from_db()
@@ -154,8 +154,8 @@ class ReviewSaveTests(ReviewSetup):
     def test_at_spicy_nothing_moves(self):
         Membership.objects.filter(couple=self.couple).update(comfort=SPICY)
         one = self.custom("One?", self.ann)
-        modes.start(self.ann, "questions")
-        room = services.room_for(self.ann, "answer_reveal", "questions")
+        modes.start(self.ann, self.couple, "questions")
+        room = services.room_for(self.ann, self.couple, "answer_reveal", "questions")
         version = room.version
         self.post(self.ann, {f"level-{one.pk}": SPICY})
         room.refresh_from_db()

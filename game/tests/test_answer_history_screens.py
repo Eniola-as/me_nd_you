@@ -60,7 +60,7 @@ class SettingScreenTests(Setup):
     def test_each_partner_turns_their_own_on_and_sees_the_others(self):
         response = client_for(self.ann).post("/space/", {"action": "save_answers_on"})
         self.assertRedirects(response, "/space/", fetch_redirect_response=False)
-        self.assertEqual(history.choices(self.ann), {"mine": True, "partner": False})
+        self.assertEqual(history.choices(self.ann, self.couple), {"mine": True, "partner": False})
         self.assertIn("Ann: on", self.space(self.ben))
         self.assertIn("Not saving yet: you both need to turn it on.", self.space(self.ben))
         client_for(self.ben).post("/space/", {"action": "save_answers_on"})
@@ -71,7 +71,7 @@ class SettingScreenTests(Setup):
 
     def test_turning_it_on_needs_the_csrf_token(self):
         client_for(self.ann, enforce_csrf_checks=True).post("/space/", {"action": "save_answers_on"})
-        self.assertFalse(history.choices(self.ann)["mine"])
+        self.assertFalse(history.choices(self.ann, self.couple)["mine"])
 
     def test_the_space_page_links_to_saved_answers(self):
         self.assertIn('href="/answers/"', self.space(self.ann))
@@ -131,11 +131,11 @@ class ListTests(Setup):
 
     def test_the_questions_play_page_links_here_and_spicy_only_doesnt(self):
         with mock.patch("play.modes.notify"):
-            modes.start(self.ann, "questions")
+            modes.start(self.ann, self.couple, "questions")
             self.assertIn('href="/answers/"', client_for(self.ann).get("/play/?mode=questions").content.decode())
-            _, (cy, dee) = make_couple("cy@example.com", "dee@example.com")
+            cy_space, (cy, dee) = make_couple("cy@example.com", "dee@example.com")
             record_consents(cy, CONSENT_KINDS)
-            modes.start(cy, "spicy")
+            modes.start(cy, cy_space, "spicy")
             self.assertNotIn('href="/answers/"', client_for(cy).get("/play/?mode=spicy").content.decode())
 
 

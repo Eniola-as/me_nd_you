@@ -126,17 +126,20 @@ def _render_profile(request, form=None, **extra):
     from game.levels import suggest
     from play import comfort, history, modes
 
+    from couples.access import only_space
+
     user = request.user
-    membership = couples.active_membership(user)
+    membership = only_space(user)
+    couple = membership.couple if membership else None
     return render(request, "accounts/settings.html", {
         "form": form or ProfileForm(instance=user),
         "consents": user.consents.order_by("given_at", "pk"),
         "email_enabled": settings.EMAIL_ENABLED,
         "membership": membership,
-        "partner": couples.partner_of(user) if membership else None,
-        "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user)],
-        "save_answers": history.choices(user),
-        **modes.page_context(user),
+        "partner": couples.partner_in(user, couple),
+        "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user, couple)],
+        "save_answers": history.choices(user, couple),
+        **modes.page_context(user, couple),
         **extra,
     })
 
@@ -152,15 +155,16 @@ def delete_account(request):
     if not request.user.check_password(request.POST.get("password", "")):
         return _render_profile(request, delete_error="That password isn't right.")
     user = request.user
-    couple = deletion.request_deletion(user)
-    send_closure_notices(request, couple)
+    closed = deletion.request_deletion(user)
+    for couple in closed:
+        send_closure_notices(request, couple)
     if settings.EMAIL_ENABLED:
         try:
             emails.send_account_email(user, "account_deletion", {
                 "date": deletion.deletion_date(user),
                 "link": request.build_absolute_uri("/accounts/login/"),
                 "contact_email": settings.PRIVACY_CONTACT_EMAIL,
-                "closed_couple": couple is not None,
+                "closed_couple": bool(closed),
             })
         except Exception:
             logger.exception("Could not send an account deletion email.")

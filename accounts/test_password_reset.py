@@ -223,8 +223,8 @@ class OpenGameConnectionTests(TransactionTestCase):
     def test_a_reset_closes_that_users_open_game_connections_only(self):
         users = [get_user_model().objects.create_user(email=e, password=PASSWORD)
                  for e in ["ann@example.com", "ben@example.com"]]
-        couples.create_couple(users[0])
-        couples.redeem_invitation(users[1], couples.create_invitation(users[0]))
+        couple = couples.create_couple(users[0])
+        couples.redeem_invitation(users[1], couples.create_invitation(users[0], couple))
         cookies = []
         for user in users:
             client = Client()

@@ -178,8 +178,8 @@ class RoomTests(TestCase):
         patcher = mock.patch("play.modes.notify")
         patcher.start()
         self.addCleanup(patcher.stop)
-        modes.start(self.ann, "truth")
-        self.room = services.room_for(self.ann, "truth_or_dare", "truth")
+        modes.start(self.ann, self.couple, "truth")
+        self.room = services.room_for(self.ann, self.couple, "truth_or_dare", "truth")
         first = self.room.state["turn"]
         self.player, self.partner = (self.ann, self.ben) if first == 1 else (self.ben, self.ann)
 
@@ -261,15 +261,15 @@ class RoomTests(TestCase):
     def test_leaving_the_mode_clears_the_answer(self):
         card = self.truth()
         self.act(self.player, "respond", card=card, text="Left behind")
-        modes.request_switch(self.ann, "questions", modes.snapshot(self.couple, self.ann)["version"])
-        modes.respond(self.ben, True, modes.snapshot(self.couple, self.ben)["version"])
+        modes.request_switch(self.ann, self.couple, "questions", modes.snapshot(self.couple, self.ann)["version"])
+        modes.respond(self.ben, self.couple, True, modes.snapshot(self.couple, self.ben)["version"])
         self.room.refresh_from_db()
         self.assertNotIn("Left behind", str(self.room.state))
 
     def test_closing_the_space_clears_the_answer(self):
         card = self.truth()
         self.act(self.player, "respond", card=card, text="Closed away")
-        couples.close_couple(self.ann)
+        couples.close_couple(self.ann, self.couple)
         self.room.refresh_from_db()
         self.assertNotIn("Closed away", str(self.room.state))
 
@@ -305,7 +305,7 @@ class TruthSocketTests(TransactionTestCase):
         self.couple, (self.ann, self.ben) = sockets.make_couple("ann@example.com", "ben@example.com")
         self.cookies = {"ann": sockets.cookie_for(self.ann), "ben": sockets.cookie_for(self.ben)}
         with mock.patch("play.modes.notify"):
-            modes.start(self.ann, "truth")
+            modes.start(self.ann, self.couple, "truth")
 
     def test_the_partner_sees_the_typed_answer_straight_away(self):
         async def scenario(app):

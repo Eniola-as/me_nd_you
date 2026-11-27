@@ -32,12 +32,12 @@ class HistorySetup(TestCase):
         patcher = mock.patch("play.modes.notify")
         patcher.start()
         self.addCleanup(patcher.stop)
-        modes.start(self.ann, self.mode)
-        self.room = services.room_for(self.ann, "answer_reveal", self.mode)
+        modes.start(self.ann, self.couple, self.mode)
+        self.room = services.room_for(self.ann, self.couple, "answer_reveal", self.mode)
 
     def both_on(self):
-        history.set_saving(self.ann, True)
-        history.set_saving(self.ben, True)
+        history.set_saving(self.ann, self.couple, True)
+        history.set_saving(self.ben, self.couple, True)
 
     def act(self, user, action, **payload):
         self.room.refresh_from_db()
@@ -65,17 +65,17 @@ class SettingTests(HistorySetup):
         self.assertFalse(history.saving_on(self.couple.pk))
 
     def test_on_only_while_both_have_it_on(self):
-        history.set_saving(self.ann, True)
+        history.set_saving(self.ann, self.couple, True)
         self.assertFalse(history.saving_on(self.couple.pk))
-        history.set_saving(self.ben, True)
+        history.set_saving(self.ben, self.couple, True)
         self.assertTrue(history.saving_on(self.couple.pk))
-        history.set_saving(self.ann, False)
+        history.set_saving(self.ann, self.couple, False)
         self.assertFalse(history.saving_on(self.couple.pk))
 
     def test_each_partner_sees_both_choices(self):
-        history.set_saving(self.ben, True)
-        self.assertEqual(history.choices(self.ann), {"mine": False, "partner": True})
-        self.assertEqual(history.choices(self.ben), {"mine": True, "partner": False})
+        history.set_saving(self.ben, self.couple, True)
+        self.assertEqual(history.choices(self.ann, self.couple), {"mine": False, "partner": True})
+        self.assertEqual(history.choices(self.ben, self.couple), {"mine": True, "partner": False})
 
     def test_a_partner_who_left_never_counts(self):
         self.both_on()
@@ -87,7 +87,7 @@ class SettingTests(HistorySetup):
 class SavingTests(HistorySetup):
     def test_nothing_is_saved_while_off(self):
         self.reveal()
-        history.set_saving(self.ann, True)
+        history.set_saving(self.ann, self.couple, True)
         self.act(self.ann, "next")
         self.reveal()
         self.assertEqual(AnswerRecord.objects.count(), 0)
@@ -128,7 +128,7 @@ class SavingTests(HistorySetup):
     def test_turning_it_off_stops_saving_and_keeps_what_was_saved(self):
         self.both_on()
         self.reveal()
-        history.set_saving(self.ben, False)
+        history.set_saving(self.ben, self.couple, False)
         self.act(self.ann, "next")
         self.reveal()
         self.assertEqual(AnswerRecord.objects.count(), 1)
@@ -219,7 +219,7 @@ class ReactionTests(HistorySetup):
         self.assertTrue(SavedReaction.objects.filter(answer__record=second).exists())
 
     def test_a_later_card_that_isnt_saved_never_touches_the_record(self):
-        history.set_saving(self.ben, False)
+        history.set_saving(self.ben, self.couple, False)
         self.act(self.ann, "next")
         self.reveal()
         self.act(self.ann, "react", card=self.card()["key"], target="partner", emoji="😍")
@@ -227,7 +227,7 @@ class ReactionTests(HistorySetup):
         self.assertEqual(self.reactions(), {})
 
     def test_reactions_still_follow_after_saving_is_turned_off(self):
-        history.set_saving(self.ann, False)
+        history.set_saving(self.ann, self.couple, False)
         self.act(self.ben, "react", card=self.key, target="partner", emoji="👍")
         self.assertEqual(self.reactions(), {("ann@example.com", "ben@example.com"): "👍"})
 

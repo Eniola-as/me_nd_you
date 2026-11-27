@@ -17,6 +17,7 @@ from play.games import get_game
 from play.groups import room_group_name
 from play.models import GameRoom
 
+from .access import membership_in
 from .models import MEMBER_SLOTS, Couple, Invitation, Membership
 
 INVITATION_TTL = timedelta(days=7)
@@ -63,24 +64,13 @@ def hash_token(raw_token):
     return hashlib.sha256((raw_token or "").encode()).hexdigest()
 
 
-def active_membership(user):
-    if not user.is_authenticated:
-        return None
-    return Membership.objects.active().select_related("couple").filter(user=user).first()
-
-
-def active_couple(user):
-    membership = active_membership(user)
-    return membership.couple if membership else None
-
-
-def partner_of(user):
-    membership = active_membership(user)
-    if membership is None:
+def partner_in(user, couple):
+    """The other active member of this space, if this user is a member."""
+    if membership_in(user, couple) is None:
         return None
     other = (
         Membership.objects.active()
-        .filter(couple=membership.couple)
+        .filter(couple_id=getattr(couple, "pk", couple))
         .exclude(user=user)
         .select_related("user")
         .first()
@@ -88,9 +78,15 @@ def partner_of(user):
     return other.user if other else None
 
 
+def _current_space(user):
+    """The space an invitation would make this user leave: their active
+    space (one per person until spaces checkpoint 6)."""
+    return Membership.objects.active().select_related("couple").filter(user=user).first()
+
+
 def create_couple(user):
     with transaction.atomic():
-        if active_membership(user):
+        if _current_space(user):
             raise AlreadyInCouple()
         couple = Couple.objects.create()
         try:
@@ -101,11 +97,11 @@ def create_couple(user):
     return couple
 
 
-def create_invitation(user):
-    """Return a new raw token. Any earlier pending invitation is revoked, so
-    only one link works at a time."""
+def create_invitation(user, couple):
+    """Return a new raw token for this space. Any earlier pending invitation
+    is revoked, so only one link works at a time."""
     with transaction.atomic():
-        membership = active_membership(user)
+        membership = membership_in(user, couple)
         if membership is None:
             raise NotInCouple()
         couple = membership.couple
@@ -123,15 +119,15 @@ def create_invitation(user):
     return raw_token
 
 
-def revoke_invitations(user):
-    membership = active_membership(user)
+def revoke_invitations(user, couple):
+    membership = membership_in(user, couple)
     if membership is None:
         raise NotInCouple()
     return _pending(membership.couple).update(revoked_at=timezone.now())
 
 
-def pending_invitation(user):
-    membership = active_membership(user)
+def pending_invitation(user, couple):
+    membership = membership_in(user, couple)
     if membership is None:
         return None
     return _pending(membership.couple).filter(expires_at__gt=timezone.now()).first()
@@ -153,7 +149,7 @@ def invitation_for(user, raw_token):
     Raises InvalidInvitation or CoupleFull. Only the person holding the
     token sees this, and only the inviter's display name."""
     invitation = _usable_invitation(raw_token, timezone.now())
-    current = active_membership(user)
+    current = _current_space(user)
     if current and current.couple_id == invitation.couple_id:
         return ALREADY_MEMBER, invitation.created_by.name_for_partner
     if Membership.objects.active().filter(couple=invitation.couple_id).count() >= len(MEMBER_SLOTS):
@@ -174,7 +170,7 @@ def redeem_invitation(user, raw_token, switch=False):
     now = timezone.now()
     with transaction.atomic():
         invitation = _usable_invitation(raw_token, now, lock=True)
-        current = active_membership(user)
+        current = _current_space(user)
         if current and current.couple_id == invitation.couple_id:
             raise AlreadyMember()
         if current and not switch:
@@ -198,7 +194,7 @@ def redeem_invitation(user, raw_token, switch=False):
         # Only now, with the invitation and a free slot secured, does the
         # current space close (a savepoint inside this transaction).
         if current:
-            close_couple(user)
+            close_couple(user, current.couple)
         _add_member(couple, user, free[0])
     return couple
 
@@ -210,11 +206,11 @@ def _add_member(couple, user, slot):
     except IntegrityError:
         # Lost a race; the outer transaction rolls back the claim (and any
         # closure), so the invitation stays usable.
-        raise (AlreadyInCouple() if active_membership(user) else CoupleFull()) from None
+        raise (AlreadyInCouple() if _current_space(user) else CoupleFull()) from None
 
 
-def close_couple(user, reason=Couple.CLOSED_BY_LEAVING):
-    """Leave the couple: it closes for both members. Both memberships end,
+def close_couple(user, couple, reason=Couple.CLOSED_BY_LEAVING):
+    """Leave this space: it closes for both members. Both memberships end,
     pending invitations are revoked and game rooms close, in one
     transaction; open game connections are told only after it commits.
     Nothing is deleted now: the space, with everything in it, is deleted
@@ -222,7 +218,7 @@ def close_couple(user, reason=Couple.CLOSED_BY_LEAVING):
     can reopen it. The caller sends the closure notices."""
     now = timezone.now()
     with transaction.atomic():
-        membership = active_membership(user)
+        membership = membership_in(user, couple)
         if membership is None:
             raise NotInCouple()
         couple = Couple.objects.select_for_update().get(pk=membership.couple_id)

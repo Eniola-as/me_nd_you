@@ -18,7 +18,7 @@ def make_couple(*emails):
     users = [get_user_model().objects.create_user(email=e, password="a-long-passphrase-1") for e in emails]
     couple = couples.create_couple(users[0])
     for user in users[1:]:
-        couples.redeem_invitation(user, couples.create_invitation(users[0]))
+        couples.redeem_invitation(user, couples.create_invitation(users[0], couple))
     # A couple from before comfort levels: both at Spicy (couples 0008).
     couple.memberships.update(comfort="spicy")
     return couple, users
@@ -29,18 +29,18 @@ class RoomSetupTests(TestCase):
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
 
     def test_room_is_created_once_per_couple_and_mode(self):
-        room = services.room_for(self.ann, "questions", "truth")
-        self.assertEqual(services.room_for(self.ben, "questions", "truth"), room)
-        self.assertNotEqual(services.room_for(self.ann, "questions", "spicy"), room)
+        room = services.room_for(self.ann, self.couple, "questions", "truth")
+        self.assertEqual(services.room_for(self.ben, self.couple, "questions", "truth"), room)
+        self.assertNotEqual(services.room_for(self.ann, self.couple, "questions", "spicy"), room)
         self.assertEqual(room.version, 1)
 
     def test_deck_uses_the_mode_and_the_couples_own_questions(self):
         CustomQuestion.objects.create(space=self.couple, text="Ours?", mode="truth", kind="truth")
-        room = services.room_for(self.ann, "questions", "truth")
+        room = services.room_for(self.ann, self.couple, "questions", "truth")
         self.assertEqual(len(room.state["deck"]), Question.objects.filter(mode="truth").count() + 1)
 
     def test_snapshot_is_the_same_for_both_partners(self):
-        room = services.room_for(self.ann, "questions", "questions")
+        room = services.room_for(self.ann, self.couple, "questions", "questions")
         a, b = services.snapshot(room, self.ann), services.snapshot(room, self.ben)
         self.assertEqual(a, b)
         self.assertEqual(a["version"], 1)
@@ -48,23 +48,23 @@ class RoomSetupTests(TestCase):
 
     def test_outsiders_get_no_room(self):
         _, (cy,) = make_couple("cy@example.com")
-        room = services.room_for(self.ann, "questions", "questions")
+        room = services.room_for(self.ann, self.couple, "questions", "questions")
         with self.assertRaises(services.Forbidden):
             services.snapshot(room, cy)
         loner = get_user_model().objects.create_user(email="lo@example.com", password="x-long-passphrase-1")
         with self.assertRaises(services.Forbidden):
-            services.room_for(loner, "questions", "questions")
+            services.room_for(loner, self.couple, "questions", "questions")
 
     def test_unknown_game_or_mode_is_refused(self):
         for game, variant in [("chess", "questions"), ("questions", "not-a-mode")]:
             with self.subTest(game=game, variant=variant), self.assertRaises(services.Invalid):
-                services.room_for(self.ann, game, variant)
+                services.room_for(self.ann, self.couple, game, variant)
 
 
 class ActionTests(TestCase):
     def setUp(self):
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
-        self.room = services.room_for(self.ann, "questions", "questions")
+        self.room = services.room_for(self.ann, self.couple, "questions", "questions")
 
     def act(self, user, action="next", version=None, request_id=None, payload=None):
         return services.apply_action(
@@ -141,7 +141,7 @@ class ActionTests(TestCase):
 class HiddenAnswerTests(TestCase):
     def setUp(self):
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
-        self.room = services.room_for(self.ann, "answer_reveal", "questions")
+        self.room = services.room_for(self.ann, self.couple, "answer_reveal", "questions")
 
     def act(self, user, action, payload=None):
         room = GameRoom.objects.get(pk=self.room.pk)
@@ -212,7 +212,7 @@ class HiddenAnswerTests(TestCase):
         self.act(self.ann, "next")
         self.answer(self.ann, "Ann's pending answer")
         before = GameRoom.objects.get(pk=self.room.pk).state
-        couples.close_couple(self.ben)
+        couples.close_couple(self.ben, self.couple)
         room = GameRoom.objects.get(pk=self.room.pk)
         self.assertEqual(room.status, GameRoom.CLOSED)
         self.assertNotIn("pending answer", self.stored())
@@ -221,7 +221,7 @@ class HiddenAnswerTests(TestCase):
     def test_it_only_runs_questions_and_spicy(self):
         # Spicy Only gained private answers (owner, 2026-10-29).
         with self.assertRaises(services.Invalid):
-            services.room_for(self.ann, "answer_reveal", "mixed")
+            services.room_for(self.ann, self.couple, "answer_reveal", "mixed")
 
 
 @skipUnless(connection.vendor == "postgresql", "Real concurrency needs PostgreSQL.")
@@ -230,7 +230,7 @@ class SimultaneousActionTests(TransactionTestCase):
 
     def test_simultaneous_next_advances_exactly_once(self):
         couple, (ann, ben) = make_couple("ann@example.com", "ben@example.com")
-        room = services.room_for(ann, "questions", "questions")
+        room = services.room_for(ann, couple, "questions", "questions")
         barrier, outcomes = threading.Barrier(2), []
 
         def press(user):
@@ -262,7 +262,7 @@ class CustomQuestionApiTests(TestCase):
 
         cache.clear()
         couple, (ann, _) = make_couple("ann@example.com", "ben@example.com")
-        room = services.room_for(ann, "questions", "questions")
+        room = services.room_for(ann, couple, "questions", "questions")
         client = Client(enforce_csrf_checks=True)
         client.force_login(ann)
         client.get("/play/")

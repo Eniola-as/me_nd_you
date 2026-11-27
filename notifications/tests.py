@@ -32,7 +32,7 @@ def make_couple(*emails):
         record_consents(user, CONSENT_KINDS)
     couple = couples.create_couple(users[0])
     for user in users[1:]:
-        couples.redeem_invitation(user, couples.create_invitation(users[0]))
+        couples.redeem_invitation(user, couples.create_invitation(users[0], couple))
     # A couple from before comfort levels: both at Spicy (couples 0008).
     couple.memberships.update(comfort="spicy")
     return couple, users
@@ -99,8 +99,8 @@ class GameNotificationTests(NotificationSetup):
     def setUp(self):
         super().setUp()
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
-            modes.start(self.ann, "spicy")
-        self.room = play.room_for(self.ann, "answer_reveal", "spicy")
+            modes.start(self.ann, self.couple, "spicy")
+        self.room = play.room_for(self.ann, self.couple, "answer_reveal", "spicy")
 
     def answer(self, user, text):
         self.room.refresh_from_db()
@@ -123,7 +123,7 @@ class GameNotificationTests(NotificationSetup):
 
     def test_a_mode_switch_request_notifies_the_partner(self):
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
-            modes.request_switch(self.ann, "truth", CoupleMode.objects.get(couple=self.couple).version)
+            modes.request_switch(self.ann, self.couple, "truth", CoupleMode.objects.get(couple=self.couple).version)
         note = Notification.objects.get(user=self.ben, kind=services.MODE_REQUESTED)
         self.assertEqual(note.mode, "truth")
 
@@ -158,7 +158,7 @@ class AccessTests(NotificationSetup):
 
     def test_notifications_from_a_closed_space_are_not_shown(self):
         self.send(self.ann, "Hi")
-        couples.close_couple(self.ann)
+        couples.close_couple(self.ann, self.couple)
         self.assertEqual(services.unread_count(self.ben), 0)
         self.assertEqual(json.loads(self.client_for(self.ben).get("/api/notifications/").content)["items"], [])
 

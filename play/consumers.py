@@ -28,10 +28,15 @@ FORBIDDEN_CLOSE_CODE = 4403
 
 @database_sync_to_async
 def open_room(user, game, variant):
+    from couples.access import only_space
+
     from . import services
 
+    membership = only_space(user)
+    if membership is None:
+        return None
     try:
-        room = services.room_for(user, game, variant)
+        room = services.room_for(user, membership.couple, game, variant)
         return room.pk, services.snapshot(room, user)
     except services.PlayError:
         return None

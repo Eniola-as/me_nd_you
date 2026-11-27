@@ -39,16 +39,18 @@ def deletion_date(user):
 
 
 def request_deletion(user):
-    """Close the account now. Returns the couple space this closed, if any."""
+    """Close the account now, and every space it's in (owner, 2026-11-27).
+    Returns the spaces this closed."""
+    from couples.models import Membership
+
     with transaction.atomic():
-        couple = None
-        if couples.active_membership(user) is not None:
-            couple = couples.close_couple(user, reason=Couple.CLOSED_BY_ACCOUNT_DELETION)
+        spaces = [m.couple for m in Membership.objects.active().filter(user=user).select_related("couple")]
+        closed = [couples.close_couple(user, space, reason=Couple.CLOSED_BY_ACCOUNT_DELETION) for space in spaces]
         user.is_active = False
         user.deletion_requested_at = timezone.now()
         user.save(update_fields=["is_active", "deletion_requested_at"])
         sign_out_everywhere(user)
-    return couple
+    return closed
 
 
 def is_restorable(user):

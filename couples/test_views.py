@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from couples import services
 from couples.models import Invitation, Membership
+from couples.for_tests import the_space
 
 PASSWORD = "a-long-passphrase-1"
 # The 18+ and consent checkboxes every sign-up must tick (accounts/test_consents.py).
@@ -106,7 +107,7 @@ class CouplePageTests(TestCase):
 
     def test_start_a_couple(self):
         self.client.post("/space/", {"action": "create_couple"})
-        self.assertIsNotNone(services.active_couple(self.ann))
+        self.assertIsNotNone(the_space(self.ann))
 
     def test_invitation_link_is_shown_once(self):
         self.client.post("/space/", {"action": "create_couple"})
@@ -132,8 +133,8 @@ class InvitationLinkTests(TestCase):
     def setUp(self):
         cache.clear()
         self.ann, self.ben = make_user("ann@example.com"), make_user("ben@example.com")
-        services.create_couple(self.ann)
-        self.token = services.create_invitation(self.ann)
+        self.couple = services.create_couple(self.ann)
+        self.token = services.create_invitation(self.ann, self.couple)
 
     def test_signed_out_visitor_is_sent_to_sign_in_without_the_token_in_the_url(self):
         client = Client()
@@ -144,7 +145,7 @@ class InvitationLinkTests(TestCase):
     def test_opening_the_link_does_not_join_until_accepted(self):
         client = signed_in(self.ben)
         client.post("/invite/", {"token": self.token})
-        self.assertIsNone(services.active_couple(self.ben))
+        self.assertIsNone(the_space(self.ben))
         page = client.get("/space/").content.decode()
         self.assertIn("accept_invite", page)
         self.assertNotIn(self.token, page)
@@ -153,7 +154,7 @@ class InvitationLinkTests(TestCase):
         client = signed_in(self.ben)
         client.post("/invite/", {"token": self.token})
         client.post("/space/", {"action": "accept_invite"})
-        self.assertEqual(services.active_couple(self.ben), services.active_couple(self.ann))
+        self.assertEqual(the_space(self.ben), the_space(self.ann))
 
     def test_used_link_is_refused(self):
         signed = signed_in(self.ben)
@@ -163,7 +164,7 @@ class InvitationLinkTests(TestCase):
         cy.post("/invite/", {"token": self.token})
         response = cy.post("/space/", {"action": "accept_invite"}, follow=True)
         self.assertIn("invalid or has expired", response.content.decode())
-        self.assertIsNone(services.active_couple(get_user_model().objects.get(email="cy@example.com")))
+        self.assertIsNone(the_space(get_user_model().objects.get(email="cy@example.com")))
 
     def test_expired_link_is_refused(self):
         Invitation.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
@@ -177,7 +178,7 @@ class InvitationLinkTests(TestCase):
         client.post("/invite/", {"token": self.token})
         client.post("/space/", {"action": "accept_invite"})
         with self.assertRaises(services.CoupleFull):
-            services.create_invitation(self.ann)
+            services.create_invitation(self.ann, self.couple)
 
 
 class FragmentInvitationTests(TestCase):
@@ -216,9 +217,9 @@ class FragmentInvitationTests(TestCase):
         self.assertNotIn(token, response["Location"])
         ben = signed_in(self.ben)
         self.assertRedirects(ben.post("/invite/", {"token": token}), "/space/", fetch_redirect_response=False)
-        self.assertIsNone(services.active_couple(self.ben))  # Not joined until accepted.
+        self.assertIsNone(the_space(self.ben))  # Not joined until accepted.
         ben.post("/space/", {"action": "accept_invite"})
-        self.assertEqual(services.active_couple(self.ben), services.active_couple(self.ann))
+        self.assertEqual(the_space(self.ben), the_space(self.ann))
 
     def test_posting_needs_the_csrf_token(self):
         token = self.new_link()
@@ -233,7 +234,7 @@ class FragmentInvitationTests(TestCase):
 
     def test_old_path_links_no_longer_work(self):
         # Only the fragment form exists; a token in the path would be logged.
-        token = services.create_invitation(self.ann)
+        token = services.create_invitation(self.ann, the_space(self.ann))
         ben = signed_in(self.ben)
         self.assertEqual(ben.get(f"/invite/{token}/").status_code, 404)
         self.assertNotIn("pending_invite", ben.session)

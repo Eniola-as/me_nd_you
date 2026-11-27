@@ -14,6 +14,7 @@ from django.core.cache import cache
 from django.test import Client, TestCase
 
 from couples import services
+from couples.for_tests import the_space
 from game.models import CustomQuestion
 from play import modes
 
@@ -26,14 +27,15 @@ class PromptFormTestCase(TestCase):
         cache.clear()
         self.ann = get_user_model().objects.create_user(email="ann@example.com", password="a-long-passphrase-1")
         # At Spicy, as couples from before comfort levels: every mode opens.
-        services.create_couple(self.ann).memberships.update(comfort="spicy")
+        self.couple = services.create_couple(self.ann)
+        self.couple.memberships.update(comfort="spicy")
         self.client = Client()
         self.client.force_login(self.ann)
 
     def play(self, mode):
         """Make `mode` the couple's mode and return its play page."""
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
-            modes.start(self.ann, mode)
+            modes.start(self.ann, self.couple, mode)
         return self.client.get(f"/play/?mode={mode}").content.decode()
 
     def add(self, **body):
@@ -57,7 +59,8 @@ class FormControlTests(PromptFormTestCase):
                 # A couple of its own for each mode (a couple has one mode).
                 self.ann = get_user_model().objects.create_user(email=f"{mode}@example.com",
                                                                 password="a-long-passphrase-1")
-                services.create_couple(self.ann).memberships.update(comfort="spicy")
+                self.couple = services.create_couple(self.ann)
+                self.couple.memberships.update(comfort="spicy")
                 self.client = Client()
                 self.client.force_login(self.ann)
                 html = self.play(mode)
@@ -105,7 +108,7 @@ class SavedPromptTests(PromptFormTestCase):
     def test_a_prompt_added_in_mixed_joins_the_mixed_deck_too(self):
         from play.cards import DatabaseCards
 
-        couple = services.active_couple(self.ann)
+        couple = the_space(self.ann)
         self.play("mixed")
         self.add(text="Ours to share?", mode="questions")
         self.assertIn("Ours to share?", [c["text"] for c in DatabaseCards(couple, "mixed").all()])

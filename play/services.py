@@ -15,7 +15,7 @@ from django.db import IntegrityError, transaction
 
 from accounts.consents import missing_consents
 from couples.models import Membership
-from couples.services import active_couple
+from couples.access import membership_in
 from game.models import Question
 from notifications import services as notifications
 
@@ -57,17 +57,19 @@ class Stale(PlayError):
         self.snapshot = snapshot
 
 
-def room_for(user, game_key, variant):
-    """The couple's active room for a game and mode, created on first use."""
+def room_for(user, couple, game_key, variant):
+    """This space's active room for a game and mode, created on first use.
+    Forbidden unless the user is an active member of the space."""
     try:
         game = games.get_game(game_key)
     except games.ActionInvalid as error:
         raise Invalid(str(error)) from None
     if variant not in VALID_MODES or (game.variants is not None and variant not in game.variants):
         raise Invalid("Unknown game mode.")
-    couple = active_couple(user)
-    if couple is None:
+    membership = membership_in(user, couple)
+    if membership is None:
         raise Forbidden()
+    couple = membership.couple
     if not comfort.mode_allowed(variant, comfort.couple_level(couple.pk)):
         raise Locked()
     room = _active_room(couple, game_key, variant)

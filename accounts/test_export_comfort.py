@@ -61,11 +61,11 @@ class ComfortExportTests(TestCase):
 
     def test_spicy_only_progress_is_left_out_below_spicy(self):
         self.set_levels(SPICY, SPICY)
-        modes.start(self.ann, "spicy")
-        services.room_for(self.ann, "answer_reveal", "spicy")
+        modes.start(self.ann, self.couple, "spicy")
+        services.room_for(self.ann, self.couple, "answer_reveal", "spicy")
         rooms = {room["mode"]: room for room in self.space(self.ann)["game_rooms"]}
         self.assertIsNotNone(rooms["spicy"]["state"])
-        comfort.set_level(self.ben, SWEET)
+        comfort.set_level(self.ben, self.couple, SWEET)
         rooms = {room["mode"]: room for room in self.space(self.ann)["game_rooms"]}
         self.assertIsNone(rooms["spicy"]["state"])
         self.assertEqual(rooms["spicy"]["status"], "active")  # Still there, kept for later.

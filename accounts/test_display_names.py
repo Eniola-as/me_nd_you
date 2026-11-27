@@ -22,8 +22,8 @@ def signed_in(user):
 
 
 def pair(ann, ben):
-    services.create_couple(ann)
-    services.redeem_invitation(ben, services.create_invitation(ann))
+    couple = services.create_couple(ann)
+    services.redeem_invitation(ben, services.create_invitation(ann, couple))
 
 
 class RegistrationNameTests(TestCase):

@@ -25,23 +25,24 @@ logger = logging.getLogger(__name__)
 GAME, MODE = "answer_reveal", "questions"
 
 
-def set_saving(user, on):
-    """Turn this member's own choice on or off."""
-    from couples.services import active_couple
+def set_saving(user, couple, on):
+    """Turn this member's own choice on or off, in this space."""
+    from couples.access import membership_in
 
-    couple = active_couple(user)
-    if couple is None:
+    membership = membership_in(user, couple)
+    if membership is None:
         return
-    Membership.objects.active().filter(couple=couple, user=user).update(save_answers=bool(on))
+    Membership.objects.filter(pk=membership.pk).update(save_answers=bool(on))
 
 
-def choices(user):
-    """{"mine": bool, "partner": bool}, for the space page. A shared choice:
-    each partner sees the other's."""
-    from couples.services import active_couple
+def choices(user, couple):
+    """{"mine": bool, "partner": bool} in this space, for its settings. A
+    shared choice: each partner sees the other's."""
+    from couples.access import membership_in
 
-    couple = active_couple(user)
-    members = Membership.objects.active().filter(couple=couple) if couple else Membership.objects.none()
+    membership = membership_in(user, couple)
+    members = (Membership.objects.active().filter(couple_id=membership.couple_id) if membership
+               else Membership.objects.none())
     mine = partner = False
     for member in members:
         if member.user_id == user.pk:
@@ -122,19 +123,21 @@ CANT_SHOW_ANSWER = "This answer can't be shown."
 PAGE_SIZE = 20
 
 
-def records_for(user):
-    """(cards, hidden): the couple's saved cards this member may see now,
+def records_for(user, couple):
+    """(cards, hidden): this space's saved cards this member may see now,
     newest first, decrypted; and whether any are hidden because they are
     above the level the couple plays at (kept, not deleted)."""
-    from couples.services import active_couple, partner_of
+    from couples.access import membership_in
+    from couples.services import partner_in
 
     from .comfort import card_allowed, couple_level
 
-    couple = active_couple(user)
-    if couple is None:
+    membership = membership_in(user, couple)
+    if membership is None:
         return [], False
+    couple = membership.couple
     level = couple_level(couple.pk)
-    partner = partner_of(user)
+    partner = partner_in(user, couple)
     partner_name = partner.name_for_partner if partner else "Your partner"
     records = AnswerRecord.objects.filter(couple=couple).order_by("-revealed_at", "-pk").prefetch_related(
         "answers__reactions")
@@ -157,26 +160,28 @@ def records_for(user):
     return cards, hidden
 
 
-def delete_record(user, record_id):
-    """Either partner deletes a saved card, for both. True if one went."""
-    from couples.services import active_couple
+def delete_record(user, couple, record_id):
+    """Either partner deletes one of this space's saved cards, for both.
+    True if one went."""
+    from couples.access import membership_in
 
-    couple = active_couple(user)
-    if couple is None:
+    membership = membership_in(user, couple)
+    if membership is None:
         return False
-    deleted, _ = AnswerRecord.objects.filter(couple=couple, pk=record_id).delete()
+    deleted, _ = AnswerRecord.objects.filter(couple_id=membership.couple_id, pk=record_id).delete()
     return bool(deleted)
 
 
-def delete_all(user):
-    """Either partner deletes every saved card, for both, including any
-    hidden while the couple plays below their level. Returns how many."""
-    from couples.services import active_couple
+def delete_all(user, couple):
+    """Either partner deletes every saved card of this space, for both,
+    including any hidden while the couple plays below their level. Returns
+    how many."""
+    from couples.access import membership_in
 
-    couple = active_couple(user)
-    if couple is None:
+    membership = membership_in(user, couple)
+    if membership is None:
         return 0
-    records = AnswerRecord.objects.filter(couple=couple)
+    records = AnswerRecord.objects.filter(couple_id=membership.couple_id)
     count = records.count()
     records.delete()
     return count

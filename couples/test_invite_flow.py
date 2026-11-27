@@ -15,6 +15,7 @@ from django.utils import timezone
 from accounts.consents import CONSENT_KINDS, record_consents
 from couples import services
 from couples.models import Couple, Invitation, Membership
+from couples.for_tests import the_space
 
 PASSWORD = "a-long-passphrase-1"
 TICKED = {box: "on" for box in ["confirm_age", "agree_terms", "agree_sensitive", "agree_transfer"]}
@@ -37,7 +38,7 @@ class InviteSetup(TestCase):
         cache.clear()
         self.ann = make_user("ann@example.com", "Ann")
         self.ann_couple = services.create_couple(self.ann)
-        self.token = services.create_invitation(self.ann)
+        self.token = services.create_invitation(self.ann, self.ann_couple)
 
     def open_link(self, client, token=None):
         return client.post("/invite/", {"token": token or self.token})
@@ -72,15 +73,15 @@ class SeeingTheInvitationTests(InviteSetup):
     def test_a_link_to_a_space_that_closed_meanwhile_is_invalid(self):
         ben = signed_in(make_user("ben@example.com"))
         self.open_link(ben)
-        services.close_couple(self.ann)
+        services.close_couple(self.ann, self.ann_couple)
         response = ben.post("/space/", {"action": "accept_invite"}, follow=True)
         self.assertIn("invalid or has expired", response.content.decode())
-        self.assertIsNone(services.active_couple(get_user_model().objects.get(email="ben@example.com")))
+        self.assertIsNone(the_space(get_user_model().objects.get(email="ben@example.com")))
 
     def test_revoked_links_are_refused(self):
         ben = signed_in(make_user("ben@example.com"))
         self.open_link(ben)
-        services.revoke_invitations(self.ann)
+        services.revoke_invitations(self.ann, self.ann_couple)
         response = ben.post("/space/", {"action": "accept_invite"}, follow=True)
         self.assertIn("invalid or has expired", response.content.decode())
 
@@ -105,7 +106,7 @@ class JoiningThroughSignInTests(InviteSetup):
         self.assertIn("Ann invited you", response.content.decode())
         client.post("/space/", {"action": "accept_invite"})
         ben = get_user_model().objects.get(email="ben@example.com")
-        self.assertEqual(services.active_couple(ben), self.ann_couple)
+        self.assertEqual(the_space(ben), self.ann_couple)
 
     def test_sign_in_and_sign_up_offer_to_join_with_an_invite(self):
         for url in ["/accounts/login/", "/accounts/register/"]:
@@ -190,7 +191,7 @@ class SwitchingSpacesTests(InviteSetup):
         self.ben = make_user("ben@example.com", "Ben")
         self.cy = make_user("cy@example.com", "Cy")
         self.ben_couple = services.create_couple(self.ben)
-        services.redeem_invitation(self.cy, services.create_invitation(self.ben))
+        services.redeem_invitation(self.cy, services.create_invitation(self.ben, self.ben_couple))
         self.client_ben = signed_in(self.ben)
         self.open_link(self.client_ben)
 
@@ -200,20 +201,20 @@ class SwitchingSpacesTests(InviteSetup):
         self.assertIn('name="confirm_switch"', page)
         # Accurate about the data: nothing is deleted straight away.
         self.assertIn("30 days", page)
-        self.assertEqual(services.active_couple(self.ben), self.ben_couple)
+        self.assertEqual(the_space(self.ben), self.ben_couple)
 
     def test_accepting_without_confirming_changes_nothing_and_keeps_the_invitation(self):
         response = self.client_ben.post("/space/", {"action": "accept_invite"}, follow=True)
         self.assertIn("Tick the box", response.content.decode())
-        self.assertEqual(services.active_couple(self.ben), self.ben_couple)
+        self.assertEqual(the_space(self.ben), self.ben_couple)
         self.assertIsNone(Couple.objects.get(pk=self.ben_couple.pk).closed_at)
         self.assertIn("Ann invited you", response.content.decode())
 
     def test_confirming_closes_the_old_space_and_joins_the_new_one(self):
         self.client_ben.post("/space/", {"action": "accept_invite", "confirm_switch": "yes"})
-        self.assertEqual(services.active_couple(self.ben), self.ann_couple)
+        self.assertEqual(the_space(self.ben), self.ann_couple)
         self.assertIsNotNone(Couple.objects.get(pk=self.ben_couple.pk).closed_at)
-        self.assertIsNone(services.active_couple(self.cy))
+        self.assertIsNone(the_space(self.cy))
         # The old partner gets the usual neutral closure email.
         self.assertIn("cy@example.com", [m.to[0] for m in mail.outbox])
 
@@ -221,8 +222,8 @@ class SwitchingSpacesTests(InviteSetup):
         with mock.patch("couples.services._add_member", side_effect=DatabaseError("boom")):
             response = self.client_ben.post("/space/", {"action": "accept_invite", "confirm_switch": "yes"},
                                             follow=True)
-        self.assertEqual(services.active_couple(self.ben), self.ben_couple)
-        self.assertEqual(services.active_couple(self.cy), self.ben_couple)
+        self.assertEqual(the_space(self.ben), self.ben_couple)
+        self.assertEqual(the_space(self.cy), self.ben_couple)
         self.assertIsNone(Couple.objects.get(pk=self.ben_couple.pk).closed_at)
         self.assertIsNone(Invitation.objects.get(couple=self.ann_couple, revoked_at__isnull=True).used_at)
         page = response.content.decode()
@@ -232,13 +233,13 @@ class SwitchingSpacesTests(InviteSetup):
     def test_an_invalid_invitation_never_closes_the_current_space(self):
         Invitation.objects.filter(couple=self.ann_couple).update(expires_at=timezone.now() - timedelta(seconds=1))
         self.client_ben.post("/space/", {"action": "accept_invite", "confirm_switch": "yes"})
-        self.assertEqual(services.active_couple(self.ben), self.ben_couple)
+        self.assertEqual(the_space(self.ben), self.ben_couple)
         self.assertIsNone(Couple.objects.get(pk=self.ben_couple.pk).closed_at)
 
     def test_a_full_destination_never_closes_the_current_space(self):
-        services.redeem_invitation(make_user("dee@example.com"), services.create_invitation(self.ann))
+        services.redeem_invitation(make_user("dee@example.com"), services.create_invitation(self.ann, self.ann_couple))
         self.client_ben.post("/space/", {"action": "accept_invite", "confirm_switch": "yes"})
-        self.assertEqual(services.active_couple(self.ben), self.ben_couple)
+        self.assertEqual(the_space(self.ben), self.ben_couple)
         self.assertIsNone(Couple.objects.get(pk=self.ben_couple.pk).closed_at)
 
     def test_the_service_refuses_to_switch_without_confirmation(self):
@@ -251,11 +252,11 @@ class SecondAcceptanceTests(TestCase):
     # couples.tests.ConcurrentRedemptionTests.
     def test_one_invitation_accepted_twice_makes_one_member(self):
         ann = make_user("ann@example.com")
-        services.create_couple(ann)
-        token = services.create_invitation(ann)
+        ann_space = services.create_couple(ann)
+        token = services.create_invitation(ann, ann_space)
         ben, cy = make_user("ben@example.com"), make_user("cy@example.com")
         services.redeem_invitation(ben, token)
         with self.assertRaises(services.InvalidInvitation):
             services.redeem_invitation(cy, token)
-        self.assertEqual(Membership.objects.active().filter(couple=services.active_couple(ann)).count(), 2)
-        self.assertIsNone(services.active_couple(cy))
+        self.assertEqual(Membership.objects.active().filter(couple=the_space(ann)).count(), 2)
+        self.assertIsNone(the_space(cy))

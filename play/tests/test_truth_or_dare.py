@@ -173,7 +173,7 @@ def make_couple(*emails, names=("Ann", "Ben")):
              for e, n in zip(emails, names)]
     couple = couples.create_couple(users[0])
     for user in users[1:]:
-        couples.redeem_invitation(user, couples.create_invitation(users[0]))
+        couples.redeem_invitation(user, couples.create_invitation(users[0], couple))
     # A couple from before comfort levels: both at Spicy (couples 0008).
     couple.memberships.update(comfort="spicy")
     return couple, users
@@ -185,7 +185,7 @@ class RoomTests(TestCase):
 
     def setUp(self):
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
-        self.room = services.room_for(self.ann, "truth_or_dare", "truth")
+        self.room = services.room_for(self.ann, self.couple, "truth_or_dare", "truth")
 
     def players(self):
         first = self.room.state["turn"]
@@ -198,7 +198,7 @@ class RoomTests(TestCase):
 
     def test_truth_or_dare_only_plays_the_truth_or_dare_mode(self):
         with self.assertRaises(services.Invalid):
-            services.room_for(self.ann, "truth_or_dare", "spicy")
+            services.room_for(self.ann, self.couple, "truth_or_dare", "spicy")
 
     def test_the_server_refuses_a_choice_out_of_turn(self):
         player, partner = self.players()
@@ -231,7 +231,7 @@ class SimultaneousChoiceTests(TransactionTestCase):
 
     def test_both_pressing_at_once_applies_exactly_one_choice(self):
         couple, (ann, ben) = make_couple("ann@example.com", "ben@example.com")
-        room = services.room_for(ann, "truth_or_dare", "truth")
+        room = services.room_for(ann, couple, "truth_or_dare", "truth")
         barrier, outcomes = threading.Barrier(2), []
 
         def press(user):

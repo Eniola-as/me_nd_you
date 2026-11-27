@@ -26,11 +26,16 @@ def _signed_in_json(view):
 @require_GET
 @_signed_in_json
 def notification_list(request):
-    """This person's notifications in their current space (never anyone
-    else's, and never any message or answer text)."""
+    """This person's notifications in their space (never anyone else's,
+    and never any message or answer text)."""
+    from couples.access import only_space
+
+    membership = only_space(request.user)
+    notes = services.recent(request.user, membership.couple) if membership else []
     items = [{"id": n["id"], "text": n["text"], "url": n["url"], "unread": n["unread"], "at": n["at"].isoformat()}
-             for n in services.recent(request.user)]
-    return JsonResponse({"unread": services.unread_count(request.user), "items": items})
+             for n in notes]
+    unread = services.unread_count(request.user, membership.couple) if membership else 0
+    return JsonResponse({"unread": unread, "items": items})
 
 
 @login_required

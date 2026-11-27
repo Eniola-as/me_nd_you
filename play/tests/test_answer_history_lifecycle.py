@@ -75,7 +75,7 @@ class ExportTests(Setup):
 
     def test_a_closed_space_is_in_the_download_during_its_30_days(self):
         self.record("Before closing?", "Mine", "Theirs")
-        couples.close_couple(self.ann)
+        couples.close_couple(self.ann, self.couple)
         self.assertEqual(Client().get("/answers/").status_code, 302)
         client = Client()
         client.force_login(self.ann)
@@ -98,7 +98,7 @@ class DeletionTests(Setup):
 
     def test_a_closed_space_is_deleted_with_its_saved_cards(self):
         self.record("Gone with the space?")
-        couples.close_couple(self.ann)
+        couples.close_couple(self.ann, self.couple)
         later = Couple.objects.get(pk=self.couple.pk).closed_at + CLOSED_SPACE_RETENTION + datetime.timedelta(minutes=1)
         deletion.purge_due(now=later)
         self.assertFalse(AnswerRecord.objects.exists())

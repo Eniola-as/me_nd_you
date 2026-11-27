@@ -17,6 +17,7 @@ from django.utils import timezone
 import me_nd_you.asgi
 from couples import services
 from couples.models import Couple, Invitation, Membership
+from couples.for_tests import the_space
 from game.models import CustomQuestion
 from play import services as play
 from play.cards import DatabaseCards
@@ -32,7 +33,7 @@ def make_user(email, name=""):
 def make_couple(a_email="ann@example.com", b_email="ben@example.com"):
     ann, ben = make_user(a_email, "Ann"), make_user(b_email, "Ben")
     couple = services.create_couple(ann)
-    services.redeem_invitation(ben, services.create_invitation(ann))
+    services.redeem_invitation(ben, services.create_invitation(ann, couple))
     # A couple from before comfort levels: both at Spicy (couples 0008).
     couple.memberships.update(comfort="spicy")
     return couple, ann, ben
@@ -48,12 +49,12 @@ class CloseCoupleServiceTests(TestCase):
     def setUp(self):
         self.couple, self.ann, self.ben = make_couple()
         self.question = CustomQuestion.objects.create(space=self.couple, text="Ours?", mode="questions")
-        self.room = play.room_for(self.ann, "questions", "questions")
+        self.room = play.room_for(self.ann, self.couple, "questions", "questions")
         play.apply_action(self.ann, self.room.id, "next", expected_version=1, request_id=str(uuid.uuid4()))
 
     def close(self, user=None):
         with self.captureOnCommitCallbacks(execute=True):
-            services.close_couple(user or self.ann)
+            services.close_couple(user or self.ann, self.couple)
 
     def test_both_memberships_end_and_the_couple_is_closed(self):
         self.close()
@@ -61,8 +62,8 @@ class CloseCoupleServiceTests(TestCase):
         self.assertIsNotNone(self.couple.closed_at)
         self.assertEqual(self.couple.closed_by, self.ann)
         self.assertFalse(Membership.objects.active().filter(couple=self.couple).exists())
-        self.assertIsNone(services.active_couple(self.ann))
-        self.assertIsNone(services.active_couple(self.ben))
+        self.assertIsNone(the_space(self.ann))
+        self.assertIsNone(the_space(self.ben))
 
     def test_nothing_is_deleted(self):
         self.close()
@@ -74,14 +75,14 @@ class CloseCoupleServiceTests(TestCase):
     def test_rooms_close_and_other_couples_are_unaffected(self):
         cy = make_user("cy@example.com")
         other_couple = services.create_couple(cy)
-        token = services.create_invitation(cy)
+        token = services.create_invitation(cy, other_couple)
         self.close()
         self.assertEqual(GameRoom.objects.get(pk=self.room.pk).status, GameRoom.CLOSED)
         self.assertEqual(services.redeem_invitation(make_user("di@example.com"), token), other_couple)
 
     def test_pending_invitation_of_the_closed_couple_stops_working(self):
         Membership.objects.filter(user=self.ben).update(left_at=timezone.now())  # Room for one more.
-        token = services.create_invitation(self.ann)
+        token = services.create_invitation(self.ann, self.couple)
         self.close()
         with self.assertRaises(services.InvalidInvitation):
             services.redeem_invitation(make_user("cy@example.com"), token)
@@ -97,7 +98,7 @@ class CloseCoupleServiceTests(TestCase):
     def test_live_connections_are_told_only_after_commit(self):
         with mock.patch("couples.services.notify_room_closed") as notify:
             with self.captureOnCommitCallbacks(execute=False) as callbacks:
-                services.close_couple(self.ann)
+                services.close_couple(self.ann, self.couple)
             notify.assert_not_called()
             for callback in callbacks:
                 callback()
@@ -105,7 +106,7 @@ class CloseCoupleServiceTests(TestCase):
 
     def test_only_a_member_can_close(self):
         with self.assertRaises(services.NotInCouple):
-            services.close_couple(make_user("cy@example.com"))
+            services.close_couple(make_user("cy@example.com"), self.couple)
 
     def test_both_can_start_again_afterwards(self):
         self.close()
@@ -125,11 +126,11 @@ class LeavePageTests(TestCase):
 
     def test_leaving_without_confirming_changes_nothing(self):
         self.client.post("/space/", {"action": "leave_couple"})
-        self.assertEqual(services.active_couple(self.ben), self.couple)
+        self.assertEqual(the_space(self.ben), self.couple)
 
     def test_confirmed_leave_closes_the_couple(self):
         self.client.post("/space/", {"action": "leave_couple", "confirm": "yes"})
-        self.assertIsNone(services.active_couple(self.ben))
+        self.assertIsNone(the_space(self.ben))
 
     def test_old_urls_and_api_stop_working_for_both(self):
         self.client.post("/space/", {"action": "leave_couple", "confirm": "yes"})
@@ -140,7 +141,7 @@ class LeavePageTests(TestCase):
         self.assertRedirects(partner.get("/play/?mode=questions"), "/space/", fetch_redirect_response=False)
         self.assertNotIn("share this space", partner.get("/space/").content.decode())
         with self.assertRaises(play.Forbidden):
-            play.room_for(self.ben, "questions", "questions")
+            play.room_for(self.ben, self.couple, "questions", "questions")
 
 
 class AdminRecoveryTests(TestCase):
@@ -148,22 +149,22 @@ class AdminRecoveryTests(TestCase):
         self.couple, self.ann, self.ben = make_couple()
         CustomQuestion.objects.create(space=self.couple, text="Ours?", mode="questions")
         with self.captureOnCommitCallbacks(execute=True):
-            services.close_couple(self.ann)
+            services.close_couple(self.ann, self.couple)
 
     def test_reopening_restores_both_members_and_their_questions(self):
         restored = services.reopen_couple(self.couple)
         self.assertEqual(sorted(u.email for u in restored), ["ann@example.com", "ben@example.com"])
         self.couple.refresh_from_db()
         self.assertIsNone(self.couple.closed_at)
-        self.assertEqual(services.active_couple(self.ben), self.couple)
-        texts = [card["text"] for card in DatabaseCards(services.active_couple(self.ben), "questions").all()]
+        self.assertEqual(the_space(self.ben), self.couple)
+        texts = [card["text"] for card in DatabaseCards(the_space(self.ben), "questions").all()]
         self.assertIn("Ours?", texts)
 
     def test_a_member_now_in_another_couple_is_not_pulled_back(self):
         new_couple = services.create_couple(self.ben)
         restored = services.reopen_couple(self.couple)
         self.assertEqual([u.email for u in restored], ["ann@example.com"])
-        self.assertEqual(services.active_couple(self.ben), new_couple)
+        self.assertEqual(the_space(self.ben), new_couple)
 
     def test_admin_action_reopens(self):
         admin = get_user_model().objects.create_superuser(email="admin@example.com", password=PASSWORD)
@@ -190,7 +191,7 @@ class LiveConnectionTests(TransactionTestCase):
             assert (await page.connect())[0]
             await page.receive_json_from(timeout=2)  # The snapshot.
             import asyncio
-            await asyncio.get_running_loop().run_in_executor(None, services.close_couple, ann)
+            await asyncio.get_running_loop().run_in_executor(None, services.close_couple, ann, couple)
             reply = await page.receive_json_from(timeout=2)
             closed = await page.receive_output(timeout=2)
             return reply, closed

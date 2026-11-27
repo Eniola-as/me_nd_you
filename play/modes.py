@@ -18,7 +18,7 @@ from channels.layers import get_channel_layer
 from django.db import IntegrityError, transaction
 
 from couples.models import Membership
-from couples.services import active_couple
+from couples.access import membership_in
 from game.levels import LEVELS
 from game.models import Question
 from notifications import services as notifications
@@ -63,11 +63,12 @@ class Stale(ModeError):
         self.snapshot = snapshot
 
 
-def _couple(user):
-    couple = active_couple(user) if getattr(user, "is_authenticated", False) else None
-    if couple is None:
+def _couple(user, couple):
+    """This space, if the user is an active member of it."""
+    membership = membership_in(user, couple)
+    if membership is None:
         raise Forbidden()
-    return couple
+    return membership.couple
 
 
 def _valid(mode):
@@ -96,14 +97,13 @@ def snapshot(couple, viewer):
             "level": level}
 
 
-def page_context(user):
-    """For the mode banner on member pages: the state and the partner's name."""
-    from couples.services import partner_of
+def page_context(user, couple):
+    """For the mode banner on a space's pages: the state and the partner's name."""
+    from couples.services import partner_in
 
-    couple = active_couple(user)
-    if couple is None:
+    if membership_in(user, couple) is None:
         return {"mode_state": None}
-    partner = partner_of(user)
+    partner = partner_in(user, couple)
     state = snapshot(couple, user)
     if state["pending"]:
         state["pending"]["label"] = LABELS[state["pending"]["mode"]]
@@ -111,17 +111,18 @@ def page_context(user):
             "level_label": LEVEL_LABELS[state["level"]], "locked_mode_message": comfort.LOCKED_MODE_MESSAGE}
 
 
-def current_mode(user):
-    """The couple's current mode, or None (no couple or nothing started)."""
-    couple = active_couple(user)
-    row = CoupleMode.objects.filter(couple=couple).first() if couple else None
+def current_mode(user, couple):
+    """This space's current mode, or None (not a member, or nothing started)."""
+    if membership_in(user, couple) is None:
+        return None
+    row = CoupleMode.objects.filter(couple=couple).first()
     return row.mode if row else None
 
 
-def start(user, mode):
+def start(user, couple, mode):
     """Set the first mode. If one is already set, nothing changes."""
     _valid(mode)
-    couple = _couple(user)
+    couple = _couple(user, couple)
     _unlocked(couple, mode)
     try:
         with transaction.atomic():
@@ -132,10 +133,10 @@ def start(user, mode):
     return snapshot(couple, user)
 
 
-def request_switch(user, mode, version):
+def request_switch(user, couple, mode, version):
     _valid(mode)
     with transaction.atomic():
-        couple, row = _locked(user, version)
+        couple, row = _locked(user, couple, version)
         if row.pending_mode:
             raise Invalid("A switch is already waiting for an answer.")
         if mode == row.mode:
@@ -149,10 +150,10 @@ def request_switch(user, mode, version):
     return snapshot(couple, user)
 
 
-def respond(user, accept, version):
+def respond(user, couple, accept, version):
     """The other partner accepts or declines the pending switch."""
     with transaction.atomic():
-        couple, row = _locked(user, version)
+        couple, row = _locked(user, couple, version)
         if not row.pending_mode:
             raise Invalid("There's no switch waiting.")
         if row.requested_by_id == user.pk:
@@ -171,10 +172,10 @@ def respond(user, accept, version):
     return snapshot(couple, user)
 
 
-def cancel(user, version):
+def cancel(user, couple, version):
     """The partner who asked takes the request back."""
     with transaction.atomic():
-        couple, row = _locked(user, version)
+        couple, row = _locked(user, couple, version)
         if not row.pending_mode or row.requested_by_id != user.pk:
             raise Invalid("There's no request of yours to cancel.")
         requested = row.pending_mode
@@ -187,8 +188,8 @@ def cancel(user, version):
     return snapshot(couple, user)
 
 
-def _locked(user, version):
-    couple = _couple(user)
+def _locked(user, couple, version):
+    couple = _couple(user, couple)
     row = CoupleMode.objects.select_for_update().filter(couple=couple).first()
     if row is None:
         raise Invalid("Start a game mode first.")

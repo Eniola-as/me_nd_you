@@ -100,8 +100,8 @@ class PickRevealServiceTests(TestCase):
                  for e in ("ann@example.com", "ben@example.com")]
         self.ann, self.ben = users
         self.couple = couples.create_couple(self.ann)
-        couples.redeem_invitation(self.ben, couples.create_invitation(self.ann))
-        self.room = services.room_for(self.ann, "pick_reveal", "would")
+        couples.redeem_invitation(self.ben, couples.create_invitation(self.ann, self.couple))
+        self.room = services.room_for(self.ann, self.couple, "pick_reveal", "would")
 
     def act(self, user, action, payload=None):
         room = GameRoom.objects.get(pk=self.room.pk)
@@ -120,7 +120,7 @@ class PickRevealServiceTests(TestCase):
         card = GameRoom.objects.get(pk=self.room.pk).state["current"]["key"]
         self.act(self.ann, "pick", {"card": card, "choice": "a"})
         with self.captureOnCommitCallbacks(execute=True):
-            couples.close_couple(self.ann)
+            couples.close_couple(self.ann, self.couple)
         self.assertEqual(GameRoom.objects.get(pk=self.room.pk).state["picks"], {})
 
 

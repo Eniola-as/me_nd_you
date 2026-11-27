@@ -18,7 +18,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 
-from couples.services import active_couple
+from couples.access import only_space
 from notifications import services as notifications
 from play import comfort, history, modes
 from play.services import add_custom_card
@@ -60,23 +60,24 @@ def space_mode(request):
     """The couple's shared game mode (play.modes): GET it, or POST
     {"action": "start"|"request"|"accept"|"decline"|"cancel", "mode", "version"}.
     A stale version answers 409 with the latest state."""
-    couple = active_couple(request.user)
-    if couple is None:
+    membership = only_space(request.user)
+    if membership is None:
         return Response(NOT_IN_COUPLE, status=status.HTTP_403_FORBIDDEN)
+    couple = membership.couple
     if request.method == "GET":
         return Response(modes.snapshot(couple, request.user))
     action, mode, version = request.data.get("action"), request.data.get("mode"), request.data.get("version")
     try:
         if action == "start":
-            state = modes.start(request.user, mode)
+            state = modes.start(request.user, couple, mode)
         elif not isinstance(version, int):
             return Response({"detail": "Send the version you last saw."}, status=status.HTTP_400_BAD_REQUEST)
         elif action == "request":
-            state = modes.request_switch(request.user, mode, version)
+            state = modes.request_switch(request.user, couple, mode, version)
         elif action in ("accept", "decline"):
-            state = modes.respond(request.user, action == "accept", version)
+            state = modes.respond(request.user, couple, action == "accept", version)
         elif action == "cancel":
-            state = modes.cancel(request.user, version)
+            state = modes.cancel(request.user, couple, version)
         else:
             return Response({"detail": "Unknown action."}, status=status.HTTP_400_BAD_REQUEST)
     except modes.Stale as stale:
@@ -94,15 +95,16 @@ def space_mode(request):
 def add_space_custom_question(request):
     """Add a question to the signed-in user's couple space. Session
     authentication enforces the CSRF token."""
-    couple = active_couple(request.user)
-    if couple is None:
+    membership = only_space(request.user)
+    if membership is None:
         return Response(NOT_IN_COUPLE, status=status.HTTP_403_FORBIDDEN)
+    couple = membership.couple
     serializer = QuestionInputSerializer(data=request.data)
     if not serializer.is_valid():
         logger.warning("Invalid space question; fields: %s", sorted(serializer.errors))
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     data = serializer.validated_data
-    current = modes.current_mode(request.user)
+    current = modes.current_mode(request.user, couple)
     if current not in (None, "mixed", data["mode"]):
         return Response({"mode": ["Add prompts to the mode you're playing."]}, status=status.HTTP_400_BAD_REQUEST)
     kind = ""
@@ -136,8 +138,10 @@ def couple_member_required(view):
     @wraps(view)
     @login_required
     def wrapped(request, *args, **kwargs):
-        if active_couple(request.user) is None:
+        membership = only_space(request.user)
+        if membership is None:
             return redirect("/space/")
+        request.space = membership.couple  # The space this page acts on.
         return view(request, *args, **kwargs)
 
     return wrapped
@@ -146,7 +150,7 @@ def couple_member_required(view):
 @couple_member_required
 @ensure_csrf_cookie  # The mode API needs the CSRF token for POSTs.
 def mode_select_page(request):
-    return render(request, "game/mode_select.html", modes.page_context(request.user))
+    return render(request, "game/mode_select.html", modes.page_context(request.user, request.space))
 
 
 class SpaceActionThrottle(ClientRateThrottle):
@@ -164,16 +168,16 @@ def answers_page(request):
         action = request.POST.get("action")
         if action == "delete":
             record = request.POST.get("record", "")
-            if record.isdigit() and history.delete_record(request.user, int(record)):
+            if record.isdigit() and history.delete_record(request.user, request.space, int(record)):
                 messages.success(request, "Deleted for both of you.")
         elif action == "delete_all":
             if request.POST.get("confirm") != "yes":
                 messages.error(request, "Tick the box to confirm that you want to delete every saved card.")
             else:
-                count = history.delete_all(request.user)
+                count = history.delete_all(request.user, request.space)
                 messages.success(request, f"Deleted {count} saved card{'s' if count != 1 else ''} for both of you.")
         return redirect("/answers/")
-    cards, hidden = history.records_for(request.user)
+    cards, hidden = history.records_for(request.user, request.space)
     page = Paginator(cards, history.PAGE_SIZE).get_page(request.GET.get("page"))
     response = render(request, "game/answers.html", {"page": page, "hidden": hidden, "total": len(cards)})
     response["Cache-Control"] = "no-store"  # Never kept by the browser.
@@ -189,10 +193,10 @@ def play_page(request):
     mode = request.GET.get("mode")
     if mode not in modes.MODE_GAMES:
         return redirect("/modes/")
-    current = modes.current_mode(request.user)
+    current = modes.current_mode(request.user, request.space)
     if current is None:
         try:
-            current = modes.start(request.user, mode)["mode"]
+            current = modes.start(request.user, request.space, mode)["mode"]
         except modes.Invalid:  # Spicy Only, below Spicy: its tile explains.
             return redirect("/modes/")
     if current != mode:
@@ -201,7 +205,8 @@ def play_page(request):
     for kind in (notifications.ANSWERED, notifications.REVEALED, *notifications.TURN_KINDS,
                  notifications.MODE_SWITCHED):
         notifications.mark_read(request.user, kind=kind, mode=mode)
-    return render(request, "game/play.html", {**modes.page_context(request.user), "game": modes.MODE_GAMES[mode]})
+    return render(request, "game/play.html", {**modes.page_context(request.user, request.space),
+                                              "game": modes.MODE_GAMES[mode]})
 
 
 @require_GET

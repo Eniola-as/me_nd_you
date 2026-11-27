@@ -87,7 +87,7 @@ class SendTests(ChatServiceTestCase):
 
     def test_membership_is_checked_on_every_call(self):
         self.send(self.ann, "Before")
-        couples.close_couple(self.ben)
+        couples.close_couple(self.ben, self.couple)
         with self.assertRaises(services.Forbidden):
             self.send(self.ann, "After")
 
@@ -159,7 +159,7 @@ class DeleteTests(ChatServiceTestCase):
 class ClosedCoupleTests(ChatServiceTestCase):
     def test_closing_hides_messages_from_both_and_reopening_brings_them_back(self):
         self.send(self.ann, "Ours")
-        couples.close_couple(self.ann)
+        couples.close_couple(self.ann, self.couple)
         for user in [self.ann, self.ben]:
             with self.assertRaises(services.Forbidden):
                 services.history(user, self.couple.pk)
@@ -169,7 +169,7 @@ class ClosedCoupleTests(ChatServiceTestCase):
 
     def test_a_new_couple_never_sees_an_old_couples_messages(self):
         self.send(self.ann, "Old couple")
-        couples.close_couple(self.ann)
+        couples.close_couple(self.ann, self.couple)
         new = couples.create_couple(self.ann)
         self.assertEqual(services.history(self.ann, new.pk)["messages"], [])
 

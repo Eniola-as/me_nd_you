@@ -32,7 +32,7 @@ def make_couple():
     ann, ben = [get_user_model().objects.create_user(email=e, password=PASSWORD, display_name=n)
                 for e, n in (("ann@example.com", "Annie"), ("ben@example.com", "Benny"))]
     couple = couples.create_couple(ann)
-    couples.redeem_invitation(ben, couples.create_invitation(ann))
+    couples.redeem_invitation(ben, couples.create_invitation(ann, couple))
     # A couple from before comfort levels: both at Spicy (couples 0008).
     couple.memberships.update(comfort="spicy")
     return couple, ann, ben
@@ -58,19 +58,19 @@ class ModeServiceTests(TestCase):
         })
 
     def test_the_first_mode_starts_at_once_and_both_are_told(self):
-        state = self.run_commit(modes.start, self.ann, "truth")
+        state = self.run_commit(modes.start, self.ann, self.couple, "truth")
         self.assertEqual((state["mode"], state["pending"]), ("truth", None))
         self.assertEqual(sorted(user for user, _ in self.sent), sorted([self.ann.pk, self.ben.pk]))
         self.assertTrue(all(event["event"] == "started" and event["mode"] == "truth" for _, event in self.sent))
 
     def test_once_a_mode_is_set_start_never_changes_it(self):
-        self.run_commit(modes.start, self.ann, "truth")
-        self.assertEqual(self.run_commit(modes.start, self.ben, "spicy")["mode"], "truth")
+        self.run_commit(modes.start, self.ann, self.couple, "truth")
+        self.assertEqual(self.run_commit(modes.start, self.ben, self.couple, "spicy")["mode"], "truth")
 
     def test_a_switch_is_only_a_request_until_the_partner_accepts(self):
-        version = self.run_commit(modes.start, self.ann, "truth")["version"]
+        version = self.run_commit(modes.start, self.ann, self.couple, "truth")["version"]
         self.sent.clear()
-        state = self.run_commit(modes.request_switch, self.ann, "challenge", version)
+        state = self.run_commit(modes.request_switch, self.ann, self.couple, "challenge", version)
         self.assertEqual(state["mode"], "truth")  # Nothing changes yet.
         self.assertEqual(state["pending"], {"mode": "challenge", "by_you": True})
         ben_view = modes.snapshot(self.couple, self.ben)
@@ -78,87 +78,87 @@ class ModeServiceTests(TestCase):
         self.assertEqual({e["event"] for _, e in self.sent}, {"requested"})
 
     def test_only_one_request_at_a_time(self):
-        version = self.run_commit(modes.start, self.ann, "truth")["version"]
-        version = self.run_commit(modes.request_switch, self.ann, "challenge", version)["version"]
+        version = self.run_commit(modes.start, self.ann, self.couple, "truth")["version"]
+        version = self.run_commit(modes.request_switch, self.ann, self.couple, "challenge", version)["version"]
         with self.assertRaises(modes.Invalid):
-            self.run_commit(modes.request_switch, self.ben, "spicy", version)
+            self.run_commit(modes.request_switch, self.ben, self.couple, "spicy", version)
 
     def test_the_requester_cannot_accept_their_own_request(self):
-        version = self.run_commit(modes.start, self.ann, "truth")["version"]
-        version = self.run_commit(modes.request_switch, self.ann, "challenge", version)["version"]
+        version = self.run_commit(modes.start, self.ann, self.couple, "truth")["version"]
+        version = self.run_commit(modes.request_switch, self.ann, self.couple, "challenge", version)["version"]
         with self.assertRaises(modes.Invalid):
-            self.run_commit(modes.respond, self.ann, True, version)
+            self.run_commit(modes.respond, self.ann, self.couple, True, version)
 
     def test_accepting_switches_for_both(self):
-        version = self.run_commit(modes.start, self.ann, "truth")["version"]
-        version = self.run_commit(modes.request_switch, self.ann, "challenge", version)["version"]
+        version = self.run_commit(modes.start, self.ann, self.couple, "truth")["version"]
+        version = self.run_commit(modes.request_switch, self.ann, self.couple, "challenge", version)["version"]
         self.sent.clear()
-        state = self.run_commit(modes.respond, self.ben, True, version)
+        state = self.run_commit(modes.respond, self.ben, self.couple, True, version)
         self.assertEqual((state["mode"], state["pending"]), ("challenge", None))
         self.assertEqual({e["event"] for _, e in self.sent}, {"switched"})
         self.assertEqual(modes.snapshot(self.couple, self.ann)["mode"], "challenge")
 
     def test_declining_or_cancelling_keeps_the_current_mode(self):
-        version = self.run_commit(modes.start, self.ann, "truth")["version"]
-        version = self.run_commit(modes.request_switch, self.ann, "challenge", version)["version"]
-        state = self.run_commit(modes.respond, self.ben, False, version)
+        version = self.run_commit(modes.start, self.ann, self.couple, "truth")["version"]
+        version = self.run_commit(modes.request_switch, self.ann, self.couple, "challenge", version)["version"]
+        state = self.run_commit(modes.respond, self.ben, self.couple, False, version)
         self.assertEqual((state["mode"], state["pending"]), ("truth", None))
-        version = self.run_commit(modes.request_switch, self.ben, "spicy", state["version"])["version"]
-        state = self.run_commit(modes.cancel, self.ben, version)
+        version = self.run_commit(modes.request_switch, self.ben, self.couple, "spicy", state["version"])["version"]
+        state = self.run_commit(modes.cancel, self.ben, self.couple, version)
         self.assertEqual((state["mode"], state["pending"]), ("truth", None))
 
     def test_a_stale_version_changes_nothing_and_returns_the_latest(self):
-        version = self.run_commit(modes.start, self.ann, "truth")["version"]
-        self.run_commit(modes.request_switch, self.ann, "challenge", version)
+        version = self.run_commit(modes.start, self.ann, self.couple, "truth")["version"]
+        self.run_commit(modes.request_switch, self.ann, self.couple, "challenge", version)
         with self.assertRaises(modes.Stale) as stale:
-            self.run_commit(modes.respond, self.ben, True, version)  # Old version.
+            self.run_commit(modes.respond, self.ben, self.couple, True, version)  # Old version.
         self.assertEqual(stale.exception.snapshot["pending"], {"mode": "challenge", "by_you": False})
         self.assertEqual(modes.snapshot(self.couple, self.ben)["mode"], "truth")
 
     def test_a_pending_request_never_touches_the_current_game(self):
-        self.run_commit(modes.start, self.ann, "truth")
-        room = services.room_for(self.ann, "truth_or_dare", "truth")
+        self.run_commit(modes.start, self.ann, self.couple, "truth")
+        room = services.room_for(self.ann, self.couple, "truth_or_dare", "truth")
         before = (room.version, room.state)
         version = modes.snapshot(self.couple, self.ann)["version"]
-        self.run_commit(modes.request_switch, self.ann, "challenge", version)
+        self.run_commit(modes.request_switch, self.ann, self.couple, "challenge", version)
         room.refresh_from_db()
         self.assertEqual((room.version, room.state), before)
 
     def test_leaving_a_mode_deletes_its_unrevealed_answers(self):
-        version = self.run_commit(modes.start, self.ann, "questions")["version"]
-        room = services.room_for(self.ann, "answer_reveal", "questions")
+        version = self.run_commit(modes.start, self.ann, self.couple, "questions")["version"]
+        room = services.room_for(self.ann, self.couple, "answer_reveal", "questions")
         card = room.state["current"]["key"]
         self.run_commit(services.apply_action, self.ann, room.pk, "answer", room.version, str(uuid.uuid4()),
                         {"card": card, "text": "My private answer"})
-        version = self.run_commit(modes.request_switch, self.ann, "spicy", version)["version"]
-        self.run_commit(modes.respond, self.ben, True, version)
+        version = self.run_commit(modes.request_switch, self.ann, self.couple, "spicy", version)["version"]
+        self.run_commit(modes.respond, self.ben, self.couple, True, version)
         room.refresh_from_db()
         self.assertEqual(room.state["answers"], {})
         self.assertNotIn("My private answer", json.dumps(room.state))
 
     def test_every_mode_keeps_its_progress_for_when_you_switch_back(self):
-        version = self.run_commit(modes.start, self.ann, "spicy")["version"]
-        room = services.room_for(self.ann, "questions", "spicy")
+        version = self.run_commit(modes.start, self.ann, self.couple, "spicy")["version"]
+        room = services.room_for(self.ann, self.couple, "questions", "spicy")
         self.run_commit(services.apply_action, self.ann, room.pk, "next", room.version, str(uuid.uuid4()))
         room.refresh_from_db()
         position = room.state["position"]
-        version = self.run_commit(modes.request_switch, self.ann, "truth", version)["version"]
-        version = self.run_commit(modes.respond, self.ben, True, version)["version"]
-        version = self.run_commit(modes.request_switch, self.ben, "spicy", version)["version"]
-        self.run_commit(modes.respond, self.ann, True, version)
-        self.assertEqual(services.room_for(self.ann, "questions", "spicy").state["position"], position)
+        version = self.run_commit(modes.request_switch, self.ann, self.couple, "truth", version)["version"]
+        version = self.run_commit(modes.respond, self.ben, self.couple, True, version)["version"]
+        version = self.run_commit(modes.request_switch, self.ben, self.couple, "spicy", version)["version"]
+        self.run_commit(modes.respond, self.ann, self.couple, True, version)
+        self.assertEqual(services.room_for(self.ann, self.couple, "questions", "spicy").state["position"], position)
 
     def test_a_new_mode_starts_fresh(self):
-        version = self.run_commit(modes.start, self.ann, "spicy")["version"]
-        version = self.run_commit(modes.request_switch, self.ann, "mixed", version)["version"]
-        self.run_commit(modes.respond, self.ben, True, version)
+        version = self.run_commit(modes.start, self.ann, self.couple, "spicy")["version"]
+        version = self.run_commit(modes.request_switch, self.ann, self.couple, "mixed", version)["version"]
+        self.run_commit(modes.respond, self.ben, self.couple, True, version)
         self.assertFalse(GameRoom.objects.filter(couple=self.couple, variant="mixed").exclude(version=1).exists())
 
     def test_only_the_couples_current_mode_can_be_played(self):
-        version = self.run_commit(modes.start, self.ann, "spicy")["version"]
-        room = services.room_for(self.ann, "questions", "spicy")
-        version = self.run_commit(modes.request_switch, self.ann, "mixed", version)["version"]
-        self.run_commit(modes.respond, self.ben, True, version)
+        version = self.run_commit(modes.start, self.ann, self.couple, "spicy")["version"]
+        room = services.room_for(self.ann, self.couple, "questions", "spicy")
+        version = self.run_commit(modes.request_switch, self.ann, self.couple, "mixed", version)["version"]
+        self.run_commit(modes.respond, self.ben, self.couple, True, version)
         # A page still showing Spicy Only can't move its deck any more.
         room.refresh_from_db()
         with self.assertRaises(services.Invalid):
@@ -166,10 +166,10 @@ class ModeServiceTests(TestCase):
 
     def test_unknown_modes_and_non_members_are_refused(self):
         with self.assertRaises(modes.Invalid):
-            modes.start(self.ann, "poker")
+            modes.start(self.ann, self.couple, "poker")
         outsider = get_user_model().objects.create_user(email="cat@example.com", password=PASSWORD)
         with self.assertRaises(modes.Forbidden):
-            modes.start(outsider, "truth")
+            modes.start(outsider, self.couple, "truth")
 
 
 class ModeApiTests(TestCase):
@@ -220,14 +220,14 @@ class ModePageTests(TestCase):
 
     def test_opening_another_mode_shows_the_couples_current_mode(self):
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
-            modes.start(self.ben, "truth")
+            modes.start(self.ben, self.couple, "truth")
         response = self.client.get("/play/?mode=spicy")
         self.assertRedirects(response, "/play/?mode=truth", fetch_redirect_response=False)
 
     def test_member_pages_say_what_is_playing_and_any_pending_request(self):
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
-            version = modes.start(self.ben, "truth")["version"]
-            modes.request_switch(self.ben, "would", version)
+            version = modes.start(self.ben, self.couple, "truth")["version"]
+            modes.request_switch(self.ben, self.couple, "would", version)
         for page in ["/space/", "/modes/", "/play/?mode=truth"]:
             with self.subTest(page):
                 html = " ".join(strip_tags(self.client.get(page).content.decode()).split())  # Visible text.

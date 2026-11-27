@@ -38,7 +38,7 @@ class LevelError(Exception):
     pass
 
 
-def set_level(user, level):
+def set_level(user, couple, level):
     """Change this member's own level. If the couple's level changes, every
     open game follows at once, for both partners, under the same locks as a
     game action: cards above the new level leave decks, pools and piles (one
@@ -48,13 +48,14 @@ def set_level(user, level):
     couple plays at, never whose setting it is. Returns the couple's level."""
     from django.db import transaction
 
-    from couples.services import active_couple
+    from couples.access import membership_in
 
     if level not in RANK:
         raise LevelError("Choose Sweet or Spicy.")
-    couple = active_couple(user) if getattr(user, "is_authenticated", False) else None
-    if couple is None:
+    membership = membership_in(user, couple)
+    if membership is None:
         raise LevelError("Join a couple first.")
+    couple = membership.couple
     with transaction.atomic():
         # Lock order everywhere: memberships, the couple's mode, then rooms.
         members = list(Membership.objects.active().select_for_update().filter(couple=couple).order_by("slot"))
@@ -112,31 +113,32 @@ def _follow(couple, before, level):
         }))
 
 
-def reviewable_questions(user):
+def reviewable_questions(user, couple):
     """Custom questions from before comfort levels that this member may
     review: their own, and those whose author isn't known (owner,
     2026-11-26). The partner's are theirs to review."""
     from django.db.models import Q
 
-    from couples.services import active_couple
+    from couples.access import membership_in
     from game.models import CustomQuestion
 
-    couple = active_couple(user) if getattr(user, "is_authenticated", False) else None
-    if couple is None:
+    membership = membership_in(user, couple)
+    if membership is None:
         return CustomQuestion.objects.none()
+    couple = membership.couple
     return CustomQuestion.objects.filter(
         Q(author=user) | Q(author__isnull=True), space=couple, level__isnull=True,
     ).order_by("created_at", "pk")
 
 
-def review_questions(user, choices):
-    """Save the levels chosen for reviewable questions ({pk: level}); any
+def review_questions(user, couple, choices):
+    """Save the levels chosen for this space's reviewable questions ({pk: level}); any
     other question or level is ignored. A question now at or below the
     couple's level joins their open games. Returns how many were saved."""
     from .services import add_custom_card
 
     saved = 0
-    for question in reviewable_questions(user).filter(pk__in=list(choices)):
+    for question in reviewable_questions(user, couple).filter(pk__in=list(choices)):
         level = choices[question.pk]
         if level not in RANK:
             continue

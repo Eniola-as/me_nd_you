@@ -101,8 +101,8 @@ class DataExportTests(TestCase):
 
     def test_game_export_contains_the_viewers_progress_and_private_answer_only(self):
         with self.captureOnCommitCallbacks(execute=True):
-            modes.start(self.ann, "spicy")
-        room = room_for(self.ann, "answer_reveal", "spicy")
+            modes.start(self.ann, self.couple, "spicy")
+        room = room_for(self.ann, self.couple, "answer_reveal", "spicy")
         with self.captureOnCommitCallbacks(execute=True):
             apply_action(
                 self.ann, room.pk, "answer", room.version, str(uuid.uuid4()),
@@ -133,7 +133,7 @@ class DataExportTests(TestCase):
     def test_a_space_closed_within_30_days_is_included_and_older_ones_are_not(self):
         self.say(self.ann, "Before closing")
         with self.captureOnCommitCallbacks(execute=True):
-            couples.close_couple(self.ben)
+            couples.close_couple(self.ben, self.couple)
         space = self.data()["couple_spaces"][0]
         self.assertEqual(space["status"], "closed")
         self.assertEqual([m["text"] for m in space["chat_messages"]], ["Before closing"])

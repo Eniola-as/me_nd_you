@@ -32,7 +32,7 @@ def make_couple(*emails):
         record_consents(user, CONSENT_KINDS)
     couple = couples.create_couple(users[0])
     for user in users[1:]:
-        couples.redeem_invitation(user, couples.create_invitation(users[0]))
+        couples.redeem_invitation(user, couples.create_invitation(users[0], couple))
     return couple, users
 
 
@@ -70,7 +70,7 @@ class Player:
 
     def __init__(self, test, users, mode):
         self.test, self.users = test, users
-        self.room = services.room_for(users[0], modes.MODE_GAMES[mode], mode)
+        self.room = services.room_for(users[0], test.couple, modes.MODE_GAMES[mode], mode)
         self.seen = []
 
     def look(self):
@@ -154,7 +154,7 @@ class ComfortSetup(TestCase):
 
     def start(self, mode):
         with self.captureOnCommitCallbacks(execute=True):
-            modes.start(self.ann, mode)
+            modes.start(self.ann, self.couple, mode)
 
 
 class CoupleLevelTests(ComfortSetup):
@@ -192,7 +192,7 @@ class SweetCoupleTests(ComfortSetup):
 
     def test_a_spicy_custom_question_does_not_join_open_games(self):
         self.start("questions")
-        room = services.room_for(self.ann, "answer_reveal", "questions")
+        room = services.room_for(self.ann, self.couple, "answer_reveal", "questions")
         version = room.version
         for level in (SPICY, None):
             question = CustomQuestion.objects.create(space=self.couple, text=f"{LEAK} new {level}",
@@ -207,26 +207,26 @@ class SweetCoupleTests(ComfortSetup):
 
     def test_spicy_only_is_locked(self):
         with self.assertRaisesMessage(modes.Invalid, comfort.LOCKED_MODE_MESSAGE):
-            modes.start(self.ann, "spicy")
+            modes.start(self.ann, self.couple, "spicy")
         with self.assertRaises(services.Locked):
-            services.room_for(self.ann, "answer_reveal", "spicy")
+            services.room_for(self.ann, self.couple, "answer_reveal", "spicy")
         self.start("questions")
         with self.assertRaisesMessage(modes.Invalid, comfort.LOCKED_MODE_MESSAGE):
-            modes.request_switch(self.ann, "spicy", self.couple.game_mode.version)
+            modes.request_switch(self.ann, self.couple, "spicy", self.couple.game_mode.version)
 
     def test_accepting_a_spicy_only_request_is_refused_below_spicy(self):
         set_comfort(self.couple, SPICY, SPICY)
         self.start("questions")
-        modes.request_switch(self.ann, "spicy", self.couple.game_mode.version)
+        modes.request_switch(self.ann, self.couple, "spicy", self.couple.game_mode.version)
         set_comfort(self.couple, SPICY, SWEET)  # Without the level-change service.
         self.couple.game_mode.refresh_from_db()
         with self.assertRaisesMessage(modes.Invalid, comfort.LOCKED_MODE_MESSAGE):
-            modes.respond(self.ben, True, self.couple.game_mode.version)
+            modes.respond(self.ben, self.couple, True, self.couple.game_mode.version)
 
     def test_a_spicy_room_cannot_be_played_or_viewed_below_spicy(self):
         set_comfort(self.couple, SPICY, SPICY)
         self.start("spicy")
-        room = services.room_for(self.ann, "answer_reveal", "spicy")
+        room = services.room_for(self.ann, self.couple, "answer_reveal", "spicy")
         set_comfort(self.couple, SWEET, SPICY)  # Without the level-change service.
         for user in self.users:
             with self.assertRaises(services.Locked):
