@@ -65,8 +65,9 @@ custom questions) and adds optional private answers:
   unseen. If someone leaves or reloads, their answer waits on the server.
 - Answers are not kept. Next, Reset and closing the couple delete them from
   the database; answer text is never written to the game history.
-- Later, not now: saved answer history. (Reactions to a revealed answer were
-  added with chat, see §5; they are deleted with the answers.)
+- Saved answer history, if both partners turn it on (§10). (Reactions to a
+  revealed answer were added with chat, see §5; they are deleted with the
+  answers, or saved with them.)
 
 ## 5. Private chat, presence and reactions (decided 2026-10-28)
 
@@ -248,3 +249,27 @@ custom questions) and adds optional private answers:
   You Rather are for both and use up no turn. Only a card's player can Skip
   it: it goes to the end of the deck, and the same player gets the next
   truth, dare or challenge. Existing Mixed games kept their deck and place.
+
+## 10. Saved answer history (decided 2026-11-26)
+
+- **Opt-in, for both:** each partner turns "Save our answers" on or off on
+  the space page, and sees the other's choice ("You: on · Ben: off").
+  It's off for everyone at first; cards are saved only while both have it
+  on. Turning it off stops saving and keeps what's saved.
+- **What's saved:** Questions mode only. A card once both answers are
+  revealed: the question's text as it was, its level, both answers with
+  who wrote each, and the emoji reactions until the card moves on. A lone
+  answer is still deleted unseen on Next. Nothing in the game history,
+  notifications or the admin.
+- **Encrypted** with the chat keys (`chat.crypto`, `CHAT_ENCRYPTION_KEYS`);
+  `rotate_chat_keys` re-encrypts saved cards too. Without a key nothing is
+  saved, never in plain text. Not end-to-end: the server holds the key.
+- **Seen at** `/answers/` by both partners, newest first. Spicy cards stay
+  hidden (not deleted) while the couple plays at Sweet.
+- **Deleting:** either partner deletes a card, or all of them (after
+  ticking a box), for both. Records are kept until deleted.
+- **Download my data:** your own answers always; a card in full (with your
+  partner's answer and the reactions) only at or below the couple's level.
+- **Accounts and closing:** deleting your account deletes your answers and
+  reactions when it is purged. A closed space's cards can't be opened, are
+  in each member's download during its 30 days, and are deleted with it.

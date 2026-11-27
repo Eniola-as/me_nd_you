@@ -203,7 +203,7 @@ In this order, each with its own plan and approval first:
 
 1. Comfort setting (Sweet / Spicy), chosen by each partner, the couple playing at the lower of the two, enforced on the server in every mode (built, not deployed yet)
 2. Would You Rather with private picks, revealed together (done for the beta)
-3. Saved answer history for Questions mode, encrypted at rest like chat, and included in data export and account deletion
+3. Saved answer history for Questions mode, encrypted at rest like chat, and included in data export and account deletion (built: both partners opt in; see docs/PRODUCT_DECISIONS.md §10)
 4. PWA offline loading and install (done for the beta)
 5. Deploy to Render
 6. Then the Product Expansion Master Plan ([docs/EXPANSION_PLAN.md](docs/EXPANSION_PLAN.md)): new games, Couples and Friends spaces, personalisation
