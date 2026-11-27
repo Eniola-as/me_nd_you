@@ -3,7 +3,7 @@
   notifications, only while something is unread.
 {% endcomment %}
 {% if notification_unread %}
-  <a class="notification-link" href="/space/#notifications"
+  <a class="notification-link" href="{{ space_url }}#notifications"
      style="display: inline-block; margin: 0 0 12px; padding: 12px 0; color: #ff4c61; font-size: 14px">
     {{ notification_unread }} new notification{{ notification_unread|pluralize }}
   </a>

@@ -15,6 +15,7 @@ from django.test import Client, TestCase
 
 from accounts.consents import CONSENT_KINDS, record_consents
 from couples import services as couples
+from couples.for_tests import page_of
 from couples.models import Membership
 from game import levels
 from game.levels import SPICY, SWEET
@@ -76,11 +77,11 @@ class ReviewListTests(ReviewSetup):
         self.custom("Ben only?", self.ben)
         self.custom("Whose?")
         self.custom("Already done?", self.ann, level=SWEET)
-        self.assertEqual(self.banner(client_for(self.ann).get("/space/").content.decode()), 3)
-        self.assertEqual(self.banner(client_for(self.ben).get("/space/").content.decode()), 2)
+        self.assertEqual(self.banner(client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()), 3)
+        self.assertEqual(self.banner(client_for(self.ben).get(page_of(self.ben, "/space/")).content.decode()), 2)
         # The list itself is in Settings → Game.
-        ann = client_for(self.ann).get("/settings/").content.decode()
-        ben = client_for(self.ben).get("/settings/").content.decode()
+        ann = client_for(self.ann).get(page_of(self.ann, "/settings/")).content.decode()
+        ben = client_for(self.ben).get(page_of(self.ben, "/settings/")).content.decode()
         self.assertIn("Ann first?", ann)
         self.assertNotIn("Ben only?", ann)
         self.assertIn("Whose?", ben)
@@ -88,30 +89,30 @@ class ReviewListTests(ReviewSetup):
 
     def test_one_question_is_singular_and_none_shows_no_banner(self):
         self.custom("Only one?", self.ann)
-        html = client_for(self.ann).get("/space/").content.decode()
+        html = client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()
         self.assertIn("You have 1 custom question to review", html)
-        self.assertIsNone(self.banner(client_for(self.ben).get("/space/").content.decode()))
+        self.assertIsNone(self.banner(client_for(self.ben).get(page_of(self.ben, "/space/")).content.decode()))
 
     def test_the_suggestion_is_already_chosen(self):
         hot = self.custom("What turns you on?", self.ann)
         mild = self.custom("Favourite film?", self.ann)
-        html = client_for(self.ann).get("/settings/").content.decode()
+        html = client_for(self.ann).get(page_of(self.ann, "/settings/")).content.decode()
         self.assertRegex(html, rf'name="level-{hot.pk}" value="spicy" checked')
         self.assertRegex(html, rf'name="level-{mild.pk}" value="sweet" checked')
 
 
 class ReviewSaveTests(ReviewSetup):
     def post(self, user, data, **kwargs):
-        return client_for(user, **kwargs).post("/space/", {"action": "review_questions", **data})
+        return client_for(user, **kwargs).post(page_of(user, "/space/"), {"action": "review_questions", **data})
 
     def test_the_author_confirms_levels(self):
         one, two = self.custom("One?", self.ann), self.custom("Two?", self.ann)
         response = self.post(self.ann, {f"level-{one.pk}": SWEET, f"level-{two.pk}": SPICY})
-        self.assertRedirects(response, "/space/", fetch_redirect_response=False)
+        self.assertRedirects(response, f"/s/{self.couple.pk}/", fetch_redirect_response=False)
         one.refresh_from_db()
         two.refresh_from_db()
         self.assertEqual((one.level, two.level), (SWEET, SPICY))
-        self.assertIsNone(self.banner(client_for(self.ann).get("/space/").content.decode()))
+        self.assertIsNone(self.banner(client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()))
 
     def test_either_partner_may_confirm_when_the_author_is_unknown(self):
         whose = self.custom("Whose?")

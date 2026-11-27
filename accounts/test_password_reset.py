@@ -244,7 +244,7 @@ class OpenGameConnectionTests(TransactionTestCase):
             app = importlib.reload(me_nd_you.asgi).application
             pages = []
             for cookie in cookies:
-                page = WebsocketCommunicator(app, "/ws/room/questions/questions/",
+                page = WebsocketCommunicator(app, f"/ws/s/{couple.pk}/room/questions/questions/",
                                              headers=[(b"origin", self.ORIGIN), (b"cookie", cookie)])
                 assert (await page.connect())[0]
                 await page.receive_json_from(timeout=2)  # The snapshot.
@@ -256,7 +256,7 @@ class OpenGameConnectionTests(TransactionTestCase):
             ben_untouched = await ben.receive_nothing(timeout=0.5)
             await ben.disconnect()
             # Ann's old session can't reconnect either.
-            again = WebsocketCommunicator(app, "/ws/room/questions/questions/",
+            again = WebsocketCommunicator(app, f"/ws/s/{couple.pk}/room/questions/questions/",
                                           headers=[(b"origin", self.ORIGIN), (b"cookie", cookies[0])])
             reconnected, _ = await again.connect()
             return reply, closed, ben_untouched, reconnected

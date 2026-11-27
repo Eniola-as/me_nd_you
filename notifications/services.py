@@ -55,7 +55,7 @@ def notify(recipient_id, couple_id, kind, mode=""):
             return False  # Made by a simultaneous event; one is enough.
     from . import push
 
-    transaction.on_commit(partial(push.notify_user, recipient_id, kind, url_for(kind, mode)))
+    transaction.on_commit(partial(push.notify_user, recipient_id, kind, url_for(kind, mode, couple_id)))
     return True
 
 
@@ -69,7 +69,7 @@ def notify_partner(actor, couple_id, kind, mode=""):
         notify(partner_id, couple_id, kind, mode)
 
 
-def _current(user, couple=None):
+def current(user, couple=None):
     """This member's notifications in this space, or (couple=None) in all
     their active spaces; never in a space they've left."""
     from couples.models import Membership
@@ -81,7 +81,7 @@ def _current(user, couple=None):
 
 def unread_count(user, couple=None):
     """Unread in this space, or (couple=None) in all the member's spaces."""
-    return _current(user, couple).filter(read_at__isnull=True).count()
+    return current(user, couple).filter(read_at__isnull=True).count()
 
 
 def recent(user, couple):
@@ -92,7 +92,7 @@ def recent(user, couple):
     partner = partner_in(user, couple)
     name = partner.name_for_partner if partner else "Your partner"
     return [dict(describe(note, name), id=note.pk, unread=note.read_at is None, at=note.updated_at)
-            for note in _current(user, couple)[:RECENT]]
+            for note in current(user, couple)[:RECENT]]
 
 
 def mark_read(user, kind=None, couple_id=None, mode=None, ids=None):
@@ -129,15 +129,20 @@ def describe(note, partner_name):
         MODE_REQUESTED: f"{partner_name} wants to switch to {label}",
         MODE_SWITCHED: f"Now playing {label}",
     }
-    return {"text": texts.get(note.kind, "Something new in your space"), "url": url_for(note.kind, note.mode)}
+    return {"text": texts.get(note.kind, "Something new in your space"),
+            "url": url_for(note.kind, note.mode, note.couple_id)}
 
 
-def url_for(kind, mode=""):
-    """Where a notification leads: always a path on this site."""
+def url_for(kind, mode="", space_id=None):
+    """Where a notification leads: a page of the space it's about; always a
+    path on this site."""
+    if space_id is None:
+        return "/space/"
+    space = f"/s/{space_id}/"
     if kind == CHAT:
-        return "/space/?chat=1"
+        return f"{space}?chat=1"
     if kind == MODE_REQUESTED:
-        return "/modes/"
+        return f"{space}modes/"
     if kind in (ANSWERED, REVEALED, *TURN_KINDS, MODE_SWITCHED) and mode:
-        return f"/play/?mode={mode}"
-    return "/space/"
+        return f"{space}play/?mode={mode}"
+    return space

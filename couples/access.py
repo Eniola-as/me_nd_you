@@ -1,13 +1,22 @@
 """Which space a request acts on (owner, 2026-11-27).
 
 A person may be in several spaces, so nothing ever guesses "the user's
-space": every service is told the space, and checks the user is an active
-member of it. `membership_in` is that check.
+space": every page, API and WebSocket names its space in the address
+(/s/<id>/…, /api/s/<id>/…, /ws/s/<id>/…), every service is told the space,
+and each checks the user is an active member of it.
 
-`only_space` is temporary (spaces checkpoints 2 and 3): the person's one
-active space, for the entry points that don't name a space yet. Checkpoint 3
-gives every page, API and WebSocket its space in the address and deletes it.
+`space_for` is the one way an address becomes a space. Whether the space
+doesn't exist, has closed, or belongs to other people, the answer is the
+same 404, so nobody can tell which, or probe ids. `membership_in` is the
+check the services make.
 """
+
+import uuid
+from functools import wraps
+
+from django.contrib.auth.decorators import login_required
+from django.db.models import F
+from django.http import Http404
 
 from .models import Membership
 
@@ -21,9 +30,45 @@ def membership_in(user, couple):
     return Membership.objects.active().select_related("couple").filter(user=user, couple_id=couple_id).first()
 
 
-def only_space(user):
-    """TEMPORARY, deleted in spaces checkpoint 3: the user's one active
-    space's membership, or None."""
+def space_for(user, space_id):
+    """The user's active membership of the space with this id. Otherwise
+    Http404, the same for every reason."""
+    try:
+        space_id = uuid.UUID(str(space_id))
+    except ValueError:
+        raise Http404() from None
+    membership = membership_in(user, space_id)
+    if membership is None or membership.couple.closed_at is not None:
+        raise Http404()
+    return membership
+
+
+def space_member_required(view):
+    """For the pages under /s/<space_id>/: signed in (else sign in first,
+    whatever the id), then a member of that space (else the 404). The view
+    finds the space in request.space and the membership in
+    request.membership."""
+
+    @wraps(view)
+    @login_required
+    def wrapped(request, space_id, *args, **kwargs):
+        membership = space_for(request.user, space_id)
+        request.membership, request.space = membership, membership.couple
+        return view(request, *args, **kwargs)
+
+    return wrapped
+
+
+def landing_space(user):
+    """The space someone opened most recently (else the one they joined
+    first), or None. Only for choosing where to go, never for acting."""
     if not getattr(user, "is_authenticated", False):
         return None
-    return Membership.objects.active().select_related("couple").filter(user=user).first()
+    membership = (Membership.objects.active().select_related("couple").filter(user=user)
+                  .order_by(F("last_opened_at").desc(nulls_last=True), "joined_at", "pk").first())
+    return membership.couple if membership else None
+
+
+def space_url(space, page=""):
+    """A page of this space, e.g. space_url(space, "modes/")."""
+    return f"/s/{getattr(space, 'pk', space)}/{page}"

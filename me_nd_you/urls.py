@@ -20,7 +20,24 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
-from accounts.views import privacy_notice, purge_trigger, settings_page
+import couples.urls
+import game.urls
+import notifications.urls
+from accounts.views import privacy_notice, purge_trigger, settings_page, space_settings_page
+
+# Everything that acts on a space names it: /s/<id>/… pages and
+# /api/s/<id>/… APIs (the sockets: /ws/s/<id>/…). Each view checks the
+# visitor is a member of that space (couples.access.space_for).
+space_urlpatterns = [
+    *couples.urls.space_urlpatterns,
+    *game.urls.space_urlpatterns,
+    *notifications.urls.space_urlpatterns,
+    path("settings/", space_settings_page, name="space_settings"),
+]
+space_api_urlpatterns = [
+    *game.urls.space_api_urlpatterns,
+    *notifications.urls.space_api_urlpatterns,
+]
 
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
@@ -28,6 +45,8 @@ urlpatterns = [
     path("privacy/", privacy_notice, name="privacy"),
     path("settings/", settings_page, name="settings"),
     path("internal/purge/", purge_trigger, name="purge_trigger"),
+    path("s/<uuid:space_id>/", include(space_urlpatterns)),
+    path("api/s/<uuid:space_id>/", include(space_api_urlpatterns)),
     path("", include("couples.urls")),
     path("", include("notifications.urls")),
     path("", include("game.urls")),

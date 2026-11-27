@@ -55,7 +55,7 @@ class ClosureNoticeTests(TestCase):
 
     def leave(self, who="ann@example.com"):
         with self.captureOnCommitCallbacks(execute=True):
-            self.clients[who].post("/space/", {"action": "leave_couple", "confirm": "yes"})
+            self.clients[who].post(f"/s/{self.couple.pk}/", {"action": "leave_couple", "confirm": "yes"})
         self.couple.refresh_from_db()
         self.assertIsNotNone(self.couple.closed_at)
 
@@ -118,7 +118,8 @@ class ClosureNoticeTests(TestCase):
         self.assertNotContains(self.clients["ben@example.com"].get("/space/"), "Your couple space has closed.")
 
     def test_the_leave_warning_says_restoring_is_only_possible_for_30_days(self):
-        html = " ".join(self.clients["ann@example.com"].get("/settings/").content.decode().split())  # Danger zone.
+        html = " ".join(self.clients["ann@example.com"].get(f"/s/{self.couple.pk}/settings/").content.decode()
+                        .split())  # Danger zone.
         self.assertIn("an admin can only restore it within 30 days", html)
         self.assertIn("permanently deleted", html)
         self.assertNotIn("Nothing is deleted", html)

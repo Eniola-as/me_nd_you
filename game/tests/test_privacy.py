@@ -22,11 +22,11 @@ class ApiSurfaceTests(TestCase):
 
     def test_invalid_custom_question_is_logged_not_printed(self):
         member = get_user_model().objects.create_user(email="ann@example.com", password="pw-for-tests-1")
-        services.create_couple(member)
+        space = services.create_couple(member)
         self.client.force_login(member)
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout), self.assertLogs("game.views", "WARNING"):
-            self.client.post("/api/space/custom-questions/", {}, content_type="application/json")
+            self.client.post(f"/api/s/{space.pk}/custom-questions/", {}, content_type="application/json")
         self.assertEqual(stdout.getvalue(), "")
 
 

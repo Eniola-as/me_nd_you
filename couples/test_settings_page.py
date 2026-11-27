@@ -34,9 +34,11 @@ class Setup(TestCase):
         for user in (self.ann, self.ben):
             record_consents(user, CONSENT_KINDS)
         self.ann_client = client_for(self.ann)
+        self.here = f"/s/{self.couple.pk}/"  # Ann's space.
 
     def page(self, path="/settings/", client=None):
-        return " ".join((client or self.ann_client).get(path).content.decode().split())
+        """The page, following old addresses on to the space's own."""
+        return " ".join((client or self.ann_client).get(path, follow=True).content.decode().split())
 
 
 class SettingsPageTests(Setup):
@@ -61,10 +63,11 @@ class SettingsPageTests(Setup):
         self.assertIn('value="set_comfort"', html)
         self.assertIn('id="save-answers"', html)
         self.assertIn('value="save_answers_on"', html)
-        self.assertIn('href="/answers/"', html)
+        self.assertIn(f'href="{self.here}answers/"', html)
         self.assertIn('id="review"', html)
         self.assertIn("Unreviewed one?", html)
-        self.assertIn('name="next" value="/settings/"', html)  # The forms come back here.
+        self.assertIn(f'action="{self.here}"', html)  # The forms go to this space's page,
+        self.assertIn(f'name="next" value="{self.here}settings/"', html)  # and come back here.
 
     def test_notifications_account_privacy_and_danger_zone(self):
         html = self.page()
@@ -92,14 +95,15 @@ class SettingsPageTests(Setup):
 
 class ActionsComeBackTests(Setup):
     def test_space_actions_from_settings_come_back_to_settings(self):
-        response = self.ann_client.post("/space/", {"action": "set_comfort", "level": "sweet", "next": "/settings/"})
-        self.assertRedirects(response, "/settings/", fetch_redirect_response=False)
+        response = self.ann_client.post(self.here, {"action": "set_comfort", "level": "sweet",
+                                                    "next": f"{self.here}settings/"})
+        self.assertRedirects(response, f"{self.here}settings/", fetch_redirect_response=False)
         self.assertEqual(Membership.objects.get(user=self.ann).comfort, "sweet")
 
     def test_only_settings_is_a_place_to_come_back_to(self):
-        for unsafe in ("https://evil.example/", "//evil.example/", "/accounts/logout/"):
-            response = self.ann_client.post("/space/", {"action": "save_answers_on", "next": unsafe})
-            self.assertRedirects(response, "/space/", fetch_redirect_response=False)
+        for unsafe in ("https://evil.example/", "//evil.example/", "/accounts/logout/", "/settings/"):
+            response = self.ann_client.post(self.here, {"action": "save_answers_on", "next": unsafe})
+            self.assertRedirects(response, self.here, fetch_redirect_response=False)
 
     def test_the_old_profile_page_redirects_to_settings(self):
         self.assertRedirects(self.ann_client.get("/accounts/profile/"), "/settings/", fetch_redirect_response=False)
@@ -132,7 +136,8 @@ class ActionsComeBackTests(Setup):
 class SpacePageTests(Setup):
     def test_the_space_page_keeps_only_the_essentials(self):
         html = self.page("/space/")
-        for kept in ('href="/modes/"', 'class="button secondary" href="/settings/"', 'id="notifications-bell"',
+        for kept in (f'href="{self.here}modes/"', f'class="button secondary" href="{self.here}settings/"',
+                     'id="notifications-bell"',
                      'id="tour-replay"',
                      'id="partner-status"', "Ben"):
             self.assertIn(kept, html)
@@ -154,12 +159,12 @@ class SpacePageTests(Setup):
         CustomQuestion.objects.create(space=self.couple, text="Old one?", mode="questions", author=self.ann)
         html = self.page("/space/")
         self.assertIn("You have 1 custom question to review", html)
-        self.assertIn('href="/settings/#review"', html)
+        self.assertIn(f'href="{self.here}settings/#review"', html)
 
     def test_someone_without_a_partner_can_still_invite(self):
         solo = get_user_model().objects.create_user(email="solo@example.com", password=PASSWORD)
         record_consents(solo, CONSENT_KINDS)
-        couples.create_couple(solo)
+        solo_space = couples.create_couple(solo)
         html = self.page("/space/", client=client_for(solo))
         self.assertIn('value="create_invite"', html)
-        self.assertIn('href="/settings/"', html)
+        self.assertIn(f'href="/s/{solo_space.pk}/settings/"', html)

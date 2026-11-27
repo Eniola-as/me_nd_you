@@ -63,7 +63,7 @@ class PresenceSocketTests(TransactionTestCase):
         return async_to_sync(wrapper)()
 
     async def open(self, app, who, where=None):
-        page = WebsocketCommunicator(app, "/ws/chat/", headers=[(b"origin", ORIGIN), (b"cookie", self.cookies[who])])
+        page = WebsocketCommunicator(app, f"/ws/s/{self.couple.pk}/chat/", headers=[(b"origin", ORIGIN), (b"cookie", self.cookies[who])])
         assert (await page.connect())[0]
         await page.receive_json_from(timeout=2)  # History.
         if where:

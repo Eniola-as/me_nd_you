@@ -99,7 +99,7 @@ class ReplyOverSocketTests(TransactionTestCase):
 
     serialized_rollback = True
     run_async = test_consumers.ChatSocketTests.run_async
-    page = staticmethod(test_consumers.ChatSocketTests.page)
+    page = test_consumers.ChatSocketTests.page
     open = test_consumers.ChatSocketTests.open
     next_frame = staticmethod(test_consumers.ChatSocketTests.next_frame)
     everything = staticmethod(test_consumers.ChatSocketTests.everything)

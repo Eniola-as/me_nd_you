@@ -104,7 +104,7 @@ class ReactionSocketTests(TransactionTestCase):
             app = importlib.reload(me_nd_you.asgi).application
             pages = []
             for cookie in cookies:
-                page = WebsocketCommunicator(app, "/ws/chat/", headers=[
+                page = WebsocketCommunicator(app, f"/ws/s/{couple.pk}/chat/", headers=[
                     (b"origin", b"https://me-nd-you.onrender.com"), (b"cookie", cookie)])
                 assert (await page.connect())[0]
                 pages.append(page)
@@ -138,7 +138,7 @@ class ReactionSocketTests(TransactionTestCase):
 
         async def scenario():
             app = importlib.reload(me_nd_you.asgi).application
-            page = WebsocketCommunicator(app, "/ws/chat/", headers=[
+            page = WebsocketCommunicator(app, f"/ws/s/{couple.pk}/chat/", headers=[
                 (b"origin", b"https://me-nd-you.onrender.com"), (b"cookie", cookie)])
             assert (await page.connect())[0]
             while not await page.receive_nothing(timeout=0.5):

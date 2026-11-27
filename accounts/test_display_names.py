@@ -54,19 +54,19 @@ class PartnerSeesNameNotEmailTests(TestCase):
         pair(self.ann, self.ben)
 
     def test_couple_page_shows_the_partners_name_and_never_their_email(self):
-        page = signed_in(self.ann).get("/space/").content.decode()
+        page = signed_in(self.ann).get("/space/", follow=True).content.decode()  # On to the space's page.
         self.assertIn("Benny", page)
         self.assertNotIn("ben-private@example.com", page)
 
     def test_partner_without_a_name_is_shown_neutrally(self):
         get_user_model().objects.filter(pk=self.ben.pk).update(display_name="")
-        page = signed_in(self.ann).get("/space/").content.decode()
+        page = signed_in(self.ann).get("/space/", follow=True).content.decode()
         self.assertIn("Your partner", page)
         self.assertNotIn("ben-private@example.com", page)
 
     def test_names_are_escaped(self):
         get_user_model().objects.filter(pk=self.ben.pk).update(display_name="<script>x</script>")
-        page = signed_in(self.ann).get("/space/").content.decode()
+        page = signed_in(self.ann).get("/space/", follow=True).content.decode()
         self.assertNotIn("<script>x</script>", page)
         self.assertIn("&lt;script&gt;", page)
 

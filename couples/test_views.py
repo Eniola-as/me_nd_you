@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from couples import services
 from couples.models import Invitation, Membership
-from couples.for_tests import the_space
+from couples.for_tests import page_of, the_space
 
 PASSWORD = "a-long-passphrase-1"
 # The 18+ and consent checkboxes every sign-up must tick (accounts/test_consents.py).
@@ -111,17 +111,17 @@ class CouplePageTests(TestCase):
 
     def test_invitation_link_is_shown_once(self):
         self.client.post("/space/", {"action": "create_couple"})
-        self.client.post("/space/", {"action": "create_invite"})
-        first = self.client.get("/space/").content.decode()
+        self.client.post(page_of(self.ann, "/space/"), {"action": "create_invite"})
+        first = self.client.get(page_of(self.ann, "/space/")).content.decode()
         self.assertIn("/invite/", first)
-        second = self.client.get("/space/").content.decode()
+        second = self.client.get(page_of(self.ann, "/space/")).content.decode()
         self.assertNotIn("http://testserver/invite/", second)
         self.assertEqual(Invitation.objects.count(), 1)
 
     def test_revoke_invitation(self):
         self.client.post("/space/", {"action": "create_couple"})
-        self.client.post("/space/", {"action": "create_invite"})
-        self.client.post("/space/", {"action": "revoke_invites"})
+        self.client.post(page_of(self.ann, "/space/"), {"action": "create_invite"})
+        self.client.post(page_of(self.ann, "/space/"), {"action": "revoke_invites"})
         self.assertIsNotNone(Invitation.objects.get().revoked_at)
 
     def test_actions_require_post_and_sign_in(self):
@@ -192,8 +192,8 @@ class FragmentInvitationTests(TestCase):
         self.client.post("/space/", {"action": "create_couple"})
 
     def new_link(self):
-        self.client.post("/space/", {"action": "create_invite"})
-        page = self.client.get("/space/").content.decode()
+        self.client.post(page_of(self.ann, "/space/"), {"action": "create_invite"})
+        page = self.client.get(page_of(self.ann, "/space/")).content.decode()
         match = re.search(r"http://testserver/invite/#([A-Za-z0-9_-]+)", page)
         self.assertIsNotNone(match, "the link should carry the token in the fragment")
         return match.group(1)
@@ -244,9 +244,9 @@ class FrontendModeTests(TestCase):
     def test_play_page_uses_the_server_room_for_members(self):
         ann = make_user("ann@example.com")
         services.create_couple(ann)
-        html = signed_in(ann).get("/play/?mode=questions").content.decode()
+        html = signed_in(ann).get(page_of(ann, "/play/?mode=questions")).content.decode()
         self.assertIn("js/room-client.js", html)
-        self.assertIn("/ws/room/${game}/", html)
+        self.assertIn(f"/ws/s/{the_space(ann).pk}/room/${{game}}/", html)
         # Next and Reset are requests to the server, not local deck moves.
         self.assertIn('room.act("next")', html)
         self.assertIn('room.act("reset")', html)

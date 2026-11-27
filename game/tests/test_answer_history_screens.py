@@ -14,6 +14,7 @@ from django.utils import timezone
 from accounts.consents import CONSENT_KINDS, record_consents
 from chat import crypto
 from chat.tests import make_couple, with_chat_key
+from couples.for_tests import page_of
 from couples.models import Membership
 from game.levels import SPICY, SWEET
 from play import history, modes
@@ -42,13 +43,13 @@ class Setup(TestCase):
         return record
 
     def page(self, user):
-        return client_for(user).get("/answers/").content.decode()
+        return client_for(user).get(page_of(user, "/answers/")).content.decode()
 
 
 class SettingScreenTests(Setup):
     def space(self, user):
         """The setting is in Settings → Game."""
-        return client_for(user).get("/settings/").content.decode()
+        return client_for(user).get(page_of(user, "/settings/")).content.decode()
 
     def test_off_for_both_at_first(self):
         html = self.space(self.ann)
@@ -58,23 +59,23 @@ class SettingScreenTests(Setup):
         self.assertIn('value="save_answers_on"', html)
 
     def test_each_partner_turns_their_own_on_and_sees_the_others(self):
-        response = client_for(self.ann).post("/space/", {"action": "save_answers_on"})
-        self.assertRedirects(response, "/space/", fetch_redirect_response=False)
+        response = client_for(self.ann).post(f"/s/{self.couple.pk}/", {"action": "save_answers_on"})
+        self.assertRedirects(response, f"/s/{self.couple.pk}/", fetch_redirect_response=False)
         self.assertEqual(history.choices(self.ann, self.couple), {"mine": True, "partner": False})
         self.assertIn("Ann: on", self.space(self.ben))
         self.assertIn("Not saving yet: you both need to turn it on.", self.space(self.ben))
-        client_for(self.ben).post("/space/", {"action": "save_answers_on"})
+        client_for(self.ben).post(f"/s/{self.couple.pk}/", {"action": "save_answers_on"})
         self.assertIn("Saving: your revealed answers in Questions are kept.", self.space(self.ann))
-        client_for(self.ann).post("/space/", {"action": "save_answers_off"})
+        client_for(self.ann).post(f"/s/{self.couple.pk}/", {"action": "save_answers_off"})
         self.assertFalse(history.saving_on(self.couple.pk))
         self.assertIn('value="save_answers_on"', self.space(self.ann))
 
     def test_turning_it_on_needs_the_csrf_token(self):
-        client_for(self.ann, enforce_csrf_checks=True).post("/space/", {"action": "save_answers_on"})
+        client_for(self.ann, enforce_csrf_checks=True).post(f"/s/{self.couple.pk}/", {"action": "save_answers_on"})
         self.assertFalse(history.choices(self.ann, self.couple)["mine"])
 
     def test_the_space_page_links_to_saved_answers(self):
-        self.assertIn('href="/answers/"', self.space(self.ann))
+        self.assertIn(f'href="/s/{self.couple.pk}/answers/"', self.space(self.ann))
 
 
 class ListTests(Setup):
@@ -127,26 +128,27 @@ class ListTests(Setup):
         self.assertNotIn("Not yours?", self.page(solo))
 
     def test_never_stored_by_the_browser(self):
-        self.assertIn("no-store", client_for(self.ann).get("/answers/")["Cache-Control"])
+        self.assertIn("no-store", client_for(self.ann).get(page_of(self.ann, "/answers/"))["Cache-Control"])
 
     def test_the_questions_play_page_links_here_and_spicy_only_doesnt(self):
         with mock.patch("play.modes.notify"):
             modes.start(self.ann, self.couple, "questions")
-            self.assertIn('href="/answers/"', client_for(self.ann).get("/play/?mode=questions").content.decode())
+            self.assertIn(f'href="/s/{self.couple.pk}/answers/"',
+                          client_for(self.ann).get(page_of(self.ann, "/play/?mode=questions")).content.decode())
             cy_space, (cy, dee) = make_couple("cy@example.com", "dee@example.com")
             record_consents(cy, CONSENT_KINDS)
             modes.start(cy, cy_space, "spicy")
-            self.assertNotIn('href="/answers/"', client_for(cy).get("/play/?mode=spicy").content.decode())
+            self.assertNotIn("answers/", client_for(cy).get(page_of(cy, "/play/?mode=spicy")).content.decode())
 
 
 class DeleteTests(Setup):
     def post(self, user, data, **kwargs):
-        return client_for(user, **kwargs).post("/answers/", data)
+        return client_for(user, **kwargs).post(page_of(user, "/answers/"), data)
 
     def test_either_partner_deletes_a_card_for_both(self):
         one, two = self.record("One?"), self.record("Two?")
         response = self.post(self.ben, {"action": "delete", "record": one.pk})
-        self.assertRedirects(response, "/answers/", fetch_redirect_response=False)
+        self.assertRedirects(response, f"/s/{self.couple.pk}/answers/", fetch_redirect_response=False)
         self.assertEqual(list(AnswerRecord.objects.values_list("pk", flat=True)), [two.pk])
         self.assertEqual(SavedAnswer.objects.filter(record_id=one.pk).count(), 0)
         self.assertNotIn("One?", self.page(self.ann))
@@ -180,5 +182,5 @@ class DeleteTests(Setup):
 
     def test_turning_saving_off_keeps_the_cards(self):
         self.record("Kept?")
-        client_for(self.ann).post("/space/", {"action": "save_answers_off"})
+        client_for(self.ann).post(f"/s/{self.couple.pk}/", {"action": "save_answers_off"})
         self.assertIn("Kept?", self.page(self.ann))

@@ -560,7 +560,7 @@
     let open = false;
 
     const chat = createChatClient({
-      url: `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws/chat/`,
+      url: `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}{{ space_ws }}chat/`,
       onChange: render,
       where,
       // Game-mode notices for this page's mode banner (game/_mode_banner.html).

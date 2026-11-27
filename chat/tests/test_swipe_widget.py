@@ -11,10 +11,10 @@ from . import make_couple
 
 class SwipeWidgetTests(TestCase):
     def setUp(self):
-        _, (ann, _ben) = make_couple("ann@example.com", "ben@example.com")
+        space, (ann, _ben) = make_couple("ann@example.com", "ben@example.com")
         client = Client()
         client.force_login(ann)
-        self.html = client.get("/space/").content.decode()
+        self.html = client.get(f"/s/{space.pk}/").content.decode()
 
     def test_the_swipe_steps_are_loaded_before_use(self):
         self.assertIn("js/chat-swipe.js", self.html)

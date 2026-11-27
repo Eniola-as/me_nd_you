@@ -15,3 +15,13 @@ def the_space(user):
     spaces = spaces_of(user)
     assert len(spaces) <= 1, f"{user} is in {len(spaces)} spaces"
     return spaces[0] if spaces else None
+
+
+def page_of(user, old):
+    """A page address from before spaces had their own ("/space/",
+    "/modes/", "/play/?mode=truth", "/settings/#review") as the same page
+    of this user's one space ("/s/<id>/…")."""
+    space = the_space(user)
+    assert space is not None, f"{user} has no space"
+    page = old.removeprefix("/").removeprefix("space/")
+    return f"/s/{space.pk}/{page}"

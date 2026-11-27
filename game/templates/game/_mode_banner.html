@@ -5,7 +5,8 @@
   Cancel. Shown only once a mode has started.
 {% endcomment %}
 {% load static %}
-{% if mode_state %}{{ mode_state|json_script:"mode-state" }}{% endif %}
+{% if mode_state %}{{ mode_state|json_script:"mode-state" }}
+  <div id="mode-space" hidden data-space-url="{{ space_url }}" data-space-api="{{ space_api }}"></div>{% endif %}
 {% if mode_state.mode %}
   <style>
     .mode-banner {

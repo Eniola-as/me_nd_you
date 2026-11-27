@@ -45,7 +45,7 @@ class DataExportTests(TestCase):
         return chat.send(user, self.couple.id, text, str(uuid.uuid4()))
 
     def test_the_profile_offers_the_download_behind_a_password(self):
-        html = self.client.get("/settings/").content.decode()  # The profile page is part of Settings now.
+        html = self.client.get("/settings/", follow=True).content.decode()  # Part of Settings (the space's).
         self.assertIn(f'action="{URL}"', html)
         self.assertIn('type="password"', html)
         self.assertIn("Download my data", html)
@@ -160,10 +160,10 @@ class CustomQuestionAuthorTests(TestCase):
     def test_new_custom_questions_record_who_wrote_them(self):
         cache.clear()
         ann = get_user_model().objects.create_user(email="ann@example.com", password=PASSWORD)
-        couples.create_couple(ann)
+        space = couples.create_couple(ann)
         client = Client()
         client.force_login(ann)
-        response = client.post("/api/space/custom-questions/", {"mode": "questions", "text": "Who wrote me?"},
+        response = client.post(f"/api/s/{space.pk}/custom-questions/", {"mode": "questions", "text": "Who wrote me?"},
                                content_type="application/json")
         self.assertEqual(response.status_code, 201)
         self.assertEqual(CustomQuestion.objects.get().author, ann)

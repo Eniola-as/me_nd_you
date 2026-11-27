@@ -67,16 +67,16 @@ class GamePageAccessTests(TestCase):
             self.assertRedirects(client.get(url), "/space/", fetch_redirect_response=False)
 
     def test_members_get_all_six_modes(self):
-        page = signed_in(self.ann).get("/modes/")
+        page = signed_in(self.ann).get("/modes/", follow=True)
         for mode in ["questions", "truth", "challenge", "spicy", "mixed", "would"]:
             self.assertContains(page, f'data-mode="{mode}"')
 
     def test_play_page_runs_on_the_server_room_only(self):
         self.ann.memberships.update(comfort="spicy")  # Spicy Only needs Spicy.
-        html = signed_in(self.ann).get("/play/?mode=spicy").content.decode()
+        html = signed_in(self.ann).get("/play/?mode=spicy", follow=True).content.decode()
         self.assertIn("js/room-client.js", html)
         self.assertIn('"questions"', html)  # The shared-deck game for this mode.
-        self.assertIn("/ws/room/${game}/", html)
+        self.assertIn(f"/ws/s/{self.ann.memberships.get().couple_id}/room/${{game}}/", html)
         for gone in ["game-messages.js", "GameMessages", "secret", "/ws/game/", "localStorage.setItem(key",
                      "/api/questions/", "/api/add-custom-question/"]:
             self.assertNotIn(gone, html)
@@ -100,11 +100,11 @@ class TruthOrDarePageTests(TestCase):
     def setUp(self):
         self.ann = make_user("ann@example.com")
         services.create_couple(self.ann)
-        self.html = signed_in(self.ann).get("/play/?mode=truth").content.decode()
+        self.html = signed_in(self.ann).get("/play/?mode=truth", follow=True).content.decode()
 
     def test_truth_or_dare_uses_its_own_room(self):
         self.assertIn('"truth_or_dare"', self.html)
-        self.assertIn("/ws/room/${game}/${encodeURIComponent(mode)}/", self.html)
+        self.assertIn("room/${game}/${encodeURIComponent(mode)}/", self.html)
 
     def test_it_has_a_turn_banner_and_its_own_buttons(self):
         for element in ['id="turn-banner"', 'id="card-kind"', 'id="truthBtn"', 'id="dareBtn"', 'id="skipBtn"']:
@@ -130,7 +130,7 @@ class QuestionsAnswerPageTests(TestCase):
         self.ann = make_user("ann@example.com")
         services.create_couple(self.ann)
         self.client = signed_in(self.ann)
-        self.html = self.client.get("/play/?mode=questions").content.decode()
+        self.html = self.client.get("/play/?mode=questions", follow=True).content.decode()
 
     def test_questions_mode_uses_the_answer_reveal_room(self):
         self.assertIn('<body data-game="answer_reveal"', self.html)
@@ -157,7 +157,7 @@ class QuestionsAnswerPageTests(TestCase):
             self.assertIn(button, self.html)
 
     def test_the_mode_menu_explains_it(self):
-        page = self.client.get("/modes/").content.decode()
+        page = self.client.get("/modes/", follow=True).content.decode()
         self.assertEqual(page.count("Answer privately, reveal together"), 1)
 
 
@@ -165,7 +165,7 @@ class OptimisticAnswerReactionTests(TestCase):
     def test_your_reaction_to_an_answer_shows_at_once_and_is_undone_if_refused(self):
         ann = make_user("ann@example.com")
         services.create_couple(ann)
-        html = signed_in(ann).get("/play/?mode=questions").content.decode()
+        html = signed_in(ann).get("/play/?mode=questions", follow=True).content.decode()
         self.assertIn("const answerReactionTaps = {};", html)
         self.assertIn("Couldn't react: ", html.replace("&#x27;", "'"))
         self.assertIn("tap.stale = true", html)

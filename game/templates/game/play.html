@@ -530,7 +530,7 @@
     </section>
 
     {% if mode_state.mode == "questions" %}
-      <p id="saved-answers-link"><a href="/answers/">Saved answers</a></p>
+      <p id="saved-answers-link"><a href="{{ space_url }}answers/">Saved answers</a></p>
     {% endif %}
 
     <section id="done-panel" aria-label="Done" hidden>
@@ -764,7 +764,7 @@
         .getElementById("drawBtn")
         .addEventListener("click", (e) => drawAfterWarning(() => room.act("draw"), e.currentTarget));
       document.getElementById("switchBtn").addEventListener("click", () => {
-        window.location.href = "/modes/";
+        window.location.href = "{{ space_url }}modes/";
       });
       document.getElementById("addBtn").addEventListener("click", openModal);
       // In Mixed Mode the Truth/Dare choice follows the chosen category.
@@ -806,7 +806,7 @@
         addingQuestion = true;
         addButton.disabled = true;
         try {
-          const res = await fetch("/api/space/custom-questions/", {
+          const res = await fetch("{{ space_api }}custom-questions/", {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
             body: JSON.stringify(promptBody),
@@ -834,7 +834,7 @@
       // and Reset requests and shows the state it receives.
       let shownKey = null;
       const room = createRoomClient({
-        url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws/room/${game}/${encodeURIComponent(mode)}/`,
+        url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}{{ space_ws }}room/${game}/${encodeURIComponent(mode)}/`,
         onState: turnBased ? renderTurns : answering ? renderAnswers : picking ? renderPicks
           : mixed ? renderMixed : renderRoomState,
         onError(error) {

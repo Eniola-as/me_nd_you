@@ -3,7 +3,7 @@
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
   <h1>Settings</h1>
-  <p class="links"><a href="/space/">Back to your couple space</a></p>
+  <p class="links"><a href="{% firstof space_url "/space/" %}">Back to your couple space</a></p>
 
   {% if membership %}
     <section id="settings-game">
@@ -13,9 +13,9 @@
       <p>Sweet leaves out explicit and sexual prompts. Spicy includes them, and opens Spicy Only.
         Each of you chooses for yourself. You play at the lower of your two settings, so your partner can
         sometimes tell which level you picked.</p>
-      <form method="post" action="/space/">
+      <form method="post" action="{{ space_url }}">
         {% csrf_token %}
-        <input type="hidden" name="next" value="/settings/" />
+        <input type="hidden" name="next" value="{{ space_url }}settings/" />
         <fieldset class="comfort-choice" style="border: none; padding: 0; margin: 0 0 8px">
           <legend>Your setting</legend>
           <label><input type="radio" name="level" value="sweet"{% if membership.comfort == "sweet" %} checked{% endif %} style="width: auto" /> Sweet</label>
@@ -31,24 +31,24 @@
           of them, for both of you.</p>
         <p>You: {{ save_answers.mine|yesno:"on,off" }} · {{ partner.name_for_partner }}: {{ save_answers.partner|yesno:"on,off" }}</p>
         <p>{% if save_answers.mine and save_answers.partner %}Saving: your revealed answers in Questions are kept.{% else %}Not saving yet: you both need to turn it on.{% endif %}</p>
-        <form method="post" action="/space/">
+        <form method="post" action="{{ space_url }}">
           {% csrf_token %}
-          <input type="hidden" name="next" value="/settings/" />
+          <input type="hidden" name="next" value="{{ space_url }}settings/" />
           {% if save_answers.mine %}
             <button type="submit" name="action" value="save_answers_off" class="secondary">Turn off</button>
           {% else %}
             <button type="submit" name="action" value="save_answers_on" class="secondary">Turn on</button>
           {% endif %}
         </form>
-        <a class="button" href="/answers/">See saved answers</a>
+        <a class="button" href="{{ space_url }}answers/">See saved answers</a>
       {% endif %}
       {% if review_questions %}
         <h3 id="review">Review your custom questions</h3>
         <p>These were added before Sweet and Spicy existed, so they count as Spicy until you choose.
           We've made a first guess for each one.</p>
-        <form method="post" action="/space/">
+        <form method="post" action="{{ space_url }}">
           {% csrf_token %}
-          <input type="hidden" name="next" value="/settings/" />
+          <input type="hidden" name="next" value="{{ space_url }}settings/" />
           {% for question, suggestion in review_questions %}
             <fieldset class="review-question" style="border: none; padding: 0; margin: 0 0 12px">
               <legend>{{ question.text }}</legend>
@@ -144,7 +144,7 @@
           an admin can only restore it within 30 days. After that, everything in it is
           permanently deleted. Until then, each of you can download your data from Settings.
         </p>
-        <form method="post" action="/space/">
+        <form method="post" action="{{ space_url }}">
           {% csrf_token %}
           <label><input type="checkbox" name="confirm" value="yes" required style="width: auto" />
             I understand that both of us lose access</label>

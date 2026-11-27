@@ -15,6 +15,11 @@
   const stateScript = document.getElementById("mode-state");
   let state = stateScript ? JSON.parse(stateScript.textContent) : { mode: null, version: 0, pending: null };
   const partner = banner ? banner.dataset.partner : "Your partner";
+  // This space's pages and API (/s/<id>/, /api/s/<id>/): never another space's.
+  const where = document.getElementById("mode-space");
+  const SPACE_URL = where ? where.dataset.spaceUrl : "/";
+  const SPACE_API = where ? where.dataset.spaceApi : "/api/";
+  const playUrl = (mode) => `${SPACE_URL}play/?mode=${encodeURIComponent(mode)}`;
 
   function csrf() {
     const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
@@ -72,7 +77,7 @@
   function follow() {
     const pageMode = document.body.dataset.playMode;
     if (pageMode && state.mode && state.mode !== pageMode) {
-      window.location.assign(`/play/?mode=${encodeURIComponent(state.mode)}`);
+      window.location.assign(playUrl(state.mode));
     }
   }
 
@@ -86,16 +91,16 @@
   // game, from whatever member page they're on (owner, 2026-10-29).
   function goToGame(mode) {
     if (!mode || document.body.dataset.playMode === mode) return;
-    window.location.assign(`/play/?mode=${encodeURIComponent(mode)}`);
+    window.location.assign(playUrl(mode));
   }
 
   async function refresh() {
-    const response = await fetch("/api/space/mode/", { credentials: "same-origin" });
+    const response = await fetch(`${SPACE_API}mode/`, { credentials: "same-origin" });
     if (response.ok) apply(await response.json());
   }
 
   async function send(body) {
-    const response = await fetch("/api/space/mode/", {
+    const response = await fetch(`${SPACE_API}mode/`, {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
@@ -151,7 +156,7 @@
       if (mode === "spicy" && state.level !== "spicy") {
         notice(LOCKED_MESSAGE);  // The server refuses it too.
       } else if (!state.mode || state.mode === mode) {
-        window.location.href = `/play/?mode=${encodeURIComponent(mode)}`;
+        window.location.href = playUrl(mode);
       } else if (state.pending) {
         notice("A switch is already waiting for an answer.");
       } else {

@@ -10,10 +10,10 @@ from . import make_couple
 
 class ReplyWidgetTests(TestCase):
     def setUp(self):
-        _, (ann, _ben) = make_couple("ann@example.com", "ben@example.com")
+        space, (ann, _ben) = make_couple("ann@example.com", "ben@example.com")
         client = Client()
         client.force_login(ann)
-        self.html = client.get("/space/").content.decode()
+        self.html = client.get(f"/s/{space.pk}/").content.decode()
 
     def test_the_reply_helpers_are_loaded(self):
         self.assertIn("js/chat-reply.js", self.html)

@@ -98,11 +98,13 @@ class ExistingAccountTests(TestCase):
     def setUp(self):
         with without_auto_consent():
             self.ann = get_user_model().objects.create_user(email="ann@example.com", password=PASSWORD)
-        couples.create_couple(self.ann)
+        self.space = couples.create_couple(self.ann)
+        self.here = f"/s/{self.space.pk}/"
         self.client.force_login(self.ann)
 
     def test_every_page_asks_for_consent_first(self):
-        for page in ["/space/", "/modes/", "/play/?mode=questions", "/accounts/profile/"]:
+        for page in ["/space/", "/modes/", "/play/?mode=questions", "/accounts/profile/", self.here,
+                     f"{self.here}modes/", f"{self.here}play/?mode=questions", f"{self.here}answers/"]:
             with self.subTest(page):
                 response = self.client.get(page)
                 self.assertEqual(response.status_code, 302)
@@ -115,7 +117,7 @@ class ExistingAccountTests(TestCase):
         self.assertEqual(response.redirect_chain[-1][0].split("?")[0], "/accounts/consent/")
 
     def test_the_api_refuses_without_redirecting(self):
-        response = self.client.post("/api/space/custom-questions/", {"mode": "questions", "text": "Hi?"},
+        response = self.client.post(f"/api/s/{self.space.pk}/custom-questions/", {"mode": "questions", "text": "Hi?"},
                                     content_type="application/json")
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json()["code"], "consent_required")
@@ -137,7 +139,7 @@ class ExistingAccountTests(TestCase):
         response = self.client.post("/accounts/consent/", {**{box: "on" for box in BOXES}, "next": "/modes/"})
         self.assertRedirects(response, "/modes/", fetch_redirect_response=False)
         self.assertEqual(missing_consents(self.ann), [])
-        self.assertEqual(self.client.get("/space/").status_code, 200)
+        self.assertEqual(self.client.get(self.here).status_code, 200)
 
     def test_a_partial_answer_records_nothing(self):
         response = self.client.post("/accounts/consent/", {"confirm_age": "on", "agree_terms": "on"})
@@ -151,11 +153,12 @@ class ExistingAccountTests(TestCase):
 
     def test_a_new_policy_version_asks_again_but_not_for_the_age_confirmation(self):
         record_consents(self.ann, CONSENT_KINDS)
-        self.assertEqual(self.client.get("/space/").status_code, 200)
+        self.assertEqual(self.client.get(self.here).status_code, 200)
         with override_settings(POLICY_VERSION="2027-01-01"):
             self.assertEqual(sorted(missing_consents(self.ann)), sorted(set(CONSENT_KINDS) - {"age_18"}))
-            response = self.client.get("/space/")
+            response = self.client.get(self.here)
             self.assertEqual(response.status_code, 302)
+            self.assertTrue(response["Location"].startswith("/accounts/consent/"))
             html = self.client.get("/accounts/consent/").content.decode()
             self.assertNotIn('name="confirm_age"', html)
             self.assertIn("updated", html)
@@ -197,7 +200,7 @@ class SocketConsentTests(TransactionTestCase):
     def test_game_and_chat_sockets_refuse_without_consent(self):
         with without_auto_consent():
             ann = get_user_model().objects.create_user(email="ann@example.com", password=PASSWORD)
-        couples.create_couple(ann)
+        space = couples.create_couple(ann)
         client = Client()
         client.force_login(ann)
         cookie = f"sessionid={client.cookies['sessionid'].value}".encode()
@@ -206,7 +209,7 @@ class SocketConsentTests(TransactionTestCase):
             application = importlib.reload(me_nd_you.asgi).application
             results = {}
             for path in ["/ws/room/questions/questions/", "/ws/chat/"]:
-                page = WebsocketCommunicator(application, path,
+                page = WebsocketCommunicator(application, f"/ws/s/{space.pk}/" + path.removeprefix("/ws/"),
                                              headers=[(b"origin", b"https://me-nd-you.onrender.com"),
                                                       (b"cookie", cookie)])
                 results[path], _ = await page.connect()

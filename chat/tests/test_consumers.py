@@ -20,7 +20,11 @@ from couples.models import Membership
 from . import make_couple, with_chat_key
 
 ORIGIN = b"https://me-nd-you.onrender.com"
-PATH = "/ws/chat/"
+
+
+def in_space(space):
+    """A space's chat socket address."""
+    return f"/ws/s/{space.pk}/chat/"
 
 
 def cookie_for(user):
@@ -47,10 +51,10 @@ class ChatSocketTests(TransactionTestCase):
             return await scenario(importlib.reload(me_nd_you.asgi).application)
         return async_to_sync(wrapper)()
 
-    @staticmethod
-    def page(app, cookie=None):
+    def page(self, app, cookie=None, space=None):
+        """A chat connection to this test's space (or `space`)."""
         headers = [(b"origin", ORIGIN)] + ([(b"cookie", cookie)] if cookie else [])
-        return WebsocketCommunicator(app, PATH, headers=headers)
+        return WebsocketCommunicator(app, in_space(space or self.couple), headers=headers)
 
     async def open(self, app, who):
         page = self.page(app, self.cookies[who])
@@ -122,12 +126,12 @@ class ChatSocketTests(TransactionTestCase):
         self.assertEqual(self.run_async(scenario), [False, False])
 
     def test_another_couple_never_receives_this_couples_messages(self):
-        _, (cy,) = make_couple("cy@example.com")
+        cy_space, (cy,) = make_couple("cy@example.com")
         services.send(self.ann, self.couple.pk, "Before", None)
         cy_cookie = cookie_for(cy)
 
         async def scenario(app):
-            other = self.page(app, cy_cookie)
+            other = self.page(app, cy_cookie, cy_space)
             assert (await other.connect())[0]
             first = await self.next_frame(other)
             a, _ = await self.open(app, "ann")

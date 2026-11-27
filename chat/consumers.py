@@ -1,4 +1,4 @@
-"""WebSocket for a couple's private chat (/ws/chat/).
+"""WebSocket for a couple's private chat (/ws/s/<space id>/chat/).
 
 Protocol (JSON):
 - server -> client on connect: {"type": "history", "messages": [...],
@@ -43,15 +43,19 @@ FORBIDDEN_CLOSE_CODE = 4403
 
 
 @database_sync_to_async
-def open_chat(user):
-    from couples.access import only_space
+def open_chat(user, space_id):
+    """(space id, history) if the user is a member of this space; else None,
+    the same whatever the reason."""
+    from django.http import Http404
+
+    from couples.access import space_for
 
     from . import services
 
-    membership = only_space(user)
-    if membership is None:
+    try:
+        couple_id = space_for(user, space_id).couple_id
+    except Http404:
         return None
-    couple_id = membership.couple_id
     try:
         return couple_id, services.history(user, couple_id)
     except services.Forbidden:
@@ -74,7 +78,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         from .groups import chat_group_name, chat_reader_group_name
 
         self.user = self.scope.get("user")
-        opened = await open_chat(self.user)
+        opened = await open_chat(self.user, self.scope["url_route"]["kwargs"]["space_id"])
         if opened is None:
             await self.close()
             return

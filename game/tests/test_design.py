@@ -25,7 +25,7 @@ class DesignFixTests(TestCase):
                  (self.member, "/settings/")]
         for client, url in pages:
             with self.subTest(url=url):
-                html = client.get(url).content.decode()
+                html = client.get(url, follow=True).content.decode()  # /settings/ → the space's.
                 self.assertIn('type="password"', html)
                 self.assertIn("js/password-toggle.js", html)
                 self.assertIn(".password-field .password-toggle", html)
@@ -50,14 +50,14 @@ class DesignFixTests(TestCase):
                 self.assertRegex(html, r"@media \(display-mode: standalone\)\s*\{\s*\.install-guide\s*\{\s*display: none")
 
     def test_play_page_text_boxes_are_dark_like_the_rest_of_the_app(self):
-        html = self.member.get("/play/?mode=questions").content.decode()
+        html = self.member.get("/play/?mode=questions", follow=True).content.decode()
         rule = re.search(r"#answer-text,\s*#add-modal textarea,\s*#new-category\s*\{([^}]*)\}", html)
         self.assertIsNotNone(rule)
         self.assertIn("background: #1e1e1e", rule.group(1))
         self.assertIn("color: #fff", rule.group(1))
 
     def test_the_plus_opens_a_grid_of_emoji_to_tap(self):
-        html = self.member.get("/modes/").content.decode()
+        html = self.member.get("/modes/", follow=True).content.decode()
         self.assertIn("js/emoji-picker.js", html)
         self.assertIn("EMOJI.emojiIn(group)", html)
         # "Add" stays off until something is typed in the box.
@@ -70,7 +70,7 @@ class PlayPageFixTests(TestCase):
         services.create_couple(member)
         client = Client()
         client.force_login(member)
-        self.html = client.get("/play/?mode=questions").content.decode()
+        self.html = client.get("/play/?mode=questions", follow=True).content.decode()
 
     def test_buttons_use_the_app_font(self):
         rule = re.search(r"\n      button \{([^}]*)\}", self.html)
@@ -98,7 +98,7 @@ class ChatTapTargetTests(TestCase):
         services.create_couple(member)
         client = Client()
         client.force_login(member)
-        html = client.get("/modes/").content.decode()
+        html = client.get("/modes/", follow=True).content.decode()
         rule = re.search(r"#chat-messages \.meta button \{([^}]*)\}", html)
         self.assertIn("min-height: 24px", rule.group(1))
 
@@ -122,12 +122,12 @@ class MobileTests(TestCase):
         # stay pink (and look picked).
         for url in ["/play/?mode=questions", "/modes/"]:
             with self.subTest(url=url):
-                html = self.member.get(url).content.decode()
+                html = self.member.get(url, follow=True).content.decode()
                 self.assertIn("@media (hover: hover)", html)
                 self.assertNotRegex(html, r"\n      (button|\.mode-card):hover")
 
     def test_buttons_you_cannot_use_yet_look_it(self):
-        html = self.member.get("/play/?mode=questions").content.decode()
+        html = self.member.get("/play/?mode=questions", follow=True).content.decode()
         self.assertRegex(html, r"button:disabled \{[^}]*opacity: 0\.45")
 
     def test_small_controls_have_44px_tap_areas(self):
@@ -135,16 +135,16 @@ class MobileTests(TestCase):
         self.assertRegex(login, r"\.password-field \.password-toggle \{[^}]*width: 44px;[^}]*height: 44px")
         self.assertRegex(login, r"\n      summary \{[^}]*padding: 12px 0")
         self.assertRegex(login, r"\.banner \.link-button \{[^}]*min-height: 44px")
-        chat = self.member.get("/modes/").content.decode()
+        chat = self.member.get("/modes/", follow=True).content.decode()
         self.assertRegex(chat, r"#chat-panel #chat-close \{[^}]*min-width: 44px;[^}]*min-height: 44px")
 
     def test_the_chat_sheet_stays_above_the_phone_keyboard(self):
-        html = self.member.get("/modes/").content.decode()
+        html = self.member.get("/modes/", follow=True).content.decode()
         self.assertIn('window.visualViewport.addEventListener("resize", liftAboveKeyboard)', html)
 
     def test_the_card_keeps_its_original_look_on_hover(self):
         # The general button hover must not reach the flip card.
-        html = self.member.get("/play/?mode=questions").content.decode()
+        html = self.member.get("/play/?mode=questions", follow=True).content.decode()
         self.assertIn("button:not(:disabled):not(.flip-container):hover", html)
 
 
@@ -154,7 +154,7 @@ class OnboardingTests(TestCase):
         services.create_couple(member)
         self.member = Client()
         self.member.force_login(member)
-        self.html = self.member.get("/space/").content.decode()
+        self.html = self.member.get("/space/", follow=True).content.decode()
 
     def test_the_space_page_has_a_short_skippable_tour(self):
         self.assertRegex(self.html, r'<dialog[^>]*id="tour"[^>]*aria-labelledby=')

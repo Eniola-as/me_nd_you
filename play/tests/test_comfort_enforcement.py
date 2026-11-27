@@ -236,9 +236,11 @@ class SweetCoupleTests(ComfortSetup):
 
     def test_pages_and_api_refuse_spicy_only(self):
         self.client.force_login(self.ann)
-        self.assertRedirects(self.client.get("/play/?mode=spicy"), "/modes/", fetch_redirect_response=False)
+        space = f"/s/{self.couple.pk}/"
+        self.assertRedirects(self.client.get(f"{space}play/?mode=spicy"), f"{space}modes/",
+                             fetch_redirect_response=False)
         self.assertFalse(CoupleMode.objects.filter(couple=self.couple).exists())
-        response = self.client.post("/api/space/mode/", {"action": "start", "mode": "spicy"},
+        response = self.client.post(f"/api/s/{self.couple.pk}/mode/", {"action": "start", "mode": "spicy"},
                                     content_type="application/json")
         self.assertEqual(response.status_code, 400)
 
@@ -261,7 +263,7 @@ class SpicyCoupleTests(ComfortSetup):
 class CustomQuestionLevelTests(ComfortSetup):
     def post(self, **data):
         self.client.force_login(self.ann)
-        return self.client.post("/api/space/custom-questions/", {"mode": "questions", **data},
+        return self.client.post(f"/api/s/{self.couple.pk}/custom-questions/", {"mode": "questions", **data},
                                 content_type="application/json")
 
     def test_a_new_question_defaults_to_the_couples_level(self):

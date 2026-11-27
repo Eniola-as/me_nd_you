@@ -14,6 +14,7 @@ from django.test import Client, TestCase
 
 from accounts.consents import CONSENT_KINDS, record_consents
 from couples import services as couples
+from couples.for_tests import page_of
 from couples.models import Membership
 from game.levels import SPICY, SWEET
 from play import comfort
@@ -60,8 +61,8 @@ class SpacePageTests(ScreenSetup):
     def test_each_partner_sees_their_own_setting_and_the_couples_level(self):
         self.set_levels(SPICY, SWEET)
         # The setting is in Settings → Game.
-        ann = client_for(self.ann).get("/settings/").content.decode()
-        ben = client_for(self.ben).get("/settings/").content.decode()
+        ann = client_for(self.ann).get(page_of(self.ann, "/settings/")).content.decode()
+        ben = client_for(self.ben).get(page_of(self.ben, "/settings/")).content.decode()
         self.assertEqual(self.checked(ann), [SPICY])
         self.assertEqual(self.checked(ben), [SWEET])
         for html in (ann, ben):
@@ -70,19 +71,20 @@ class SpacePageTests(ScreenSetup):
 
     def test_saving_a_setting_changes_it_through_the_level_service(self):
         with mock.patch("couples.views.comfort.set_level", wraps=comfort.set_level) as set_level:
-            response = client_for(self.ann).post("/space/", {"action": "set_comfort", "level": SPICY})
-        self.assertRedirects(response, "/space/", fetch_redirect_response=False)
+            response = client_for(self.ann).post(f"/s/{self.couple.pk}/", {"action": "set_comfort", "level": SPICY})
+        self.assertRedirects(response, f"/s/{self.couple.pk}/", fetch_redirect_response=False)
         set_level.assert_called_once_with(self.ann, self.couple, SPICY)
         self.assertEqual(Membership.objects.get(user=self.ann).comfort, SPICY)
 
     def test_an_unknown_level_changes_nothing(self):
-        response = client_for(self.ann).post("/space/", {"action": "set_comfort", "level": "extreme"}, follow=True)
+        response = client_for(self.ann).post(f"/s/{self.couple.pk}/", {"action": "set_comfort", "level": "extreme"},
+                                             follow=True)
         self.assertContains(response, "Choose Sweet or Spicy.")
         self.assertEqual(Membership.objects.get(user=self.ann).comfort, SWEET)
 
     def test_the_form_needs_the_csrf_token(self):
         response = client_for(self.ann, enforce_csrf_checks=True).post(
-            "/space/", {"action": "set_comfort", "level": SPICY})
+            f"/s/{self.couple.pk}/", {"action": "set_comfort", "level": SPICY})
         self.assertEqual(response.status_code, 403)
         self.assertEqual(Membership.objects.get(user=self.ann).comfort, SWEET)
 
@@ -96,7 +98,7 @@ class SpacePageTests(ScreenSetup):
 
 class ModeMenuTests(ScreenSetup):
     def test_below_spicy_the_spicy_tile_is_locked_with_an_explanation(self):
-        html = client_for(self.ann).get("/modes/").content.decode()
+        html = client_for(self.ann).get(page_of(self.ann, "/modes/")).content.decode()
         self.assertIn(PLAYING_AT % "Sweet", html)
         tile = re.search(r'<button[^>]*data-mode="spicy"[^>]*>', html).group(0)
         self.assertIn('aria-disabled="true"', tile)
@@ -104,25 +106,25 @@ class ModeMenuTests(ScreenSetup):
 
     def test_at_spicy_the_tile_is_open(self):
         self.set_levels(SPICY, SPICY)
-        html = client_for(self.ann).get("/modes/").content.decode()
+        html = client_for(self.ann).get(page_of(self.ann, "/modes/")).content.decode()
         self.assertIn(PLAYING_AT % "Spicy", html)
         tile = re.search(r'<button[^>]*data-mode="spicy"[^>]*>', html).group(0)
         self.assertNotIn('aria-disabled="true"', tile)
 
     def test_the_mode_state_carries_the_level(self):
-        state = client_for(self.ann).get("/api/space/mode/").json()
+        state = client_for(self.ann).get(f"/api/s/{self.couple.pk}/mode/").json()
         self.assertEqual(state["level"], SWEET)
         self.set_levels(SPICY, SPICY)
-        self.assertEqual(client_for(self.ben).get("/api/space/mode/").json()["level"], SPICY)
+        self.assertEqual(client_for(self.ben).get(f"/api/s/{self.couple.pk}/mode/").json()["level"], SPICY)
 
 
 class PlayPageTests(ScreenSetup):
     def test_the_play_page_says_the_level_and_the_new_question_defaults_to_it(self):
-        html = client_for(self.ann).get("/play/?mode=questions").content.decode()
+        html = client_for(self.ann).get(page_of(self.ann, "/play/?mode=questions")).content.decode()
         self.assertIn(PLAYING_AT % "Sweet", html)
         self.assertEqual(re.findall(r'<input[^>]*name="new-level"[^>]*value="(\w+)"[^>]*checked', html), [SWEET])
         self.set_levels(SPICY, SPICY)
-        html = client_for(self.ann).get("/play/?mode=questions").content.decode()
+        html = client_for(self.ann).get(page_of(self.ann, "/play/?mode=questions")).content.decode()
         self.assertEqual(re.findall(r'<input[^>]*name="new-level"[^>]*value="(\w+)"[^>]*checked', html), [SPICY])
 
 
@@ -132,9 +134,9 @@ class BrowserBarTests(ScreenSetup):
         for page in ["/", "/accounts/login/", "/privacy/", "/offline/", "/space/", "/modes/"]:
             with self.subTest(page):
                 client = member if page in ("/space/", "/modes/") else Client()
-                html = client.get(page).content.decode()
+                html = client.get(page, follow=True).content.decode()  # On to the space's own page.
                 self.assertEqual(re.findall(r'name="theme-color" content="([^"]+)"', html), ["#25213D"])
-        play = member.get("/play/?mode=questions").content.decode()
+        play = member.get(page_of(self.ann, "/play/?mode=questions")).content.decode()
         self.assertEqual(re.findall(r'name="theme-color" content="([^"]+)"', play), ["#111111"])
 
     def test_the_site_root_favicon_points_to_the_icon(self):

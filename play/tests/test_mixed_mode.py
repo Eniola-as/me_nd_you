@@ -366,7 +366,7 @@ class RoomTests(TestCase):
     def test_the_play_page_plays_mixed_turns(self):
         client = Client()
         client.force_login(self.ann)
-        html = client.get("/play/?mode=mixed").content.decode()
+        html = client.get(f"/s/{self.couple.pk}/play/?mode=mixed").content.decode()
         for part in ('data-game="mixed_turns"', 'id="answer-panel"', 'id="pick-panel"', 'id="truth-panel"',
                      'id="done-panel"'):
             self.assertIn(part, html)

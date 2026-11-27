@@ -90,7 +90,7 @@ class ChatNotificationTests(NotificationSetup):
         self.send(self.ann, "The secret words")
         stored = list(Notification.objects.values())
         self.assertNotIn("secret", json.dumps(stored, default=str))
-        listing = self.client_for(self.ben).get("/api/notifications/").content.decode()
+        listing = self.client_for(self.ben).get(f"/api/s/{self.couple.pk}/notifications/").content.decode()
         self.assertIn("Ann sent you a message", listing)
         self.assertNotIn("secret", listing)
 
@@ -112,7 +112,7 @@ class GameNotificationTests(NotificationSetup):
         self.answer(self.ann, "Private spicy answer")
         note = Notification.objects.get(user=self.ben)
         self.assertEqual((note.kind, note.mode), (services.ANSWERED, "spicy"))
-        listing = self.client_for(self.ben).get("/api/notifications/").content.decode()
+        listing = self.client_for(self.ben).get(f"/api/s/{self.couple.pk}/notifications/").content.decode()
         self.assertIn("Ann answered a question in Spicy Only", listing)
         self.assertNotIn("Private spicy answer", listing)
 
@@ -132,7 +132,7 @@ class AccessTests(NotificationSetup):
     def test_people_only_see_and_open_their_own(self):
         self.send(self.ann, "Hi")
         note = Notification.objects.get(user=self.ben)
-        self.assertEqual(json.loads(self.client_for(self.ann).get("/api/notifications/").content)["items"], [])
+        self.assertEqual(json.loads(self.client_for(self.ann).get(f"/api/s/{self.couple.pk}/notifications/").content)["items"], [])
         response = self.client_for(self.ann).post(f"/notifications/{note.pk}/open/")
         self.assertEqual(response.status_code, 404)
         note.refresh_from_db()
@@ -142,29 +142,30 @@ class AccessTests(NotificationSetup):
         self.send(self.ann, "Hi")
         note = Notification.objects.get(user=self.ben)
         response = self.client_for(self.ben).post(f"/notifications/{note.pk}/open/")
-        self.assertRedirects(response, "/space/?chat=1", fetch_redirect_response=False)
+        self.assertRedirects(response, f"/s/{self.couple.pk}/?chat=1", fetch_redirect_response=False)
         note.refresh_from_db()
         self.assertIsNotNone(note.read_at)
 
     def test_signed_out_visitors_get_nothing(self):
-        self.assertEqual(Client().get("/api/notifications/").status_code, 403)
+        self.assertEqual(Client().get(f"/api/s/{self.couple.pk}/notifications/").status_code, 403)
         self.assertEqual(Client().post("/api/push/subscribe/", {}, content_type="application/json").status_code,
                          403)
 
     def test_mark_all_read(self):
         self.send(self.ann, "Hi")
-        self.client_for(self.ben).post("/notifications/read-all/")
+        self.client_for(self.ben).post(f"/s/{self.couple.pk}/notifications/read-all/")
         self.assertEqual(services.unread_count(self.ben), 0)
 
     def test_notifications_from_a_closed_space_are_not_shown(self):
         self.send(self.ann, "Hi")
         couples.close_couple(self.ann, self.couple)
         self.assertEqual(services.unread_count(self.ben), 0)
-        self.assertEqual(json.loads(self.client_for(self.ben).get("/api/notifications/").content)["items"], [])
+        # The closed space's list is gone with it, like any space she isn't in.
+        self.assertEqual(self.client_for(self.ben).get(f"/api/s/{self.couple.pk}/notifications/").status_code, 404)
 
     def test_the_space_page_lists_them(self):
         self.send(self.ann, "Hi")
-        page = self.client_for(self.ben).get("/space/").content.decode()
+        page = self.client_for(self.ben).get(f"/s/{self.couple.pk}/").content.decode()
         self.assertIn('id="notifications-bell"', page)  # Folded under the bell.
         self.assertIn("Ann sent you a message", page)
 

@@ -203,7 +203,7 @@ class RoomTests(TestCase):
         self.act(self.player, "done", card=card)
         note = Notification.objects.get(user=self.partner)
         self.assertEqual(notifications.describe(note, "Ann"),
-                         {"text": f"Ann says they did it in {modes.LABELS[self.mode]}", "url": f"/play/?mode={self.mode}"})
+                         {"text": f"Ann says they did it in {modes.LABELS[self.mode]}", "url": f"/s/{self.couple.pk}/play/?mode={self.mode}"})
 
     def test_notifications_go_once_the_card_moves_on(self):
         card = self.drawn()
@@ -216,7 +216,7 @@ class RoomTests(TestCase):
         self.act(self.player, "done", card=card)
         client = Client()
         client.force_login(self.partner)
-        client.get(f"/play/?mode={self.mode}")
+        client.get(f"/s/{self.couple.pk}/play/?mode={self.mode}")
         self.assertEqual(self.notes(self.partner), [])
 
     def test_a_retried_tap_is_applied_once(self):
@@ -237,7 +237,7 @@ class RoomTests(TestCase):
     def test_the_play_page_has_the_buttons(self):
         client = Client()
         client.force_login(self.ann)
-        html = client.get(f"/play/?mode={self.mode}").content.decode()
+        html = client.get(f"/s/{self.couple.pk}/play/?mode={self.mode}").content.decode()
         for part in ('id="done-panel"', ">Done<", ">Yes, they did it<", ">Not yet<"):
             self.assertIn(part, html)
 

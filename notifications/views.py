@@ -7,9 +7,11 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.views.decorators.http import require_GET, require_POST
 
+from couples.access import space_member_required, space_url
+
 from . import push
 from . import services
-from .models import Notification, PushSubscription
+from .models import PushSubscription
 
 MAX_DEVICES = 10  # Per person; the oldest goes first.
 
@@ -25,34 +27,34 @@ def _signed_in_json(view):
 
 @require_GET
 @_signed_in_json
-def notification_list(request):
-    """This person's notifications in their space (never anyone else's,
-    and never any message or answer text)."""
-    from couples.access import only_space
+def notification_list(request, space_id):
+    """This person's notifications in this space (never anyone else's,
+    and never any message or answer text). Not a member: 404."""
+    from couples.access import space_for
 
-    membership = only_space(request.user)
-    notes = services.recent(request.user, membership.couple) if membership else []
+    couple = space_for(request.user, space_id).couple
     items = [{"id": n["id"], "text": n["text"], "url": n["url"], "unread": n["unread"], "at": n["at"].isoformat()}
-             for n in notes]
-    unread = services.unread_count(request.user, membership.couple) if membership else 0
-    return JsonResponse({"unread": unread, "items": items})
+             for n in services.recent(request.user, couple)]
+    return JsonResponse({"unread": services.unread_count(request.user, couple), "items": items})
 
 
 @login_required
 @require_POST
 def open_notification(request, notification_id):
-    note = Notification.objects.filter(pk=notification_id, user=request.user).first()
+    """Open one of your notifications, in a space you're still in."""
+    note = services.current(request.user).filter(pk=notification_id).first()
     if note is None:
         raise Http404()
     services.mark_read(request.user, ids=[note.pk])
-    return redirect(services.url_for(note.kind, note.mode))
+    return redirect(services.url_for(note.kind, note.mode, note.couple_id))
 
 
-@login_required
+@space_member_required
 @require_POST
 def read_all(request):
-    services.mark_read(request.user)
-    return redirect("/space/#notifications")
+    """Mark all your notifications in this space read."""
+    services.mark_read(request.user, couple_id=request.space.pk)
+    return redirect(space_url(request.space, "#notifications"))
 
 
 def _json_body(request):

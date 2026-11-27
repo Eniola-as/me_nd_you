@@ -76,10 +76,11 @@ class ExportTests(Setup):
     def test_a_closed_space_is_in_the_download_during_its_30_days(self):
         self.record("Before closing?", "Mine", "Theirs")
         couples.close_couple(self.ann, self.couple)
-        self.assertEqual(Client().get("/answers/").status_code, 302)
+        answers = f"/s/{self.couple.pk}/answers/"
+        self.assertEqual(Client().get(answers).status_code, 302)
         client = Client()
         client.force_login(self.ann)
-        self.assertNotIn("Before closing?", client.get("/answers/").content.decode())  # Can't be opened.
+        self.assertEqual(client.get(answers).status_code, 404)  # Can't be opened.
         self.assertEqual(self.saved(self.ben)[0]["question"], "Before closing?")
 
 
@@ -110,7 +111,7 @@ class DeletionTests(Setup):
         deletion.purge_due(now=timezone.now() + deletion.DELETION_GRACE + datetime.timedelta(minutes=1))
         client = Client()
         client.force_login(self.ben)
-        html = " ".join(client.get("/space/").content.decode().split())
+        html = " ".join(client.get("/space/").content.decode().split())  # No space left: the start page.
         self.assertIn("Their messages, reactions, saved answers and the questions they wrote have been "
                       "permanently deleted.", html)
 

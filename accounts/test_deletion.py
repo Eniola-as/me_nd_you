@@ -64,7 +64,7 @@ class DeleteAccountTests(TestCase):
             return (client or self.client).post(URL, {"password": password, "confirm": confirm})
 
     def test_the_profile_explains_deletion_with_the_policy_wording(self):
-        html = squash(self.client.get("/settings/").content.decode())  # Part of Settings now.
+        html = squash(self.client.get("/settings/", follow=True).content.decode())  # Part of the space's Settings.
         self.assertIn(f'action="{URL}"', html)
         self.assertIn(POLICY_WORDING, html)
         self.assertIn("closes your couple space for both of you", html)

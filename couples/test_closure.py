@@ -121,23 +121,25 @@ class LeavePageTests(TestCase):
         self.client = signed_in(self.ann)
 
     def test_page_explains_that_both_lose_access(self):
-        page = self.client.get("/settings/").content.decode()  # Settings → Danger zone.
+        page = self.client.get(f"/s/{self.couple.pk}/settings/").content.decode()  # Settings → Danger zone.
         self.assertIn("both of you lose access", page)
 
     def test_leaving_without_confirming_changes_nothing(self):
-        self.client.post("/space/", {"action": "leave_couple"})
+        self.client.post(f"/s/{self.couple.pk}/", {"action": "leave_couple"})
         self.assertEqual(the_space(self.ben), self.couple)
 
     def test_confirmed_leave_closes_the_couple(self):
-        self.client.post("/space/", {"action": "leave_couple", "confirm": "yes"})
+        response = self.client.post(f"/s/{self.couple.pk}/", {"action": "leave_couple", "confirm": "yes"})
+        self.assertRedirects(response, "/space/", fetch_redirect_response=False)
         self.assertIsNone(the_space(self.ben))
 
     def test_old_urls_and_api_stop_working_for_both(self):
-        self.client.post("/space/", {"action": "leave_couple", "confirm": "yes"})
+        self.client.post(f"/s/{self.couple.pk}/", {"action": "leave_couple", "confirm": "yes"})
         partner = signed_in(self.ben)
-        added = partner.post("/api/space/custom-questions/", {"text": "Still here?", "mode": "questions"},
+        added = partner.post(f"/api/s/{self.couple.pk}/custom-questions/", {"text": "Still here?", "mode": "questions"},
                              content_type="application/json")
-        self.assertEqual(added.status_code, 403)
+        self.assertEqual(added.status_code, 404)
+        self.assertEqual(partner.get(f"/s/{self.couple.pk}/play/?mode=questions").status_code, 404)
         self.assertRedirects(partner.get("/play/?mode=questions"), "/space/", fetch_redirect_response=False)
         self.assertNotIn("share this space", partner.get("/space/").content.decode())
         with self.assertRaises(play.Forbidden):
@@ -186,7 +188,7 @@ class LiveConnectionTests(TransactionTestCase):
 
         async def scenario():
             app = importlib.reload(me_nd_you.asgi).application
-            page = WebsocketCommunicator(app, "/ws/room/questions/questions/",
+            page = WebsocketCommunicator(app, f"/ws/s/{couple.pk}/room/questions/questions/",
                                          headers=[(b"origin", self.ORIGIN), (b"cookie", cookie)])
             assert (await page.connect())[0]
             await page.receive_json_from(timeout=2)  # The snapshot.

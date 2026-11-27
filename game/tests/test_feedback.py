@@ -30,7 +30,7 @@ class FeedbackPageTests(TestCase):
 
     def html(self, page):
         client = self.member if page in MEMBER_PAGES else Client()
-        return client.get(page).content.decode()
+        return client.get(page, follow=True).content.decode()  # On to the space's own page.
 
     def test_every_page_has_the_press_effect_and_the_vibration_script_once(self):
         for page in PUBLIC_PAGES + MEMBER_PAGES:

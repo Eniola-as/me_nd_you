@@ -18,7 +18,7 @@ class AccessibilityTests(TestCase):
 
     def html(self, url):
         client = Client() if url == "/" else self.member
-        response = client.get(url)
+        response = client.get(url, follow=True)  # Old addresses lead on to the space's page.
         self.assertEqual(response.status_code, 200, url)
         return response.content.decode()
 

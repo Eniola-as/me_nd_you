@@ -11,7 +11,8 @@ from couples import services
 from game.models import CustomQuestion
 from play.cards import DatabaseCards
 
-ADD = "/api/space/custom-questions/"
+def add_url(couple):
+    return f"/api/s/{couple.pk}/custom-questions/"
 
 
 def make_user(email):
@@ -38,12 +39,12 @@ class SpaceCustomQuestionTests(TestCase):
         self.couple, self.ann, self.ben = make_couple("ann@example.com", "ben@example.com")
         self.client = Client(enforce_csrf_checks=True)
         self.client.force_login(self.ann)
-        self.client.get("/space/")  # Sets the CSRF cookie.
+        self.client.get(f"/s/{self.couple.pk}/")  # Sets the CSRF cookie.
         self.csrf = self.client.cookies["csrftoken"].value
 
     def post(self, body, csrf=True, client=None):
         headers = {"HTTP_X_CSRFTOKEN": self.csrf} if csrf else {}
-        return (client or self.client).post(ADD, body, content_type="application/json", **headers)
+        return (client or self.client).post(add_url(self.couple), body, content_type="application/json", **headers)
 
     def test_member_adds_a_question_to_their_couple(self):
         response = self.post({"text": "  Ours now?  ", "mode": "questions"})
@@ -70,13 +71,13 @@ class SpaceCustomQuestionTests(TestCase):
         outsider = Client(enforce_csrf_checks=True)
         outsider.force_login(make_user("solo@example.com"))
         outsider.get("/space/")
-        response = outsider.post(ADD, {"text": "Mine?", "mode": "questions"}, content_type="application/json",
-                                 HTTP_X_CSRFTOKEN=outsider.cookies["csrftoken"].value)
-        self.assertEqual(response.status_code, 403)
+        response = outsider.post(add_url(self.couple), {"text": "Mine?", "mode": "questions"},
+                                 content_type="application/json", HTTP_X_CSRFTOKEN=outsider.cookies["csrftoken"].value)
+        self.assertEqual(response.status_code, 404)  # As if there were no such space.
         self.assertFalse(CustomQuestion.objects.exists())
 
     def test_anonymous_visitors_cannot_add(self):
-        self.assertEqual(Client().post(ADD, {"text": "Hi?", "mode": "questions"},
+        self.assertEqual(Client().post(add_url(self.couple), {"text": "Hi?", "mode": "questions"},
                                        content_type="application/json").status_code, 403)
 
     def test_invalid_input_is_rejected(self):

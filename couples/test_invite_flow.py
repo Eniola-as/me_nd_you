@@ -168,7 +168,7 @@ class AlreadyAMemberTests(InviteSetup):
     def test_opening_your_own_spaces_link_joins_nothing_and_says_so(self):
         ann = signed_in(self.ann)
         self.open_link(ann)
-        page = ann.get("/space/").content.decode()
+        page = ann.get("/space/", follow=True).content.decode()  # On to her space's page.
         self.assertIn("You're already in this space", page)
         ann.post("/space/", {"action": "accept_invite"})
         self.assertEqual(Membership.objects.filter(user=self.ann).count(), 1)
@@ -196,7 +196,7 @@ class SwitchingSpacesTests(InviteSetup):
         self.open_link(self.client_ben)
 
     def test_the_page_explains_what_switching_does_before_anything_happens(self):
-        page = self.client_ben.get("/space/").content.decode()
+        page = self.client_ben.get("/space/", follow=True).content.decode()  # On to his space's page.
         self.assertIn("closes your current couple space for both of you", page)
         self.assertIn('name="confirm_switch"', page)
         # Accurate about the data: nothing is deleted straight away.

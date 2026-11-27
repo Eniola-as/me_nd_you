@@ -265,9 +265,9 @@ class CustomQuestionApiTests(TestCase):
         room = services.room_for(ann, couple, "questions", "questions")
         client = Client(enforce_csrf_checks=True)
         client.force_login(ann)
-        client.get("/play/")
+        client.get(f"/s/{couple.pk}/play/")  # For the CSRF cookie.
         with self.captureOnCommitCallbacks(execute=True):
-            response = client.post("/api/space/custom-questions/", {"text": "Ours?", "mode": "questions"},
+            response = client.post(f"/api/s/{couple.pk}/custom-questions/", {"text": "Ours?", "mode": "questions"},
                                    content_type="application/json",
                                    HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value)
         self.assertEqual(response.status_code, 201)

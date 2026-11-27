@@ -44,6 +44,11 @@ def action(name, version, request_id=None, payload=None):
     return message
 
 
+def in_space(space, path):
+    """"/ws/room/<game>/<mode>/" in this space: "/ws/s/<id>/room/…"."""
+    return f"/ws/s/{space.pk}/" + path.removeprefix("/ws/")
+
+
 @override_settings(ALLOWED_HOSTS=["me-nd-you.onrender.com"])
 class RoomSocketTests(TransactionTestCase):
     serialized_rollback = True
@@ -65,7 +70,7 @@ class RoomSocketTests(TransactionTestCase):
         return WebsocketCommunicator(application, path, headers=headers)
 
     async def open(self, application, who, path=PATH):
-        page = self.page(application, self.cookies[who], path)
+        page = self.page(application, self.cookies[who], in_space(self.couple, path))
         connected, _ = await page.connect()
         assert connected, who
         return page, await page.receive_json_from(timeout=2)
@@ -217,21 +222,21 @@ class RoomSocketTests(TransactionTestCase):
         self.assertEqual(GameRoom.objects.get().version, 1)
 
     def test_outsiders_and_anonymous_visitors_are_refused(self):
-        _, (cy,) = make_couple("cy@example.com")
+        cy_space, (cy,) = make_couple("cy@example.com")
         cy_cookie = cookie_for(cy)
 
         async def scenario(app):
             results = []
-            for cookie in (None, cy_cookie):
-                page = self.page(app, cookie)
+            for cookie, space in ((None, self.couple), (cy_cookie, self.couple), (cy_cookie, cy_space)):
+                page = self.page(app, cookie, in_space(space, PATH))
                 connected, _ = await page.connect()
                 results.append(connected)
                 if connected:
                     await page.disconnect()
             return results
 
-        self.assertEqual(self.run_async(scenario), [False, True])
-        # Cy connects to *Cy's own* room, never Ann and Ben's.
+        self.assertEqual(self.run_async(scenario), [False, False, True])
+        # Cy connects to *Cy's own* room only, never Ann and Ben's.
         self.assertEqual(GameRoom.objects.filter(couple=self.couple).count(), 0)
 
     def test_malformed_messages_are_rejected_without_closing(self):

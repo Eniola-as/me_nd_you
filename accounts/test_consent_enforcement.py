@@ -30,8 +30,13 @@ from play.models import GameRoom
 
 PASSWORD = "a-long-passphrase-1"
 ORIGIN = b"https://me-nd-you.onrender.com"
-GAME = "/ws/room/questions/questions/"
-CHAT = "/ws/chat/"
+# A space's sockets: /ws/s/<id>/ + these.
+GAME = "room/questions/questions/"
+CHAT = "chat/"
+
+
+def ws(space, path):
+    return f"/ws/s/{space.pk}/{path}"
 
 
 def cookie_for(user):
@@ -55,7 +60,7 @@ class OpenSocketConsentTests(TransactionTestCase):
 
     def setUp(self):
         self.ann = get_user_model().objects.create_user(email="ann@example.com", password=PASSWORD)
-        couples.create_couple(self.ann)  # Ann has the current consents (test runner).
+        self.space = couples.create_couple(self.ann)  # Ann has the current consents (test runner).
         self.cookie = cookie_for(self.ann)
 
     def run_async(self, scenario):
@@ -64,7 +69,7 @@ class OpenSocketConsentTests(TransactionTestCase):
         return async_to_sync(wrapper)()
 
     async def connect(self, app, path):
-        page = WebsocketCommunicator(app, path, headers=[(b"origin", ORIGIN), (b"cookie", self.cookie)])
+        page = WebsocketCommunicator(app, ws(self.space, path), headers=[(b"origin", ORIGIN), (b"cookie", self.cookie)])
         connected, _ = await page.connect()
         assert connected, path
         first = await page.receive_json_from(timeout=2)
@@ -124,7 +129,8 @@ class OpenSocketConsentTests(TransactionTestCase):
                 results = [await self.until_closed(game), await self.until_closed(chat)]
                 # Accepting the new version lets them back in.
                 await self.in_thread(record_consents, self.ann, CONSENT_KINDS)
-                again = WebsocketCommunicator(app, GAME, headers=[(b"origin", ORIGIN), (b"cookie", self.cookie)])
+                again = WebsocketCommunicator(app, ws(self.space, GAME),
+                                              headers=[(b"origin", ORIGIN), (b"cookie", self.cookie)])
                 reconnected, _ = await again.connect()
                 await again.disconnect()
             return results, reconnected
@@ -146,15 +152,17 @@ class RealUserWithoutConsentTests(TransactionTestCase):
         # Created the way the app creates users outside sign-up (no runner help).
         with without_auto_consent():
             ann = get_user_model().objects.create_user(email="ann@example.com", password=PASSWORD)
-        couples.create_couple(ann)
+        space = couples.create_couple(ann)
         self.assertEqual(Consent.objects.filter(user=ann).count(), 0)
         client = Client()
         client.force_login(ann)
-        for page in ["/space/", "/modes/", "/play/?mode=questions", "/accounts/profile/"]:
+        here = f"/s/{space.pk}/"
+        for page in ["/space/", "/modes/", "/play/?mode=questions", "/accounts/profile/", here, f"{here}modes/",
+                     f"{here}play/?mode=questions", f"{here}settings/"]:
             response = client.get(page)
             self.assertEqual(response.status_code, 302, page)
             self.assertTrue(response["Location"].startswith("/accounts/consent/"), page)
-        api = client.post("/api/space/custom-questions/", {"mode": "questions", "text": "Hi?"},
+        api = client.post(f"/api/s/{space.pk}/custom-questions/", {"mode": "questions", "text": "Hi?"},
                           content_type="application/json")
         self.assertEqual(api.status_code, 403)
         cookie = f"sessionid={client.cookies['sessionid'].value}".encode()
@@ -163,7 +171,7 @@ class RealUserWithoutConsentTests(TransactionTestCase):
             app = importlib.reload(me_nd_you.asgi).application
             refused = {}
             for path in [GAME, CHAT]:
-                page = WebsocketCommunicator(app, path, headers=[(b"origin", ORIGIN), (b"cookie", cookie)])
+                page = WebsocketCommunicator(app, ws(space, path), headers=[(b"origin", ORIGIN), (b"cookie", cookie)])
                 refused[path] = not (await page.connect())[0]
                 await page.disconnect()
             return refused

@@ -14,7 +14,7 @@ from game.levels import suggest
 from play import comfort, history, modes
 
 from . import services
-from .access import only_space
+from .access import landing_space, space_member_required, space_url
 from .notices import closure_notice_for, send_closure_notices
 
 logger = logging.getLogger(__name__)
@@ -63,27 +63,58 @@ def invitation_page(request):
     return redirect("/space/")
 
 
+# What can be done without a space: start one, or join one.
+SPACELESS_ACTIONS = {"create_couple", "accept_invite", "use_invite_link", "dismiss_invite"}
+
+
 @login_required
 @rate_limited("space_action")
 @require_http_methods(["GET", "POST"])
 def space(request):
+    """/space/: for someone in a space, on to the one opened last; else how
+    to start a couple space or join one."""
     if request.method == "POST":
-        _handle_action(request)
-        # The same forms on the Settings page come back there (nowhere else).
-        return redirect("/settings/" if request.POST.get("next") == "/settings/" else "/space/")
+        if request.POST.get("action") not in SPACELESS_ACTIONS:
+            messages.error(request, "Open your space to do that.")
+            return redirect("/space/")
+        joined = _handle_action(request, None)
+        return redirect(space_url(joined) if joined else "/space/")
+    landing = landing_space(request.user)
+    if landing is not None:
+        return redirect(space_url(landing))
+    return render(request, "couples/space.html", {
+        "membership": None,
+        "invite": _pending_invite(request),
+        "closure_notice": closure_notice_for(request.user),
+    })
+
+
+@space_member_required
+@rate_limited("space_action")
+@require_http_methods(["GET", "POST"])
+def space_page(request):
+    """/s/<id>/: one space. Its forms act on this space only."""
+    couple = request.space
+    if request.method == "POST":
+        now_in = _handle_action(request, couple)
+        if now_in is None:  # Closed: it's gone for both.
+            return redirect("/space/")
+        settings_page = space_url(couple, "settings/")
+        # The same forms on this space's Settings page come back there; nothing else.
+        if now_in == couple and request.POST.get("next") == settings_page:
+            return redirect(settings_page)
+        return redirect(space_url(now_in))
 
     user = request.user
-    membership = only_space(user)
-    couple = membership.couple if membership else None
     return render(request, "couples/space.html", {
-        "membership": membership,
+        "membership": request.membership,
         "partner": services.partner_in(user, couple),
         "pending_invitation": services.pending_invitation(user, couple),
         # Shown once, right after it was created.
         "new_invite_url": request.session.pop(NEW_INVITE_URL, None),
         "invite": _pending_invite(request),
         # (The unread count comes from notifications.context_processors.)
-        "notification_items": notifications.recent(user, couple) if membership else [],
+        "notification_items": notifications.recent(user, couple),
         "closure_notice": closure_notice_for(user),
         # Custom questions from before comfort levels, with a first guess.
         "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user, couple)],
@@ -109,22 +140,22 @@ def _pending_invite(request):
 
 
 def _accept_invite(request):
+    """The space joined, or None."""
     user = request.user
     token = request.session.get(PENDING_INVITE)
     if not token:
         messages.error(request, "Open the invitation link again to join.")
-        return
-    current = only_space(user)
-    previous = current.couple if current else None
+        return None
+    previous = landing_space(user)  # Until spaces checkpoint 6, someone's one space.
     try:
-        services.redeem_invitation(user, token, switch=request.POST.get("confirm_switch") == "yes")
+        joined = services.redeem_invitation(user, token, switch=request.POST.get("confirm_switch") == "yes")
     except services.SwitchNeedsConfirmation as error:
         messages.error(request, str(error))  # The invitation stays, ready to confirm.
-        return
+        return None
     except services.AlreadyMember as error:
         request.session.pop(PENDING_INVITE, None)
         messages.info(request, str(error))
-        return
+        return None
     except services.InvitationError:
         request.session.pop(PENDING_INVITE, None)
         raise
@@ -132,7 +163,7 @@ def _accept_invite(request):
         logger.exception("Accepting an invitation failed.")
         messages.error(request, "Something went wrong while joining. Nothing has changed: "
                                 "you're still in the same space as before. Please try again.")
-        return
+        return None
     request.session.pop(PENDING_INVITE, None)
     if previous is not None:
         previous.refresh_from_db()
@@ -140,16 +171,21 @@ def _accept_invite(request):
         messages.success(request, "Your previous space is closed, and you've joined your partner's couple space.")
     else:
         messages.success(request, "You've joined your partner's couple space.")
+    return joined
 
 
-def _handle_action(request):
+def _handle_action(request, couple):
+    """Do the posted action, for this space (None: no space, only the
+    SPACELESS_ACTIONS). Returns the space the person is now in: a new or
+    joined one, else this one; None once it has closed."""
     user, action = request.user, request.POST.get("action")
-    current = only_space(user)
-    couple = current.couple if current else None  # The space these actions are for.
     try:
         if action == "create_couple":
-            services.create_couple(user)
+            created = services.create_couple(user)
             messages.success(request, "Your couple space is ready. Invite your partner.")
+            return created
+        if couple is None and action not in SPACELESS_ACTIONS:
+            return None
         elif action == "create_invite":
             token = services.create_invitation(user, couple)
             request.session[NEW_INVITE_URL] = request.build_absolute_uri(f"/invite/#{token}")
@@ -157,7 +193,7 @@ def _handle_action(request):
             services.revoke_invitations(user, couple)
             messages.success(request, "The invitation link no longer works.")
         elif action == "accept_invite":
-            _accept_invite(request)
+            return _accept_invite(request) or couple
         elif action == "use_invite_link":
             token = token_from_link(request.POST.get("invite_link"))
             if token is None:
@@ -184,8 +220,10 @@ def _handle_action(request):
             if request.POST.get("confirm") != "yes":
                 messages.error(request, "Tick the box to confirm that you want to close this space.")
             else:
-                couple = services.close_couple(user, couple)
-                send_closure_notices(request, couple)
+                closed = services.close_couple(user, couple)
+                send_closure_notices(request, closed)
                 messages.success(request, "You left. The couple space is closed for both of you.")
+                return None
     except (services.InvitationError, comfort.LevelError) as error:
         messages.error(request, str(error))
+    return couple

@@ -235,7 +235,7 @@ class RoomTests(TestCase):
         note = Notification.objects.get(user=self.partner)
         described = notifications.describe(note, self.player.display_name)
         self.assertEqual(described, {"text": f"{self.player.display_name} answered their truth in Truth or Dare",
-                                     "url": "/play/?mode=truth"})
+                                     "url": f"/s/{self.couple.pk}/play/?mode=truth"})
         self.assertNotIn("Secret text", str(push.call_args) + str(described))
 
     def test_opening_the_game_marks_it_read(self):
@@ -244,7 +244,7 @@ class RoomTests(TestCase):
         self.act(self.player, "respond", card=card, text="Answer")
         client = Client()
         client.force_login(self.partner)
-        client.get("/play/?mode=truth")
+        client.get(f"/s/{self.couple.pk}/play/?mode=truth")
         self.assertEqual(self.notes(self.partner), [])
 
     def test_said_out_loud_notifies_nobody(self):
@@ -277,7 +277,7 @@ class RoomTests(TestCase):
         from django.test import Client
         client = Client()
         client.force_login(self.ann)
-        html = client.get("/play/?mode=truth").content.decode()
+        html = client.get(f"/s/{self.couple.pk}/play/?mode=truth").content.decode()
         for part in ('id="truth-panel"', 'id="truthSendBtn"', "Said it out loud", "js/turn-answers"):
             self.assertIn(part, html)
 

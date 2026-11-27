@@ -24,6 +24,7 @@ from rest_framework.throttling import UserRateThrottle
 
 from game.views import ClientRateThrottle
 
+from couples.access import space_member_required
 from couples.notices import send_closure_notices
 
 from . import deletion, emails
@@ -116,20 +117,34 @@ def profile(request):
 @login_required
 @require_http_methods(["GET"])
 def settings_page(request):
+    """/settings/: the Settings of the space opened last; without a space,
+    the account's settings only."""
+    from couples.access import landing_space, space_url
+
+    landing = landing_space(request.user)
+    if landing is not None:
+        return redirect(space_url(landing, "settings/"))
     return _render_profile(request)
 
 
-def _render_profile(request, form=None, **extra):
+@space_member_required
+@require_http_methods(["GET"])
+def space_settings_page(request):
+    """/s/<id>/settings/: Settings, with this space's Game and Danger zone."""
+    return _render_profile(request, space=request.membership)
+
+
+def _render_profile(request, form=None, space=None, **extra):
     """The Settings page: Game, Notifications, Account, Privacy & data and
-    Danger zone. Its couple forms post to /space/ and come back here."""
+    Danger zone. Game and leaving are for one space (its membership, `space`)
+    and their forms post to that space's page, then come back here; without
+    one, only the account's settings show."""
     from couples import services as couples
     from game.levels import suggest
     from play import comfort, history, modes
 
-    from couples.access import only_space
-
     user = request.user
-    membership = only_space(user)
+    membership = space
     couple = membership.couple if membership else None
     return render(request, "accounts/settings.html", {
         "form": form or ProfileForm(instance=user),

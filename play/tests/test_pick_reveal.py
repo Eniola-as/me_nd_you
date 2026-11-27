@@ -127,9 +127,9 @@ class PickRevealServiceTests(TestCase):
 class PlayPageTests(TestCase):
     def test_would_you_rather_uses_private_picks_and_other_modes_are_unchanged(self):
         ann = get_user_model().objects.create_user(email="ann@example.com", password="a-long-passphrase-1")
-        couples.create_couple(ann)
+        space = couples.create_couple(ann)
         client = Client()
         client.force_login(ann)
-        html = client.get("/play/?mode=would").content.decode()
+        html = client.get(f"/s/{space.pk}/play/?mode=would").content.decode()
         self.assertIn('id="pick-panel"', html)
         self.assertIn('data-game="pick_reveal"', html)  # The server picks the game (play.modes).

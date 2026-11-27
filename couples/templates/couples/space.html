@@ -7,14 +7,14 @@
   {% if review_questions %}
     <p class="banner" role="status">
       <span>You have {{ review_questions|length }} custom question{{ review_questions|length|pluralize }} to review.
-        <a href="/settings/#review" style="color: var(--accent)">Review now</a></span>
+        <a href="{{ space_url }}settings/#review" style="color: var(--accent)">Review now</a></span>
     </p>
   {% endif %}
   <p class="links">
-    Signed in as {{ user.display_name|default:user.email }} · <a href="/settings/">Settings</a>
+    Signed in as {{ user.display_name|default:user.email }} · <a href="{% firstof space_url "/" %}settings/">Settings</a>
   </p>
   {% if not user.display_name %}
-    <p class="messages"><a href="/settings/#settings-account">Choose a name</a> so your partner sees it instead of "Your partner".</p>
+    <p class="messages"><a href="{% firstof space_url "/" %}settings/#settings-account">Choose a name</a> so your partner sees it instead of "Your partner".</p>
   {% endif %}
 
   {% if closure_notice.partner_deleted_account %}
@@ -23,14 +23,14 @@
         Their messages, reactions, saved answers and the questions they wrote have been permanently deleted.
         Your own messages and the rest of the space stay until {{ closure_notice.date|date:"j F Y" }}.
         You can download your data until then.
-        <a href="/settings/#download" style="color: var(--accent)">Download my data</a></span>
+        <a href="{% firstof space_url "/" %}settings/#download" style="color: var(--accent)">Download my data</a></span>
     </p>
   {% elif closure_notice %}
     <p class="banner" role="status">
       <span>Your couple space has closed. If this was a mistake, you and your partner can contact us
         before {{ closure_notice.date|date:"j F Y" }} to ask for it to be restored. You can download your
         data from it until {{ closure_notice.date|date:"j F Y" }}.
-        <a href="/settings/#download" style="color: var(--accent)">Download my data</a></span>
+        <a href="{% firstof space_url "/" %}settings/#download" style="color: var(--accent)">Download my data</a></span>
     </p>
   {% endif %}
 
@@ -101,11 +101,11 @@
       </form>
       {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
     {% endif %}
-    <a class="button" href="/modes/">Play together</a>
+    <a class="button" href="{{ space_url }}modes/">Play together</a>
     {% include "notifications/_panel.html" %}
   {% endif %}
 
-  <p class="links"><a class="button secondary" href="/settings/">Settings</a></p>
+  <p class="links"><a class="button secondary" href="{% firstof space_url "/" %}settings/">Settings</a></p>
   <p class="links"><button type="button" class="link-button" id="tour-replay" style="min-height: 44px">How Me &amp; You works</button></p>
 {% endblock %}
 {% block after_card %}

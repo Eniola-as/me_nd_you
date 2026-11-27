@@ -163,6 +163,28 @@ test("API, sockets, account actions, the admin and other methods are left alone"
   assert.deepEqual(sw.puts, []);
 });
 
+test("nothing of a space is ever stored: its pages, APIs and sockets (/s/, /api/s/, /ws/s/)", async () => {
+  const space = "/s/6c17a648-e164-4ab9-96e0-b9737a794d2e/";
+  const sw = load();
+  for (const page of ["", "modes/", "play/?mode=questions", "answers/", "settings/"]) {
+    assert.equal(await sw.request(space + page, { mode: "navigate" }), `fresh ${ORIGIN}${space}${page}`);
+  }
+  for (const url of ["mode/", "custom-questions/", "notifications/"]) {
+    assert.equal(await sw.request(`/api${space}${url}`), "not handled", url);
+  }
+  for (const url of ["chat/", "room/questions/questions/"]) {
+    assert.equal(await sw.request(`/ws${space}${url}`), "not handled", url);
+  }
+  // A space page fetched as a resource (not a navigation) is left alone too.
+  assert.equal(await sw.request(`${space}answers/`), "not handled");
+  assert.deepEqual(sw.puts, []);
+  // Offline, the offline page: never a stored copy, even one an old worker kept.
+  const offline = load({ online: false, cached: { offline: { "/offline/": "OFFLINE PAGE" } } });
+  offline.stores.set(offline.cacheName, new Map([[`${ORIGIN}/offline/`, "OFFLINE PAGE"],
+    [`${ORIGIN}${space}answers/`, "Saved answers"]]));
+  assert.equal(await offline.request(`${space}answers/`, { mode: "navigate" }), "OFFLINE PAGE");
+});
+
 test("static files: cached copy first, else the network, which is then cached", async () => {
   const sw = load();
   assert.equal(await sw.request("/static/js/card.js"), `fresh ${ORIGIN}/static/js/card.js`);

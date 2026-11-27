@@ -182,7 +182,7 @@ class ModeApiTests(TestCase):
 
     def post(self, who, **data):
         with mock.patch("play.modes.notify"):
-            return self.clients[who].post("/api/space/mode/", data, content_type="application/json")
+            return self.clients[who].post(f"/api/s/{self.couple.pk}/mode/", data, content_type="application/json")
 
     def test_request_accept_through_the_api(self):
         version = self.post("ann@example.com", action="start", mode="truth").json()["version"]
@@ -198,12 +198,14 @@ class ModeApiTests(TestCase):
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json()["state"]["pending"]["mode"], "would")
 
-    def test_outsiders_get_403(self):
+    def test_outsiders_get_not_found(self):
+        # As for a space that doesn't exist (couples/test_space_isolation.py).
         outsider = get_user_model().objects.create_user(email="cat@example.com", password=PASSWORD)
         client = Client()
         client.force_login(outsider)
-        response = client.post("/api/space/mode/", {"action": "start", "mode": "truth"}, content_type="application/json")
-        self.assertEqual(response.status_code, 403)
+        response = client.post(f"/api/s/{self.couple.pk}/mode/", {"action": "start", "mode": "truth"},
+                               content_type="application/json")
+        self.assertEqual(response.status_code, 404)
 
 
 class ModePageTests(TestCase):
@@ -213,7 +215,7 @@ class ModePageTests(TestCase):
 
     def test_opening_a_mode_with_none_set_starts_it(self):
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
-            response = self.client.get("/play/?mode=challenge")
+            response = self.client.get(f"/s/{self.couple.pk}/play/?mode=challenge")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(modes.snapshot(self.couple, self.ann)["mode"], "challenge")
         self.assertContains(response, 'data-game="challenge_turns"')
@@ -221,16 +223,18 @@ class ModePageTests(TestCase):
     def test_opening_another_mode_shows_the_couples_current_mode(self):
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
             modes.start(self.ben, self.couple, "truth")
-        response = self.client.get("/play/?mode=spicy")
-        self.assertRedirects(response, "/play/?mode=truth", fetch_redirect_response=False)
+        space = f"/s/{self.couple.pk}/"
+        response = self.client.get(f"{space}play/?mode=spicy")
+        self.assertRedirects(response, f"{space}play/?mode=truth", fetch_redirect_response=False)
 
     def test_member_pages_say_what_is_playing_and_any_pending_request(self):
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
             version = modes.start(self.ben, self.couple, "truth")["version"]
             modes.request_switch(self.ben, self.couple, "would", version)
-        for page in ["/space/", "/modes/", "/play/?mode=truth"]:
+        for page in ["", "modes/", "play/?mode=truth"]:
             with self.subTest(page):
-                html = " ".join(strip_tags(self.client.get(page).content.decode()).split())  # Visible text.
+                html = " ".join(strip_tags(self.client.get(f"/s/{self.couple.pk}/{page}").content.decode())
+                                .split())  # Visible text.
                 self.assertIn("Now playing: Truth or Dare", html)
                 self.assertIn("Benny wants to switch to Would You Rather.", html)
 
@@ -248,8 +252,8 @@ class LiveNoticeTests(TransactionTestCase):
 
         async def scenario():
             app = importlib.reload(me_nd_you.asgi).application
-            page = WebsocketCommunicator(app, "/ws/chat/", headers=[(b"origin", b"https://me-nd-you.onrender.com"),
-                                                                     (b"cookie", cookie)])
+            page = WebsocketCommunicator(app, f"/ws/s/{couple.pk}/chat/",
+                                         headers=[(b"origin", b"https://me-nd-you.onrender.com"), (b"cookie", cookie)])
             assert (await page.connect())[0]
             while not await page.receive_nothing(timeout=0.3):
                 await page.receive_output(timeout=1)

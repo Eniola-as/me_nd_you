@@ -57,7 +57,7 @@ class MissingKeySocketTests(TransactionTestCase):
 
         async def scenario():
             app = importlib.reload(me_nd_you.asgi).application
-            page = WebsocketCommunicator(app, "/ws/chat/", headers=[
+            page = WebsocketCommunicator(app, f"/ws/s/{couple.pk}/chat/", headers=[
                 (b"origin", b"https://me-nd-you.onrender.com"), (b"cookie", cookie)])
             connected, _ = await page.connect()
             history = await page.receive_json_from(timeout=2)

@@ -342,7 +342,7 @@ class LiveUpdateTests(TransactionTestCase):
 
         async def scenario():
             application = importlib.reload(me_nd_you.asgi).application
-            page = WebsocketCommunicator(application, "/ws/room/answer_reveal/questions/",
+            page = WebsocketCommunicator(application, f"/ws/s/{couple.pk}/room/answer_reveal/questions/",
                                          headers=[(b"origin", b"https://me-nd-you.onrender.com"),
                                                   (b"cookie", cookie)])
             connected, _ = await page.connect()

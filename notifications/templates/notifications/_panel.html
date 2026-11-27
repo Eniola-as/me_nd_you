@@ -21,7 +21,7 @@
       {% endfor %}
     </ul>
     {% if notification_unread %}
-      <form method="post" action="/notifications/read-all/">
+      <form method="post" action="{{ space_url }}notifications/read-all/">
         {% csrf_token %}
         <button type="submit" class="link-button">Mark all as read</button>
       </form>

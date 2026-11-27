@@ -42,7 +42,7 @@ class ServiceWorkerTests(TestCase):
         for page in PUBLIC_PAGES + MEMBER_PAGES:
             with self.subTest(page):
                 client = member if page in MEMBER_PAGES else Client()
-                html = client.get(page).content.decode()
+                html = client.get(page, follow=True).content.decode()  # On to the space's own page.
                 self.assertEqual(html.count(REGISTER), 1)
                 self.assertNotIn("/static/service-worker.js", html)
 
@@ -71,7 +71,7 @@ class IconTests(TestCase):
         for page in PUBLIC_PAGES + MEMBER_PAGES:
             with self.subTest(page):
                 client = member if page in MEMBER_PAGES else Client()
-                html = client.get(page).content.decode()
+                html = client.get(page, follow=True).content.decode()
                 svg = html.find('rel="icon" type="image/svg+xml"')
                 png = html.find('rel="icon" type="image/png" sizes="32x32"')
                 self.assertEqual(html.count('rel="icon"'), 2)
@@ -172,7 +172,7 @@ class SharePreviewTests(TestCase):
         for page in MEMBER_PAGES + ["/offline/"]:
             with self.subTest(page):
                 client = member if page in MEMBER_PAGES else Client()
-                html = client.get(page).content.decode()
+                html = client.get(page, follow=True).content.decode()
                 self.assertNotIn('property="og:', html)
                 self.assertNotIn("twitter:card", html)
 

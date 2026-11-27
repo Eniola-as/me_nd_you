@@ -89,7 +89,7 @@ class SpicyPrivacyTests(SpicySetup):
     def test_the_play_page_shows_the_answer_box_for_spicy(self):
         client = Client()
         client.force_login(self.ann)
-        html = client.get("/play/?mode=spicy").content.decode()
+        html = client.get(f"/s/{self.couple.pk}/play/?mode=spicy").content.decode()
         self.assertIn('data-game="answer_reveal"', html)
         self.assertIn('id="answer-panel"', html)
 
@@ -98,7 +98,7 @@ class PlayPageTests(SpicySetup):
     def html(self):
         client = Client()
         client.force_login(self.ann)
-        return client.get("/play/?mode=spicy").content.decode()
+        return client.get(f"/s/{self.couple.pk}/play/?mode=spicy").content.decode()
 
     def test_next_warns_only_when_the_partner_would_lose_something(self):
         html = self.html()

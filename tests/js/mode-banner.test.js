@@ -16,13 +16,16 @@ function element() {
 function load({ page = "space", state = { mode: "questions", version: 3, pending: null }, server = {}, elements = {} } = {}) {
   const listeners = {};
   const visited = [];
+  const fetched = [];
   const banner = { ...element(), dataset: { partner: "Ben" }, addEventListener: (t, fn) => (listeners[`banner:${t}`] = fn) };
+  // The space this page belongs to (game/_mode_banner.html).
+  const space = { dataset: { spaceUrl: "/s/abc/", spaceApi: "/api/s/abc/" } };
   const sandbox = {
     document: {
       body: { dataset: page === "play" ? { playMode: state.mode } : {} },
       cookie: "csrftoken=t",
       getElementById: (id) => (id === "mode-banner" ? banner : id === "mode-state" ? { textContent: JSON.stringify(state) }
-        : elements[id] || null),
+        : id === "mode-space" ? space : elements[id] || null),
       createElement: () => element(),
     },
     window: {
@@ -30,6 +33,7 @@ function load({ page = "space", state = { mode: "questions", version: 3, pending
       location: { assign: (url) => visited.push(url), set href(url) { visited.push(url); } },
     },
     fetch: async (url, options = {}) => {
+      fetched.push(url);
       const reply = server[options.method || "GET"] || { ok: true, status: 200, body: state };
       return { ok: reply.ok, status: reply.status, json: async () => reply.body };
     },
@@ -39,7 +43,7 @@ function load({ page = "space", state = { mode: "questions", version: 3, pending
   sandbox.window.document = sandbox.document;
   vm.runInNewContext(SOURCE, sandbox);
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-  return { sandbox, listeners, visited, settle };
+  return { sandbox, listeners, visited, fetched, settle };
 }
 
 const switched = { mode: "truth", version: 4, pending: null };
@@ -48,23 +52,24 @@ test("when the partner accepts your switch, you go straight to the new game from
   const { listeners, visited, settle } = load({ page: "space", server: { GET: { ok: true, status: 200, body: switched } } });
   listeners["couple-mode"]({ detail: { event: "switched", mode: "truth", by_you: false } });
   await settle();
-  assert.deepEqual(visited, ["/play/?mode=truth"]);
+  assert.deepEqual(visited, ["/s/abc/play/?mode=truth"]);
 });
 
 test("...and from the game menu", async () => {
   const { listeners, visited, settle } = load({ page: "menu", server: { GET: { ok: true, status: 200, body: switched } } });
   listeners["couple-mode"]({ detail: { event: "switched", mode: "truth", by_you: false } });
   await settle();
-  assert.deepEqual(visited, ["/play/?mode=truth"]);
+  assert.deepEqual(visited, ["/s/abc/play/?mode=truth"]);
 });
 
 test("accepting a switch takes you to the new game too", async () => {
   const pending = { mode: "questions", version: 3, pending: { mode: "truth", by_you: false } };
-  const { listeners, visited, settle } = load({ page: "menu", state: pending, server: { POST: { ok: true, status: 200, body: switched } } });
+  const { listeners, visited, fetched, settle } = load({ page: "menu", state: pending, server: { POST: { ok: true, status: 200, body: switched } } });
   listeners["banner:click"]({ target: { dataset: { modeAction: "accept" } } });
   await settle();
   await settle();
-  assert.deepEqual(visited, ["/play/?mode=truth"]);
+  assert.deepEqual(visited, ["/s/abc/play/?mode=truth"]);
+  assert.deepEqual(fetched, ["/api/s/abc/mode/"]);  // This space's API only.
 });
 
 test("declining, a cancelled request or a new request moves nobody", async () => {
@@ -114,7 +119,7 @@ test("a play page follows the couple to Questions when Spicy Only locks", async 
   });
   listeners["couple-mode"]({ detail: { event: "level", level: "sweet", mode: "questions" } });
   await settle();
-  assert.deepEqual(visited, ["/play/?mode=questions"]);
+  assert.deepEqual(visited, ["/s/abc/play/?mode=questions"]);
 });
 
 test("choosing a locked Spicy Only explains instead of asking the partner", async () => {

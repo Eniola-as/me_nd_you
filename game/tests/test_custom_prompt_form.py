@@ -18,7 +18,6 @@ from couples.for_tests import the_space
 from game.models import CustomQuestion
 from play import modes
 
-ADD = "/api/space/custom-questions/"
 CATEGORIES = ["questions", "truth", "challenge", "spicy", "would"]
 
 
@@ -36,10 +35,10 @@ class PromptFormTestCase(TestCase):
         """Make `mode` the couple's mode and return its play page."""
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
             modes.start(self.ann, self.couple, mode)
-        return self.client.get(f"/play/?mode={mode}").content.decode()
+        return self.client.get(f"/s/{self.couple.pk}/play/?mode={mode}").content.decode()
 
     def add(self, **body):
-        return self.client.post(ADD, body, content_type="application/json")
+        return self.client.post(f"/api/s/{self.couple.pk}/custom-questions/", body, content_type="application/json")
 
     @staticmethod
     def shown(html, element_id):

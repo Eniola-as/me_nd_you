@@ -106,6 +106,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "couples.context_processors.space",
                 "notifications.context_processors.unread",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",

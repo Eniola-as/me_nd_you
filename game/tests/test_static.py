@@ -48,7 +48,7 @@ class CollectedPagesRenderTests(TestCase):
             self.client.force_login(member)
             for url in ["/space/", "/modes/", "/play/?mode=questions"]:
                 with self.subTest(url=url):
-                    self.assertEqual(self.client.get(url).status_code, 200)
+                    self.assertEqual(self.client.get(url, follow=True).status_code, 200)
 
 
 class WebManifestTests(SimpleTestCase):

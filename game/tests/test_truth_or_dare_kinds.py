@@ -84,12 +84,12 @@ class CustomQuestionKindApiTests(TestCase):
     def setUp(self):
         cache.clear()
         member = get_user_model().objects.create_user(email="ann@example.com", password="a-long-passphrase-1")
-        services.create_couple(member)
+        self.space = services.create_couple(member)
         self.client = Client()
         self.client.force_login(member)
 
     def add(self, **body):
-        return self.client.post("/api/space/custom-questions/", body, content_type="application/json")
+        return self.client.post(f"/api/s/{self.space.pk}/custom-questions/", body, content_type="application/json")
 
     def test_an_explicit_kind_is_kept(self):
         self.assertEqual(self.add(text="What do you love?", mode="truth", kind="dare").status_code, 201)

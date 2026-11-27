@@ -27,13 +27,18 @@ FORBIDDEN_CLOSE_CODE = 4403
 
 
 @database_sync_to_async
-def open_room(user, game, variant):
-    from couples.access import only_space
+def open_room(user, space_id, game, variant):
+    """(room id, snapshot) if the user is a member of this space; else None,
+    the same whatever the reason."""
+    from django.http import Http404
+
+    from couples.access import space_for
 
     from . import services
 
-    membership = only_space(user)
-    if membership is None:
+    try:
+        membership = space_for(user, space_id)
+    except Http404:
         return None
     try:
         room = services.room_for(user, membership.couple, game, variant)
@@ -94,7 +99,7 @@ class RoomConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         kwargs = self.scope["url_route"]["kwargs"]
         self.user = self.scope.get("user")
-        opened = await open_room(self.user, kwargs["game"], kwargs["variant"])
+        opened = await open_room(self.user, kwargs["space_id"], kwargs["game"], kwargs["variant"])
         if opened is None:
             await self.close()
             return
