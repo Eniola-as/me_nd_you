@@ -21,6 +21,7 @@
     <meta name="theme-color" content="#111111" />
 
     {% include "accounts/_font.html" %}
+    {% include "accounts/_press.html" %}
     <style>
       :root {
         --bg: #0d0d0d;
@@ -684,6 +685,10 @@
         feedback.textContent = message;
       }
       const FINISHED_MESSAGE = "🎉 All questions finished. Click Reset.";
+      // A short pulse (phones that support it) when answers or picks are
+      // revealed, or a dare or challenge is confirmed, while you're here.
+      const keyMoment = window.meYouFeedback
+        ? window.meYouFeedback.pulseOnChange(window.meYouFeedback.pulse) : () => {};
 
       // A tap also fires click, so one listener covers mouse and touch.
       container.addEventListener("click", () => card.flip());
@@ -1005,6 +1010,7 @@
         }
 
         const revealed = state.phase === "revealed";
+        keyMoment(`answers:${current.key}`, state.phase, "revealed");
         answerForm.hidden = revealed;
         reveal.hidden = !revealed;
         document.getElementById("reveal-partner-name").textContent = partner;
@@ -1076,6 +1082,7 @@
         }
 
         const revealed = state.phase === "revealed";
+        keyMoment(`picks:${current.key}`, state.phase, "revealed");
         document.querySelector("#pick-panel .pick-options").hidden = revealed;
         pickReveal.hidden = !revealed;
         document.getElementById("pick-partner-name").textContent = partner;
@@ -1248,6 +1255,7 @@
 
       function renderDone(state, partner) {
         const panel = turnAnswers.donePanel(state, partner);
+        if (panel.show) keyMoment(`done:${state.current.key}`, state.done || null, "confirmed");
         donePanelEl.hidden = !panel.show;
         document.getElementById("done-status").textContent = panel.status;
         doneButtons.done.hidden = !panel.done;

@@ -65,6 +65,28 @@
   <section id="settings-notifications">
     <h2>Notifications</h2>
     {% include "notifications/_push_settings.html" %}
+    <h3>Vibration</h3>
+    <label style="display: flex; gap: 10px; align-items: center">
+      <input type="checkbox" id="vibration-toggle" checked style="width: auto" />
+      <span>Vibrate on taps and when answers are revealed (this device)</span>
+    </label>
+    <p class="help-text" id="vibration-note">A short buzz on phones that support it. iPhones don't allow it, so
+      they only show the press.</p>
+    <script>
+      // Kept on this device only (static/js/feedback.js), on by default.
+      (function () {
+        const toggle = document.getElementById("vibration-toggle");
+        const feedback = window.meYouFeedback;
+        if (!feedback) return;
+        toggle.checked = feedback.enabled();
+        if (!feedback.supported()) {
+          toggle.disabled = true;
+          document.getElementById("vibration-note").textContent =
+            "This device can't vibrate (iPhones don't allow it), so you'll only see the press.";
+        }
+        toggle.addEventListener("change", () => window.meYouFeedback.setOn(toggle.checked));
+      })();
+    </script>
   </section>
 
   <section id="settings-account">

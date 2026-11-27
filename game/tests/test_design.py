@@ -81,9 +81,15 @@ class PlayPageFixTests(TestCase):
         self.assertIn('document.getElementById("new-question").value = "";', self.html)
 
     def test_the_card_flips_at_its_original_speed_for_everyone(self):
-        # The owner's card: 0.6s flip, with no reduced-motion shortcut.
+        # The owner's card: 0.6s flip, with no reduced-motion shortcut. Reduce
+        # motion only stops the press effect (owner, 2026-11-27), never the flip.
         self.assertIn("transition: transform 0.6s ease;", self.html)
-        self.assertNotIn("prefers-reduced-motion", self.html)
+        import re
+        for block in re.findall(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n  \}", self.html, re.S):
+            self.assertNotIn("flipper", block)
+            self.assertNotIn("transition", block)
+            self.assertNotIn("flipped", block)
+        self.assertEqual(self.html.count("prefers-reduced-motion"), 1)  # Only the press effect's.
 
 
 class ChatTapTargetTests(TestCase):

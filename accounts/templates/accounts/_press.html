@@ -1,0 +1,33 @@
+{% load static %}
+{% comment %}
+  Tap feedback on every page (owner, 2026-11-27): buttons, links styled as
+  buttons, mode tiles and the flip card press in a little while held. With
+  the phone's "reduce motion" on, they only darken; the card's flip itself
+  is left as it is. static/js/feedback.js adds a short vibration on phones
+  that support it, unless it's turned off in Settings.
+{% endcomment %}
+<style>
+  button,
+  .button,
+  .mode-card,
+  .flip-container {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled):active,
+  .button:active,
+  .mode-card:not([aria-disabled="true"]):active,
+  .flip-container:active {
+    transform: scale(0.97);
+    filter: brightness(0.9);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button:not(:disabled):active,
+    .button:active,
+    .mode-card:not([aria-disabled="true"]):active,
+    .flip-container:active {
+      transform: none;
+    }
+  }
+</style>
+{# Not deferred: page scripts use window.meYouFeedback as they run. #}
+<script src="{% static 'js/feedback.js' %}"></script>
