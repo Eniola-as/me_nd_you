@@ -165,7 +165,7 @@ class AccessTests(NotificationSetup):
     def test_the_space_page_lists_them(self):
         self.send(self.ann, "Hi")
         page = self.client_for(self.ben).get("/space/").content.decode()
-        self.assertIn('id="notifications"', page)
+        self.assertIn('id="notifications-bell"', page)  # Folded under the bell.
         self.assertIn("Ann sent you a message", page)
 
 

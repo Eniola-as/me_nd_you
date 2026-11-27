@@ -47,7 +47,8 @@ class Setup(TestCase):
 
 class SettingScreenTests(Setup):
     def space(self, user):
-        return client_for(user).get("/space/").content.decode()
+        """The setting is in Settings → Game."""
+        return client_for(user).get("/settings/").content.decode()
 
     def test_off_for_both_at_first(self):
         html = self.space(self.ann)

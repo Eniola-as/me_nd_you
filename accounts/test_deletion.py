@@ -64,7 +64,7 @@ class DeleteAccountTests(TestCase):
             return (client or self.client).post(URL, {"password": password, "confirm": confirm})
 
     def test_the_profile_explains_deletion_with_the_policy_wording(self):
-        html = squash(self.client.get("/accounts/profile/").content.decode())
+        html = squash(self.client.get("/settings/").content.decode())  # Part of Settings now.
         self.assertIn(f'action="{URL}"', html)
         self.assertIn(POLICY_WORDING, html)
         self.assertIn("closes your couple space for both of you", html)
@@ -131,7 +131,7 @@ class DeleteAccountTests(TestCase):
         self.assertTrue(self.ann.is_active)
         self.assertIsNone(self.ann.deletion_requested_at)
         self.assertContains(response, "Your account deletion is cancelled.")
-        self.assertEqual(client.get("/accounts/profile/").status_code, 200)
+        self.assertEqual(client.get("/settings/").status_code, 200)
 
     def test_a_wrong_password_never_cancels_it(self):
         self.delete()

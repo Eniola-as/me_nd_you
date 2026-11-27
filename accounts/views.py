@@ -101,19 +101,42 @@ def register(request):
 @rate_limited("account_profile")
 @require_http_methods(["GET", "POST"])
 def profile(request):
-    form = ProfileForm(request.POST or None, instance=request.user)
-    if request.method == "POST" and form.is_valid():
+    """Your name. The profile page is now part of Settings (owner,
+    2026-11-27): visiting it goes there, and its form still posts here."""
+    if request.method == "GET":
+        return redirect("/settings/")  # Browsers keep #download and #delete.
+    form = ProfileForm(request.POST, instance=request.user)
+    if form.is_valid():
         form.save()
         messages.success(request, "Your name is updated.")
-        return redirect("/space/")
+        return redirect("/settings/")
     return _render_profile(request, form)
 
 
+@login_required
+@require_http_methods(["GET"])
+def settings_page(request):
+    return _render_profile(request)
+
+
 def _render_profile(request, form=None, **extra):
-    return render(request, "accounts/profile.html", {
-        "form": form or ProfileForm(instance=request.user),
-        "consents": request.user.consents.order_by("given_at", "pk"),
+    """The Settings page: Game, Notifications, Account, Privacy & data and
+    Danger zone. Its couple forms post to /space/ and come back here."""
+    from couples import services as couples
+    from game.levels import suggest
+    from play import comfort, history, modes
+
+    user = request.user
+    membership = couples.active_membership(user)
+    return render(request, "accounts/settings.html", {
+        "form": form or ProfileForm(instance=user),
+        "consents": user.consents.order_by("given_at", "pk"),
         "email_enabled": settings.EMAIL_ENABLED,
+        "membership": membership,
+        "partner": couples.partner_of(user) if membership else None,
+        "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user)],
+        "save_answers": history.choices(user),
+        **modes.page_context(user),
         **extra,
     })
 

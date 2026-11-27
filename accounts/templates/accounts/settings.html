@@ -1,0 +1,138 @@
+{% extends "accounts/base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+  {% include "accounts/_verify_banner.html" %}
+  <h1>Settings</h1>
+  <p class="links"><a href="/space/">Back to your couple space</a></p>
+
+  {% if membership %}
+    <section id="settings-game">
+      <h2>Game</h2>
+      <h3>How spicy?</h3>
+      {% include "game/_comfort_level.html" %}
+      <p>Sweet leaves out explicit and sexual prompts. Spicy includes them, and opens Spicy Only.
+        Each of you chooses for yourself. You play at the lower of your two settings, so your partner can
+        sometimes tell which level you picked.</p>
+      <form method="post" action="/space/">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="/settings/" />
+        <fieldset class="comfort-choice" style="border: none; padding: 0; margin: 0 0 8px">
+          <legend>Your setting</legend>
+          <label><input type="radio" name="level" value="sweet"{% if membership.comfort == "sweet" %} checked{% endif %} style="width: auto" /> Sweet</label>
+          <label><input type="radio" name="level" value="spicy"{% if membership.comfort == "spicy" %} checked{% endif %} style="width: auto" /> Spicy</label>
+        </fieldset>
+        <button type="submit" name="action" value="set_comfort" class="secondary">Save my setting</button>
+      </form>
+      {% if partner %}
+        <h3 id="save-answers">Save our answers</h3>
+        <p>Keep the cards you both answer and reveal in Questions, with your reactions, so you can look back
+          at them. They're saved only while both of you have this on, and they're encrypted when stored.
+          Turning it off stops saving and keeps what's saved. Either of you can delete a saved card, or all
+          of them, for both of you.</p>
+        <p>You: {{ save_answers.mine|yesno:"on,off" }} · {{ partner.name_for_partner }}: {{ save_answers.partner|yesno:"on,off" }}</p>
+        <p>{% if save_answers.mine and save_answers.partner %}Saving: your revealed answers in Questions are kept.{% else %}Not saving yet: you both need to turn it on.{% endif %}</p>
+        <form method="post" action="/space/">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="/settings/" />
+          {% if save_answers.mine %}
+            <button type="submit" name="action" value="save_answers_off" class="secondary">Turn off</button>
+          {% else %}
+            <button type="submit" name="action" value="save_answers_on" class="secondary">Turn on</button>
+          {% endif %}
+        </form>
+        <a class="button" href="/answers/">See saved answers</a>
+      {% endif %}
+      {% if review_questions %}
+        <h3 id="review">Review your custom questions</h3>
+        <p>These were added before Sweet and Spicy existed, so they count as Spicy until you choose.
+          We've made a first guess for each one.</p>
+        <form method="post" action="/space/">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="/settings/" />
+          {% for question, suggestion in review_questions %}
+            <fieldset class="review-question" style="border: none; padding: 0; margin: 0 0 12px">
+              <legend>{{ question.text }}</legend>
+              <label><input type="radio" name="level-{{ question.pk }}" value="sweet"{% if suggestion == "sweet" %} checked{% endif %} style="width: auto" /> Sweet</label>
+              <label><input type="radio" name="level-{{ question.pk }}" value="spicy"{% if suggestion == "spicy" %} checked{% endif %} style="width: auto" /> Spicy</label>
+            </fieldset>
+          {% endfor %}
+          <button type="submit" name="action" value="review_questions" class="secondary">Save these levels</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <section id="settings-notifications">
+    <h2>Notifications</h2>
+    {% include "notifications/_push_settings.html" %}
+  </section>
+
+  <section id="settings-account">
+    <h2>Account</h2>
+    <form method="post" action="/accounts/profile/" novalidate>
+      {% csrf_token %}
+      <label for="{{ form.display_name.id_for_label }}">Your name</label>
+      {{ form.display_name }}
+      <small class="help-text">What your partner sees. Your email stays private.</small>
+      {% for error in form.display_name.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
+      <button type="submit">Save</button>
+    </form>
+    <form method="post" action="/accounts/logout/">
+      {% csrf_token %}
+      <button type="submit" class="secondary">Sign out</button>
+    </form>
+  </section>
+
+  <section id="settings-privacy">
+    <h2>Privacy &amp; data</h2>
+    <h3>Your consents</h3>
+    <ul class="consent-list" style="padding-left: 18px; font-size: 14px; color: #ddd; line-height: 1.5">
+      {% for consent in consents %}
+        <li>{{ consent.get_kind_display }}<br />
+          <small class="help-text">{{ consent.given_at|date:"j F Y" }}, policy version {{ consent.policy_version }}</small></li>
+      {% empty %}
+        <li>None recorded yet.</li>
+      {% endfor %}
+    </ul>
+    <p class="help-text">The app can't work without these, so to withdraw your consent, delete your account.</p>
+
+    <h3 id="download">Download my data</h3>
+    <p class="help-text">A file with your account, consents, your couple's custom questions, and your own chat
+      messages and reactions. If your couple space has closed, it's included until it's deleted, 30 days after
+      closing. Up to 3 downloads an hour.</p>
+    <form method="post" action="/accounts/profile/download/" novalidate>
+      {% csrf_token %}
+      <label for="export-password">Your password</label>
+      <input type="password" name="password" id="export-password" autocomplete="current-password" required />
+      {% if export_error %}<p class="error-text" role="alert">{{ export_error }}</p>{% endif %}
+      <button type="submit" class="secondary">Download my data</button>
+    </form>
+    <p class="links"><a href="/privacy/">Privacy notice</a></p>
+  </section>
+
+  <section id="settings-danger">
+    <h2>Danger zone</h2>
+    {% if membership %}
+      <details>
+        <summary class="links">Leave this couple space</summary>
+        <p>
+          Leaving closes this space for both of you: both of you lose access to it,
+          its games, its custom questions and its chat, straight away and on every device.
+          Neither of you can reopen it yourselves. If it was a mistake, contact us:
+          an admin can only restore it within 30 days. After that, everything in it is
+          permanently deleted. Until then, each of you can download your data from Settings.
+        </p>
+        <form method="post" action="/space/">
+          {% csrf_token %}
+          <label><input type="checkbox" name="confirm" value="yes" required style="width: auto" />
+            I understand that both of us lose access</label>
+          <button type="submit" name="action" value="leave_couple" class="secondary">Leave and close the space</button>
+        </form>
+      </details>
+    {% endif %}
+    <details id="delete"{% if delete_error %} open{% endif %}>
+      <summary class="links">Delete my account</summary>
+      {% include "accounts/_delete_account.html" %}
+    </details>
+  </section>
+{% endblock %}

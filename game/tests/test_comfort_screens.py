@@ -59,8 +59,9 @@ class ScreenSetup(TestCase):
 class SpacePageTests(ScreenSetup):
     def test_each_partner_sees_their_own_setting_and_the_couples_level(self):
         self.set_levels(SPICY, SWEET)
-        ann = client_for(self.ann).get("/space/").content.decode()
-        ben = client_for(self.ben).get("/space/").content.decode()
+        # The setting is in Settings → Game.
+        ann = client_for(self.ann).get("/settings/").content.decode()
+        ben = client_for(self.ben).get("/settings/").content.decode()
         self.assertEqual(self.checked(ann), [SPICY])
         self.assertEqual(self.checked(ben), [SWEET])
         for html in (ann, ben):

@@ -76,10 +76,11 @@ class ReviewListTests(ReviewSetup):
         self.custom("Ben only?", self.ben)
         self.custom("Whose?")
         self.custom("Already done?", self.ann, level=SWEET)
-        ann = client_for(self.ann).get("/space/").content.decode()
-        ben = client_for(self.ben).get("/space/").content.decode()
-        self.assertEqual(self.banner(ann), 3)
-        self.assertEqual(self.banner(ben), 2)
+        self.assertEqual(self.banner(client_for(self.ann).get("/space/").content.decode()), 3)
+        self.assertEqual(self.banner(client_for(self.ben).get("/space/").content.decode()), 2)
+        # The list itself is in Settings → Game.
+        ann = client_for(self.ann).get("/settings/").content.decode()
+        ben = client_for(self.ben).get("/settings/").content.decode()
         self.assertIn("Ann first?", ann)
         self.assertNotIn("Ben only?", ann)
         self.assertIn("Whose?", ben)
@@ -94,7 +95,7 @@ class ReviewListTests(ReviewSetup):
     def test_the_suggestion_is_already_chosen(self):
         hot = self.custom("What turns you on?", self.ann)
         mild = self.custom("Favourite film?", self.ann)
-        html = client_for(self.ann).get("/space/").content.decode()
+        html = client_for(self.ann).get("/settings/").content.decode()
         self.assertRegex(html, rf'name="level-{hot.pk}" value="spicy" checked')
         self.assertRegex(html, rf'name="level-{mild.pk}" value="sweet" checked')
 

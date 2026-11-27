@@ -14,7 +14,7 @@ from couples import services
 PASSWORD = "a-long-passphrase-1"
 REGISTER = 'navigator.serviceWorker.register("/service-worker.js", { scope: "/" })'
 PUBLIC_PAGES = ["/", "/accounts/login/", "/accounts/register/", "/privacy/", "/offline/"]
-MEMBER_PAGES = ["/space/", "/modes/", "/play/?mode=questions", "/accounts/profile/"]
+MEMBER_PAGES = ["/space/", "/modes/", "/play/?mode=questions", "/settings/"]
 
 
 def member_client():

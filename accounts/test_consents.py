@@ -169,7 +169,7 @@ class ProfileConsentListTests(TestCase):
         Consent.objects.filter(user=ann).update(given_at=timezone.make_aware(timezone.datetime(2026, 11, 2, 9)))
         client = Client()
         client.force_login(ann)
-        html = client.get("/accounts/profile/").content.decode()
+        html = client.get("/settings/").content.decode()  # The profile page is part of Settings now.
         self.assertIn("2 November 2026", html)
         self.assertIn("18 or older", html)
         self.assertIn("Read the beta privacy notice", html)

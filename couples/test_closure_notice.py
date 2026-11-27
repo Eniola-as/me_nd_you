@@ -112,13 +112,13 @@ class ClosureNoticeTests(TestCase):
                     f"before {date} to ask for it to be restored. You can download your data from it until {date}.",
                     html,
                 )
-                self.assertIn('href="/accounts/profile/#download"', html)
+                self.assertIn('href="/settings/#download"', html)
                 self.assertNotIn("Annabel" if who == "ben@example.com" else "Benedict", html)
         Couple.objects.filter(pk=self.couple.pk).update(closed_at=timezone.now() - timedelta(days=31))
         self.assertNotContains(self.clients["ben@example.com"].get("/space/"), "Your couple space has closed.")
 
     def test_the_leave_warning_says_restoring_is_only_possible_for_30_days(self):
-        html = " ".join(self.clients["ann@example.com"].get("/space/").content.decode().split())
+        html = " ".join(self.clients["ann@example.com"].get("/settings/").content.decode().split())  # Danger zone.
         self.assertIn("an admin can only restore it within 30 days", html)
         self.assertIn("permanently deleted", html)
         self.assertNotIn("Nothing is deleted", html)

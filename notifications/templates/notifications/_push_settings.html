@@ -1,0 +1,12 @@
+{% load static %}
+{% comment %}
+  Turning notifications on or off for this device (Settings page).
+{% endcomment %}
+<div id="push-settings" hidden>
+  <p class="help-text" id="push-status"></p>
+  <button type="button" id="push-on" class="secondary" hidden>Turn on notifications on this device</button>
+  <button type="button" id="push-off" class="secondary" hidden>Turn off notifications on this device</button>
+</div>
+<p class="help-text">Notifications only say what happened, like "Your partner sent you a message", never what
+  anyone wrote.</p>
+<script src="{% static 'js/push-toggle.js' %}" defer></script>

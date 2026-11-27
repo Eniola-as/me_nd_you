@@ -120,7 +120,7 @@ class LeavePageTests(TestCase):
         self.client = signed_in(self.ann)
 
     def test_page_explains_that_both_lose_access(self):
-        page = self.client.get("/space/").content.decode()
+        page = self.client.get("/settings/").content.decode()  # Settings → Danger zone.
         self.assertIn("both of you lose access", page)
 
     def test_leaving_without_confirming_changes_nothing(self):

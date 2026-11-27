@@ -79,7 +79,7 @@ class ProfileTests(TestCase):
     def test_name_can_be_changed(self):
         client = signed_in(self.ann)
         response = client.post("/accounts/profile/", {"display_name": "Annie"})
-        self.assertRedirects(response, "/space/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/settings/", fetch_redirect_response=False)
         self.ann.refresh_from_db()
         self.assertEqual(self.ann.display_name, "Annie")
 
@@ -99,4 +99,4 @@ class ProfileTests(TestCase):
     def test_account_without_a_name_is_prompted_on_the_couple_page(self):
         get_user_model().objects.filter(pk=self.ann.pk).update(display_name="")
         page = signed_in(self.ann).get("/space/").content.decode()
-        self.assertIn('href="/accounts/profile/"', page)
+        self.assertIn('href="/settings/#settings-account"', page)

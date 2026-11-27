@@ -45,7 +45,7 @@ class DataExportTests(TestCase):
         return chat.send(user, self.couple.id, text, str(uuid.uuid4()))
 
     def test_the_profile_offers_the_download_behind_a_password(self):
-        html = self.client.get("/accounts/profile/").content.decode()
+        html = self.client.get("/settings/").content.decode()  # The profile page is part of Settings now.
         self.assertIn(f'action="{URL}"', html)
         self.assertIn('type="password"', html)
         self.assertIn("Download my data", html)

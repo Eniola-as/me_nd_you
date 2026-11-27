@@ -68,7 +68,8 @@ def invitation_page(request):
 def space(request):
     if request.method == "POST":
         _handle_action(request)
-        return redirect("/space/")
+        # The same forms on the Settings page come back there (nowhere else).
+        return redirect("/settings/" if request.POST.get("next") == "/settings/" else "/space/")
 
     user = request.user
     membership = services.active_membership(user)

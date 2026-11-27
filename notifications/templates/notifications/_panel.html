@@ -1,10 +1,11 @@
 {% load static %}
 {% comment %}
-  The space page's notifications: what happened while you were away (never
-  any message or answer text), and turning alerts on for this device.
+  The space page's notifications, folded under the bell: what happened while
+  you were away (never any message or answer text). Turning alerts on for
+  this device is on the Settings page (notifications/_push_settings.html).
 {% endcomment %}
-<section id="notifications" aria-labelledby="notifications-title">
-  <h2 id="notifications-title">Notifications{% if notification_unread %} <span class="beta-label" style="border-color: var(--accent); color: var(--accent)">{{ notification_unread }} new</span>{% endif %}</h2>
+<details id="notifications-bell">
+  <summary id="notifications-title" class="links">🔔 Notifications{% if notification_unread %} <span class="beta-label" style="border-color: var(--accent); color: var(--accent)">{{ notification_unread }} new</span>{% endif %}</summary>
   {% if notification_items %}
     <ul class="notification-list">
       {% for item in notification_items %}
@@ -29,14 +30,7 @@
     <p class="help-text">Nothing new. You'll see messages, answers and game changes from your partner here.</p>
   {% endif %}
 
-  <div id="push-settings" hidden>
-    <p class="help-text" id="push-status"></p>
-    <button type="button" id="push-on" class="secondary" hidden>Turn on notifications on this device</button>
-    <button type="button" id="push-off" class="secondary" hidden>Turn off notifications on this device</button>
-  </div>
-  <p class="help-text">Notifications only say what happened, like "Your partner sent you a message", never what
-    anyone wrote.</p>
-</section>
+</details>
 <style>
   .notification-list {
     list-style: none;
@@ -86,4 +80,3 @@
     font-size: 12px;
   }
 </style>
-<script src="{% static 'js/push-toggle.js' %}" defer></script>

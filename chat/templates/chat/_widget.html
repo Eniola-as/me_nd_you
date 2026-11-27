@@ -539,6 +539,9 @@
 
       presenceLine.textContent = describePresence(state.presence);
       dot.hidden = !state.presence.online;
+      // The space page shows the same next to the partner's name.
+      const partnerStatus = document.getElementById("partner-status");
+      if (partnerStatus) partnerStatus.textContent = presenceLine.textContent ? `(${presenceLine.textContent})` : "";
       typingLine.hidden = !state.partnerTyping;
       typingLine.textContent = `${state.partner || "Your partner"} is typing…`;
 

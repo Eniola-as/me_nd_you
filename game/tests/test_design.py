@@ -22,7 +22,7 @@ class DesignFixTests(TestCase):
 
     def test_password_fields_can_be_shown_while_typing(self):
         pages = [(Client(), "/accounts/login/"), (Client(), "/accounts/register/"),
-                 (self.member, "/accounts/profile/")]
+                 (self.member, "/settings/")]
         for client, url in pages:
             with self.subTest(url=url):
                 html = client.get(url).content.decode()
