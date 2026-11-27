@@ -173,6 +173,23 @@
   #chat-messages li {
     max-width: 80%;
     align-self: flex-start;
+    /* Swipe right to reply: sideways is ours, up and down stays the scroll. */
+    position: relative;
+    touch-action: pan-y;
+    transition: transform 0.15s ease;
+  }
+  #chat-messages li.swiping {
+    transition: none;
+  }
+  #chat-messages li::before {
+    content: "↩";
+    position: absolute;
+    left: -22px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #ff4c61;
+    opacity: var(--swipe, 0);
+    pointer-events: none;
   }
   #chat-messages li.mine {
     align-self: flex-end;
@@ -510,6 +527,7 @@
 <script src="{% static 'js/emoji-picker.js' %}"></script>
 <script src="{% static 'js/chat-client.js' %}"></script>
 <script src="{% static 'js/chat-reply.js' %}"></script>
+<script src="{% static 'js/chat-swipe.js' %}"></script>
 <script>
   (function () {
     const fab = document.getElementById("chat-fab");
@@ -609,6 +627,41 @@
         form.requestSubmit();
       }
     });
+
+    // Phones: swipe a message right to reply (static/js/chat-swipe.js). The
+    // list keeps touch-action: pan-y, so up and down stays the browser's
+    // scroll, which cancels a swipe. A mouse never swipes.
+    const swipe = window.meYouSwipe.createSwipe();
+    let swiping = null; // The message being swiped.
+    items.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse") return;
+      const li = e.target.closest("li[data-id]");
+      if (!li || e.target.closest("button, input, textarea")) return;
+      swiping = li;
+      swipe.start(e.clientX, e.clientY);
+    });
+    items.addEventListener("pointermove", (e) => {
+      if (!swiping) return;
+      const step = swipe.move(e.clientX, e.clientY);
+      swiping.classList.toggle("swiping", step.active);
+      swiping.style.transform = step.active ? `translateX(${step.offset}px)` : "";
+      swiping.style.setProperty("--swipe", String(step.offset / window.meYouSwipe.MAX));
+      if (step.justCaught && window.meYouFeedback) window.meYouFeedback.pulse();
+    });
+    function endSwipe() {
+      if (!swiping) return;
+      const li = swiping;
+      swiping = null;
+      li.classList.remove("swiping");
+      li.style.transform = "";
+      li.style.removeProperty("--swipe");
+      if (swipe.end()) {
+        chat.startReply(Number(li.dataset.id));
+        input.focus();
+      }
+    }
+    items.addEventListener("pointerup", endSwipe);
+    items.addEventListener("pointercancel", endSwipe);
 
     function render() {
       const state = chat.state;
