@@ -85,13 +85,30 @@ class LegalPagesTests(TestCase):
             "whether each of you has seen the revealed answers and whether a dare or challenge was marked done.",
             "your answers (only after you've both answered) and your typed answers to truths, as soon as you "
             "send them,",
-            "Answers in games (including typed answers to truths), and custom questions, are not encrypted.",
-            "Answers in games (including typed answers to truths): deleted when the card moves on or the game "
-            "is reset, when you switch games, and when the space closes.",
+            # The encryption and retention lines changed again with saved answers (next test).
         ]:
             self.assertIn(approved, text)
         self.assertNotIn("Answers in Questions and Spicy Only", text)
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-27-1")
+
+    def test_saved_answers_are_described_and_everyone_agrees_again(self):
+        """Saved answer history (owner-approved wording, 2026-11-27)."""
+        text = " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+        for approved in [
+            "a dare or challenge was marked done. If you both turn on \"Save our answers\", revealed Questions "
+            "answers are kept too (see Saved answers).",
+            "Saved answers: only if you both turn on \"Save our answers\": each saved Questions card's text and "
+            "level, both your answers with who wrote each, and the emoji reactions on them. Each of you can see "
+            "whether the other has it on.",
+            "as soon as you send them, your saved answers (if you both turned saving on), whether you've seen",
+            "Chat messages and saved answers are encrypted when stored, but this is not end-to-end encryption: "
+            "the server holds the key so it can deliver and show them. Answers in games before they're saved "
+            "(including typed answers to truths), and custom questions, are not encrypted.",
+            "deleted when the card moves on or the game is reset unless you both save them,",
+            "Saved answers: kept until either of you deletes them, or until the space is deleted. Deleting your "
+            "account deletes your own saved answers and reactions.",
+        ]:
+            self.assertIn(approved, text)
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-27-2")
 
     def test_the_contact_email_and_policy_version_come_from_settings(self):
         response = Client().get("/privacy/")

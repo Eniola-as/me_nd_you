@@ -282,7 +282,7 @@ PURGE_TOKEN = config("PURGE_TOKEN", default="")
 # The version of the privacy notice and terms that sign-up consents refer to.
 # Change it when the policy changes so everyone is asked to agree again. A
 # version containing "draft" marks the pages as under review.
-POLICY_VERSION = "beta-2026-11-27-1"
+POLICY_VERSION = "beta-2026-11-27-2"
 # Chat message text is encrypted at rest (chat.crypto). CHAT_ENCRYPTION_KEYS
 # is one or more Fernet keys separated by commas: the first encrypts, all
 # decrypt (see `manage.py rotate_chat_keys`). It comes only from the

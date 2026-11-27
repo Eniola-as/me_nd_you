@@ -55,6 +55,8 @@ class SignUpConsentTests(TestCase):
             "answers and messages about my relationship and sex life), only to run the app for me and my partner. "
             "Chat messages are encrypted when stored. Answers in games, including typed answers to truths, "
             "aren't encrypted, but they're deleted as soon as the card moves on or the game is reset. "
+            "If you both turn on \"Save our answers\", the answers you both reveal in Questions are kept, "
+            "encrypted, until either of you deletes them. "
             "Custom questions are kept until your couple space is deleted, or until the person who wrote them "
             "deletes their account.",
             "I consent to Me & You using Render (web service and PostgreSQL database in Oregon, USA) "
