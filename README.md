@@ -22,6 +22,8 @@ visit https://me-nd-you.onrender.com
 - Truth or Dare and Challenges in turns (unlimited skips): a truth is answered by typing (sent once, seen straight away, with reactions) or "Said it out loud"; a dare or challenge is marked Done and the partner says "Yes, they did it" or "Not yet"
 - Mixed Mode plays each card its own mode's way (questions and Would You Rather together, truths, dares and challenges in turns), worked out from stored data
 - Would You Rather: each partner picks privately, and both picks are revealed together
+- A Settings page (game, notifications, account, privacy and data, danger zone); the space page keeps the essentials
+- Press feedback on every button and card, and a short vibration on Android phones (switchable per device)
 - A comfort level, Sweet or Spicy, that each partner sets on the space page; the couple plays at the lower of the two ("Playing at: Sweet"), enforced on the server in every mode. Spicy Only needs Spicy, and lowering the level mid-game replaces a Spicy card at once
 - Adding your own prompt matches the mode: a Truth/Dare choice in Truth or Dare, and a category in Mixed Mode
 - A server-held game: both partners always see the same card, in real time over WebSockets

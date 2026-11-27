@@ -273,3 +273,23 @@ custom questions) and adds optional private answers:
 - **Accounts and closing:** deleting your account deletes your answers and
   reactions when it is purged. A closed space's cards can't be opened, are
   in each member's download during its 30 days, and are deleted with it.
+
+## 11. Settings, and tap feedback (decided 2026-11-27)
+
+- **Settings page** (`/settings/`): Game (How spicy?, Save our answers,
+  custom questions to review), Notifications (this device, Vibration),
+  Account (your name, sign out), Privacy & data (consents, Download my
+  data, the privacy notice) and Danger zone (leave the couple space, delete
+  the account, with the same confirmations). The old profile page
+  redirects there; old links and forms keep working.
+- **Space page:** both names with the partner's live status ("Online",
+  "Last seen 5 min ago"), Play together, a bell with the unread count that
+  folds open the notifications, a Settings link and "How Me & You works";
+  plus the invite and join steps until there's a partner, and any notices.
+- **Press feedback** on every button, button-styled link, mode tile and the
+  card: a quick press-in. With the phone's "reduce motion" on, it only
+  darkens; the card's flip is left as it is (owner's choice).
+- **Vibration** (Android; iPhones don't allow it, so they get the press
+  only): a 10 ms tick on every tap and a 25 ms pulse when answers or picks
+  are revealed or a dare or challenge is confirmed while you're on the
+  page. A Vibration switch in Settings, on by default, kept on each device.
