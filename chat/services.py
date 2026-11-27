@@ -63,10 +63,14 @@ def active_couple_id(user):
     return Membership.objects.active().filter(user=user).values_list("couple_id", flat=True).first()
 
 
-def send(user, couple_id, text, request_id):
+def send(user, couple_id, text, request_id, reply_to=None):
+    """Save a message, optionally a reply to an earlier one in this chat
+    (`reply_to`, its id; only the id is stored)."""
     request_id = _uuid_or_none(request_id)
     if not isinstance(text, str) or not text.strip() or len(text.strip()) > MAX_LENGTH:
         raise Invalid(f"Messages need 1 to {MAX_LENGTH} characters.")
+    if reply_to is not None and (type(reply_to) is not int or reply_to < 1):
+        raise Invalid("That message isn't in this chat.")
     with transaction.atomic():
         # Locking the membership row serialises one person's sends, so the
         # rate limit can't be raced.
@@ -78,8 +82,13 @@ def send(user, couple_id, text, request_id):
         since = timezone.now() - RATE_WINDOW
         if ChatMessage.objects.filter(author=user, created_at__gt=since).count() >= RATE_LIMIT:
             raise RateLimited(f"That's {RATE_LIMIT} messages in a minute. Wait a moment.")
+        # Only a message in this chat, still there. Anything else gets the
+        # same answer, so it never tells whether an id exists elsewhere.
+        if reply_to is not None and not ChatMessage.objects.filter(pk=reply_to, couple_id=couple_id).exists():
+            raise Invalid("That message was deleted.")
         message = ChatMessage.objects.create(
-            couple_id=couple_id, author=user, body=crypto.encrypt(text.strip()), request_id=request_id
+            couple_id=couple_id, author=user, body=crypto.encrypt(text.strip()), request_id=request_id,
+            replies_to=reply_to,
         )
         # "<name> sent you a message" (never the text), stored for later.
         notifications.notify_partner(user, couple_id, notifications.CHAT)

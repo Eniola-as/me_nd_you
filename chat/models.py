@@ -17,6 +17,10 @@ class ChatMessage(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     # The sender's id for the request, so a retried send is saved once.
     request_id = models.UUIDField(null=True, blank=True)
+    # A reply: the id of the earlier message in the same chat (owner,
+    # 2026-11-27). Only the id, never its text; it stays if that message is
+    # deleted, so the reply can say "Message no longer available".
+    replies_to = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["id"]
