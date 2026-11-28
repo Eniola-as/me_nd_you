@@ -7,7 +7,7 @@ This module supplies what is Emoji Decoder's own: its rounds (round 1 has
 easiest first; no puzzle repeats until the eligible bank runs out, and a
 difficulty that runs short is filled from the nearest one), how a guess
 is checked (game.emoji.normalise; "So close!" is one letter off), the
-points (easy 2, medium 3, hard 4), the timer (30, 45 and 60 seconds),
+points (easy 2, medium 3, hard 4), the timer (45, 60 and 75 seconds),
 the hint's cost (1 in round 1, then 2) and the tries (3 each in Race, 5
 between them in Team up). Both see the emoji, the category, the
 difficulty and the answer's word count; never the answer."""

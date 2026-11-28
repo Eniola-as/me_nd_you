@@ -1,7 +1,7 @@
 """Emoji Decoder on the play-style layer (owner, 2026-11-28).
 
 Both see the same puzzle, with the answer's word count and a timer (easy
-30 s, medium 45 s, hard 60 s) kept by the server. Rounds of 10: round 1
+45 s, medium 60 s, hard 75 s) kept by the server. Rounds of 10: round 1
 5 easy, 4 medium, 1 hard; later rounds 5 medium, 5 hard; a game is 3
 rounds; Reset goes back to the start screen and round 1. Easy 2, medium
 3, hard 4; the last puzzle of a round is worth double; a hint costs 1 in
@@ -21,10 +21,12 @@ import json
 import threading
 import uuid
 from collections import Counter
+from datetime import timedelta
 from unittest import mock, skipUnless
 
 from django.db import connection
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
+from django.utils import timezone
 
 from chat.tests import make_couple
 from couples import services as couples
@@ -129,14 +131,14 @@ class StartTests(SimpleTestCase):
         self.assertEqual(difficulties(play.state, play.cards), ["easy"] * 5 + ["medium"] * 4 + ["hard"])
         view = play.view(1)
         self.assertEqual((view["round"], view["number"], view["total"], view["phase"]), (1, 1, 10, "guessing"))
-        self.assertEqual((view["deadline"], view["seconds"]), (T0 + 30_000, 30))
+        self.assertEqual((view["deadline"], view["seconds"]), (T0 + 45_000, 45))
         self.assertEqual(view["current"]["words"], 3)  # "The easy 0", counted from the main answer.
         for _ in range(5):
             play.end_puzzle()
-        self.assertEqual((play.view(1)["seconds"], play.view(1)["deadline"]), (45, T0 + 45_000))
+        self.assertEqual((play.view(1)["seconds"], play.view(1)["deadline"]), (60, T0 + 60_000))
         for _ in range(4):
             play.end_puzzle()
-        self.assertEqual(play.view(1)["seconds"], 60)
+        self.assertEqual(play.view(1)["seconds"], 75)
 
     def test_three_rounds_make_a_game_then_new_game_and_reset(self):
         play = Play(bank(easy=20, medium=20, hard=20))
@@ -456,7 +458,7 @@ class TeamTests(SimpleTestCase):
 class TimerTests(SimpleTestCase):
     def test_a_guess_after_the_deadline_is_refused(self):
         play = Play()
-        play.now = T0 + 30_000
+        play.now = T0 + 45_000
         with self.assertRaisesRegex(ActionInvalid, "Time's up"):
             play.guess(1, play.card["answer"])
 
@@ -464,7 +466,7 @@ class TimerTests(SimpleTestCase):
         play = Play()
         answer = play.card["answer"]
         play.solve(1)
-        self.assertEqual(play.settle(29_999)["phase"], "guessing")  # Not yet.
+        self.assertEqual(play.settle(44_999)["phase"], "guessing")  # Not yet.
         play.settle(1)
         outcome = play.view(2)["outcome"]
         self.assertEqual((play.state["phase"], outcome["timed_out"], outcome["answer"]), ("reveal", True, answer))
@@ -484,7 +486,7 @@ class TimerTests(SimpleTestCase):
         self.assertEqual(play.settle(2_999)["phase"], "reveal")
         play.settle(1)
         self.assertEqual((play.state["phase"], play.state["index"]), ("guessing", 2))
-        self.assertEqual(play.state["deadline"], play.now + 30_000)  # A full timer from now.
+        self.assertEqual(play.state["deadline"], play.now + 45_000)  # A full timer from now.
 
 class ReadyTests(SimpleTestCase):
     """Owner, 2026-11-28: when a puzzle or reveal is settled while nobody was
@@ -495,7 +497,7 @@ class ReadyTests(SimpleTestCase):
     def test_a_puzzle_settled_late_shows_its_reveal_then_waits_for_both(self):
         play = Play()
         answer = play.card["answer"]
-        play.settle(30_000 + 10_001)  # Nobody nudged: settled on the next read.
+        play.settle(45_000 + 10_001)  # Nobody nudged: settled on the next read.
         self.assertEqual((play.state["phase"], play.view(1)["outcome"]["answer"]), ("reveal", answer))
         play.settle(3_000)
         view = play.view(1)
@@ -506,7 +508,7 @@ class ReadyTests(SimpleTestCase):
         self.assertEqual((play.state["phase"], play.view(2)["ready"]), ("ready", {"mine": False, "partner": True}))
         play.do(2, "ready")
         self.assertEqual((play.state["phase"], play.state["index"]), ("guessing", 1))
-        self.assertEqual(play.state["deadline"], play.now + 30_000)  # The timer starts now.
+        self.assertEqual(play.state["deadline"], play.now + 45_000)  # The timer starts now.
 
     def test_a_reveal_settled_late_goes_straight_to_ready(self):
         play = Play()
@@ -517,10 +519,10 @@ class ReadyTests(SimpleTestCase):
 
     def test_on_time_is_up_to_ten_seconds_late(self):
         play = Play()
-        play.settle(30_000 + 10_000)  # A slow connection, but a page was there.
+        play.settle(45_000 + 10_000)  # A slow connection, but a page was there.
         play.settle(3_000)
         self.assertEqual(play.state["phase"], "guessing")
-        self.assertEqual(play.state["deadline"], play.now + 30_000)
+        self.assertEqual(play.state["deadline"], play.now + 45_000)
         for slot in (1, 2):
             play.do(slot, "give_up")
         play.settle(3_000 + 10_000)  # The reveal too: 10 seconds late is still on time.
@@ -531,7 +533,7 @@ class ReadyTests(SimpleTestCase):
         play.settle(10**7)
         play.settle(3_000)
         play.do(2, "start_alone")
-        self.assertEqual((play.state["phase"], play.state["deadline"]), ("guessing", play.now + 30_000))
+        self.assertEqual((play.state["phase"], play.state["deadline"]), ("guessing", play.now + 45_000))
 
     def test_both_tapping_next_during_a_late_reveal_means_both_are_here(self):
         play = Play()
@@ -563,6 +565,52 @@ class ReadyTests(SimpleTestCase):
             play.do(1, "guess", card=play.state["puzzles"][1], text="x")
         with self.assertRaises(ActionInvalid):
             play.do(1, "next")
+
+
+class PresenceReadyTests(SimpleTestCase):
+    """Owner, 2026-11-28: when a puzzle is about to start and the other player
+    isn't present in the space, it waits on "Ready?" too. The service says
+    who is present (play.services); these pass it in by hand."""
+
+    def test_one_present_one_away_waits_on_ready_until_both_tap_it(self):
+        cards = bank()
+        state = GAME.apply(GAME.start(cards, seed=1), "start", 1, cards, seed=2, now=T0, present={"1"})
+        self.assertEqual((state["phase"], state["index"], state["deadline"], state["current"]), ("ready", 0, None, None))
+        state = GAME.apply(state, "ready", 1, cards, now=T0 + 1, present={"1"})
+        self.assertEqual(state["phase"], "ready")
+        state = GAME.apply(state, "ready", 2, cards, now=T0 + 9_000, present={"1", "2"})  # Ben came back.
+        self.assertEqual((state["phase"], state["index"], state["deadline"]), ("guessing", 0, T0 + 9_000 + 45_000))
+
+    def test_both_present_never_waits(self):
+        cards = bank()
+        state = GAME.apply(GAME.start(cards, seed=1), "start", 1, cards, seed=2, now=T0, present={"1", "2"})
+        self.assertEqual(state["phase"], "guessing")
+        for slot in (1, 2):
+            state = GAME.apply(state, "give_up", slot, cards, payload={"card": state["current"]["key"]}, now=T0,
+                               present={"1", "2"})
+        self.assertEqual(GAME.settle(state, cards, now=T0 + 3_000, present={"1", "2"})["phase"], "guessing")
+
+    def test_a_reveal_ending_on_time_waits_if_the_other_has_gone(self):
+        play = Play()
+        for slot in (1, 2):
+            play.do(slot, "give_up")
+        state = GAME.settle(play.state, play.cards, now=T0 + 3_000, present={"1"})
+        self.assertEqual((state["phase"], state["index"]), ("ready", 1))
+        self.assertEqual(GAME.apply(state, "start_alone", 1, play.cards, now=T0 + 4_000)["deadline"], T0 + 49_000)
+
+    def test_a_new_round_and_a_new_game_wait_too(self):
+        play = Play()
+        play.finish_round()
+        state = GAME.apply(play.state, "next_round", 1, play.cards, seed=3, now=T0, present={"1"})
+        self.assertEqual((state["phase"], state["round"], state["index"]), ("ready", 2, 0))
+
+    def test_both_tapping_next_shows_both_are_here(self):
+        play = Play()
+        for slot in (1, 2):
+            play.do(slot, "give_up")
+        play.do(1, "next")
+        state = GAME.apply(play.state, "next", 2, play.cards, now=T0, present={"1"})  # Presence lagging behind.
+        self.assertEqual(state["phase"], "guessing")
 
 
 class TimerEdgeTests(SimpleTestCase):
@@ -620,6 +668,93 @@ class SecretTests(SimpleTestCase):
                 self.assertNotIn("first try", json.dumps(play.state))
 
 
+def both_present(test, couple, *users):
+    """Both players' pages are open in the space (chat.presence)."""
+    from chat import presence
+
+    presence.reset()
+    test.addCleanup(presence.reset)
+    for user in users:
+        presence.join(user.pk, couple.pk, f"test-{user.pk}")
+
+
+@mock.patch("play.modes.notify")
+class PresenceServiceTests(TestCase):
+    """Presence as the service sees it: connected in the space now, or gone
+    less than 10 seconds ago (a reload or a quick reconnect)."""
+
+    def setUp(self):
+        self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
+        self.clock = mock.patch("play.services.now_ms", return_value=T0)
+        self.now = self.clock.start()
+        self.addCleanup(self.clock.stop)
+        both_present(self, self.couple, self.ann)  # Only Ann, to begin with.
+
+    def start(self):
+        modes.start(self.ann, self.couple, "emoji")
+        room = services.room_for(self.ann, self.couple, "emoji_decoder", "emoji")
+        services.apply_action(self.ann, room.pk, "start", room.version, str(uuid.uuid4()))
+        room.refresh_from_db()
+        return room
+
+    def act(self, user, room, action):
+        services.apply_action(user, room.pk, action, room.version, str(uuid.uuid4()))
+        room.refresh_from_db()
+        return room
+
+    def test_one_present_and_one_away_shows_ready(self, _):
+        room = self.start()
+        self.assertEqual((room.state["phase"], room.state["deadline"]), ("ready", None))
+
+    def test_both_present_starts_at_once(self, _):
+        from chat import presence
+
+        presence.join(self.ben.pk, self.couple.pk, "ben-page")
+        room = self.start()
+        self.assertEqual((room.state["phase"], room.state["deadline"]), ("guessing", T0 + 45_000))
+
+    def test_the_partner_returns_both_tap_ready_and_the_server_starts_the_timer(self, _):
+        from chat import presence
+
+        room = self.start()
+        room = self.act(self.ann, room, "ready")
+        self.assertEqual(room.state["phase"], "ready")
+        presence.join(self.ben.pk, self.couple.pk, "ben-page")
+        self.now.return_value = T0 + 20_000
+        room = self.act(self.ben, room, "ready")
+        self.assertEqual((room.state["phase"], room.state["deadline"]), ("guessing", T0 + 20_000 + 45_000))
+
+    def test_whoever_acts_is_present(self, _):
+        from chat import presence
+
+        presence.reset()  # Ann's chat hasn't connected (yet); Ben's has.
+        presence.join(self.ben.pk, self.couple.pk, "ben-page")
+        self.assertEqual(self.start().state["phase"], "guessing")  # Ann tapped Start: she's here.
+
+    def test_a_reconnect_within_the_grace_counts_as_present(self, _):
+        Membership.objects.filter(user=self.ben).update(last_seen_at=timezone.now() - timedelta(seconds=5))
+        self.assertEqual(self.start().state["phase"], "guessing")
+
+    def test_gone_longer_than_the_grace_is_away(self, _):
+        Membership.objects.filter(user=self.ben).update(last_seen_at=timezone.now() - timedelta(seconds=11))
+        self.assertEqual(self.start().state["phase"], "ready")
+
+    def test_a_reveal_that_ends_on_time_waits_if_the_partner_has_left(self, _):
+        from chat import presence
+
+        presence.join(self.ben.pk, self.couple.pk, "ben-page")
+        room = self.start()
+        for user in (self.ann, self.ben):
+            services.apply_action(user, room.pk, "give_up", room.version, str(uuid.uuid4()),
+                                  {"card": room.state["current"]["key"]})
+            room.refresh_from_db()
+        presence.leave(self.ben.pk, self.couple.pk, "ben-page")
+        Membership.objects.filter(user=self.ben).update(last_seen_at=timezone.now() - timedelta(minutes=1))
+        self.now.return_value = T0 + 3_000  # Ann's page nudges when the reveal ends.
+        room = self.act(self.ann, room, "tick")
+        self.assertEqual((room.state["phase"], room.state["index"]), ("ready", 1))
+
+
 @mock.patch("play.modes.notify")
 class ServiceTests(TestCase):
     def setUp(self):
@@ -627,6 +762,7 @@ class ServiceTests(TestCase):
         self.clock = mock.patch("play.services.now_ms", return_value=T0)
         self.now = self.clock.start()
         self.addCleanup(self.clock.stop)
+        both_present(self, self.couple, self.ann, self.ben)
 
     def room(self, style="race"):
         modes.start(self.ann, self.couple, "emoji")
@@ -695,7 +831,7 @@ class ServiceTests(TestCase):
         self.now.return_value = T0 + 7_200_000  # Still waiting for Ben: nothing runs out.
         self.assertEqual(services.snapshot(GameRoom.objects.get(pk=room.pk), self.ann)["state"]["phase"], "ready")
         room = self.act(self.ben, room, "ready")
-        self.assertEqual((room.state["phase"], room.state["deadline"]), ("guessing", T0 + 7_200_000 + 30_000))
+        self.assertEqual((room.state["phase"], room.state["deadline"]), ("guessing", T0 + 7_200_000 + 45_000))
 
     def test_both_away_past_the_deadline_then_ann_alone_starts_without_ben(self, _):
         room = self.room()
@@ -708,7 +844,7 @@ class ServiceTests(TestCase):
         room.refresh_from_db()
         self.assertEqual(room.state["phase"], "ready")
         room = self.act(self.ann, room, "start_alone")
-        self.assertEqual(room.state["deadline"], T0 + 3_603_000 + 30_000)
+        self.assertEqual(room.state["deadline"], T0 + 3_603_000 + 45_000)
         self.assertEqual(RoomEvent.objects.filter(room=room, kind="settle").count(), 2)
 
     def test_the_pages_nudge_settles_and_a_late_guess_is_refused(self, _):
@@ -717,7 +853,7 @@ class ServiceTests(TestCase):
         services.apply_action(self.ann, room.pk, "tick", version, str(uuid.uuid4()))  # Too early: nothing.
         room.refresh_from_db()
         self.assertEqual(room.version, version)
-        self.now.return_value = T0 + 30_000
+        self.now.return_value = T0 + 45_000
         with self.assertRaises(services.Stale):  # Settled first; the guess was for a puzzle that's over.
             services.apply_action(self.ben, room.pk, "guess", version, str(uuid.uuid4()),
                                   {"card": room.state["current"]["key"], "text": self.answer(room)})
@@ -770,6 +906,7 @@ class SimultaneousTests(TransactionTestCase):
 
     def test_two_correct_guesses_at_once_score_once(self):
         couple, (ann, ben) = make_couple("ann@example.com", "ben@example.com")
+        both_present(self, couple, ann, ben)
         with mock.patch("play.modes.notify"):
             modes.start(ann, couple, "emoji")
         room = services.room_for(ann, couple, "emoji_decoder", "emoji")

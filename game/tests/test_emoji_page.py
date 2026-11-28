@@ -67,6 +67,9 @@ class SocketTests(TransactionTestCase):
         self.space = couple_space(self.ann, self.ben)
         with mock.patch("play.modes.notify"):
             modes.start(self.ann, self.space, "emoji")
+        from play.tests.test_emoji_decoder import both_present
+
+        both_present(self, self.space, self.ann, self.ben)  # Their chat is connected too, as on the page.
         self.cookies = {}
         for user in (self.ann, self.ben):
             client = signed_in(user)

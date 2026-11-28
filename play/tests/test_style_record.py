@@ -42,6 +42,9 @@ class RecordTests(TestCase):
         self.clock = mock.patch("play.services.now_ms", return_value=T0)
         self.now = self.clock.start()
         self.addCleanup(self.clock.stop)
+        from play.tests.test_emoji_decoder import both_present
+
+        both_present(self, self.couple, self.ann, self.ben)
 
     def room(self, style_name="team"):
         modes.start(self.ann, self.couple, "emoji")

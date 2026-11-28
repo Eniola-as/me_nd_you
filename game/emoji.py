@@ -16,7 +16,7 @@ EASY, MEDIUM, HARD = "easy", "medium", "hard"
 DIFFICULTIES = [(EASY, "Easy"), (MEDIUM, "Medium"), (HARD, "Hard")]  # Easiest first.
 POINTS = {EASY: 2, MEDIUM: 3, HARD: 4}
 
-SECONDS = {EASY: 30, MEDIUM: 45, HARD: 60}  # The server keeps the time.
+SECONDS = {EASY: 45, MEDIUM: 60, HARD: 75}  # The server keeps the time (owner, 2026-11-28).
 RACE_TRIES = 3  # Each.
 TEAM_TRIES = 5  # Between them.
 

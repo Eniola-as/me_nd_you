@@ -148,7 +148,7 @@ class NormaliseTests(SimpleTestCase):
         # How they combine (half points, the final puzzle, the 1-point minimum) is the
         # play-style layer's: play/tests/test_play_style.py.
         self.assertEqual(emoji.POINTS, {emoji.EASY: 2, emoji.MEDIUM: 3, emoji.HARD: 4})
-        self.assertEqual(emoji.SECONDS, {emoji.EASY: 30, emoji.MEDIUM: 45, emoji.HARD: 60})
+        self.assertEqual(emoji.SECONDS, {emoji.EASY: 45, emoji.MEDIUM: 60, emoji.HARD: 75})  # Owner, 2026-11-28.
         self.assertEqual((emoji.RACE_TRIES, emoji.TEAM_TRIES), (3, 5))
         self.assertEqual([emoji.hint_cost(n) for n in (1, 2, 3)], [1, 2, 2])
 

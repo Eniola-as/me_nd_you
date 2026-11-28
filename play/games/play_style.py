@@ -28,6 +28,9 @@ REVEAL_MS = 3_000  # The reveal card, unless both tap Next sooner.
 # An open page nudges the server when its timer reaches 0. Settled later
 # than this, nobody's page was there: the next item waits on "Ready?".
 AWAY_AFTER_MS = 10_000
+# Someone whose page closed this recently is still "in the space": a reload
+# or a quick reconnect shouldn't stop the game.
+PRESENCE_GRACE_MS = 10_000
 SLOTS = ("1", "2")
 
 

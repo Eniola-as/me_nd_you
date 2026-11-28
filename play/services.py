@@ -8,6 +8,7 @@ change. Clients are told about a change only after it commits.
 
 import time
 import uuid
+from datetime import timedelta
 from functools import partial
 
 from asgiref.sync import async_to_sync
@@ -133,7 +134,8 @@ def settle(room_id):
         room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
         if room is None or room.status != GameRoom.ACTIVE or not _timed(room):
             return room
-        settled = games.get_game(room.game).settle(room.state, cards_for(room.couple, room.variant), now=now_ms())
+        settled = games.get_game(room.game).settle(room.state, cards_for(room.couple, room.variant), now=now_ms(),
+                                                   present=_present(room))
         if settled != room.state:
             _commit(room, _record_round(room, room.state, settled), kind="settle", actor=None)
     return room
@@ -164,7 +166,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
             raise Stale(_snapshot(room, user))
 
         game = games.get_game(room.game)
-        clock = {"now": now_ms()} if getattr(game, "uses_clock", False) else {}
+        clock = {"now": now_ms(), "present": _present(room, user)} if getattr(game, "uses_clock", False) else {}
         try:
             new_state = game.apply(
                 room.state, action, actor_slot=membership.slot,
@@ -179,6 +181,23 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
         _notify_answers(room, user, action, previous_state, new_state)
         _notify_turns(room, user, action, new_state)
     return room
+
+
+def _present(room, actor=None):
+    """The slots of the members who are in the space now (chat.presence: an
+    open page), or left it less than PRESENCE_GRACE_MS ago, and whoever is
+    acting. A timed game's next puzzle waits on "Ready?" for anyone else."""
+    from chat import presence
+
+    grace = timezone.now() - timedelta(milliseconds=play_style.PRESENCE_GRACE_MS)
+    slots = set()
+    for member in Membership.objects.active().filter(couple_id=room.couple_id):
+        here = ((actor is not None and member.user_id == actor.pk)
+                or presence.status(member.user_id, room.couple_id)["online"]
+                or (member.last_seen_at is not None and member.last_seen_at >= grace))
+        if here:
+            slots.add(str(member.slot))
+    return slots
 
 
 def _record_round(room, before, after):

@@ -8,9 +8,10 @@ Phases: the start screen ("choosing": either player picks the style, both
 see it live, the last pick before Start wins), then each item: "guessing"
 until it ends, a "reveal" card for 3 seconds (or until both tap Next),
 and "round_over" after the last item. Three rounds make a game. When an
-item or reveal ran out with nobody online, the next item waits on
-"ready" (owner, 2026-11-28): its timer starts when both tap Ready, or
-when one starts without the other.
+item or reveal ran out with nobody online, or an item is about to start
+while the other player isn't in the space (`present`, from the service),
+the item waits on "ready" (owner, 2026-11-28): its timer starts when
+both tap Ready, or when one starts without the other.
 
 Race: each player has their own tries; the first correct gets full
 points and a second correct half; hints and guesses are private; an item
@@ -92,7 +93,9 @@ class GuessTogetherGame:
             "away": False,  # Ran out with nobody online: the next item waits on "Ready?".
         }
 
-    def apply(self, state, action, actor_slot, cards, payload=None, seed=None, now=None):
+    def apply(self, state, action, actor_slot, cards, payload=None, seed=None, now=None, present=None):
+        """`present`: the slots whose players are in the space right now
+        (None: don't check)."""
         payload = payload or {}
         slot = str(actor_slot)
         seed = seed if seed is not None else new_seed()
@@ -103,20 +106,21 @@ class GuessTogetherGame:
             if action == "style":
                 return self._pick_style(state, slot, payload.get("style"))
             if action == "start":
-                return self._round(state, cards, 1, now, seed, new_game=True)
+                return self._round(state, cards, 1, now, seed, new_game=True, present=present)
         elif phase == ROUND_OVER:
             if action == "next_round":
                 if state["round"] >= ps.ROUNDS_PER_GAME:
                     raise ActionInvalid("That was the last round: start a new game.")
-                return self._round(state, cards, state["round"] + 1, now, seed, new_game=False)
+                return self._round(state, cards, state["round"] + 1, now, seed, new_game=False, present=present)
             if action == "new_game":
                 if state["round"] < ps.ROUNDS_PER_GAME:
                     raise ActionInvalid("Finish this game first.")
-                return self._round(state, cards, 1, now, seed, new_game=True)
+                return self._round(state, cards, 1, now, seed, new_game=True, present=present)
         elif phase == REVEAL:
             if action == "next":
                 ready = dict(state["ready"], **{slot: True})
                 new = dict(state, ready=ready)
+                # Both tapped Next: both are here, whatever presence says.
                 return self._advance(new, cards, now) if all(ready.values()) else new
         elif phase == READY:
             if action == "ready":
@@ -140,7 +144,7 @@ class GuessTogetherGame:
         notice = {"by": slot, "style": style} if previous is not None and style != previous else None
         return dict(state, style=style, style_notice=notice)
 
-    def _round(self, state, cards, number, now, seed, new_game):
+    def _round(self, state, cards, number, now, seed, new_game, present=None):
         source = as_source(cards)
         picks, used = self.pick_round(source, number, list(state["used"]), random.Random(seed))
         new = dict(
@@ -150,7 +154,13 @@ class GuessTogetherGame:
         )
         if new_game:
             new.update(totals=_zeros(), team_total=0, streaks=_zeros(), team_streak=0, round_scores=[])
-        return self._on_puzzle(new, source, 0, now)
+        return self._begin(new, source, 0, now, present)
+
+    def _begin(self, state, source, index, now, present):
+        """Start an item, or wait on "Ready?" if someone isn't in the space."""
+        if present is not None and index < len(state["puzzles"]) and not set(SLOTS) <= set(present):
+            return self._waiting(state, index)
+        return self._on_puzzle(state, source, index, now)
 
     def _possible(self, source, keys):
         """Each item's full value, the final one doubled: for "on pace"."""
@@ -170,17 +180,21 @@ class GuessTogetherGame:
         return dict(new, phase=GUESSING, current={**self.public(card), "points": self.points(card)}, seconds=seconds,
                     deadline=deadline if deadline is not None else now + seconds * 1000)
 
-    def _advance(self, state, cards, now):
-        return self._on_puzzle(dict(state, style_notice=None), as_source(cards), state["index"] + 1, now)
+    def _advance(self, state, cards, now, present=None):
+        return self._begin(dict(state, style_notice=None), as_source(cards), state["index"] + 1, now, present)
 
     def _wait(self, state, cards, now):
-        """The next item, on "Ready?" with no timer (nobody was online)."""
-        index = state["index"] + 1
-        if index >= len(state["puzzles"]):
+        """The next item, on "Ready?" (nobody was online)."""
+        if state["index"] + 1 >= len(state["puzzles"]):
             return self._advance(state, cards, now)  # The round is over: nothing to wait for.
+        return self._waiting(dict(state, style_notice=None), state["index"] + 1)
+
+    @staticmethod
+    def _waiting(state, index):
+        """An item on "Ready?": no emoji and no timer until it starts."""
         return dict(state, phase=READY, index=index, players=_players(), guesses=[], hint=None,
                     ready={slot: False for slot in SLOTS}, current=None, seconds=None, deadline=None,
-                    reveal_until=None, away=False, style_notice=None)
+                    reveal_until=None, away=False)
 
     def _final(self, state):
         return ps.is_final(state["index"], len(state["puzzles"]))
@@ -263,7 +277,7 @@ class GuessTogetherGame:
             team_streak=ps.streak_after(state["team_streak"], any(solved.values())),
         )
 
-    def settle(self, state, cards, now):
+    def settle(self, state, cards, now, present=None):
         """End an item whose time is up, or a reveal that has run its 3
         seconds. One step at a time: a reveal settled late still shows,
         and the next item gets its full time from now."""
@@ -277,7 +291,7 @@ class GuessTogetherGame:
         if state["phase"] == REVEAL and now >= state["reveal_until"]:
             if state["away"] or now - state["reveal_until"] > ps.AWAY_AFTER_MS:
                 return self._wait(state, cards, now)
-            return self._advance(state, cards, now)
+            return self._advance(state, cards, now, present)
         return state
 
     def view(self, state, viewer_slot):
