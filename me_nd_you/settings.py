@@ -111,6 +111,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.email_delivery",
+                "accounts.context_processors.database_reset_notice",
             ],
         },
     },
@@ -284,6 +285,9 @@ PURGE_TOKEN = config("PURGE_TOKEN", default="")
 # Change it when the policy changes so everyone is asked to agree again. A
 # version containing "draft" marks the pages as under review.
 POLICY_VERSION = "beta-2026-11-28-1"
+# Temporary beta notice shown after replacing the PostgreSQL database. Set to
+# false after users have had time to create accounts on the new database.
+DATABASE_RESET_NOTICE = config("DATABASE_RESET_NOTICE", default=True, cast=bool)
 # Chat message text is encrypted at rest (chat.crypto). CHAT_ENCRYPTION_KEYS
 # is one or more Fernet keys separated by commas: the first encrypts, all
 # decrypt (see `manage.py rotate_chat_keys`). It comes only from the

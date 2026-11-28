@@ -1,0 +1,45 @@
+{% if database_reset_notice %}
+  <dialog id="database-reset-dialog" class="database-reset-dialog" aria-labelledby="database-reset-title">
+    <h1 id="database-reset-title">A fresh start for Me &amp; You</h1>
+    <p>
+      We replaced the beta database. Accounts and couple or game data from
+      before this update may no longer be available.
+    </p>
+    <p>Create a new account to start again. If you had an invitation link, keep it ready.</p>
+    <a class="button" href="/accounts/register/">Create a new account</a>
+    <button type="button" class="secondary" id="database-reset-dismiss">I understand</button>
+  </dialog>
+  <script>
+    (function () {
+      const dialog = document.getElementById("database-reset-dialog");
+      const dismiss = document.getElementById("database-reset-dismiss");
+      if (!dialog) return;
+
+      const storageKey = "me-and-you-database-reset-notice-v1";
+      let alreadyDismissed = false;
+      try {
+        alreadyDismissed = window.localStorage.getItem(storageKey) === "dismissed";
+      } catch (_) {}
+      if (alreadyDismissed) return;
+
+      const closeNotice = () => {
+        try {
+          window.localStorage.setItem(storageKey, "dismissed");
+        } catch (_) {}
+        if (typeof dialog.close === "function") dialog.close();
+        else dialog.removeAttribute("open");
+      };
+
+      if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute("open", "");
+      }
+
+      dismiss.addEventListener("click", closeNotice);
+      dialog.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", closeNotice);
+      });
+    })();
+  </script>
+{% endif %}

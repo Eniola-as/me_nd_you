@@ -216,10 +216,34 @@
         margin-top: 4px;
         display: block;
       }
+      .database-reset-dialog {
+        width: calc(100% - 24px);
+        max-width: 430px;
+        margin: auto;
+        padding: 28px 22px 22px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 20px;
+        background: #181818;
+        color: #fff;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+        text-align: center;
+      }
+      .database-reset-dialog::backdrop {
+        background: rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(5px);
+      }
+      .database-reset-dialog h1 {
+        margin-bottom: 12px;
+      }
+      .database-reset-dialog p {
+        color: #ddd;
+        line-height: 1.5;
+      }
 
     </style>
   </head>
   <body>
+    {% include "accounts/_database_reset_notice.html" %}
     <div class="main-content">
       <div class="login-container">
         <svg viewBox="0 0 24 24" aria-hidden="true">
