@@ -54,6 +54,24 @@ class PageTests(TestCase):
                 self.assertNotIn(puzzle.hint, html)
         self.assertEqual(modes.current_mode(self.ann, self.space), "emoji")
 
+    def test_game_sounds_only_on_emoji_decoder_with_a_mute_button(self, _):
+        html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
+        for script in ("js/sound/engine.js", "js/sound/play-style.js", "js/sound/emoji-decoder-set.js"):
+            self.assertIn(script, html)
+        self.assertIn('id="emojiSoundBtn"', html)
+        self.assertIn("emojiCues.rebase()", html)  # A reconnect: nothing plays late.
+        modes.start(self.ann, self.space, "questions")
+        other = self.client.get(f"/s/{self.space.pk}/play/?mode=questions").content.decode()
+        self.assertNotIn("js/sound/", other)  # No other mode gets sound.
+
+    def test_settings_has_the_game_sounds_switch_for_this_device(self, _):
+        html = self.client.get(f"/s/{self.space.pk}/settings/").content.decode()
+        self.assertIn('id="sounds-toggle"', html)
+        self.assertIn("(this device)", html)
+        self.assertIn("js/sound/engine.js", html)
+        self.assertIn("meYouSound.setOn(storage, toggle.checked)", html)
+        self.assertIn("silent switch", html)
+
     def test_now_playing_and_presence_know_the_name(self, _):
         modes.start(self.ann, self.space, "emoji")
         from django.utils.html import strip_tags

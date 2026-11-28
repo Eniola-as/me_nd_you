@@ -158,6 +158,13 @@
         font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
+      #emojiSoundBtn {
+        flex: none;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 10px;
+        font-size: 18px;
+      }
       #emoji-timer.urgent {
         color: var(--accent);
         border-color: var(--accent);
@@ -650,6 +657,7 @@
     <div id="emoji-top" hidden>
       <p id="emoji-bar"></p>
       <p id="emoji-timer" aria-label="Seconds left" hidden></p>
+      <button type="button" id="emojiSoundBtn" class="secondary" aria-pressed="true">🔊</button>
     </div>
     <p id="emoji-final" role="status" hidden></p>
 
@@ -886,6 +894,11 @@
     <script src="{% static 'js/prompt-form.js' %}"></script>
     <script src="{% static 'js/turn-answers.js' %}"></script>
     <script src="{% static 'js/emoji-decoder.js' %}"></script>
+    {% if game == "emoji_decoder" %}
+      <script src="{% static 'js/sound/engine.js' %}"></script>
+      <script src="{% static 'js/sound/play-style.js' %}"></script>
+      <script src="{% static 'js/sound/emoji-decoder-set.js' %}"></script>
+    {% endif %}
     <script>
       const params = new URLSearchParams(window.location.search);
       const mode = params.get("mode");
@@ -1085,6 +1098,9 @@
         url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}{{ space_ws }}room/${game}/${encodeURIComponent(mode)}/`,
         onState: turnBased ? renderTurns : answering ? renderAnswers : picking ? renderPicks
           : mixed ? renderMixed : decoding ? renderEmoji : renderRoomState,
+        onOpen() {
+          if (decoding) emojiCues.rebase(); // Nothing that happened meanwhile plays late.
+        },
         onError(error) {
           if (pendingGuess && error.requestId === pendingGuess.id) {
             if (error.reason === "stale") {
@@ -1169,6 +1185,36 @@
         return document.getElementById(id);
       }
 
+      // Game sounds (static/js/sound/): Emoji Decoder's own set; on by default,
+      // off kept on this device; nothing until the first tap.
+      const emojiSound = decoding && window.meYouSound
+        ? window.meYouSound.createSoundEngine({ storage: (() => { try { return window.localStorage; } catch (e) { return null; } })() })
+        : null;
+      const emojiCues = decoding && window.playStyleSound ? window.playStyleSound.createCueTracker()
+        : { next: () => [], rebase() {} };
+      const emojiMusic = {}; // On-pace's memory, between ticks.
+
+      function showSound() {
+        const on = emojiSound ? emojiSound.isOn() : false;
+        const button = emojiEl("emojiSoundBtn");
+        button.textContent = on ? "🔊" : "🔇";
+        button.setAttribute("aria-pressed", String(on));
+        button.setAttribute("aria-label", on ? "Game sounds on. Tap to mute." : "Game sounds off. Tap to turn on.");
+      }
+
+      if (decoding && emojiSound) {
+        emojiSound.register("emoji", window.meYouSoundSets.emojiDecoder);
+        const unlock = () => emojiSound.unlock();
+        for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, unlock, { capture: true });
+        emojiEl("emojiSoundBtn").addEventListener("click", () => {
+          emojiSound.setOn(!emojiSound.isOn());
+          showSound();
+        });
+        showSound();
+      } else {
+        emojiEl("emojiSoundBtn").hidden = true;
+      }
+
       if (decoding) {
         emojiPanel.hidden = false;
         emojiEl("emoji-top").hidden = false;
@@ -1251,6 +1297,11 @@
           emojiNudged = due;
           room.act("tick");
         }
+        if (emojiSound) {
+          const music = window.playStyleSound.chooseLayers(emojiState,
+            { best: emojiMessage && emojiMessage.best_round, secondsLeft: left }, emojiMusic);
+          emojiSound.setLayers(music.layers, music.countdown);
+        }
       }
 
       function renderEmoji(message) {
@@ -1274,6 +1325,7 @@
           }
         }
         const view = window.emojiDecoder.panel(state, names, message.best_round);
+        if (emojiSound) for (const cue of emojiCues.next(message)) emojiSound.play(cue.cue, cue);
         if (state.current && state.current.key !== previousKey) {
           emojiGuess.value = "";
           cardFront.classList.add("emoji-face");
