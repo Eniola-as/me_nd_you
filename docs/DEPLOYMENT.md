@@ -271,8 +271,10 @@ Limits:
   couple space each; one membership per space), then drops the old
   one-space rule. Adding only; existing spaces are couple spaces.
 - `game/migrations/0015_emoji_puzzles.py` adds Emoji Decoder's puzzles
-  from `game/data/emoji_puzzles.tsv` and prints `Emoji puzzles: N in the
-  bank, 122 expected.` in the build log. Adding only.
+  from `game/data/emoji_puzzles.tsv` and prints `Emoji puzzles: 514 in
+  the bank (easy 184, medium 218, hard 112); 514 expected (easy 184,
+  medium 218, hard 112).` in the build log. Adding only. It stops, adding
+  nothing, if a hint gives its answer away or an emoji is used twice.
 - `game/migrations/0014_question_audience.py` marks the questions for
   friends from `game/data/friends_audience.tsv` and prints `Audience: N
   questions marked for friends too, 1404 expected.` in the build log. A

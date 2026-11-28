@@ -71,6 +71,15 @@ def accepted(answer, alternatives):
     return sorted({form for form in (normalise(answer), *(normalise(a) for a in alternatives)) if form})
 
 
+_TONES_AND_VARIATIONS = re.compile("[\U0001F3FB-\U0001F3FF︎️]")
+
+
+def emoji_key(text):
+    """A puzzle's emoji, compared without skin tones or variation marks: two
+    puzzles may not share one (owner, 2026-11-28)."""
+    return _TONES_AND_VARIATIONS.sub("", text or "")
+
+
 def hint_leaks(answer, alternatives, hint):
     """The answer and alternatives found inside the hint, ignoring case,
     accents, punctuation and spaces. A puzzle must have none."""

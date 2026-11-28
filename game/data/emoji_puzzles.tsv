@@ -19,8 +19,8 @@ emoji	answer	alternatives	category	difficulty	hint	level	audience
 👧🏾🏚️	Omo Ghetto	Omo Ghetto The Saga	Movies	hard	Funke Akindele's story of a tough girl from the hood	sweet	friends_ok
 ⚔️🍲🛣️	Battle on Buka Street		Movies	hard	Funke Akindele comedy about two rival food sellers	sweet	friends_ok
 😌⬇️	Calm Down		Music	easy	Rema's worldwide hit	sweet	friends_ok
-❤️🤏🏾	Love Nwantiti	Love Nwantinti	Music	medium	CKay's song that went viral on TikTok	sweet	friends_ok
-🔚🔚	Last Last		Music	medium	Burna Boy's 2022 breakup anthem	sweet	friends_ok
+❤️🤏🏾	Love Nwantiti	Love Nwantinti	Music	medium	CKay's love song that went viral worldwide in 2021	sweet	friends_ok
+🔚🔚	Last Last		Music	medium	The African Giant's 2022 breakup anthem	sweet	friends_ok
 🍂⬇️	Fall		Music	medium	Davido song with a famously long-running video	sweet	friends_ok
 🚫📱	Unavailable		Music	medium	Davido song from 2023 about being too busy	sweet	friends_ok
 💧	Water		Music	easy	Tyla's 2023 song with a famous dance challenge	sweet	friends_ok
@@ -63,12 +63,12 @@ emoji	answer	alternatives	category	difficulty	hint	level	audience
 ⚽🦅🇳🇬	Super Eagles		Sport	easy	Nigeria's men's national football team	sweet	friends_ok
 ⚽🦅👩🏾	Super Falcons		Sport	medium	Nigeria's record-winning women's national team	sweet	friends_ok
 👑🏀	LeBron James	King James|LeBron|Lebron	Sport	medium	NBA legend who has played for Cleveland, Miami and the Lakers	sweet	friends_ok
-🐐⚽🇦🇷	Lionel Messi	Messi|Leo Messi	Sport	medium	Argentina's World Cup-winning captain	sweet	friends_ok
+🐐⚽🇦🇷	Lionel Messi	Messi|Leo Messi	Sport	medium	Argentina's captain who finally lifted the trophy in 2022	sweet	friends_ok
 ⚡🏃🏾‍♂️	Usain Bolt	Bolt	Sport	easy	Jamaican sprinter, the fastest man ever timed	sweet	friends_ok
 🏆⚽🌍	World Cup	FIFA World Cup|The World Cup	Sport	easy	The biggest football tournament, every four years	sweet	friends_ok
 🗽🍎	New York	Big Apple|The Big Apple|New York City|NYC	Places	easy	The city that never sleeps	sweet	friends_ok
 🗼🥐	Paris		Places	easy	City of lights and love	sweet	friends_ok
-🌉🚦🌊	Lagos	Eko	Places	medium	Home of Third Mainland Bridge and legendary traffic	sweet	friends_ok
+🌉🚦🌊	Lagos	Eko	Places	medium	Centre of Excellence, famous for legendary traffic	sweet	friends_ok
 ⛰️🪨🇳🇬	Zuma Rock		Places	hard	Huge rock near Abuja, once printed on the 100 naira note	sweet	friends_ok
 🐫🔺	Egypt	Pyramids|The Pyramids	Places	easy	North African country, home of the Sphinx and the Nile	sweet	friends_ok
 💍❓	Will you marry me	Marry me|Proposal|Marriage proposal	Couples	easy	The question asked on one knee	sweet	couple_only
@@ -121,3 +121,395 @@ emoji	answer	alternatives	category	difficulty	hint	level	audience
 🌙🦉	Night owl		General	hard	Someone who's most awake late at night	sweet	friends_ok
 👼🏹❤️	Cupid's arrow	Cupid|Cupids arrow	Couples	hard	What hits you when you fall in love	sweet	couple_only
 🍾❓	Pop the question		Couples	hard	Another way to say propose	sweet	couple_only
+🦷🖌️	Toothbrush	Tooth brush	Words	easy	You use it twice a day in the bathroom	sweet	friends_ok
+🔥🚚	Fire truck	Fire engine|Firetruck	Words	easy	Red vehicle with a siren and a long ladder	sweet	friends_ok
+🍳🎂	Pancake	Pancakes|Pan cake	Words	medium	Flat breakfast treat you flip	sweet	friends_ok
+🥛🤝	Milkshake	Milk shake	Words	medium	Cold creamy drink, often made in a blender	sweet	friends_ok
+🐮👦	Cowboy	Cow boy	Words	easy	Rides a horse and wears a big hat in westerns	sweet	friends_ok
+☀️🌸	Sunflower	Sun flower	Words	easy	Tall yellow bloom that turns to face the sky	sweet	friends_ok
+🌲🍎	Pineapple	Pine apple	Words	medium	Spiky tropical fruit, sweet and juicy	sweet	friends_ok
+🥵🐶	Hot dog	Hotdog	Words	easy	Sausage in a soft bun	sweet	friends_ok
+🌙💡	Moonlight	Moon light	Words	easy	Soft glow in the night sky	sweet	friends_ok
+❤️🐦	Lovebirds	Lovebird|Love birds|Love bird	Words	easy	Small colourful parrots that always come in pairs	sweet	friends_ok
+🧺⚽	Basketball	Basket ball	Words	medium	Sport with hoops and dribbling	sweet	friends_ok
+🥵🍫	Hot chocolate	Hot cocoa	Words	easy	Warm cocoa drink for a cold night	sweet	friends_ok
+🌊🐴	Seahorse	Sea horse	Words	easy	Tiny ocean creature where the dad carries the babies	sweet	friends_ok
+🌧️🧥	Raincoat	Rain coat	Words	easy	Wear it so you don't get soaked outside	sweet	friends_ok
+🦶⚽	Football	Soccer|Foot ball	Words	easy	The world's most popular sport, 11 players a side	sweet	friends_ok
+👁️🍬	Eye candy	Eyecandy	Words	medium	Someone nice to look at	sweet	friends_ok
+💧🍈	Watermelon	Water melon	Words	medium	Big green fruit, red inside with black seeds	sweet	friends_ok
+🧠🧼	Brainwash	Brain wash|Brainwashed	Words	medium	Make someone believe something through pressure	sweet	friends_ok
+☕🎂	Cupcake	Cup cake|Cupcakes	Words	medium	Small sweet treat baked in a paper case	sweet	friends_ok
+☀️👓	Sunglasses	Sun glasses|Shades	Words	easy	Dark lenses for a bright day	sweet	friends_ok
+☀️⬇️	Sunset	Sun set	Words	easy	When the sky turns orange in the evening	sweet	friends_ok
+☀️⬆️	Sunrise	Sun rise	Words	easy	The very start of the morning	sweet	friends_ok
+📚🐛	Bookworm	Book worm	Words	medium	Someone who reads all the time	sweet	friends_ok
+🏠⛵	Houseboat	House boat	Words	medium	You can live on the water in this	sweet	friends_ok
+❄️⚾	Snowball	Snow ball|Snowballs	Words	easy	Cold round thing kids throw in winter	sweet	friends_ok
+🦶🖨️	Footprint	Foot print|Footprints	Words	medium	The mark you leave in wet sand	sweet	friends_ok
+💡🏠	Lighthouse	Light house	Words	medium	Tall tower that guides ships at night	sweet	friends_ok
+🔥🪰	Firefly	Fire fly|Fireflies	Words	medium	Bug that glows in the dark	sweet	friends_ok
+🌧️🎀	Rainbow	Rain bow	Words	medium	Seven colours across the sky after a shower	sweet	friends_ok
+👂💍	Earring	Earrings|Ear ring	Words	medium	Jewellery that hangs from a lobe	sweet	friends_ok
+🐱🐟	Catfish	Cat fish	Words	medium	Whiskered river fish, or someone faking their profile online	sweet	friends_ok
+🐷🏦	Piggy bank	Piggybank	Words	easy	Where kids drop their coins	sweet	friends_ok
+🐝🏠	Beehive	Bee hive	Words	easy	Where honey is made	sweet	friends_ok
+🍎🥧	Apple pie	Applepie	Words	easy	Classic dessert with a golden crust	sweet	friends_ok
+🔵🦷	Bluetooth	Blue tooth	Words	easy	How your earbuds connect to your phone	sweet	friends_ok
+⬛🕳️	Black hole	Blackhole	Words	easy	Space region so strong not even light escapes	sweet	friends_ok
+🐼🥋	Kung Fu Panda	Kungfu Panda	Movies	easy	Clumsy bear becomes the Dragon Warrior	sweet	friends_ok
+🚗⚡🏁	Cars		Movies	easy	Lightning McQueen races to win the Piston Cup	sweet	friends_ok
+🧸🤠🚀	Toy Story		Movies	easy	Woody and Buzz come alive when nobody is looking	sweet	friends_ok
+👸🐸	The Princess and the Frog	Princess and the Frog	Movies	easy	Tiana kisses a prince with a croaky voice	sweet	friends_ok
+🦇👨	Batman	The Batman|Bat man	Movies	easy	Gotham's Dark Knight	sweet	friends_ok
+🧜‍♀️🐚	The Little Mermaid	Little Mermaid	Movies	easy	Ariel trades her voice for legs	sweet	friends_ok
+🐉🎓	How to Train Your Dragon		Movies	medium	Hiccup befriends Toothless	sweet	friends_ok
+🍫🏭	Charlie and the Chocolate Factory	Willy Wonka|Wonka|Willy Wonka and the Chocolate Factory	Movies	medium	A golden ticket into a sweet maker's world	sweet	friends_ok
+👑🦍	King Kong	Kong	Movies	easy	Giant ape climbs the Empire State Building	sweet	friends_ok
+⚡👓🧙	Harry Potter		Movies	easy	Boy wizard with a lightning-shaped scar	sweet	friends_ok
+👽☎️🏠	E.T.	ET|E.T. the Extra-Terrestrial|Extra Terrestrial	Movies	easy	Friendly alien left behind on Earth	sweet	friends_ok
+👩🐶🍝	Lady and the Tramp		Movies	medium	Two dogs share a spaghetti kiss	sweet	friends_ok
+🐘✈️	Dumbo		Movies	medium	Baby elephant whose giant ears let him fly	sweet	friends_ok
+🧞🪔	Aladdin		Movies	easy	Street boy, a magic lamp and three wishes	sweet	friends_ok
+🐻🍯	Winnie the Pooh	Winnie-the-Pooh|Pooh|Pooh Bear	Movies	easy	Bear who loves honey in the Hundred Acre Wood	sweet	friends_ok
+👨‍🚀🕳️⏳	Interstellar		Movies	hard	Astronauts travel through a wormhole to save humanity	sweet	friends_ok
+🦸‍♂️🛡️🇺🇸	Captain America		Movies	easy	Super soldier with a star shield	sweet	friends_ok
+🔨⚡	Thor		Movies	easy	Marvel god with a hammer	sweet	friends_ok
+💚😡💪	Hulk	The Incredible Hulk|Incredible Hulk	Movies	easy	Big green Avenger who smashes when angry	sweet	friends_ok
+🐜👨	Ant-Man	Antman|Ant Man	Movies	easy	Marvel hero who shrinks to tiny size	sweet	friends_ok
+⭐⚔️🌌	Star Wars	Starwars	Movies	easy	Lightsabers in a galaxy far, far away	sweet	friends_ok
+😀😢😡🧠	Inside Out		Movies	medium	Joy, Sadness and friends run a girl's mind	sweet	friends_ok
+💀🎸🌼	Coco		Movies	medium	A boy visits the Land of the Dead on Día de Muertos	sweet	friends_ok
+🌊🛶🌺	Moana		Movies	medium	Island girl sails across the ocean with Maui	sweet	friends_ok
+🐟🔍💙	Finding Dory		Movies	medium	Forgetful blue tang searches for her family	sweet	friends_ok
+🍎👸🏻⛏️	Snow White	Snow White and the Seven Dwarfs	Movies	easy	A poisoned fruit and seven little miners	sweet	friends_ok
+👠🎃	Cinderella		Movies	easy	Glass slipper and a pumpkin carriage	sweet	friends_ok
+🌹👹	Beauty and the Beast		Movies	easy	A rose, a curse and a talking teapot	sweet	friends_ok
+🤖🌱	WALL-E	Wall-E|Walle|Wall E	Movies	medium	Lonely robot cleans up an empty Earth	sweet	friends_ok
+👨‍👩‍👧‍👦🦸	The Incredibles	Incredibles	Movies	medium	A whole family of superheroes	sweet	friends_ok
+🧟🌍⚔️	World War Z		Movies	hard	Brad Pitt races against a zombie pandemic	sweet	friends_ok
+🃏🤡	Joker	The Joker	Movies	easy	Gotham's laughing villain gets his own film	sweet	friends_ok
+👠🌪️🦁	The Wizard of Oz	Wizard of Oz	Movies	medium	Dorothy follows the yellow brick road	sweet	friends_ok
+🐷🕸️	Charlotte's Web	Charlottes Web	Movies	hard	A spider writes words to save a pig	sweet	friends_ok
+🏐🏝️	Cast Away	Castaway	Movies	medium	Tom Hanks stranded with a volleyball named Wilson	sweet	friends_ok
+🏃‍♂️🍫📦	Forrest Gump		Movies	hard	Life is like a box of chocolates	sweet	friends_ok
+🦹‍♂️💛👓	Despicable Me		Movies	medium	Gru plans to steal the moon	sweet	friends_ok
+💛👓👓	Minions	Minion	Movies	easy	Little yellow helpers who love bananas	sweet	friends_ok
+🏎️💨😠	Fast and Furious	Fast & Furious|The Fast and the Furious|Furious	Movies	easy	Vin Diesel, family and street racing	sweet	friends_ok
+🐒🌴👦	Tarzan		Movies	medium	Raised by gorillas in the jungle	sweet	friends_ok
+🦂👑	The Scorpion King	Scorpion King	Movies	hard	The Rock as an ancient warrior king	sweet	friends_ok
+🧊🦣🐿️	Ice Age		Movies	easy	Sid, Manny and a squirrel chasing an acorn	sweet	friends_ok
+🐧🕺	Happy Feet		Movies	medium	Penguin who can't sing but can tap-dance	sweet	friends_ok
+🦓🦁🦒🦛	Madagascar		Movies	medium	Zoo animals stranded on an island off Africa	sweet	friends_ok
+🍸🔫🤵	James Bond	007|Bond|Double O Seven	Movies	medium	Shaken, not stirred	sweet	friends_ok
+🤵👰🔫	Mr. & Mrs. Smith	Mr and Mrs Smith|Mr & Mrs Smith	Movies	hard	Brad and Angelina play secret spies married to each other	sweet	friends_ok
+🐦⚰️👑	Anikulapo		Nollywood	hard	Kunle Afolayan's tale of a man brought back to life by a mystical bird	sweet	friends_ok
+⚔️⚔️	Jagun Jagun	Jagunjagun	Nollywood	hard	Femi Adebayo's epic about a warrior's warrior	sweet	friends_ok
+⬛📖	The Black Book	Black Book	Nollywood	medium	Richard Mofe-Damijo seeks revenge in this Netflix thriller	sweet	friends_ok
+🏙️🔫🦹	Gangs of Lagos		Nollywood	medium	Amazon Prime crime drama set in Isale Eko	sweet	friends_ok
+👴💰👨‍👩‍👧‍👦	Chief Daddy		Nollywood	hard	A billionaire dies and everyone scrambles for his will	sweet	friends_ok
+👩‍🎓🤪	Jenifa	Jenifa's Diary|Everybody Loves Jenifa|Jenifas Diary	Nollywood	medium	Funke Akindele's famous village girl who moves to the city	sweet	friends_ok
+🧔✈️🇬🇧	Osuofia in London		Nollywood	medium	Nkem Owoh's village man travels abroad to claim an inheritance	sweet	friends_ok
+👦🏾👦🏾😂	Aki and Pawpaw	Aki and Paw Paw|Aki na Ukwa|Aki and Paw-Paw	Nollywood	medium	Chinedu Ikedieze and Osita Iheme's famous mischievous duo	sweet	friends_ok
+👩🏾👦🏾👦🏾👦🏾👦🏾👦🏾	A Tribe Called Judah	Tribe Called Judah	Nollywood	medium	Funke Akindele's record breaker about a mother and her five sons	sweet	friends_ok
+😎👨🏾👨🏾👨🏾	Merry Men	Merry Men: The Real Yoruba Demons	Nollywood	hard	Charming Abuja gentlemen who outsmart the corrupt rich	sweet	friends_ok
+💄👠👯‍♀️	Glamour Girls		Nollywood	hard	1994 classic about glamorous big-city socialites	sweet	friends_ok
+🏚️🏘️🌃	Shanty Town	Shantytown	Nollywood	medium	Netflix series about women trying to escape a city crime world	sweet	friends_ok
+🩸👭	Blood Sisters		Nollywood	medium	Netflix thriller: two best friends on the run after a wedding plan turns deadly	sweet	friends_ok
+🌸🧴✨	Essence		Music	medium	Duet with Tems that made Afrobeats a global summer hit	sweet	friends_ok
+🇵🇪	Peru		Music	easy	YBNL star's hit named after a South American country	sweet	friends_ok
+🤳💸😎	Buga	Buga (Lo Lo Lo)|Buga lo lo lo	Music	medium	Kizz Daniel and Tekno tell you to show off	sweet	friends_ok
+💰💰💰✍️	Commas		Music	hard	Ayra Starr's 2024 song about counting her money	sweet	friends_ok
+🛣️🏙️🚌	Ojuelegba		Music	hard	Starboy's song about the busy area where he hustled	sweet	friends_ok
+🇿🇦🏘️	Soweto		Music	medium	Victony's hit named after a South African township	sweet	friends_ok
+🧳✈️👨🏾	Kwaku the Traveller	Kwaku The Traveler	Music	hard	Black Sherif's song about a wanderer	sweet	friends_ok
+🤖💀💔	Terminator		Music	hard	King Promise warns a lady who keeps breaking hearts	sweet	friends_ok
+🤫🤐	Fem		Music	hard	Davido tells his critics to keep quiet	sweet	friends_ok
+🔎👨🏾❓	Johnny		Music	hard	Yemi Alade is searching everywhere for this cheating man	sweet	friends_ok
+🌍👸🏾	African Queen		Music	easy	2Face Idibia's timeless love song	sweet	friends_ok
+👰🏾💃🏾	Ada Ada		Music	medium	Flavour's wedding favourite for every bride	sweet	friends_ok
+⚡🕺	Electricity		Music	easy	Pheelz and Davido's shocking 2022 hit	sweet	friends_ok
+🩸😇	Bloody Samaritan		Music	medium	Ayra Starr's 2021 hit about not caring what people say	sweet	friends_ok
+🔥🔥🌡️	Gbona		Music	medium	African Giant song whose title means 'hot'	sweet	friends_ok
+🏙️👦🏾👦🏾	City Boys		Music	medium	African Giant's 2023 anthem for the big-town crew	sweet	friends_ok
+🤫⬇️❤️	On the Low		Music	hard	African Giant wants to keep the love secret	sweet	friends_ok
+❤️🐢	Love Me JeJe	Love Me Jeje|Love me jeje	Music	hard	Tems asks for a gentle love in this 2024 song	sweet	friends_ok
+🆓🧠	Free Mind		Music	hard	Tems wants her thoughts to be at peace	sweet	friends_ok
+⬆️⬆️⬆️	Higher		Music	medium	Tems song that just keeps going up	sweet	friends_ok
+💍👩👩👩	Single Ladies	Single Ladies (Put a Ring on It)	Music	easy	Queen Bey says 'put a ring on it'	sweet	friends_ok
+🧟💃	Thriller		Music	medium	Michael Jackson's zombie dance video	sweet	friends_ok
+💃👑	Dancing Queen		Music	easy	ABBA's disco classic	sweet	friends_ok
+🎆	Firework	Fireworks	Music	easy	Katy Perry says 'baby, you're a...'	sweet	friends_ok
+🦁🗣️	Roar		Music	easy	Katy Perry's 'eye of the tiger' anthem	sweet	friends_ok
+😀👏	Happy		Music	easy	Pharrell's clap-along song	sweet	friends_ok
+💎💎	Diamonds		Music	easy	Rihanna says 'shine bright like one'	sweet	friends_ok
+🌸💐	Flowers		Music	easy	Miley Cyrus can buy herself these	sweet	friends_ok
+😎💡	Blinding Lights		Music	medium	The Weeknd's synthwave smash	sweet	friends_ok
+😈👨	Bad Guy	Badguy	Music	medium	Billie Eilish's whispery hit, 'duh'	sweet	friends_ok
+☎️🔔	Hotline Bling		Music	medium	Toronto rapper says you used to call him on his cell phone	sweet	friends_ok
+🎳🌊	Rolling in the Deep		Music	hard	Adele's angry breakup anthem	sweet	friends_ok
+👤❤️👉	Someone Like You		Music	hard	Adele's piano breakup ballad	sweet	friends_ok
+⬆️🏙️🕺	Uptown Funk		Music	medium	Mark Ronson smash: 'don't believe me, just watch'	sweet	friends_ok
+🐢🐢🎶	Despacito		Music	hard	Luis Fonsi's Spanish summer hit that means 'slowly'	sweet	friends_ok
+🐴🕺🇰🇷	Gangnam Style		Music	medium	PSY's horse-riding dance	sweet	friends_ok
+👶🦈	Baby Shark		Music	easy	Doo doo doo doo doo doo	sweet	friends_ok
+❄️👸🎤	Let It Go		Music	medium	Elsa's famous song as she builds an ice palace	sweet	friends_ok
+🍉🍬	Watermelon Sugar		Music	medium	Harry Styles' fruity summer hit	sweet	friends_ok
+☕	Espresso		Music	medium	Sabrina Carpenter's 2024 hit named after a strong coffee	sweet	friends_ok
+☀️⏰	Golden Hour		Music	medium	JVKE's piano love song	sweet	friends_ok
+🧘‍♀️⬆️✨	Levitating		Music	hard	Dua Lipa floats among the stars	sweet	friends_ok
+😇⭕	Halo		Music	medium	Queen Bey sees an angel's ring around you	sweet	friends_ok
+💜🌧️	Purple Rain		Music	easy	Prince's legendary ballad	sweet	friends_ok
+💛⭐	Yellow		Music	easy	Coldplay says 'look at the stars'	sweet	friends_ok
+🧨	Dynamite		Music	easy	BTS's disco-pop smash	sweet	friends_ok
+😈💘	Bad Romance		Music	medium	Lady Gaga, 'rah rah ah-ah-ah'	sweet	friends_ok
+☠️💋	Toxic		Music	medium	Britney Spears' poisonous kiss	sweet	friends_ok
+🌧️⬇️🙋‍♀️	Rain on Me		Music	hard	Lady Gaga and Ariana Grande dance through a storm	sweet	friends_ok
+🙏➡️	Thank U, Next	Thank You Next|thank u next|Thank you, next	Music	medium	Ariana Grande moves on from her exes	sweet	friends_ok
+7️⃣💍	7 Rings	Seven Rings	Music	easy	Ariana Grande buys jewellery for her friends	sweet	friends_ok
+👴🏙️🛣️	Old Town Road		Music	medium	Lil Nas X rides a horse to country-rap fame	sweet	friends_ok
+❤️📖	Love Story		Music	easy	Romeo and Juliet pop song from 2008	sweet	friends_ok
+💭🔊	Thinking Out Loud		Music	medium	Ed Sheeran's first-dance favourite	sweet	friends_ok
+1️⃣0️⃣0️⃣0️⃣📅	A Thousand Years	1000 Years|Thousand Years	Music	hard	Christina Perri's wedding song from Twilight	sweet	friends_ok
+🚒👦🏾	Fireboy DML	Fireboy|Fire boy	Music	easy	YBNL star behind 'Jealous' and 'Vibration'	sweet	friends_ok
+2️⃣👴🏾	2Baba	2face|Two Baba|2face Idibia|Tuface|2 Baba	Music	medium	Legendary singer born Innocent Idibia	sweet	friends_ok
+🧊🤴🏾	Ice Prince		Music	easy	Rapper from Jos famous for 'Oleku'	sweet	friends_ok
+🙋🏾‍♂️😌	Mr Eazi	Mr Easy|Mister Easy|Mister Eazi	Music	medium	'Leg Over' singer and emPawa founder	sweet	friends_ok
+🧊🎲	Ice Cube		Music	easy	West Coast rapper and Friday actor	sweet	friends_ok
+👀🐶	Snoop Dogg	Snoop|Snoop Dog	Music	medium	West Coast rapper with a famously laid-back drawl	sweet	friends_ok
+🦆♂️	Drake		Music	hard	Toronto rapper, 'Started from the bottom'	sweet	friends_ok
+🍬🍬	Eminem	M&M|Marshall Mathers	Music	hard	Detroit rapper behind 'Lose Yourself'	sweet	friends_ok
+🐝🔛🌊	Beyoncé	Beyonce|Queen B	Music	hard	Superstar who rose with Destiny's Child	sweet	friends_ok
+🧵✂️💨	Taylor Swift	Taylor	Music	hard	Pop star of the Eras Tour	sweet	friends_ok
+📜🔨	Will Smith		Movies	hard	Actor from Bad Boys and Men in Black	sweet	friends_ok
+👦🏻🔴🪐	Bruno Mars		Music	hard	Singer of '24K Magic' and 'Grenade'	sweet	friends_ok
+🏍️🧍🏾	Okada		Naija	easy	Motorbike taxi weaving through traffic	sweet	friends_ok
+🛺	Keke	Keke Napep|Keke Marwa|Tricycle	Naija	easy	Three-wheeled taxi for short trips	sweet	friends_ok
+🚗🚗🚗🐢	Go-slow	Go slow|Goslow|Hold-up|Hold up	Naija	medium	When cars barely move on Third Mainland	sweet	friends_ok
+💡❌😩	NEPA took light	NEPA has taken light|No light|Light don go|Nepa take light|They took light	Naija	medium	When the power cuts in the middle of your movie	sweet	friends_ok
+👍🏾🚶🏾🏠⚡	I better pass my neighbour	I pass my neighbour|I better pass my neighbor|I pass my neighbor	Naija	hard	Nickname for a small petrol generator	sweet	friends_ok
+👩🏾🍛	Mama Put	Mama put	Naija	medium	Roadside food seller who dishes your plate	sweet	friends_ok
+🍛⚔️🇬🇭	Jollof wars	Jollof war	Naija	medium	Endless online fight with our neighbours over whose rice is best	sweet	friends_ok
+🍴🎉🍾	Chop life	Chop life crew	Naija	medium	Enjoy yourself and spend on fun	sweet	friends_ok
+💥👊	Gbas gbos	Gbas gbos!|Gbasgbos	Naija	hard	The sound of a fight breaking out	sweet	friends_ok
+🤏🍢	Small chops	Smallchops	Naija	easy	Party tray of samosa, spring rolls and gizdodo	sweet	friends_ok
+💧🛍️	Pure water	Sachet water|Purewater	Naija	easy	The little bag you bite open on a hot day	sweet	friends_ok
+🌺🥤	Zobo	Zobo drink	Naija	medium	Deep purple hibiscus drink	sweet	friends_ok
+🍌🔥🐟	Boli and fish	Bole and fish|Boli|Bole	Naija	hard	Roasted plantain with fish, Port Harcourt style	sweet	friends_ok
+🐐🍲🌶️	Isi ewu	Isiewu	Naija	hard	Spicy goat head delicacy	sweet	friends_ok
+👩🏾🎀	Gele		Naija	easy	Big head tie women wear to parties	sweet	friends_ok
+🇳🇬🚫🔚	Naija no dey carry last	Nigeria no dey carry last|Naija no carry last	Naija	hard	Nigerians never come behind	sweet	friends_ok
+🤯😮	E choke	It choke|E don choke	Naija	hard	Slang for something so impressive it leaves you speechless	sweet	friends_ok
+🛋️💆🏾‍♀️✨	Soft life	Softlife|Soft living	Naija	medium	Living with ease: no stress, just enjoyment	sweet	friends_ok
+💪🏾👑	Odogwu		Naija	hard	A great man, a giant among men	sweet	friends_ok
+🙏🏾	Abeg		Naija	medium	Pidgin for 'please'	sweet	friends_ok
+🍺🎉	Shayo		Naija	medium	Going out to drink and enjoy	sweet	friends_ok
+🚗✈️🇳🇬	Tokunbo	Tokunbo car	Naija	medium	Imported fairly-used car	sweet	friends_ok
+3️⃣🏝️🌉	Third Mainland Bridge	Third Mainland|3rd Mainland Bridge|3rd Mainland	Places	medium	Long crossing over the lagoon to the Island	sweet	friends_ok
+👗🪨	Aso Rock	Aso Villa	Places	medium	Seat of the presidency in Abuja	sweet	friends_ok
+🎭🎉🦀	Calabar Carnival	Calabar carnival festival	Naija	medium	Africa's biggest street party, every December in Cross River	sweet	friends_ok
+👻⚪🎩	Eyo Festival	Eyo|Adamu Orisha	Naija	hard	Masquerades in flowing white robes on the Island	sweet	friends_ok
+🐎🐎🎺	Durbar	Durbar festival	Naija	hard	Horse-riding festival of northern emirates	sweet	friends_ok
+🎣🐟🏆	Argungu	Argungu fishing festival|Argungu festival	Naija	hard	Kebbi festival where thousands catch fish by hand	sweet	friends_ok
+🇳🇬🎬	Nollywood		Naija	easy	Nigeria's film industry	sweet	friends_ok
+👁️🏠📺	Big Brother Naija	BBNaija|BBN|Big Brother|BB Naija	TV	easy	Reality show where housemates get evicted	sweet	friends_ok
+🇳🇬💵	Naira		Naija	easy	Nigeria's currency	sweet	friends_ok
+🚌🛑	Bus stop	Busstop|Bus-stop	Naija	easy	Where you wait for your ride	sweet	friends_ok
+🚌💪🏾💵	Agbero	Agberos	Naija	medium	Tough guy collecting fees at the motor park	sweet	friends_ok
+🚌🗣️	Conductor	Bus conductor	Naija	medium	Shouts the route and collects the fare	sweet	friends_ok
+🌴🍷	Palm wine	Palmwine|Emu|Palm-wine	Naija	easy	Sweet sap drink tapped from a tree	sweet	friends_ok
+🥜👴🏾	Kola nut	Kolanut|Obi|Kola	Naija	medium	Elders break it to welcome guests	sweet	friends_ok
+👰🏾💰	Bride price	Brideprice|Dowry	Naija	medium	Paid by the groom's family at the traditional marriage	sweet	couple_only
+👰🏾🥁🎊	Traditional wedding	Trad|Traditional marriage|Trad wedding	Naija	easy	Ceremony where both families meet, with drums and spraying money	sweet	couple_only
+👂🗣️👀	Amebo	Gossip|Amebor	Naija	medium	Nosy person who spreads everyone's business	sweet	friends_ok
+🌭🛍️🚗	Gala	Gala sausage roll	Naija	medium	Sausage roll sold to you in traffic	sweet	friends_ok
+🍚🍅🍗	Rice and stew	Rice & stew|White rice and stew|Rice and chicken	Food	easy	Sunday lunch in every Nigerian home	sweet	friends_ok
+🍞🥚	Bread and egg	Egg and bread	Food	easy	Quick Naija breakfast	sweet	friends_ok
+🍠🥣🌶️	Yam porridge	Asaro|Yam pottage	Food	medium	Soft, peppery one-pot of tuber	sweet	friends_ok
+🌶️🐌	Peppered snail	Pepper snail|Snail|Peppered snails	Food	medium	Slow-moving delicacy cooked very spicy	sweet	friends_ok
+🍜🥚🎓	Indomie	Indomie noodles|Noodles	Food	easy	Quick meal every student lives on	sweet	friends_ok
+🥥🍚	Coconut rice		Food	medium	Party rice cooked with a tropical milk	sweet	friends_ok
+🍳🍚	Fried rice		Food	easy	Party rice with green peas and carrots	sweet	friends_ok
+🥩🥧	Meat pie	Meatpie	Food	easy	Flaky pastry filled with minced beef and potato	sweet	friends_ok
+🌯🌙	Shawarma	Shawama|Shwarma	Food	medium	Night-time wrap of chicken, sausage and cream	sweet	friends_ok
+🌽❄️	Cornflakes	Corn flakes	Food	medium	Breakfast cereal of toasted golden grain	sweet	friends_ok
+🧀🎂	Cheesecake	Cheese cake	Food	medium	Creamy dessert on a biscuit base	sweet	friends_ok
+🍖🍔	Hamburger	Burger	Food	easy	Patty between two buns	sweet	friends_ok
+🧊🧴	Ice cream	Icecream	Food	medium	Cold sweet scoop on a cone	sweet	friends_ok
+🍇🍎	Grapefruit	Grape fruit	Food	medium	Sour pink citrus for breakfast	sweet	friends_ok
+🇫🇷🍟	French fries	Fries|Chips	Food	easy	Golden potato sticks	sweet	friends_ok
+🍔👑	Burger King		Brands	easy	Fast-food chain famous for the Whopper	sweet	friends_ok
+🍎📱	Apple		Brands	easy	Company that makes the iPhone	sweet	friends_ok
+🌟🦌☕	Starbucks	Star bucks	Brands	medium	Coffee chain with a green mermaid logo	sweet	friends_ok
+👻💬	Snapchat	Snap	Brands	easy	App with a ghost logo and disappearing photos	sweet	friends_ok
+😀📖	Facebook	FB	Brands	easy	Mark Zuckerberg's first social network	sweet	friends_ok
+👉📺	YouTube	Youtube	Brands	medium	Where you watch and upload videos	sweet	friends_ok
+🐦💬	Twitter	X	Brands	easy	App that used to have a blue bird logo	sweet	friends_ok
+🍔🤡🍟	McDonald's	McDonalds|Mcdonald|Mcdonalds|Mickey D's	Brands	medium	Golden arches and a clown mascot	sweet	friends_ok
+🛒✅	Shoprite	Shop rite|Shop right	Brands	medium	Supermarket chain found in malls	sweet	friends_ok
+❓📱	WhatsApp	Whatsapp|Whats app	Brands	medium	Green chat app with blue ticks	sweet	friends_ok
+👀👀🔎	Google		Brands	easy	Search engine you ask everything	sweet	friends_ok
+⏰🎵	TikTok	Tik Tok|Tiktok	Brands	medium	Short-video app full of viral dances	sweet	friends_ok
+👫👫👫☕🛋️	Friends		TV	medium	Six pals hang out at Central Perk	sweet	friends_ok
+🎲👑🐉	Game of Thrones	GOT	TV	medium	Winter is coming to Westeros	sweet	friends_ok
+🦑🎮	Squid Game		TV	easy	Deadly Korean games for a cash prize	sweet	friends_ok
+💰🦹‍♂️🎭	Money Heist	La Casa de Papel	TV	easy	The Professor's gang in red suits and masks	sweet	friends_ok
+👽🧇🚲	Stranger Things		TV	medium	Kids on bikes fight monsters from the Upside Down	sweet	friends_ok
+💛🍩👨‍👩‍👧‍👦	The Simpsons	Simpsons	TV	medium	Yellow cartoon family of Springfield	sweet	friends_ok
+🧽👖	SpongeBob	SpongeBob SquarePants|Spongebob|Sponge Bob	TV	easy	Fry cook at the Krusty Krab	sweet	friends_ok
+🐱🐭	Tom and Jerry	Tom & Jerry	TV	easy	Cartoon cat forever chasing a mouse	sweet	friends_ok
+🐷👧	Peppa Pig	Peppa	TV	easy	Little pink cartoon who loves muddy puddles	sweet	friends_ok
+🧪💔😈	Breaking Bad		TV	hard	A chemistry teacher turns into a kingpin	sweet	friends_ok
+📅🖤	Wednesday		TV	medium	The Addams daughter at Nevermore Academy	sweet	friends_ok
+👨‍👩‍👧‍👦😠	Family Feud		TV	medium	Steve Harvey says 'we surveyed 100 people'	sweet	friends_ok
+❓🙋💰	Who Wants to Be a Millionaire	Who Wants to Be a Millionaire?|Millionaire	TV	hard	Is that your final answer? Phone a friend	sweet	friends_ok
+🐾👮	Paw Patrol	PAW Patrol	TV	medium	Rescue pups led by a boy named Ryder	sweet	friends_ok
+⏰✈️	Time flies	Time flies when you're having fun	Sayings	easy	When you're having fun, the hours disappear	sweet	friends_ok
+💔🦵	Break a leg		Sayings	easy	Good luck said to performers	sweet	friends_ok
+💰💪🦵	Cost an arm and a leg	An arm and a leg|Costs an arm and a leg	Sayings	medium	Very, very expensive	sweet	friends_ok
+👊🛣️	Hit the road		Sayings	medium	Time to leave and start the journey	sweet	friends_ok
+🐱👅❓	Cat got your tongue	Has the cat got your tongue|Cat's got your tongue	Sayings	medium	Asked when someone suddenly goes quiet	sweet	friends_ok
+🐷✈️	When pigs fly	Pigs might fly	Sayings	medium	Something that will never happen	sweet	friends_ok
+🦷🔫	Bite the bullet		Sayings	hard	Face something painful bravely	sweet	friends_ok
+⬆️🌙😁	Over the moon		Sayings	easy	Extremely happy	sweet	friends_ok
+🐝💼	Busy as a bee	Busy bee|As busy as a bee	Sayings	easy	Working nonstop	sweet	friends_ok
+🛋️🥔	Couch potato		Sayings	easy	Someone who watches TV all day	sweet	friends_ok
+😎🥒	Cool as a cucumber	As cool as a cucumber	Sayings	medium	Calm and relaxed under pressure	sweet	friends_ok
+🏛️🚫🏗️1️⃣📅	Rome wasn't built in a day	Rome was not built in a day	Sayings	hard	Great things take time	sweet	friends_ok
+🏃🗣️🔊📝	Actions speak louder than words	Action speaks louder than words	Sayings	hard	What you do matters more than what you say	sweet	friends_ok
+🏀👉⚖️	The ball is in your court	Ball is in your court|Ball's in your court	Sayings	medium	It's your move now	sweet	friends_ok
+💰🚫🌳	Money doesn't grow on trees	Money does not grow on trees	Sayings	medium	Spend wisely, cash is hard to come by	sweet	friends_ok
+🔨💅👤	Hit the nail on the head		Sayings	hard	Say exactly the right thing	sweet	friends_ok
+🪙💭	A penny for your thoughts	Penny for your thoughts	Sayings	hard	Asking what's on someone's mind	sweet	friends_ok
+🐶📅✨	Every dog has its day	Every dog has his day	Sayings	hard	Everyone gets their moment of success	sweet	friends_ok
+🤔💀🐱	Curiosity killed the cat		Sayings	medium	Asking too many questions can get you in trouble	sweet	friends_ok
+🐟🚫💧	Fish out of water	Like a fish out of water	Sayings	medium	Feeling uncomfortable in a strange place	sweet	friends_ok
+🔥🕛🛢️	Burn the midnight oil	Burning the midnight oil	Sayings	hard	Stay up late working or studying	sweet	friends_ok
+🙂☁️☁️	Head in the clouds	Your head in the clouds|Head in the sky	Sayings	easy	Daydreaming, not paying attention	sweet	friends_ok
+🚶🥚🐚	Walk on eggshells	Walking on eggshells|Walk on egg shells	Sayings	medium	Being extra careful not to upset someone	sweet	friends_ok
+🥁🔄🌳	Beat around the bush	Beating around the bush|Beat about the bush	Sayings	hard	Avoiding the main point	sweet	friends_ok
+🔥💧😬	In hot water	Hot water|Get into hot water	Sayings	medium	In trouble	sweet	friends_ok
+1️⃣🦷2️⃣🙈	Once bitten, twice shy	Once bitten twice shy	Sayings	hard	A bad experience makes you careful	sweet	friends_ok
+🔵➡️❗	Out of the blue		Sayings	medium	Suddenly, with no warning	sweet	friends_ok
+🌧️☀️	Rain or shine	Come rain or shine	Sayings	easy	No matter what happens	sweet	friends_ok
+😴🔛	Sleep on it		Sayings	medium	Wait until tomorrow to decide	sweet	friends_ok
+🗣️😈	Speak of the devil	Talk of the devil	Sayings	medium	Said when the person you're discussing walks in	sweet	friends_ok
+2️⃣🗣️➕1️⃣	Two heads are better than one	2 heads are better than 1	Sayings	hard	Teamwork beats working alone	sweet	friends_ok
+👕❤️	Wear your heart on your sleeve	Heart on your sleeve|Heart on sleeve	Sayings	hard	Show your feelings openly	sweet	friends_ok
+⏰💰	Time is money		Sayings	easy	Don't waste a single minute	sweet	friends_ok
+🚫🤕🚫📈	No pain, no gain	No pain no gain	Sayings	medium	Hard work brings results	sweet	friends_ok
+🔁💯	Practice makes perfect	Practise makes perfect	Sayings	medium	Do it again and again to get it right	sweet	friends_ok
+🍬💭😴	Sweet dreams		Sayings	easy	Said at bedtime	sweet	friends_ok
+😌🍋🤏	Easy peasy lemon squeezy	Easy peasy	Sayings	medium	Childish way to say something is simple	sweet	friends_ok
+🐒💼	Monkey business		Sayings	medium	Silly or dishonest behaviour	sweet	friends_ok
+🪣📝	Bucket list		Sayings	easy	Things you want to do in your lifetime	sweet	friends_ok
+1️⃣💋	First kiss		Couples	easy	The moment your lips met for the very first time	sweet	couple_only
+✨👻❤️	Soulmate	Soul mate|Soulmates	Couples	medium	The one you were meant to be with	sweet	couple_only
+❤️🌹📅	Valentine's Day	Valentines Day|Valentine|Val's day	Couples	easy	February 14th	sweet	couple_only
+💑🎂📅	Anniversary	Our anniversary	Couples	easy	Celebrating another year together	sweet	couple_only
+💑✈️🌍	Long distance relationship	LDR|Long distance|Long-distance relationship	Couples	medium	Loving each other from different cities	sweet	couple_only
+💍💎	Engagement ring	Engagement|Proposal ring	Couples	easy	What she shows off after he kneels	sweet	couple_only
+💒🔔	Wedding bells		Couples	easy	Sound of a marriage on the way	sweet	couple_only
+😊⏩♾️	Happily ever after	And they lived happily ever after	Couples	medium	How fairy tales end	sweet	couple_only
+🍳🛏️	Breakfast in bed		Couples	easy	Sweet morning surprise for your partner	sweet	couple_only
+🛏️💬	Pillow talk		Couples	medium	Late-night chats under the covers	sweet	couple_only
+❤️🗣️	Love language	Love languages	Couples	medium	Gifts, words, touch, time or service	sweet	couple_only
+💑🥅	Couple goals	Couplegoals|#couplegoals|Relationship goals	Couples	easy	The relationship everyone wishes they had	sweet	couple_only
+❤️🙈	Love is blind		Couples	medium	When you can't see your partner's faults	sweet	couple_only
+❤️🤝☁️👼	Match made in heaven	A match made in heaven	Couples	hard	The perfect pair, as if arranged from above	sweet	couple_only
+🍬❤️	Sweetheart	Sweet heart	Couples	easy	Cute name for your love	sweet	couple_only
+💋🤝	Kiss and make up	Kiss & make up	Couples	medium	End a fight sweetly	sweet	couple_only
+💑😠💬	Lovers' quarrel	Lovers quarrel|Lovers fight|Lover's quarrel	Couples	hard	Small fight between partners	sweet	couple_only
+🤵👰	Mr and Mrs	Mr & Mrs|Mr. and Mrs.	Couples	easy	The titles after the wedding	sweet	couple_only
+🍝🕯️💑	Dinner date	Candlelight dinner|Romantic dinner	Couples	easy	Candlelit evening out	sweet	couple_only
+❤️👉🌙🔙	Love you to the moon and back	I love you to the moon and back|To the moon and back	Couples	hard	A love bigger than all the space in the sky	sweet	couple_only
+🙂👆💋	Forehead kiss	Forehead kisses	Couples	medium	Gentle peck just above the eyes	sweet	couple_only
+🐶🏠😬	In the doghouse	Doghouse|Dog house	Couples	medium	Where you are when your partner is upset with you	sweet	couple_only
+💋🦷	Love bite	Hickey|Love bites	Couples	medium	The mark left on the neck after a passionate night	sweet	couple_only
+🏊🌙👙❌	Skinny dipping	Skinny-dipping|Skinny dip	Couples	hard	A midnight swim with nothing on	spicy	couple_only
+➕1️⃣💌	Plus one	Plus-one|+1	Friendship	medium	The guest you bring along to a wedding	sweet	friends_ok
+😍👀	Crush		Friendship	easy	Someone you secretly like	sweet	friends_ok
+❤️🔺	Love triangle		Friendship	medium	Three people, one heart	sweet	friends_ok
+👫🚧	Friend zone	Friendzone|Friendzoned	Friendship	medium	When they only see you as a buddy	sweet	friends_ok
+💔	Heartbreak	Heart break|Broken heart|Heartbroken	Friendship	easy	The pain after a breakup	sweet	friends_ok
+👯‍♀️🌙🎉	Girls' night out	Girls night out|Girls night|GNO|Girls' night	Friendship	medium	Ladies-only evening of fun	sweet	friends_ok
+👬📜	Bro code	Brocode|The bro code	Friendship	medium	Unwritten rules between guys	sweet	friends_ok
+🚗🗺️	Road trip	Roadtrip	Friendship	easy	Long drive with friends and snacks	sweet	friends_ok
+😴🏠🍿	Sleepover	Sleep over	Friendship	easy	Pyjamas, movies and staying the night at a friend's	sweet	friends_ok
+👥💬	Group chat	Groupchat|GC	Friendship	easy	Where the whole crew talks at once	sweet	friends_ok
+🤳	Selfie	Selfies	Friendship	easy	Photo of yourself with your phone	sweet	friends_ok
+⏪📸	Throwback	Throwback Thursday|TBT	Friendship	medium	Posting an old photo	sweet	friends_ok
+🍳🍹☀️	Brunch		Friendship	medium	Late-morning meal with drinks and gist	sweet	friends_ok
+🎲🌙	Game night	Gamenight|Games night	Friendship	easy	Evening of cards, board games and banter	sweet	friends_ok
+🎤📺	Karaoke		Friendship	easy	Singing along to lyrics on a screen	sweet	friends_ok
+✋5️⃣	High five	Hi five|Highfive|High-five	Friendship	easy	Palm-slap celebration	sweet	friends_ok
+🤜🤛	Fist bump	Fistbump|Fist-bump	Friendship	easy	Knuckle greeting	sweet	friends_ok
+💪😢	Shoulder to cry on	A shoulder to cry on	Friendship	hard	Friend who comforts you	sweet	friends_ok
+1️⃣📅	Day one	Day ones|Day 1|Day 1s	Friendship	hard	Friend who's been there from the start	sweet	friends_ok
+🎬🏃‍♂️	Movie marathon	Movie binge|Binge watch	Friendship	medium	Watching film after film for hours	sweet	friends_ok
+😜🎁💥	Prank	Pranks	Friendship	medium	Harmless trick to make your friend jump	sweet	friends_ok
+🤫🤝	Secret handshake		Friendship	medium	Special greeting only you two know	sweet	friends_ok
+🙈🔎	Hide and seek	Hide & seek|Hide-and-seek	Friendship	easy	Count to ten, then go find them	sweet	friends_ok
+🐐🇵🇹⚽	Cristiano Ronaldo	Ronaldo|CR7	Sport	medium	Portuguese legend famous for his 'Siuuu' celebration	sweet	friends_ok
+🏆⭐⚽	Champions League	UCL|UEFA Champions League	Sport	easy	Europe's top club competition with a starry anthem	sweet	friends_ok
+🦁⚽🇬🇧	Premier League	EPL|English Premier League|Premiership	Sport	easy	England's top football division	sweet	friends_ok
+⚽🥅👟	Penalty	Penalty kick|Pen|Spot kick	Sport	easy	Kick from 12 yards with only the keeper to beat	sweet	friends_ok
+🟥🃏	Red card	Red	Sport	easy	Sent off by the referee	sweet	friends_ok
+🚩🏃	Offside	Off side	Sport	medium	Raised flag when a striker is too far forward	sweet	friends_ok
+😱⚽🥅↩️	Own goal	Owngoal|OG	Sport	medium	Scoring for the wrong team	sweet	friends_ok
+🏃‍♂️4️⃣2️⃣	Marathon		Sport	medium	A 42-kilometre race	sweet	friends_ok
+🎾👑👩🏾	Serena Williams	Serena	Sport	hard	23-time Grand Slam champion whose sister is also on tour	sweet	friends_ok
+🥊🦋🐝	Muhammad Ali	Ali|Cassius Clay|Mohammed Ali	Sport	hard	The Greatest boxer of all time	sweet	friends_ok
+🥊🇳🇬🇬🇧	Anthony Joshua	AJ	Sport	hard	British-Nigerian heavyweight champion	sweet	friends_ok
+🎭⚽🇳🇬	Victor Osimhen	Osimhen	Sport	hard	Nigerian striker famous for his face mask	sweet	friends_ok
+🪄⚽🇳🇬	Jay-Jay Okocha	Okocha|Jay Jay Okocha|Austin Okocha|JJ Okocha	Sport	hard	Nigerian legend so good they named him twice	sweet	friends_ok
+🌍🏆⚽	AFCON	Africa Cup of Nations|Afcon|African Cup of Nations	Sport	medium	Continental football tournament	sweet	friends_ok
+🏅🔥🌍	Olympics	Olympic Games|The Olympics	Sport	easy	Global games with five rings	sweet	friends_ok
+🥇	Gold medal	Gold	Sport	easy	Prize for first place	sweet	friends_ok
+🏀⬇️💥	Slam dunk	Dunk|Slamdunk	Sport	medium	Ball jammed straight through the hoop	sweet	friends_ok
+🏠🏃⚾	Home run	Homerun	Sport	medium	Baseball hit that clears the fence	sweet	friends_ok
+👆⬇️🏈	Touchdown	Touch down	Sport	medium	Six points in American football	sweet	friends_ok
+🏎️1️⃣	Formula 1	F1|Formula One	Sport	medium	Lewis Hamilton's racing series	sweet	friends_ok
+🪢💪💪	Tug of war	Tug-of-war	Sport	medium	Two teams pulling a rope	sweet	friends_ok
+🎬⭐🌴	Hollywood		Places	easy	Los Angeles film district with a famous hillside sign	sweet	friends_ok
+🇫🇷🗼	Eiffel Tower	Eiffel	Places	easy	Iron landmark built for the 1889 World's Fair	sweet	friends_ok
+🗽	Statue of Liberty	Lady Liberty	Places	easy	Green lady holding a torch in a harbour	sweet	friends_ok
+🇬🇧🎡🕰️	London		Places	medium	Home of Big Ben	sweet	friends_ok
+🏙️🐪💰	Dubai		Places	medium	Tallest building in the world and desert luxury	sweet	friends_ok
+🌺🏄🌋	Hawaii		Places	medium	US island state of hula and surfing	sweet	friends_ok
+🎰🌃	Las Vegas	Vegas	Places	medium	What happens there stays there	sweet	friends_ok
+⬆️🧊🎅	North Pole		Places	easy	Where Santa lives	sweet	friends_ok
+🇨🇳🧱	Great Wall of China	Great Wall|The Great Wall	Places	easy	Ancient barrier stretching across mountains	sweet	friends_ok
+🛶🏛️🇮🇹	Venice		Places	hard	Italian city where the streets are canals	sweet	friends_ok
+🇧🇷🎉⛰️	Rio de Janeiro	Rio	Places	hard	Brazilian city of carnival and Christ the Redeemer	sweet	friends_ok
+🌊⬇️🇨🇦	Niagara Falls	Niagara	Places	hard	Famous waterfalls on the US-Canada border	sweet	friends_ok
+🇬🇭	Ghana		Places	easy	Nigeria's great jollof rival next door	sweet	friends_ok
+🦁🏃‍♂️🏅	Kenya		Places	hard	East African country famous for long-distance runners and safaris	sweet	friends_ok
+🏔️🥇	Mount Everest	Everest	Places	medium	Highest peak on Earth	sweet	friends_ok
+🏜️🐪☀️	Sahara	Sahara Desert|The Sahara	Places	medium	World's largest hot desert	sweet	friends_ok
+🐘🌊♨️	Yankari	Yankari Game Reserve|Yankari National Park	Places	hard	Bauchi game reserve with warm springs	sweet	friends_ok
+🐄⛰️🚡	Obudu	Obudu Cattle Ranch|Obudu Mountain Resort	Places	hard	Cross River mountain resort with a cable car	sweet	friends_ok
+👸🏝️	Victoria Island	VI	Places	medium	Business hub and nightlife spot near Lekki	sweet	friends_ok
+⬛📅💸	Black Friday		General	medium	Shopping day of huge discounts	sweet	friends_ok
+📅🃏	April Fools	April Fool's Day|April Fools Day|April Fool	General	medium	Day for tricks on the 1st of the month	sweet	friends_ok
+🎆🍾	New Year	New Year's Eve|NYE|New Years Eve|Happy New Year	General	easy	Countdown to midnight on 31 December	sweet	friends_ok
+🎄🎁	Christmas	Xmas	General	easy	25 December	sweet	friends_ok
+🎃👻	Halloween		General	easy	Costumes and trick-or-treat on 31 October	sweet	friends_ok
+🎂🎉	Birthday	Happy birthday|Birthday party	General	easy	Your special day every year	sweet	friends_ok
+🐰🥚	Easter		General	easy	Holiday of bunnies and painted eggs	sweet	friends_ok
+🌙🐏	Sallah	Eid|Eid al-Adha|Ileya|Eid al Adha|Salah	General	medium	Muslim festival when families share a ram	sweet	friends_ok
+🎓🎉	Graduation	Convocation	General	easy	Throwing your cap in the air after school	sweet	friends_ok
+👶🚿	Baby shower		General	easy	Party with gifts before the little one arrives	sweet	friends_ok
+👔💼🤝	Job interview	Interview	General	medium	When you meet HR hoping to get hired	sweet	friends_ok
+🌍🔥🌡️	Global warming	Climate change	General	medium	Our planet getting hotter	sweet	friends_ok
+📱👥❤️	Social media	Socials	General	medium	Where you scroll, like and share	sweet	friends_ok
+📶	Wi-Fi	Wifi|WiFi|Wi Fi	General	easy	First thing guests ask for the password to	sweet	friends_ok
+⏰⚙️🔙	Time machine		General	medium	Device for travelling to the past or future	sweet	friends_ok
+🍀✨	Lucky charm	Good luck charm	General	medium	Something you carry for good fortune	sweet	friends_ok
+🌠	Shooting star	Falling star	General	easy	Make a wish when you see one	sweet	friends_ok
+🌕	Full moon		General	easy	When the night sky shows a perfect circle	sweet	friends_ok
+🦷🧚	Tooth fairy		General	easy	Leaves money under your pillow	sweet	friends_ok
+💰🗺️🔎	Treasure hunt	Scavenger hunt	General	medium	Following clues to find a prize	sweet	friends_ok
+👻🏠	Haunted house		General	easy	Spooky building where spirits are said to live	sweet	friends_ok
+🌙🔄💼	Night shift	Night duty	General	medium	Working while everyone else sleeps	sweet	friends_ok
+🏔️🌍🦒	Mount Kilimanjaro	Kilimanjaro	Places	hard	Africa's highest mountain, in Tanzania	sweet	friends_ok

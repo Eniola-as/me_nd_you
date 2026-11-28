@@ -1,11 +1,13 @@
 """Emoji Decoder's puzzles (owner, 2026-11-28).
 
-A new table, filled from the owner's file data/emoji_puzzles.tsv (122
+A new table, filled from the owner's file data/emoji_puzzles.tsv (514
 puzzles). Adding only: nothing else changes. A puzzle whose emoji is
-already there is left as it is. The build log shows the counts (122:
-easy 38, medium 45, hard 39). A hint that gives away its own answer or
-an alternative (ignoring case, accents, punctuation and spaces) stops the
-load before anything is added. Reversing removes the table.
+already there is left as it is. The build log shows the counts against
+the expected ones (514: easy 184, medium 218, hard 112). Two things stop
+the load before anything is added: a hint that gives away its own answer
+or an alternative (ignoring case, accents, punctuation and spaces), and
+an emoji used twice (ignoring skin tones and variation marks). Reversing
+removes the table.
 """
 
 import csv
@@ -14,9 +16,11 @@ from pathlib import Path
 
 from django.db import migrations, models
 
-from game.emoji import DIFFICULTIES, hint_leaks
+from game.emoji import DIFFICULTIES, emoji_key, hint_leaks
 
 PUZZLES = Path(__file__).resolve().parent.parent / "data" / "emoji_puzzles.tsv"
+# The owner's file (2026-11-28): fixed here, so a short or changed file shows in the build log.
+EXPECTED = {"easy": 184, "medium": 218, "hard": 112}
 
 
 def read_rows():
@@ -40,6 +44,12 @@ def load_puzzles(apps, schema_editor):
              for row in rows if (found := hint_leaks(row["answer"], _alternatives(row), row["hint"]))]
     if leaks:
         raise ValueError("Emoji puzzle hints give their answers away: " + "; ".join(leaks))
+    by_key = {}
+    for line, row in enumerate(rows, start=2):  # Line 1 is the header.
+        by_key.setdefault(emoji_key(row["emoji"]), []).append(f"line {line} {row['emoji']} {row['answer']}")
+    twice = [" and ".join(found) for found in by_key.values() if len(found) > 1]
+    if twice:
+        raise ValueError("Emoji puzzles used twice (skin tones and variation marks aside): " + "; ".join(twice))
     have = set(EmojiPuzzle.objects.values_list("emoji", flat=True))
     new = [
         EmojiPuzzle(
@@ -53,8 +63,9 @@ def load_puzzles(apps, schema_editor):
     EmojiPuzzle.objects.bulk_create(new)
     # Always in the build log, so the deploy can be checked.
     bank = _counts(EmojiPuzzle.objects.values_list("difficulty", flat=True))
+    expected = ", ".join(f"{value} {EXPECTED[value]}" for value, _ in DIFFICULTIES)
     print(f"\n  Emoji puzzles: {EmojiPuzzle.objects.count()} in the bank ({bank}); "
-          f"{len(rows)} expected ({_counts(row['difficulty'] for row in rows)}).")
+          f"{sum(EXPECTED.values())} expected ({expected}).")
 
 
 class Migration(migrations.Migration):

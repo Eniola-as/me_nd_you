@@ -898,14 +898,16 @@ class ServiceTests(TestCase):
         self.assertEqual(modes.MODE_GAMES["emoji"], "emoji_decoder")
 
     def test_keep_it_sweet_and_friends_filters(self, _):
-        self.assertEqual(len(EmojiCards(self.couple).all()), 122)
+        self.assertEqual(len(EmojiCards(self.couple).all()), 514)
         Membership.objects.filter(user=self.ben).update(comfort="sweet")
         self.assertTrue(all(p.level == "sweet" for p in EmojiPuzzle.objects.filter(
             pk__in=[card["key"][2:] for card in EmojiCards(self.couple).all()])))
-        self.assertEqual(len(EmojiCards(self.couple).all()), 121)
+        self.assertEqual(len(EmojiCards(self.couple).all()), 512)
         friends = couples.create_space(self.ann, FRIENDS)
         keys = [card["key"][2:] for card in EmojiCards(friends).all()]
-        self.assertEqual(len(keys), 110)
+        self.assertEqual(len(keys), 476)
+        pool = Counter(EmojiPuzzle.objects.filter(pk__in=keys).values_list("difficulty", flat=True))
+        self.assertEqual(pool, {"easy": 169, "medium": 203, "hard": 104})  # The Friends pool.
         self.assertFalse(EmojiPuzzle.objects.filter(pk__in=keys, audience="couple_only").exists())
         self.assertFalse(EmojiPuzzle.objects.filter(pk__in=keys, level="spicy").exists())
         couple_only = EmojiPuzzle.objects.filter(audience="couple_only").first()
@@ -914,7 +916,7 @@ class ServiceTests(TestCase):
     def test_turning_keep_it_sweet_on_replaces_spicy_puzzles_in_an_open_round(self, _):
         from play import comfort
 
-        spicy = EmojiPuzzle.objects.get(level="spicy")
+        spicy = EmojiPuzzle.objects.filter(level="spicy").order_by("pk").first()
         room = self.room()
         state = dict(room.state, puzzles=[*room.state["puzzles"][:5], f"e:{spicy.pk}", *room.state["puzzles"][6:]],
                      kinds=dict(room.state["kinds"], **{f"e:{spicy.pk}": spicy.difficulty}))

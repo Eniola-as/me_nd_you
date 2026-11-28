@@ -1,6 +1,7 @@
 """Emoji Decoder, checkpoint 1: the owner's puzzles (game/data/emoji_puzzles.tsv,
-122 puzzles) are in every database, exactly as written, with the counts in
-the build log and no hint giving its answer away; guesses are compared
+514 puzzles) are in every database, exactly as written, with the counts in
+the build log, no hint giving its answer away and no emoji used twice
+(whatever the skin tone or variation mark); guesses are compared
 without case, accents, punctuation, spaces or a leading a/an/the, and "&"
 reads as "and"."""
 
@@ -28,12 +29,16 @@ def rows():
 class PuzzleBankTests(TestCase):
     def test_the_file_is_the_owners(self):
         file = rows()
-        self.assertEqual(len(file), 122)
+        self.assertEqual(len(file), 514)
         counts = {d: sum(r["difficulty"] == d for r in file) for d in (emoji.EASY, emoji.MEDIUM, emoji.HARD)}
-        self.assertEqual(counts, {emoji.EASY: 38, emoji.MEDIUM: 45, emoji.HARD: 39})
+        self.assertEqual(counts, {emoji.EASY: 184, emoji.MEDIUM: 218, emoji.HARD: 112})
+
+    def test_no_emoji_is_used_twice_whatever_its_skin_tone_or_variation(self):
+        keys = [emoji.emoji_key(row["emoji"]) for row in rows()]
+        self.assertEqual(len(keys), len(set(keys)))
 
     def test_every_puzzle_is_in_the_bank_as_written(self):
-        self.assertEqual(EmojiPuzzle.objects.count(), 122)
+        self.assertEqual(EmojiPuzzle.objects.count(), 514)
         for row in rows():
             puzzle = EmojiPuzzle.objects.get(emoji=row["emoji"])
             alternatives = [alt.strip() for alt in row["alternatives"].split("|") if alt.strip()]
@@ -68,11 +73,11 @@ class MigrationTests(TransactionTestCase):
     def test_it_adds_only_and_running_it_twice_changes_nothing(self):
         self.migrate([("game", "0014_question_audience")])
         self.migrate([("game", "0015_emoji_puzzles")])
-        self.assertEqual(EmojiPuzzle.objects.count(), 122)
+        self.assertEqual(EmojiPuzzle.objects.count(), 514)
         migration = importlib.import_module("game.migrations.0015_emoji_puzzles")
         from django.apps import apps
         migration.load_puzzles(apps, None)  # Again: nothing doubles.
-        self.assertEqual(EmojiPuzzle.objects.count(), 122)
+        self.assertEqual(EmojiPuzzle.objects.count(), 514)
 
     def test_the_build_log_shows_the_counts(self):
         from django.apps import apps
@@ -81,8 +86,29 @@ class MigrationTests(TransactionTestCase):
         with mock.patch("builtins.print") as printed:
             migration.load_puzzles(apps, None)
         self.assertEqual(printed.call_args.args[0].strip(),
-                         "Emoji puzzles: 122 in the bank (easy 38, medium 45, hard 39); "
-                         "122 expected (easy 38, medium 45, hard 39).")
+                         "Emoji puzzles: 514 in the bank (easy 184, medium 218, hard 112); "
+                         "514 expected (easy 184, medium 218, hard 112).")
+
+    def test_the_expected_counts_are_fixed_so_a_short_file_shows(self):
+        from django.apps import apps
+
+        migration = importlib.import_module("game.migrations.0015_emoji_puzzles")
+        with mock.patch.object(migration, "read_rows", return_value=rows()[:3]), \
+                mock.patch("builtins.print") as printed:
+            migration.load_puzzles(apps, None)
+        self.assertIn("514 expected (easy 184, medium 218, hard 112).", printed.call_args.args[0])
+
+    def test_an_emoji_used_twice_stops_the_load_even_with_another_skin_tone(self):
+        from django.apps import apps
+
+        migration = importlib.import_module("game.migrations.0015_emoji_puzzles")
+        base = rows()[0]
+        twice = [{**base, "emoji": "🔥👦🏾", "answer": "First"}, {**base, "emoji": "🔥👦🏿", "answer": "Second"},
+                 {**base, "emoji": "☂️", "answer": "Third"}, {**base, "emoji": "☂", "answer": "Fourth"}]
+        with mock.patch.object(migration, "read_rows", return_value=twice):
+            with self.assertRaisesRegex(ValueError, r"(?s)used twice.*First.*Second.*Third.*Fourth"):
+                migration.load_puzzles(apps, None)
+        self.assertFalse(EmojiPuzzle.objects.filter(answer__in=["First", "Second"]).exists())  # Nothing loaded.
 
     def test_a_hint_that_gives_its_answer_away_stops_the_load(self):
         from django.apps import apps
@@ -128,6 +154,12 @@ class NormaliseTests(SimpleTestCase):
                 self.assertIn(emoji.normalise(accented), emoji.accepted(plain, []))
         self.assertEqual(emoji.normalise("Beyoncé"), "beyonce")
         self.assertEqual(emoji.normalise("CAFÉ"), "cafe")  # A capital accented letter too.
+
+    def test_the_same_emoji_whatever_its_skin_tone_or_variation(self):
+        self.assertEqual(emoji.emoji_key("🔥👦🏾"), emoji.emoji_key("🔥👦🏿"))
+        self.assertEqual(emoji.emoji_key("🔥👦🏾"), emoji.emoji_key("🔥👦"))
+        self.assertEqual(emoji.emoji_key("☂️"), emoji.emoji_key("☂"))
+        self.assertNotEqual(emoji.emoji_key("🔥👦🏾"), emoji.emoji_key("🚒👦🏾"))
 
     def test_ampersand_reads_as_and(self):
         for guess in ["Tom & Jerry", "tom and jerry", "Tom&Jerry", "TOM AND JERRY!"]:

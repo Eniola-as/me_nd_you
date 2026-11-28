@@ -247,6 +247,8 @@ The app installs as a PWA. Offline, it opens to an offline page: playing and cha
 
 Would You Rather buttons show the two options when the question splits cleanly into "A or B"; otherwise they read "Option A" / "Option B" next to the full question.
 
+Emoji show in each device's own style (Apple, Samsung, Google, Microsoft): no font in the app overrides them. Windows has no flag emoji, so on Windows the 27 Emoji Decoder puzzles with flags show two letters instead (🇳🇬 as "NG"). To fix later with Twemoji flag images, on Windows only.
+
 ## Contributing
 
 Contributions are welcome. If you would like to improve this project, please follow these steps:

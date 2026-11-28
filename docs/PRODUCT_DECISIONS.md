@@ -378,6 +378,10 @@ custom questions) and adds optional private answers:
   a leading "a", "an" or "the", against the answer and its listed
   alternatives; no guessing at typos. Typed guesses are seen only by their
   writer and go when the puzzle moves on, and are never in the history.
-- **Puzzles:** the owner's 122 (`game/data/emoji_puzzles.tsv`: 38 easy, 45
-  medium, 39 hard). Friends spaces get only those for friends; "Keep it
-  sweet" leaves out the Spicy one. No notifications during play.
+- **Puzzles:** the owner's 514 (`game/data/emoji_puzzles.tsv`: 184 easy,
+  218 medium, 112 hard; categories include Words, Nollywood, TV and
+  Brands, shown as written). Friends spaces get only those for friends
+  (476: 169 / 203 / 104); "Keep it sweet" leaves out the 2 Spicy ones.
+  The load stops if a hint gives away its own answer or if an emoji is
+  used twice (skin tones and variation marks aside). No notifications
+  during play.
