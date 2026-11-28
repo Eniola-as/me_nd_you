@@ -3,7 +3,7 @@ signed-in members of a couple space. Nothing works with a secret word."""
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 from couples import services
 
@@ -21,6 +21,21 @@ def signed_in(user):
 
 
 class LandingPageTests(TestCase):
+    @override_settings(DATABASE_RESET_NOTICE=True)
+    def test_database_reset_notice_is_shown_to_visitors(self):
+        page = Client().get("/")
+        self.assertContains(page, 'id="database-reset-dialog"')
+        self.assertContains(page, "A fresh start for Me &amp; You")
+        self.assertContains(page, "Create a new account")
+        self.assertContains(page, 'href="/accounts/register/"')
+        self.assertContains(page, 'storageKey = "me-and-you-database-reset-notice-v1"')
+        self.assertContains(page, 'window.localStorage.setItem(storageKey, "dismissed")')
+
+    @override_settings(DATABASE_RESET_NOTICE=False)
+    def test_database_reset_notice_can_be_disabled(self):
+        page = Client().get("/")
+        self.assertNotContains(page, 'id="database-reset-dialog"')
+
     def test_visitors_see_sign_in_and_create_account(self):
         page = Client().get("/")
         self.assertEqual(page.status_code, 200)

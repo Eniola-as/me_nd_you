@@ -241,6 +241,33 @@
       .draft-note {
         color: #f5c542;
       }
+      .database-reset-dialog {
+        width: calc(100% - 24px);
+        max-width: 430px;
+        margin: auto;
+        padding: 28px 22px 22px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 20px;
+        background: #181818;
+        color: #fff;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+        text-align: center;
+      }
+      .database-reset-dialog::backdrop {
+        background: rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(5px);
+      }
+      .database-reset-dialog h1 {
+        margin-bottom: 12px;
+      }
+      .database-reset-dialog p {
+        margin: 8px 0;
+      }
+      .database-reset-dialog .button,
+      .database-reset-dialog button {
+        width: 100%;
+        margin-top: 14px;
+      }
       .invite-url {
         word-break: break-all;
         background: #1e1e1e;
@@ -311,6 +338,7 @@
     </style>
   </head>
   <body>
+    {% include "accounts/_database_reset_notice.html" %}
     <main class="card{% block card_class %}{% endblock %}">
       {% if messages %}
         <ul class="messages" role="status">
