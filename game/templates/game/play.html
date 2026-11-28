@@ -561,6 +561,32 @@
       </div>
     </section>
 
+    <section id="emoji-panel" aria-label="Emoji Decoder" hidden>
+      <p id="emoji-banner" role="status"></p>
+      <form id="emoji-form">
+        <label for="emoji-guess">Your guess. {{ mate|capfirst }}s never see your guesses.</label>
+        <input type="text" id="emoji-guess" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <div class="answer-row">
+          <span id="emoji-tries"></span>
+          <button type="submit" id="emojiGuessBtn">Guess</button>
+        </div>
+      </form>
+      <p id="emoji-mine" class="help-text"></p>
+      <p id="emoji-partner"></p>
+      <p id="emoji-hint" class="answer-box" hidden></p>
+      <div class="warning-buttons">
+        <button type="button" id="emojiHintBtn" class="secondary" hidden>Hint</button>
+        <button type="button" id="emojiGiveUpBtn" class="secondary" hidden>Give up</button>
+      </div>
+      <p id="emoji-outcome" class="answer-box" role="status" hidden></p>
+      <button type="button" id="emojiNextBtn" hidden>Next puzzle</button>
+      <div id="emoji-end" hidden>
+        <p id="emoji-winner" role="status"></p>
+        <ol id="emoji-results"></ol>
+        <button type="button" id="emojiRematchBtn">Rematch (harder)</button>
+      </div>
+    </section>
+
     <div id="next-warning" class="answer-box" role="alertdialog" aria-labelledby="next-warning-text" hidden>
       <p id="next-warning-text"></p>
       <div class="warning-buttons">
@@ -649,6 +675,7 @@
     <script src="{% static 'js/card.js' %}"></script>
     <script src="{% static 'js/prompt-form.js' %}"></script>
     <script src="{% static 'js/turn-answers.js' %}"></script>
+    <script src="{% static 'js/emoji-race.js' %}"></script>
     <script>
       const params = new URLSearchParams(window.location.search);
       const mode = params.get("mode");
@@ -663,6 +690,8 @@
       const picking = game === "pick_reveal";
       // Mixed: each card plays its own mode's way (the server says which).
       const mixed = game === "mixed_turns";
+      // Emoji Decoder: both race to decode the same puzzle (static/js/emoji-race.js).
+      const decoding = game === "emoji_race";
 
       function csrfToken() {
         const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
@@ -837,8 +866,16 @@
       const room = createRoomClient({
         url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}{{ space_ws }}room/${game}/${encodeURIComponent(mode)}/`,
         onState: turnBased ? renderTurns : answering ? renderAnswers : picking ? renderPicks
-          : mixed ? renderMixed : renderRoomState,
+          : mixed ? renderMixed : decoding ? renderEmoji : renderRoomState,
         onError(error) {
+          if (pendingGuess && error.requestId === pendingGuess.id) {
+            if (error.reason === "stale") {
+              pendingGuess.stale = true; // Resent on the next state if it's the same puzzle.
+              return;
+            }
+            pendingGuess = null;
+            emojiGuessBtn.disabled = false;
+          }
           if (truthReactionTap && error.requestId === truthReactionTap.id) {
             if (error.reason === "stale") {
               truthReactionTap.stale = true; // Resent on the next state if it's the same card.
@@ -888,6 +925,92 @@
           }
         },
       });
+
+      // Emoji Decoder. The answer only arrives once a puzzle is over, and a
+      // hint only for whoever asked; guesses stay with their writer.
+      const emojiPanel = document.getElementById("emoji-panel");
+      const emojiForm = document.getElementById("emoji-form");
+      const emojiGuess = document.getElementById("emoji-guess");
+      const emojiGuessBtn = document.getElementById("emojiGuessBtn");
+      const emojiHintBtn = document.getElementById("emojiHintBtn");
+      const emojiGiveUpBtn = document.getElementById("emojiGiveUpBtn");
+      const emojiNextBtn = document.getElementById("emojiNextBtn");
+      let emojiState = null;
+      let pendingGuess = null; // { id, text, card, stale } until the server answers.
+
+      if (decoding) {
+        emojiPanel.hidden = false;
+        for (const id of ["nextBtn", "addBtn", "remaining-counter"]) document.getElementById(id).hidden = true;
+      }
+
+      emojiForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = emojiGuess.value.trim();
+        if (!text || !emojiState || !emojiState.current) return;
+        sendGuess(text, emojiState.current.key);
+      });
+
+      function sendGuess(text, key) {
+        pendingGuess = { id: room.act("guess", { card: key, text }), text, card: key, stale: false };
+        emojiGuessBtn.disabled = true;
+      }
+
+      emojiHintBtn.addEventListener("click", () => {
+        if (emojiState && emojiState.current) room.act("hint", { card: emojiState.current.key });
+      });
+      emojiGiveUpBtn.addEventListener("click", () => {
+        if (emojiState && emojiState.current) room.act("give_up", { card: emojiState.current.key });
+      });
+      emojiNextBtn.addEventListener("click", () => room.act("next"));
+      document.getElementById("emojiRematchBtn").addEventListener("click", () => room.act("rematch"));
+
+      function renderEmoji(message) {
+        const state = message.state;
+        const partner = (message.names && message.names.partner) || "Your partner";
+        const previousKey = emojiState && emojiState.current ? emojiState.current.key : null;
+        emojiState = state;
+        if (pendingGuess) {
+          if (window.emojiRace.resendStale(pendingGuess, state)) {
+            sendGuess(pendingGuess.text, pendingGuess.card); // The server decides who was first.
+          } else {
+            pendingGuess = null;
+            emojiGuessBtn.disabled = false;
+          }
+        }
+        const view = window.emojiRace.panel(state, partner);
+        if (state.current && state.current.key !== previousKey) {
+          emojiGuess.value = "";
+          card.showQuestion(view.emoji);
+        } else if (!state.current) {
+          card.showMessage("🎉 Round over");
+        }
+        document.getElementById("emoji-banner").textContent = view.banner;
+        cardKind.textContent = view.kind;
+        cardKind.hidden = !view.kind;
+        emojiForm.hidden = !view.form;
+        document.getElementById("emoji-tries").textContent = view.triesLeft;
+        const mine = state.my_guesses || [];
+        document.getElementById("emoji-mine").textContent = mine.length ? `Your guesses: ${mine.join(", ")}` : "";
+        document.getElementById("emoji-partner").textContent = view.partnerStatus;
+        const hint = document.getElementById("emoji-hint");
+        hint.hidden = !view.hint;
+        hint.textContent = view.hint ? `Hint: ${view.hint}` : "";
+        emojiHintBtn.hidden = !view.hintButton;
+        emojiHintBtn.textContent = view.hintButton || "Hint";
+        emojiGiveUpBtn.hidden = !view.giveUp;
+        const outcome = document.getElementById("emoji-outcome");
+        outcome.hidden = !view.outcome;
+        outcome.textContent = view.outcome;
+        emojiNextBtn.hidden = !view.next;
+        document.getElementById("emoji-end").hidden = !view.rematch;
+        document.getElementById("emoji-winner").textContent = view.winner;
+        document.getElementById("emoji-results").replaceChildren(...view.results.map((line) => {
+          const item = document.createElement("li");
+          item.textContent = line;
+          return item;
+        }));
+        if (view.outcome) keyMoment(view.outcome);
+      }
 
       function renderRoomState({ state }) {
         remainingCountSpan.textContent = state.remaining;
@@ -1345,6 +1468,7 @@
         spicy: "Spicy Only",
         mixed: "Mixed Mode",
         would: "Would You Rather",
+        emoji: "Emoji Decoder",
       };
 
       cardBack.textContent = modeMap[mode] || "Game Mode";

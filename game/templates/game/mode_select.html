@@ -99,6 +99,13 @@
         color: white;
       }
 
+      /* Emoji Decoder's icon is emoji, the size of the other tiles' icons. */
+      .mode-card .mode-emoji {
+        font-size: 30px;
+        line-height: 36px;
+        margin-bottom: 10px;
+      }
+
       /* Spicy Only below Spicy (play.comfort): shown, with why, but locked. */
       .mode-card[aria-disabled="true"] {
         opacity: 0.55;
@@ -193,6 +200,11 @@
           />
         </svg>
         <span>Would You Rather</span>
+      </button>
+      <button type="button" class="mode-card" data-mode="emoji">
+        <span class="mode-emoji" aria-hidden="true">🦁👑</span>
+        <span>Emoji Decoder</span>
+        <span class="mode-note">Race to decode the emoji</span>
       </button>
     </div>
 
