@@ -40,18 +40,36 @@ def points(difficulty, round_number, hinted):
     return max(1, base - hint_cost(round_number)) if hinted else base
 
 
-_LEADING_ARTICLE = re.compile(r"^(a|an|the) ")
+ARTICLES = {"a", "an", "the"}
+_DROPPED = re.compile(r"['’‘`.]")  # Gone without a trace: "don't" is "dont".
+
+
+def _words(text):
+    """Lowercase words without accents or punctuation; "&" reads as "and"."""
+    text = unicodedata.normalize("NFKD", (text or "").casefold())
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    text = _DROPPED.sub("", text.replace("&", " and "))
+    return re.sub(r"[\W_]+", " ", text).split()
 
 
 def normalise(text):
-    """A guess or an answer, compared without case, accents, punctuation,
-    extra spaces or a leading "a", "an" or "the"."""
-    text = unicodedata.normalize("NFKD", (text or "").casefold())
-    text = "".join(char for char in text if not unicodedata.combining(char))
-    text = " ".join(re.sub(r"[^\w\s]", " ", text).split())
-    return _LEADING_ARTICLE.sub("", text)
+    """A guess or an answer as compared (owner, 2026-11-28): no case,
+    accents, punctuation or spaces at all, "&" as "and", and no leading
+    "a", "an" or "the" (unless that is all there is). "aso ebi", "aso-ebi"
+    and "Asoebi" are the same."""
+    words = _words(text)
+    if len(words) > 1 and words[0] in ARTICLES:
+        words = words[1:]
+    return "".join(words)
 
 
 def accepted(answer, alternatives):
     """The normalised forms a correct guess may take."""
     return sorted({form for form in (normalise(answer), *(normalise(a) for a in alternatives)) if form})
+
+
+def hint_leaks(answer, alternatives, hint):
+    """The answer and alternatives found inside the hint, ignoring case,
+    accents, punctuation and spaces. A puzzle must have none."""
+    squashed = "".join(_words(hint))
+    return [form for form in (answer, *alternatives) if normalise(form) and normalise(form) in squashed]

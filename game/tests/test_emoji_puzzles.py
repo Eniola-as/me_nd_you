@@ -1,10 +1,13 @@
 """Emoji Decoder, checkpoint 1: the owner's puzzles (game/data/emoji_puzzles.tsv,
-122 puzzles) are in every database, exactly as written; guesses are compared
-without case, accents, punctuation, extra spaces or a leading a/an/the."""
+122 puzzles) are in every database, exactly as written, with the counts in
+the build log and no hint giving its answer away; guesses are compared
+without case, accents, punctuation, spaces or a leading a/an/the, and "&"
+reads as "and"."""
 
 import csv
 import importlib
 from pathlib import Path
+from unittest import mock
 
 from django.conf import settings
 from django.db import connection
@@ -48,8 +51,7 @@ class PuzzleBankTests(TestCase):
             for form in forms:
                 self.assertNotIn(form, seen, f"{puzzle.emoji} and {seen.get(form)}")
                 seen[form] = puzzle.emoji
-                if len(form) > 3:
-                    self.assertNotIn(f" {form} ", f" {emoji.normalise(puzzle.hint)} ", puzzle.emoji)
+            self.assertEqual(emoji.hint_leaks(puzzle.answer, puzzle.alternatives, puzzle.hint), [], puzzle.emoji)
 
     def test_spicy_puzzles_are_never_for_friends(self):
         self.assertFalse(EmojiPuzzle.objects.filter(level="spicy", audience="friends_ok").exists())
@@ -72,16 +74,64 @@ class MigrationTests(TransactionTestCase):
         migration.load_puzzles(apps, None)  # Again: nothing doubles.
         self.assertEqual(EmojiPuzzle.objects.count(), 122)
 
+    def test_the_build_log_shows_the_counts(self):
+        from django.apps import apps
+
+        migration = importlib.import_module("game.migrations.0015_emoji_puzzles")
+        with mock.patch("builtins.print") as printed:
+            migration.load_puzzles(apps, None)
+        self.assertEqual(printed.call_args.args[0].strip(),
+                         "Emoji puzzles: 122 in the bank (easy 38, medium 45, hard 39); "
+                         "122 expected (easy 38, medium 45, hard 39).")
+
+    def test_a_hint_that_gives_its_answer_away_stops_the_load(self):
+        from django.apps import apps
+
+        migration = importlib.import_module("game.migrations.0015_emoji_puzzles")
+        leaky = [{**rows()[0], "emoji": "🧪", "answer": "Puff-Puff", "alternatives": "",
+                  "hint": "puff puff, sweet and fried"}]
+        with mock.patch.object(migration, "read_rows", return_value=leaky):
+            with self.assertRaisesRegex(ValueError, "🧪 .*Puff-Puff"):
+                migration.load_puzzles(apps, None)
+        self.assertFalse(EmojiPuzzle.objects.filter(emoji="🧪").exists())  # Nothing loaded.
+
 
 class NormaliseTests(SimpleTestCase):
+    """Owner, 2026-11-28: lowercase, trim, strip accents, "&" becomes "and",
+    a leading a/an/the goes, then every space and punctuation mark goes."""
+
     def test_case_accents_punctuation_spaces_and_a_leading_article(self):
-        for guess in ["the lion king", "THE LION KING!", "  Lion   King ", "Lion-King?", "lion king"]:
+        for guess in ["the lion king", "THE LION KING!", "  Lion   King ", "Lion-King?", "lion king", "LionKing",
+                      "Lion.King", "lion,king"]:
             with self.subTest(guess):
-                self.assertEqual(emoji.normalise(guess), "lion king")
-        self.assertEqual(emoji.normalise("Jollof Café"), "jollof cafe")
+                self.assertEqual(emoji.normalise(guess), "lionking")
+        for guess in ["aso ebi", "aso-ebi", "Asoebi", "Aso-Ebi", "asò ebí"]:
+            with self.subTest(guess):
+                self.assertEqual(emoji.normalise(guess), "asoebi")
+        self.assertEqual(emoji.normalise("Jollof Café"), "jollofcafe")
         self.assertEqual(emoji.normalise("Pokémon"), "pokemon")  # An accent inside a word too.
-        self.assertEqual(emoji.normalise("An apple a day"), "apple a day")  # Only at the start.
-        self.assertNotEqual(emoji.normalise("Lion Kong"), "lion king")  # No guessing at typos.
+        self.assertEqual(emoji.normalise("Don't stop believin'"), "dontstopbelievin")
+        self.assertEqual(emoji.normalise("St. Louis"), "stlouis")
+        self.assertEqual(emoji.normalise("A.I."), "ai")  # Full stops join, so "A" isn't an article here.
+        self.assertEqual(emoji.normalise("An apple a day"), "appleaday")  # Only at the start.
+        self.assertEqual(emoji.normalise("A"), "a")  # A lone article is the whole answer.
+        self.assertEqual(emoji.normalise("Theatre"), "theatre")  # A word, not an article.
+        self.assertNotEqual(emoji.normalise("Lion Kong"), "lionking")  # No guessing at typos.
+
+    def test_ampersand_reads_as_and(self):
+        for guess in ["Tom & Jerry", "tom and jerry", "Tom&Jerry", "TOM AND JERRY!"]:
+            with self.subTest(guess):
+                self.assertEqual(emoji.normalise(guess), "tomandjerry")
+
+    def test_the_article_rule_applies_to_the_answer_too(self):
+        self.assertIn(emoji.normalise("Matrix"), emoji.accepted("The Matrix", []))
+        self.assertIn(emoji.normalise("the matrix"), emoji.accepted("Matrix", []))
+
+    def test_a_hint_may_not_hold_its_answer_or_an_alternative(self):
+        self.assertEqual(emoji.hint_leaks("Puff-Puff", [], "Sweet fried dough balls at every party"), [])
+        self.assertEqual(emoji.hint_leaks("Aso Ebi", [], "Matching ASO-EBI for the family"), ["Aso Ebi"])
+        self.assertEqual(emoji.hint_leaks("Lagos", ["Eko"], "Some call it e k o"), ["Eko"])  # Spaces ignored.
+        self.assertEqual(emoji.hint_leaks("The Matrix", [], "Red pill, blue pill: the matrix"), ["The Matrix"])
 
     def test_points(self):
         self.assertEqual([emoji.points(d, 1, False) for d in (emoji.EASY, emoji.MEDIUM, emoji.HARD)], [2, 3, 4])
