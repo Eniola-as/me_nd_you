@@ -85,7 +85,7 @@ class EmojiCards:
     """Emoji Decoder's puzzles for one space (game.models.EmojiPuzzle), at or
     below its comfort level; a friends space gets only those for friends.
     A card carries the answer and the hint: it stays on the server
-    (play.games.emoji_race decides what a player may see)."""
+    (play.games.guess_together decides what a player may see)."""
 
     def __init__(self, couple, mode=None, level=None):
         self.couple = couple

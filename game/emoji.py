@@ -1,9 +1,10 @@
-"""Emoji Decoder (owner, 2026-11-28): both players race to decode the same
-emoji puzzle; the first correct guess scores.
+"""Emoji Decoder (owner, 2026-11-28): both players decode the same emoji
+puzzle, in Race or Team up (play.games.play_style).
 
 The puzzles are the owner's file, data/emoji_puzzles.tsv (game migration
 0015). This module holds what both the puzzles and the game need: the
-mode, the difficulties, the points and how a guess is compared."""
+mode, the difficulties, the points, the timers, the tries and how a guess
+is compared."""
 
 import re
 import unicodedata
@@ -15,14 +16,17 @@ EASY, MEDIUM, HARD = "easy", "medium", "hard"
 DIFFICULTIES = [(EASY, "Easy"), (MEDIUM, "Medium"), (HARD, "Hard")]  # Easiest first.
 POINTS = {EASY: 2, MEDIUM: 3, HARD: 4}
 
+SECONDS = {EASY: 30, MEDIUM: 45, HARD: 60}  # The server keeps the time.
+RACE_TRIES = 3  # Each.
+TEAM_TRIES = 5  # Between them.
+
 PER_ROUND = 10
-# Round 1, then every rematch: how many of each difficulty, and what a hint
-# costs. A correct answer always scores at least 1.
+# Round 1, then every later round: how many of each difficulty, and what a
+# hint costs.
 FIRST_ROUND = {EASY: 5, MEDIUM: 4, HARD: 1}
 LATER_ROUNDS = {MEDIUM: 5, HARD: 5}
 HINT_COST = {1: 1}  # Round 1; every later round costs LATER_HINT_COST.
 LATER_HINT_COST = 2
-TRIES = 3
 
 
 def round_plan(number):
@@ -34,10 +38,9 @@ def hint_cost(number):
     return HINT_COST.get(number, LATER_HINT_COST)
 
 
-def points(difficulty, round_number, hinted):
-    """What a correct answer scores."""
-    base = POINTS[difficulty]
-    return max(1, base - hint_cost(round_number)) if hinted else base
+def words(answer):
+    """How many words the answer has, shown from the start ("2 words")."""
+    return len((answer or "").split())
 
 
 ARTICLES = {"a", "an", "the"}

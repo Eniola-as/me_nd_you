@@ -36,12 +36,12 @@ class PageTests(TestCase):
 
     def test_the_play_page_runs_the_race_and_holds_no_answer(self, _):
         html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
-        self.assertIn('data-game="emoji_race"', html)
+        self.assertIn('data-game="emoji_decoder"', html)
         self.assertIn('id="emoji-panel"', html)
         self.assertIn("js/emoji-race.js", html)
         self.assertIn(f"/ws/s/{self.space.pk}/room/", html)
         self.assertIn("Your guess. Your partner never sees it.", html)
-        self.assertIn('body[data-game="emoji_race"] .front {', html)  # The emoji fill the card.
+        self.assertIn('body[data-game="emoji_decoder"] .front {', html)  # The emoji fill the card.
         # The page carries no puzzle at all: they come over the socket, answer-free.
         for puzzle in EmojiPuzzle.objects.all():
             with self.subTest(puzzle.emoji):
@@ -73,7 +73,7 @@ class SocketTests(TransactionTestCase):
             self.cookies[user] = f"sessionid={client.cookies['sessionid'].value}".encode()
 
     def page(self, app, user):
-        return WebsocketCommunicator(app, f"/ws/s/{self.space.pk}/room/emoji_race/emoji/",
+        return WebsocketCommunicator(app, f"/ws/s/{self.space.pk}/room/emoji_decoder/emoji/",
                                      headers=[(b"origin", ORIGIN), (b"cookie", self.cookies[user])])
 
     @staticmethod
@@ -92,6 +92,9 @@ class SocketTests(TransactionTestCase):
         async def scenario(app):
             ann, ben = self.page(app, self.ann), self.page(app, self.ben)
             assert (await ann.connect())[0] and (await ben.connect())[0]
+            choosing = (await self.frames(ann))[-1]
+            await self.frames(ben)
+            await ann.send_json_to(self.action("start", choosing["version"]))  # Race, the default.
             first = (await self.frames(ann))[-1]
             await self.frames(ben)
             key = first["state"]["current"]["key"]
@@ -104,20 +107,25 @@ class SocketTests(TransactionTestCase):
             answer = await sync(lambda: EmojiPuzzle.objects.get(pk=key[2:]).answer)()
             hint = await sync(lambda: EmojiPuzzle.objects.get(pk=key[2:]).hint)()
             await ben.send_json_to(self.action("guess", guessed["version"], card=key, text=answer))
+            solved = (await self.frames(ben))[-1]
+            seen_by_ben.append(solved)
+            seen_by_ann = await self.frames(ann)
+            await ann.send_json_to(self.action("give_up", solved["version"], card=key))  # Race: Ann was still in.
             after = await self.frames(ann) + await self.frames(ben)
             await ann.disconnect(), await ben.disconnect()
-            return first, hinted, seen_by_ben, after, answer, hint
+            return first, hinted, seen_by_ben, seen_by_ann, after, answer, hint
 
         from channels.db import database_sync_to_async as sync
 
-        first, hinted, seen_by_ben, after, answer, hint = async_to_sync(
+        first, hinted, seen_by_ben, seen_by_ann, after, answer, hint = async_to_sync(
             lambda: scenario(importlib.reload(me_nd_you.asgi).application))()
-        before = json.dumps([first, hinted, *seen_by_ben])
-        self.assertNotIn(answer, before)  # Nobody had it before the end.
+        self.assertNotIn(answer, json.dumps([first, hinted, *seen_by_ann]))  # Ann hasn't had it before the end.
         self.assertEqual(hinted["state"]["hint"], hint)
         self.assertNotIn(hint, json.dumps(seen_by_ben))  # Only Ann asked.
         self.assertNotIn("a secret wrong guess", json.dumps(seen_by_ben))
-        self.assertEqual(seen_by_ben[-1]["state"]["partner_tries_left"], 2)
+        self.assertEqual(seen_by_ben[-2]["state"]["partner"]["tries_left"], 2)
+        self.assertTrue(seen_by_ann[-1]["state"]["partner"]["solved"])  # "Ben got it!", nothing more.
+        self.assertIsNone(seen_by_ann[-1]["state"]["outcome"])
         outcomes = [frame["state"]["outcome"] for frame in after if frame.get("type") == "state"]
         self.assertTrue(outcomes and all(o and o["answer"] == answer for o in outcomes))
-        self.assertEqual(sorted(o["winner"] for o in outcomes), ["partner", "you"])
+        self.assertEqual(sorted(o["solved"][0]["who"] for o in outcomes), ["partner", "you"])

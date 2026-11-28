@@ -118,6 +118,17 @@ class NormaliseTests(SimpleTestCase):
         self.assertEqual(emoji.normalise("Theatre"), "theatre")  # A word, not an article.
         self.assertNotEqual(emoji.normalise("Lion Kong"), "lionking")  # No guessing at typos.
 
+    def test_accents_never_matter(self):
+        # Owner, 2026-11-28: locked in on its own, whatever the punctuation step does.
+        for plain, accented in [("Beyonce", "Beyoncé"), ("cafe", "café"), ("Pokemon", "Pokémon"),
+                                ("Naija jollof", "Naìjá jóllóf"), ("creme brulee", "crème brûlée")]:
+            with self.subTest(accented):
+                self.assertEqual(emoji.normalise(plain), emoji.normalise(accented))
+                self.assertIn(emoji.normalise(plain), emoji.accepted(accented, []))
+                self.assertIn(emoji.normalise(accented), emoji.accepted(plain, []))
+        self.assertEqual(emoji.normalise("Beyoncé"), "beyonce")
+        self.assertEqual(emoji.normalise("CAFÉ"), "cafe")  # A capital accented letter too.
+
     def test_ampersand_reads_as_and(self):
         for guess in ["Tom & Jerry", "tom and jerry", "Tom&Jerry", "TOM AND JERRY!"]:
             with self.subTest(guess):
@@ -133,10 +144,14 @@ class NormaliseTests(SimpleTestCase):
         self.assertEqual(emoji.hint_leaks("Lagos", ["Eko"], "Some call it e k o"), ["Eko"])  # Spaces ignored.
         self.assertEqual(emoji.hint_leaks("The Matrix", [], "Red pill, blue pill: the matrix"), ["The Matrix"])
 
-    def test_points(self):
-        self.assertEqual([emoji.points(d, 1, False) for d in (emoji.EASY, emoji.MEDIUM, emoji.HARD)], [2, 3, 4])
-        self.assertEqual([emoji.points(d, 1, True) for d in (emoji.EASY, emoji.MEDIUM, emoji.HARD)], [1, 2, 3])
-        # From the second round a hint costs 2, but a correct answer always scores at least 1.
-        self.assertEqual([emoji.points(d, 2, True) for d in (emoji.EASY, emoji.MEDIUM, emoji.HARD)], [1, 1, 2])
-        self.assertEqual(emoji.hint_cost(1), 1)
-        self.assertEqual(emoji.hint_cost(5), 2)
+    def test_points_timers_tries_and_the_hint_cost(self):
+        # How they combine (half points, the final puzzle, the 1-point minimum) is the
+        # play-style layer's: play/tests/test_play_style.py.
+        self.assertEqual(emoji.POINTS, {emoji.EASY: 2, emoji.MEDIUM: 3, emoji.HARD: 4})
+        self.assertEqual(emoji.SECONDS, {emoji.EASY: 30, emoji.MEDIUM: 45, emoji.HARD: 60})
+        self.assertEqual((emoji.RACE_TRIES, emoji.TEAM_TRIES), (3, 5))
+        self.assertEqual([emoji.hint_cost(n) for n in (1, 2, 3)], [1, 2, 2])
+
+    def test_the_word_count_comes_from_the_main_answer(self):
+        self.assertEqual([emoji.words(a) for a in ("Puff-Puff", "God when?", "The Lion King", "  Lagos  ")],
+                         [1, 2, 3, 1])

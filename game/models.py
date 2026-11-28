@@ -84,7 +84,7 @@ PLAY_MODES = [*Question.MODES, (EMOJI_MODE, EMOJI_LABEL)]
 class EmojiPuzzle(models.Model):
     """One Emoji Decoder puzzle, from the owner's file (game migration 0015).
     The answer and hint never reach a player before they may see them
-    (play.games.EmojiRaceGame)."""
+    (play.games.EmojiDecoderGame)."""
 
     emoji = models.CharField(max_length=64, unique=True)
     answer = models.CharField(max_length=120)

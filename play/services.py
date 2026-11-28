@@ -6,6 +6,7 @@ id at most once, refuses actions based on an old version, and records the
 change. Clients are told about a change only after it commits.
 """
 
+import time
 import uuid
 from functools import partial
 
@@ -26,6 +27,12 @@ from .models import CoupleMode, GameRoom, RoomEvent
 
 
 VALID_MODES = {value for value, _ in PLAY_MODES}
+
+
+def now_ms():
+    """The server's clock, in milliseconds: the only time a timed game
+    (Emoji Decoder) ever uses. The browser's clock only shows it."""
+    return int(time.time() * 1000)
 
 
 class PlayError(Exception):
@@ -85,23 +92,62 @@ def room_for(user, couple, game_key, variant):
 
 def snapshot(room, user):
     """The room as this user may see it. Raises Forbidden for non-members
-    and closed rooms, so a revoked player never gets another update."""
+    and closed rooms, so a revoked player never gets another update. A
+    timed game's expired puzzle or reveal is settled first."""
+    _membership(user, room)
+    if _timed(room):
+        room = settle(room.pk) or room
+    return _snapshot(room, user)
+
+
+def _snapshot(room, user):
     membership = _membership(user, room)
     game = games.get_game(room.game)
     view = game.view(room.state, viewer_slot=membership.slot)
     snap = {"type": "state", "game": room.game, "variant": room.variant, "version": room.version, "state": view}
     if game.shows_names:
         snap["names"] = _names(user, room)
+    if getattr(game, "uses_clock", False):
+        snap["now"] = now_ms()  # So the page can allow for its own clock being off.
     return snap
 
 
+def _timed(room):
+    try:
+        return getattr(games.get_game(room.game), "uses_clock", False)
+    except games.ActionInvalid:
+        return False
+
+
+def settle(room_id):
+    """A timed game (owner, 2026-11-28): end a puzzle whose time is up, or
+    a reveal that has run its course, on every read or action, whoever is
+    online. Under the room's lock, so it happens once; a separate change
+    ("settle") in the room's history, with nothing in it."""
+    with transaction.atomic():
+        room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
+        if room is None or room.status != GameRoom.ACTIVE or not _timed(room):
+            return room
+        settled = games.get_game(room.game).settle(room.state, cards_for(room.couple, room.variant), now=now_ms())
+        if settled != room.state:
+            _commit(room, settled, kind="settle", actor=None)
+    return room
+
+
 def apply_action(user, room_id, action, expected_version, request_id, payload=None):
+    """Apply one player's action. In a timed game, anything expired is
+    settled first, in its own transaction, so an action meant for a puzzle
+    whose time ran out finds it over (Stale). "tick" (the page's timer
+    reaching 0) does only that."""
     request_id = _uuid_or_none(request_id)
+    settle(room_id)
     with transaction.atomic():
         room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
         if room is None:
             raise Forbidden()
         membership = _membership(user, room)
+        if action == "tick" and _timed(room):
+            return room
 
         if request_id and RoomEvent.objects.filter(room=room, request_id=request_id).exists():
             return room  # A retry of a request that was already applied.
@@ -110,13 +156,14 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
             # The couple switched modes (play.modes); this page hasn't followed yet.
             raise Invalid("You're playing another mode now.")
         if expected_version != room.version:
-            raise Stale(snapshot(room, user))
+            raise Stale(_snapshot(room, user))
 
         game = games.get_game(room.game)
+        clock = {"now": now_ms()} if getattr(game, "uses_clock", False) else {}
         try:
             new_state = game.apply(
                 room.state, action, actor_slot=membership.slot,
-                cards=cards_for(room.couple, room.variant), payload=payload,
+                cards=cards_for(room.couple, room.variant), payload=payload, **clock,
             )
         except games.ActionInvalid as error:
             raise Invalid(str(error)) from None

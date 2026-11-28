@@ -42,7 +42,7 @@ MODE_GAMES = {
     "challenge": "challenge_turns",
     "spicy": "answer_reveal",
     "mixed": "mixed_turns",
-    "emoji": "emoji_race",  # Emoji Decoder (owner, 2026-11-28).
+    "emoji": "emoji_decoder",  # Emoji Decoder (owner, 2026-11-28).
 }
 
 
