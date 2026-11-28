@@ -27,7 +27,7 @@
       Password recovery is unavailable while email delivery is disabled.<br />
     {% endif %}
     New here? <a href="/accounts/register/">Create an account</a><br />
-    {% if not request.session.pending_invite %}Have an invite? <a href="/invite/">Join your partner</a>{% endif %}
+    {% if not request.session.pending_invite %}Have an invite? <a href="/invite/">Join with your link</a>{% endif %}
   </p>
   {% include "accounts/_install_guide.html" %}
 {% endblock %}

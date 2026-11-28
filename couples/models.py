@@ -52,6 +52,15 @@ class Couple(models.Model):
         choices=[(CLOSED_BY_LEAVING, "A member left"), (CLOSED_BY_ACCOUNT_DELETION, "A member deleted their account")],
     )
 
+    @property
+    def other_word(self):
+        """What a member calls the other one here: "friend" or "partner"."""
+        return "friend" if self.kind == FRIENDS else "partner"
+
+    @property
+    def noun(self):
+        return "friends space" if self.kind == FRIENDS else "couple space"
+
     def __str__(self):
         return f"Couple {str(self.id)[:8]}{' (closed)' if self.closed_at else ''}"
 

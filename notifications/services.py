@@ -86,13 +86,19 @@ def unread_count(user, couple=None):
     return current(user, couple).filter(read_at__isnull=True).count()
 
 
+def _space(couple):
+    from couples.models import Couple
+
+    return couple if isinstance(couple, Couple) else Couple.objects.get(pk=couple)
+
+
 def recent(user, couple):
     """This member's latest notifications in this space, each with its text
     and link."""
     from couples.services import partner_in
 
     partner = partner_in(user, couple)
-    name = partner.name_for_partner if partner else "Your partner"
+    name = partner.name_in(couple) if partner else f"Your {_space(couple).other_word}"
     return [dict(describe(note, name), id=note.pk, unread=note.read_at is None, at=note.updated_at)
             for note in current(user, couple)[:RECENT]]
 

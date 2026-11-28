@@ -3,7 +3,7 @@
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
   <h1>Settings</h1>
-  <p class="links"><a href="{% firstof space_url "/space/" %}">Back to your couple space</a></p>
+  <p class="links"><a href="{% firstof space_url "/space/" %}">Back to your {% firstof space_noun "spaces" %}</a></p>
 
   {% if membership %}
     <section id="settings-game">
@@ -31,7 +31,7 @@
           at them. They're saved only while both of you have this on, and they're encrypted when stored.
           Turning it off stops saving and keeps what's saved. Either of you can delete a saved card, or all
           of them, for both of you.</p>
-        <p>You: {{ save_answers.mine|yesno:"on,off" }} · {{ partner.name_for_partner }}: {{ save_answers.partner|yesno:"on,off" }}</p>
+        <p>You: {{ save_answers.mine|yesno:"on,off" }} · {{ partner_name }}: {{ save_answers.partner|yesno:"on,off" }}</p>
         <p>{% if save_answers.mine and save_answers.partner %}Saving: your revealed answers in Questions are kept.{% else %}Not saving yet: you both need to turn it on.{% endif %}</p>
         <form method="post" action="{{ space_url }}">
           {% csrf_token %}
@@ -97,7 +97,7 @@
       {% csrf_token %}
       <label for="{{ form.display_name.id_for_label }}">Your name</label>
       {{ form.display_name }}
-      <small class="help-text">What your partner sees. Your email stays private.</small>
+      <small class="help-text">What the people you share a space with see. Your email stays private.</small>
       {% for error in form.display_name.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
       <button type="submit">Save</button>
     </form>
@@ -138,7 +138,7 @@
     <h2>Danger zone</h2>
     {% if membership %}
       <details>
-        <summary class="links">Leave this couple space</summary>
+        <summary class="links">Leave this {{ space_noun }}</summary>
         <p>
           Leaving closes this space for both of you: both of you lose access to it,
           its games, its custom questions and its chat, straight away and on every device.

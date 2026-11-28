@@ -21,7 +21,7 @@
     {% csrf_token %}
     <label for="{{ form.display_name.id_for_label }}">Your name</label>
     {{ form.display_name }}
-    <small class="help-text">What your partner will see. Your email stays private.</small>
+    <small class="help-text">What the people you share a space with will see. Your email stays private.</small>
     {% for error in form.display_name.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
     <label for="{{ form.email.id_for_label }}">Email</label>
     {{ form.email }}
@@ -38,5 +38,5 @@
     <button type="submit">Create account</button>
   </form>
   <p class="links">Already have an account? <a href="/accounts/login/">Sign in</a>
-    {% if not request.session.pending_invite %}<br />Have an invite? <a href="/invite/">Join your partner</a>{% endif %}</p>
+    {% if not request.session.pending_invite %}<br />Have an invite? <a href="/invite/">Join with your link</a>{% endif %}</p>
 {% endblock %}

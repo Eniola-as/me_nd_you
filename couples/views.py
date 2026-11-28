@@ -99,11 +99,16 @@ def spaces_hub(request):
     })
 
 
+def _partner_name(user, couple):
+    partner = services.partner_in(user, couple)
+    return partner.name_in(couple) if partner else None
+
+
 def _space_title(user, membership):
     partner = services.partner_in(user, membership.couple)
     if membership.space_kind == FRIENDS:
-        return f"Friends space with {partner.name_for_partner}" if partner else "Friends space"
-    return f"Couple space with {partner.name_for_partner}" if partner else "Couple space (invite your partner)"
+        return f"Friends space with {partner.name_in(membership.couple)}" if partner else "Friends space (invite your friend)"
+    return f"Couple space with {partner.name_in(membership.couple)}" if partner else "Couple space (invite your partner)"
 
 
 def _spaceless_post(request):
@@ -135,6 +140,7 @@ def space_page(request):
     return render(request, "couples/space.html", {
         "membership": request.membership,
         "partner": services.partner_in(user, couple),
+        "partner_name": _partner_name(user, couple),
         "pending_invitation": services.pending_invitation(user, couple),
         # Shown once, right after it was created.
         "new_invite_url": request.session.pop(NEW_INVITE_URL, None),
@@ -256,7 +262,7 @@ def _handle_action(request, couple):
             else:
                 closed = services.close_couple(user, couple)
                 send_closure_notices(request, closed)
-                messages.success(request, "You left. The couple space is closed for both of you.")
+                messages.success(request, f"You left. The {closed.noun} is closed for both of you.")
                 return None
     except (services.InvitationError, comfort.LevelError) as error:
         messages.error(request, str(error))

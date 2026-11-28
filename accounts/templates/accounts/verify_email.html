@@ -4,13 +4,13 @@
   <h1>Confirm your email</h1>
   {% if state == "disabled" %}
     <p>Email delivery is disabled for this beta, so verification links cannot be sent.</p>
-    <a class="button" href="/space/">Go to your couple space</a>
+    <a class="button" href="/space/">Go to your spaces</a>
   {% elif state == "verified" %}
     <p>Your email is verified. Thank you!</p>
-    <a class="button" href="/space/">Go to your couple space</a>
+    <a class="button" href="/space/">Go to your spaces</a>
   {% elif state == "invalid" %}
-    <p role="alert">This link has expired or isn't valid. Sign in and use "Resend verification email" on your couple space page to get a new one.</p>
-    <a class="button" href="/space/">Go to your couple space</a>
+    <p role="alert">This link has expired or isn't valid. Sign in and use "Resend verification email" on your spaces page to get a new one.</p>
+    <a class="button" href="/space/">Go to your spaces</a>
   {% else %}
     <p id="verify-status">Checking your link…</p>
     <noscript><p>Turn on JavaScript to use this link.</p></noscript>

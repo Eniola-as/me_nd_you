@@ -1,1 +1,1 @@
-Your Me & You couple space has closed
+Your Me & You {% if friends %}friends{% else %}couple{% endif %} space has closed

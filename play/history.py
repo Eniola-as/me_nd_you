@@ -138,7 +138,7 @@ def records_for(user, couple):
     couple = membership.couple
     level = couple_level(couple.pk)
     partner = partner_in(user, couple)
-    partner_name = partner.name_for_partner if partner else "Your partner"
+    partner_name = partner.name_in(couple) if partner else f"Your {couple.other_word}"
     records = AnswerRecord.objects.filter(couple=couple).order_by("-revealed_at", "-pk").prefetch_related(
         "answers__reactions")
     cards, hidden = [], False

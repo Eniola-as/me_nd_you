@@ -3,7 +3,7 @@
 {% endcomment %}
 {% if closure_notice.partner_deleted_account %}
   <p class="banner" role="status">
-    <span>Your partner deleted their Me &amp; You account, so your couple space has closed.
+    <span>Your {% if closure_notice.friends %}friend{% else %}partner{% endif %} deleted their Me &amp; You account, so your {% if closure_notice.friends %}friends{% else %}couple{% endif %} space has closed.
       Their messages, reactions, saved answers and the questions they wrote have been permanently deleted.
       Your own messages and the rest of the space stay until {{ closure_notice.date|date:"j F Y" }}.
       You can download your data until then.
@@ -11,7 +11,7 @@
   </p>
 {% elif closure_notice %}
   <p class="banner" role="status">
-    <span>Your couple space has closed. If this was a mistake, you and your partner can contact us
+    <span>Your {% if closure_notice.friends %}friends{% else %}couple{% endif %} space has closed. If this was a mistake, you and your {% if closure_notice.friends %}friend{% else %}partner{% endif %} can contact us
       before {{ closure_notice.date|date:"j F Y" }} to ask for it to be restored. You can download your
       data from it until {{ closure_notice.date|date:"j F Y" }}.
       <a href="{% firstof space_url "/" %}settings/#download" style="color: var(--accent)">Download my data</a></span>

@@ -27,7 +27,7 @@
       </form>
     {% endif %}
   {% else %}
-    <p class="help-text">Nothing new. You'll see messages, answers and game changes from your partner here.</p>
+    <p class="help-text">Nothing new. You'll see messages, answers and game changes from your {{ mate|default:"partner" }} here.</p>
   {% endif %}
 
 </details>

@@ -1,8 +1,8 @@
 {% extends "accounts/base.html" %}
-{% block title %}{% if space.kind == "friends" %}Your friends space{% else %}Your couple space{% endif %}{% endblock %}
+{% block title %}Your {{ space_noun }}{% endblock %}
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
-  <h1>{% if space.kind == "friends" %}Your friends space{% else %}Your couple space{% endif %}</h1>
+  <h1>Your {{ space_noun }}</h1>
   {% include "game/_mode_banner.html" %}
   {% if review_questions %}
     <p class="banner" role="status">
@@ -15,7 +15,7 @@
     <a href="{{ space_url }}settings/">Settings</a>
   </p>
   {% if not user.display_name %}
-    <p class="messages"><a href="{{ space_url }}settings/#settings-account">Choose a name</a> so your partner sees it instead of "Your partner".</p>
+    <p class="messages"><a href="{{ space_url }}settings/#settings-account">Choose a name</a> so your {{ mate }} sees it instead of "Your {{ mate }}".</p>
   {% endif %}
 
   {% include "couples/_closure_notice.html" %}
@@ -23,13 +23,13 @@
   {% include "couples/_invite.html" %}
 
   {% if partner %}
-    <p>You and <strong>{{ partner.name_for_partner }}</strong> share this space.
+    <p>You and <strong>{{ partner_name }}</strong> share this space.
       {# Filled in by the chat connection: "Online", "Playing Questions", "Last seen 5 min ago". #}
       <span id="partner-status" class="help-text" style="display: inline"></span></p>
   {% else %}
-    <h2>{% if space.kind == "friends" %}Invite your friend{% else %}Invite your partner{% endif %}</h2>
+    <h2>Invite your {{ mate }}</h2>
     {% if new_invite_url %}
-      <p>Send this link to your {% if space.kind == "friends" %}friend{% else %}partner{% endif %}. It works once and expires in 7 days. It won't be shown again.</p>
+      <p>Send this link to your {{ mate }}. It works once and expires in 7 days. It won't be shown again.</p>
       <p class="invite-url">{{ new_invite_url }}</p>
     {% elif pending_invitation %}
       <p>An invitation link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>

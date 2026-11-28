@@ -7,7 +7,7 @@
     Signed in as {{ user.display_name|default:user.email }} · <a href="/settings/">Settings</a>
   </p>
   {% if not user.display_name %}
-    <p class="messages"><a href="/settings/#settings-account">Choose a name</a> so your partner sees it instead of "Your partner".</p>
+    <p class="messages"><a href="/settings/#settings-account">Choose a name</a> so the people you share a space with see it instead of "Your partner" or "Your friend".</p>
   {% endif %}
 
   {% include "couples/_closure_notice.html" %}
@@ -26,7 +26,7 @@
 
   {% if can_start_couple %}
     <h2>Start your space</h2>
-    <p>Create a private space, then invite your partner with a one-time link.</p>
+    <p>Create a private space, then invite your partner or a friend with a one-time link.</p>
     <form method="post">
       {% csrf_token %}
       <button type="submit" name="action" value="create_couple">Start a couple space</button>

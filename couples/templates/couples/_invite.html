@@ -3,7 +3,7 @@
   the spaces hub). Its forms post to the page they're on.
 {% endcomment %}
 {% if invite.error %}
-  <p class="banner" role="alert"><span>{{ invite.error }} Ask your partner to create a new link.</span></p>
+  <p class="banner" role="alert"><span>{{ invite.error }} Ask them to create a new link.</span></p>
 {% elif invite.state == "already_member" %}
   <p class="banner" role="status"><span>You're already in this space with {{ invite.inviter }}. Nothing to do.</span></p>
   <form method="post">

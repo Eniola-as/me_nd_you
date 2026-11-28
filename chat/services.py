@@ -120,7 +120,7 @@ def history(user, couple_id, before=None):
         partner = (Membership.objects.active().filter(couple_id=couple_id).exclude(user=user)
                    .select_related("user").first())
         result.update(lastRead=member.chat_read_up_to, unread=unread.count(),
-                      partner=partner.user.name_for_partner if partner else "",
+                      partner=partner.user.name_in(couple_id) if partner else user.nobody_in(couple_id),
                       # Your messages up to this id show as "Seen".
                       partnerReadUpTo=partner.chat_read_up_to if partner else None)
     return result

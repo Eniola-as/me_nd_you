@@ -168,7 +168,7 @@ class OnboardingTests(TestCase):
     def test_it_covers_invites_private_answers_receipts_notifications_and_switching(self):
         text = self.html.replace("&#x27;", "'")
         for words in ["invitation link", "revealed together", "Seen", "never what anyone wrote",
-                      "closes your current space"]:
+                      "Joining another couple space closes"]:
             self.assertIn(words, text)
 
     def test_visitors_get_no_tour(self):

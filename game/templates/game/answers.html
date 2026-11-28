@@ -2,7 +2,7 @@
 {% block title %}Saved answers{% endblock %}
 {% block content %}
   <h1>Saved answers</h1>
-  <p class="links"><a href="{{ space_url }}">Back to your couple space</a> · <a href="{{ space_url }}play/?mode=questions">Play Questions</a></p>
+  <p class="links"><a href="{{ space_url }}">Back to your {{ space_noun }}</a> · <a href="{{ space_url }}play/?mode=questions">Play Questions</a></p>
   {% if hidden %}
     <p class="banner" role="status"><span>Spicy cards stay hidden while you play at Sweet.</span></p>
   {% endif %}

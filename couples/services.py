@@ -128,7 +128,7 @@ def _can_join(user, couple, others, switch=False):
     or None. Raises an InvitationError otherwise."""
     for other in others:
         if _shares_a_space(user, other):
-            raise AlreadySharing(other.name_for_partner)
+            raise AlreadySharing(other.name_in(couple))
     if couple.kind == FRIENDS:
         if _friends_count(user) >= MAX_FRIENDS_SPACES:
             raise FriendsLimit()
@@ -213,7 +213,8 @@ def invitation_for(user, raw_token):
     FriendsLimit. Only the person holding the token sees this, and only the
     inviter's display name."""
     invitation = _usable_invitation(raw_token, timezone.now())
-    couple, name = invitation.couple, invitation.created_by.name_for_partner
+    couple = invitation.couple
+    name = invitation.created_by.name_in(couple)
     if membership_in(user, couple):
         return ALREADY_MEMBER, name, couple.kind
     others = [m.user for m in Membership.objects.active().filter(couple=couple).select_related("user")]

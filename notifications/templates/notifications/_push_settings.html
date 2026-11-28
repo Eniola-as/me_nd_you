@@ -7,6 +7,6 @@
   <button type="button" id="push-on" class="secondary" hidden>Turn on notifications on this device</button>
   <button type="button" id="push-off" class="secondary" hidden>Turn off notifications on this device</button>
 </div>
-<p class="help-text">Notifications only say what happened, like "Your partner sent you a message", never what
+<p class="help-text">Notifications only say what happened, like "Your {{ mate|default:"partner" }} sent you a message", never what
   anyone wrote.</p>
 <script src="{% static 'js/push-toggle.js' %}" defer></script>

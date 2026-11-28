@@ -146,12 +146,14 @@ def _render_profile(request, form=None, space=None, **extra):
     user = request.user
     membership = space
     couple = membership.couple if membership else None
+    partner = couples.partner_in(user, couple)
     return render(request, "accounts/settings.html", {
         "form": form or ProfileForm(instance=user),
         "consents": user.consents.order_by("given_at", "pk"),
         "email_enabled": settings.EMAIL_ENABLED,
         "membership": membership,
-        "partner": couples.partner_in(user, couple),
+        "partner": partner,
+        "partner_name": partner.name_in(couple) if partner else None,
         "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user, couple)],
         "save_answers": history.choices(user, couple),
         **modes.page_context(user, couple),
@@ -180,6 +182,8 @@ def delete_account(request):
                 "link": request.build_absolute_uri("/accounts/login/"),
                 "contact_email": settings.PRIVACY_CONTACT_EMAIL,
                 "closed_couple": bool(closed),
+                "closed_count": len(closed),
+                "closed_friends": all(space.kind == "friends" for space in closed),
             })
         except Exception:
             logger.exception("Could not send an account deletion email.")

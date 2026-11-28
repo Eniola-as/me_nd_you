@@ -244,7 +244,7 @@ def _names(user, room):
         Membership.objects.active().filter(couple_id=room.couple_id).exclude(user=user)
         .select_related("user").first()
     )
-    return {"me": user.display_name, "partner": partner.user.name_for_partner if partner else ""}
+    return {"me": user.display_name, "partner": partner.user.name_in(room.couple_id) if partner else user.nobody_in(room.couple_id)}
 
 
 def _active_room(couple, game_key, variant):

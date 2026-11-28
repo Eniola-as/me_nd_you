@@ -495,7 +495,7 @@
 
     <section id="answer-panel" aria-label="Your answers" hidden>
       <form id="answer-form">
-        <label for="answer-text">Your answer. Your partner sees it once you've both answered.</label>
+        <label for="answer-text">Your answer. Your {{ mate }} sees it once you've both answered.</label>
         <textarea id="answer-text" maxlength="500" rows="3" placeholder="Type your answer..."></textarea>
         <div class="answer-row">
           <span id="answer-count" aria-live="off">0/500</span>
@@ -508,14 +508,14 @@
           <h3>You</h3><p id="reveal-mine"></p><div id="reveal-mine-reactions"></div>
         </div>
         <div class="answer-box">
-          <h3 id="reveal-partner-name">Your partner</h3><p id="reveal-partner"></p><div id="reveal-partner-reactions"></div>
+          <h3 id="reveal-partner-name">Your {{ mate }}</h3><p id="reveal-partner"></p><div id="reveal-partner-reactions"></div>
         </div>
       </div>
     </section>
 
     <section id="truth-panel" aria-label="Your truth" hidden>
       <form id="truth-form">
-        <label for="truth-text">Your answer. Your partner sees it as soon as you send it, and you can't change it after.</label>
+        <label for="truth-text">Your answer. Your {{ mate }} sees it as soon as you send it, and you can't change it after.</label>
         <textarea id="truth-text" maxlength="500" rows="3" placeholder="Type your answer..."></textarea>
         <div class="answer-row">
           <span id="truth-count" aria-live="off">0/500</span>
@@ -548,7 +548,7 @@
     </details>
 
     <section id="pick-panel" aria-label="Your pick" hidden>
-      <p class="pick-hint">Pick one. Your partner sees it once you've both picked.</p>
+      <p class="pick-hint">Pick one. Your {{ mate }} sees it once you've both picked.</p>
       <div class="pick-options">
         <button type="button" id="pickA" aria-pressed="false">Option A</button>
         <button type="button" id="pickB" aria-pressed="false">Option B</button>
@@ -556,7 +556,7 @@
       <p id="pick-status" role="status"></p>
       <div id="pick-reveal" hidden>
         <div class="answer-box"><h3>You</h3><p id="pick-mine"></p></div>
-        <div class="answer-box"><h3 id="pick-partner-name">Your partner</h3><p id="pick-partner"></p></div>
+        <div class="answer-box"><h3 id="pick-partner-name">Your {{ mate }}</h3><p id="pick-partner"></p></div>
         <p id="pick-result"></p>
       </div>
     </section>
@@ -637,7 +637,7 @@
     <dialog id="guide-modal" aria-labelledby="guide-title">
       <h3 id="guide-title">How to Play</h3>
       <p>1. Take turns reading questions</p>
-      <p>2. Both partners must answer honestly</p>
+      <p>2. Both {{ mate }}s must answer honestly</p>
       <p>3. Add your own questions anytime</p>
       <button type="button" onclick="closeGuide()">Got it!</button>
     </dialog>

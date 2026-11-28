@@ -64,6 +64,27 @@ class User(AbstractUser):
         """Never falls back to the email address."""
         return self.display_name or "Your partner"
 
+    def name_in(self, space):
+        """This member's name as the other member of this space (an object or
+        its id) sees it: their display name, else "Your friend" in a friends
+        space and "Your partner" in a couple space. Never the email address."""
+        if self.display_name:
+            return self.display_name
+        from couples.models import Couple
+
+        if not isinstance(space, Couple):
+            space = Couple.objects.filter(pk=space).first()
+        return f"Your {space.other_word if space else 'partner'}"
+
+    @staticmethod
+    def nobody_in(space):
+        """What a space calls the other member before anyone has joined."""
+        from couples.models import Couple
+
+        if not isinstance(space, Couple):
+            space = Couple.objects.filter(pk=space).first()
+        return f"Your {space.other_word if space else 'partner'}"
+
     def clean(self):
         super().clean()
         self.email = self.__class__.objects.normalize_email(self.email)

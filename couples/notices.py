@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from accounts.emails import send_account_email
 
-from .models import CLOSED_SPACE_RETENTION, Couple, Membership
+from .models import CLOSED_SPACE_RETENTION, FRIENDS, Couple, Membership
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,8 @@ def deleted_after(couple):
 
 
 def _context(couple, link):
-    return {"date": deleted_after(couple), "link": link, "contact_email": settings.PRIVACY_CONTACT_EMAIL}
+    return {"date": deleted_after(couple), "link": link, "contact_email": settings.PRIVACY_CONTACT_EMAIL,
+            "friends": couple.kind == FRIENDS}
 
 
 def _send(user, template, context):
@@ -84,6 +85,7 @@ def closure_notice_for(user):
     couple = membership.couple
     return {
         "date": deleted_after(couple),
+        "friends": couple.kind == FRIENDS,
         # Final only once the deleted account is gone (closed_by is then
         # cleared); while it can be cancelled, the notice stays neutral.
         "partner_deleted_account": couple.closed_reason == Couple.CLOSED_BY_ACCOUNT_DELETION

@@ -65,7 +65,7 @@
     if (subscription) {
       show("Notifications are on for this device, even when the app is closed.", { off: true });
     } else {
-      show("Get a notification when your partner messages you or plays, even when the app is closed.", { on: true });
+      show("Get a notification when someone in your spaces messages you or plays, even when the app is closed.", { on: true });
     }
   }
 

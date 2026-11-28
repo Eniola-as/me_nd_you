@@ -109,7 +109,7 @@ def page_context(user, couple):
     state = snapshot(couple, user)
     if state["pending"]:
         state["pending"]["label"] = LABELS[state["pending"]["mode"]]
-    return {"mode_state": state, "mode_partner": partner.name_for_partner if partner else "Your partner",
+    return {"mode_state": state, "mode_partner": partner.name_in(couple) if partner else f"Your {couple.other_word}",
             "level_label": LEVEL_LABELS[state["level"]], "locked_mode_message": comfort.LOCKED_MODE_MESSAGE}
 
 
@@ -231,7 +231,7 @@ def _tell_both(couple, row, event, mode, actor):
             "event": event,
             "mode": mode,
             "by_you": actor.pk == user.pk,
-            "partner": partner.name_for_partner if partner else "Your partner",
+            "partner": partner.name_in(couple) if partner else f"Your {couple.other_word}",
         }
         transaction.on_commit(partial(notify, user.pk, couple.pk, message))
 
