@@ -28,7 +28,7 @@
       <button type="submit" name="action" value="dismiss_invite" class="secondary" formnovalidate>Not now</button>
     </form>
   {% else %}
-    <p>Join {{ invite.inviter }}'s private couple space?</p>
+    <p>Join {{ invite.inviter }}'s private {% if invite.kind == "friends" %}friends{% else %}couple{% endif %} space?</p>
     <form method="post">
       {% csrf_token %}
       <button type="submit" name="action" value="accept_invite">Accept invitation</button>

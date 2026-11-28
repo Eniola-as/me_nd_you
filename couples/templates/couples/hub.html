@@ -32,6 +32,12 @@
       <button type="submit" name="action" value="create_couple">Start a couple space</button>
     </form>
   {% endif %}
+  {% if can_start_friends %}
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" name="action" value="create_friends" class="secondary">Start a friends space</button>
+    </form>
+  {% endif %}
   {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
 
   <p class="links"><button type="button" class="link-button" id="tour-replay" style="min-height: 44px">How Me &amp; You works</button></p>

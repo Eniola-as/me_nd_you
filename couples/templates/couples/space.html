@@ -1,8 +1,8 @@
 {% extends "accounts/base.html" %}
-{% block title %}Your couple space{% endblock %}
+{% block title %}{% if space.kind == "friends" %}Your friends space{% else %}Your couple space{% endif %}{% endblock %}
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
-  <h1>Your couple space</h1>
+  <h1>{% if space.kind == "friends" %}Your friends space{% else %}Your couple space{% endif %}</h1>
   {% include "game/_mode_banner.html" %}
   {% if review_questions %}
     <p class="banner" role="status">
@@ -27,9 +27,9 @@
       {# Filled in by the chat connection: "Online", "Playing Questions", "Last seen 5 min ago". #}
       <span id="partner-status" class="help-text" style="display: inline"></span></p>
   {% else %}
-    <h2>Invite your partner</h2>
+    <h2>{% if space.kind == "friends" %}Invite your friend{% else %}Invite your partner{% endif %}</h2>
     {% if new_invite_url %}
-      <p>Send this link to your partner. It works once and expires in 7 days. It won't be shown again.</p>
+      <p>Send this link to your {% if space.kind == "friends" %}friend{% else %}partner{% endif %}. It works once and expires in 7 days. It won't be shown again.</p>
       <p class="invite-url">{{ new_invite_url }}</p>
     {% elif pending_invitation %}
       <p>An invitation link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>

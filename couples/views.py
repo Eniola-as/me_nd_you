@@ -65,7 +65,7 @@ def invitation_page(request):
 
 
 # What can be done without a space: start one, or join one.
-SPACELESS_ACTIONS = {"create_couple", "accept_invite", "use_invite_link", "dismiss_invite"}
+SPACELESS_ACTIONS = {"create_couple", "create_friends", "accept_invite", "use_invite_link", "dismiss_invite"}
 
 
 @login_required
@@ -93,6 +93,7 @@ def spaces_hub(request):
         "spaces": [{"url": space_url(m.couple), "title": _space_title(request.user, m),
                     "unread": notifications.unread_count(request.user, m.couple)} for m in memberships],
         "can_start_couple": not any(m.space_kind == COUPLE for m in memberships),
+        "can_start_friends": sum(m.space_kind == FRIENDS for m in memberships) < services.MAX_FRIENDS_SPACES,
         "invite": _pending_invite(request),
         "closure_notice": closure_notice_for(request.user),
     })
@@ -151,17 +152,17 @@ def space_page(request):
 
 def _pending_invite(request):
     """What the waiting invitation would do, checked afresh on every view:
-    {"state": JOIN | ALREADY_MEMBER | SWITCH, "inviter": name}, or
+    {"state": JOIN | ALREADY_MEMBER | SWITCH, "inviter": name, "kind": the space's}, or
     {"error": message} once (the dead invitation is then forgotten)."""
     token = request.session.get(PENDING_INVITE)
     if not token:
         return None
     try:
-        state, inviter = services.invitation_for(request.user, token)
+        state, inviter, kind = services.invitation_for(request.user, token)
     except services.InvitationError as error:
         request.session.pop(PENDING_INVITE, None)
         return {"error": str(error)}
-    return {"state": state, "inviter": inviter}
+    return {"state": state, "inviter": inviter, "kind": kind}
 
 
 def _accept_invite(request):
@@ -171,7 +172,8 @@ def _accept_invite(request):
     if not token:
         messages.error(request, "Open the invitation link again to join.")
         return None
-    previous = landing_space(user)  # Until spaces checkpoint 6, someone's one space.
+    couple_space = services._couple_space(user)  # The only kind a join can close.
+    previous = couple_space.couple if couple_space else None
     try:
         joined = services.redeem_invitation(user, token, switch=request.POST.get("confirm_switch") == "yes")
     except services.SwitchNeedsConfirmation as error:
@@ -192,8 +194,11 @@ def _accept_invite(request):
     request.session.pop(PENDING_INVITE, None)
     if previous is not None:
         previous.refresh_from_db()
+    if previous is not None and previous.closed_at is not None:
         send_closure_notices(request, previous)
         messages.success(request, "Your previous space is closed, and you've joined your partner's couple space.")
+    elif joined.kind == FRIENDS:
+        messages.success(request, "You've joined your friend's space.")
     else:
         messages.success(request, "You've joined your partner's couple space.")
     return joined
@@ -208,6 +213,10 @@ def _handle_action(request, couple):
         if action == "create_couple":
             created = services.create_couple(user)
             messages.success(request, "Your couple space is ready. Invite your partner.")
+            return created
+        if action == "create_friends":
+            created = services.create_space(user, FRIENDS)
+            messages.success(request, "Your friends space is ready. Invite your friend.")
             return created
         if couple is None and action not in SPACELESS_ACTIONS:
             return None

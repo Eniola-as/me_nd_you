@@ -9,6 +9,7 @@ from functools import partial
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -18,9 +19,11 @@ from play.groups import room_group_name
 from play.models import GameRoom
 
 from .access import membership_in
-from .models import MEMBER_SLOTS, Couple, Invitation, Membership
+from .models import COUPLE, FRIENDS, MEMBER_SLOTS, Couple, Invitation, Membership
 
 INVITATION_TTL = timedelta(days=7)
+# Per person (owner, 2026-11-27): one couple space, and up to five friends spaces.
+MAX_FRIENDS_SPACES = 5
 
 
 class InvitationError(Exception):
@@ -56,6 +59,23 @@ class SwitchNeedsConfirmation(AlreadyInCouple):
     message = "Tick the box to confirm that you want to close your current space and join this one."
 
 
+class FriendsLimit(InvitationError):
+    message = (f"You're already in {MAX_FRIENDS_SPACES} friends spaces, the most there can be. "
+               "Leave one to start or join another.")
+
+
+class AlreadySharing(InvitationError):
+    """One space per pair (owner, 2026-11-27): two people never share both a
+    couple and a friends space, or two of either."""
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.name = name
+
+    def __str__(self):
+        return f"You already share a space with {self.name}. Two people can share only one space."
+
+
 # Where an invitation would take this user (see invitation_for).
 JOIN, ALREADY_MEMBER, SWITCH = "join", "already_member", "switch"
 
@@ -78,23 +98,66 @@ def partner_in(user, couple):
     return other.user if other else None
 
 
-def _current_space(user):
-    """The space an invitation would make this user leave: their active
-    space (one per person until spaces checkpoint 6)."""
-    return Membership.objects.active().select_related("couple").filter(user=user).first()
+def _couple_space(user):
+    """This user's active couple-space membership (there is at most one)."""
+    return Membership.objects.active().select_related("couple").filter(user=user, space_kind=COUPLE).first()
+
+
+def _friends_count(user):
+    return Membership.objects.active().filter(user=user, space_kind=FRIENDS).count()
+
+
+def _shares_a_space(user, other):
+    """Whether these two people are both active members of some space."""
+    theirs = Membership.objects.active().filter(user=other).values("couple_id")
+    return Membership.objects.active().filter(user=user, couple_id__in=theirs).exists()
+
+
+def _lock_people(*users):
+    """Serialise every change to these people's spaces, so two requests at
+    once can't both pass the limits or the one-space-per-pair rule (row
+    locks on PostgreSQL, taken in id order so they can't deadlock; SQLite
+    runs one writing transaction at a time anyway)."""
+    ids = sorted({user.pk for user in users})
+    list(get_user_model().objects.select_for_update().filter(pk__in=ids).order_by("pk").values_list("pk", flat=True))
+
+
+def _can_join(user, couple, others, switch=False):
+    """Check the rules for this user joining this space (whose active members
+    are `others`). Returns the couple-space membership the join would close,
+    or None. Raises an InvitationError otherwise."""
+    for other in others:
+        if _shares_a_space(user, other):
+            raise AlreadySharing(other.name_for_partner)
+    if couple.kind == FRIENDS:
+        if _friends_count(user) >= MAX_FRIENDS_SPACES:
+            raise FriendsLimit()
+        return None  # Joining friends never touches a couple space.
+    current = _couple_space(user)
+    if current and not switch:
+        raise SwitchNeedsConfirmation()
+    return current
+
+
+def create_space(user, kind=COUPLE):
+    """Start a space of this kind with this user as its first member."""
+    with transaction.atomic():
+        _lock_people(user)
+        if kind == COUPLE and _couple_space(user):
+            raise AlreadyInCouple()
+        if kind == FRIENDS and _friends_count(user) >= MAX_FRIENDS_SPACES:
+            raise FriendsLimit()
+        couple = Couple.objects.create(kind=kind)
+        try:
+            with transaction.atomic():
+                Membership.objects.create(couple=couple, user=user, slot=MEMBER_SLOTS[0], space_kind=kind)
+        except IntegrityError:  # Joined another couple space at the same moment.
+            raise AlreadyInCouple() from None
+    return couple
 
 
 def create_couple(user):
-    with transaction.atomic():
-        if _current_space(user):
-            raise AlreadyInCouple()
-        couple = Couple.objects.create()
-        try:
-            with transaction.atomic():
-                Membership.objects.create(couple=couple, user=user, slot=MEMBER_SLOTS[0])
-        except IntegrityError:  # Joined another couple at the same moment.
-            raise AlreadyInCouple() from None
-    return couple
+    return create_space(user, COUPLE)
 
 
 def create_invitation(user, couple):
@@ -145,40 +208,44 @@ def _usable_invitation(raw_token, now, lock=False):
 
 def invitation_for(user, raw_token):
     """What accepting this invitation would do for this user, without
-    changing anything: (JOIN | ALREADY_MEMBER | SWITCH, inviter's name).
-    Raises InvalidInvitation or CoupleFull. Only the person holding the
-    token sees this, and only the inviter's display name."""
+    changing anything: (JOIN | ALREADY_MEMBER | SWITCH, inviter's name, the
+    space's kind). Raises InvalidInvitation, CoupleFull, AlreadySharing or
+    FriendsLimit. Only the person holding the token sees this, and only the
+    inviter's display name."""
     invitation = _usable_invitation(raw_token, timezone.now())
-    current = _current_space(user)
-    if current and current.couple_id == invitation.couple_id:
-        return ALREADY_MEMBER, invitation.created_by.name_for_partner
-    if Membership.objects.active().filter(couple=invitation.couple_id).count() >= len(MEMBER_SLOTS):
+    couple, name = invitation.couple, invitation.created_by.name_for_partner
+    if membership_in(user, couple):
+        return ALREADY_MEMBER, name, couple.kind
+    others = [m.user for m in Membership.objects.active().filter(couple=couple).select_related("user")]
+    if len(others) >= len(MEMBER_SLOTS):
         raise CoupleFull()
-    return (SWITCH if current else JOIN), invitation.created_by.name_for_partner
+    current = _can_join(user, couple, others, switch=True)
+    return (SWITCH if current else JOIN), name, couple.kind
 
 
 def redeem_invitation(user, raw_token, switch=False):
-    """Add user to the invitation's couple, atomically. Each invitation works
-    once; a couple never gets a third member.
+    """Add user to the invitation's space, atomically. Each invitation works
+    once; a space never gets a third member, and two people never share a
+    second space.
 
-    Someone already in another couple must pass switch=True (an explicit
-    confirmation): their current space then closes for both members, exactly
-    as leaving does, in the same transaction as the join. Everything is
+    Joining a couple space while in another one needs switch=True (an
+    explicit confirmation): the other couple space then closes for both
+    members, exactly as leaving does, in the same transaction as the join.
+    Friends spaces are never closed by joining anything. Everything is
     checked before anything changes, and if any step fails the whole
-    transaction rolls back, so they keep their current space. The caller
-    sends the closure notices for the closed couple."""
+    transaction rolls back, so nothing changes. The caller sends the
+    closure notices for a closed couple space."""
     now = timezone.now()
     with transaction.atomic():
         invitation = _usable_invitation(raw_token, now, lock=True)
-        current = _current_space(user)
-        if current and current.couple_id == invitation.couple_id:
-            raise AlreadyMember()
-        if current and not switch:
-            raise SwitchNeedsConfirmation()
-
-        # Lock the couple so two acceptances can't pick the same free slot
+        # Lock the space so two acceptances can't pick the same free slot
         # (PostgreSQL); the slot constraint backs this up on every database.
         couple = Couple.objects.select_for_update().get(pk=invitation.couple_id)
+        others = [m.user for m in Membership.objects.active().filter(couple=couple).select_related("user")]
+        _lock_people(user, *others)
+        if membership_in(user, couple):
+            raise AlreadyMember()
+        current = _can_join(user, couple, [o for o in others if o.pk != user.pk], switch=switch)
         taken = set(Membership.objects.active().filter(couple=couple).values_list("slot", flat=True))
         free = [slot for slot in MEMBER_SLOTS if slot not in taken]
         if not free:
@@ -192,7 +259,7 @@ def redeem_invitation(user, raw_token, switch=False):
             raise InvalidInvitation()
 
         # Only now, with the invitation and a free slot secured, does the
-        # current space close (a savepoint inside this transaction).
+        # other couple space close (a savepoint inside this transaction).
         if current:
             close_couple(user, current.couple)
         _add_member(couple, user, free[0])
@@ -202,11 +269,11 @@ def redeem_invitation(user, raw_token, switch=False):
 def _add_member(couple, user, slot):
     try:
         with transaction.atomic():
-            Membership.objects.create(couple=couple, user=user, slot=slot)
+            Membership.objects.create(couple=couple, user=user, slot=slot, space_kind=couple.kind)
     except IntegrityError:
         # Lost a race; the outer transaction rolls back the claim (and any
         # closure), so the invitation stays usable.
-        raise (AlreadyInCouple() if _current_space(user) else CoupleFull()) from None
+        raise (AlreadyInCouple() if _couple_space(user) else CoupleFull()) from None
 
 
 def close_couple(user, couple, reason=Couple.CLOSED_BY_LEAVING):
@@ -244,8 +311,10 @@ def close_couple(user, couple, reason=Couple.CLOSED_BY_LEAVING):
 
 
 def reopen_couple(couple):
-    """Admin recovery: reopen a closed couple and restore the memberships
-    that the closure ended, except for anyone now in another couple.
+    """Admin recovery: reopen a closed space and restore the memberships
+    that the closure ended, except for anyone it would now break the rules
+    for (in another couple space since, at the friends-space limit, or now
+    sharing another space with the other member).
     Returns the users restored. Game rooms start fresh when next played;
     custom questions were never removed."""
     with transaction.atomic():
@@ -253,14 +322,23 @@ def reopen_couple(couple):
         if couple.closed_at is None:
             return []
         restored = []
-        for membership in Membership.objects.filter(couple=couple, left_at=couple.closed_at).select_related("user"):
-            if Membership.objects.active().filter(user=membership.user).exists():
-                continue  # Joined another couple since; leave them there.
+        ended = list(Membership.objects.filter(couple=couple, left_at=couple.closed_at).select_related("user"))
+        _lock_people(*[m.user for m in ended])
+        for membership in ended:
+            user = membership.user
+            others = [m.user for m in ended if m.user_id != user.pk]
+            if couple.kind == COUPLE and _couple_space(user):
+                continue  # In another couple space since; leave them there.
+            if couple.kind == FRIENDS and _friends_count(user) >= MAX_FRIENDS_SPACES:
+                continue
+            if any(_shares_a_space(user, other) for other in others):
+                continue
             membership.left_at = None
             membership.save(update_fields=["left_at"])
             restored.append(membership.user)
-        couple.closed_at, couple.closed_by, couple.closed_reason = None, None, ""
-        couple.save(update_fields=["closed_at", "closed_by", "closed_reason"])
+        if restored:  # Nobody back: it stays closed (never an open space with no one in it).
+            couple.closed_at, couple.closed_by, couple.closed_reason = None, None, ""
+            couple.save(update_fields=["closed_at", "closed_by", "closed_reason"])
     return restored
 
 
