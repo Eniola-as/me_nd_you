@@ -38,10 +38,14 @@ class PageTests(TestCase):
         html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
         self.assertIn('data-game="emoji_decoder"', html)
         self.assertIn('id="emoji-panel"', html)
-        self.assertIn("js/emoji-race.js", html)
+        self.assertIn("js/emoji-decoder.js", html)
+        for part in ('id="emoji-start"', 'value="race"', 'value="team"', 'id="emoji-timer"', 'id="emoji-reveal"',
+                     'id="emoji-ready"', 'id="emojiAloneBtn"', 'id="emoji-end"', 'id="emoji-confirm"'):
+            self.assertIn(part, html)
+        self.assertIn('data-team="Your guess. Your partner sees it: you\'re a team."', html)
         self.assertIn(f"/ws/s/{self.space.pk}/room/", html)
         self.assertIn("Your guess. Your partner never sees it.", html)
-        self.assertIn('body[data-game="emoji_decoder"] .front {', html)  # The emoji fill the card.
+        self.assertIn('body[data-game="emoji_decoder"] .front.emoji-face {', html)  # The emoji fill the card.
         # The page carries no puzzle at all: they come over the socket, answer-free.
         for puzzle in EmojiPuzzle.objects.all():
             with self.subTest(puzzle.emoji):
