@@ -94,19 +94,22 @@ function tile() {
 
 test("a level change updates 'Playing at' and the Spicy Only tile, without naming anyone", async () => {
   const line = { ...element(), textContent: "Sweet" };
+  const comfortLine = { hidden: false };  // "Playing at: …", shown only while Sweet.
   const spicyTile = tile();
   const lockNote = { hidden: false };
   const atSpicy = { mode: "questions", version: 3, pending: null, level: "spicy" };
   const { listeners, visited, settle } = load({
     page: "menu", state: { mode: "questions", version: 3, pending: null, level: "sweet" },
     server: { GET: { ok: true, status: 200, body: atSpicy } },
-    elements: { "comfort-level": line, "mode-card-spicy": spicyTile, "spicy-lock-note": lockNote },
+    elements: { "comfort-level": line, "comfort-line": comfortLine, "mode-card-spicy": spicyTile,
+      "spicy-lock-note": lockNote },
   });
   assert.equal(line.textContent, "Sweet");
+  assert.equal(comfortLine.hidden, false);
   assert.equal(spicyTile.attributes["aria-disabled"], "true");
   listeners["couple-mode"]({ detail: { event: "level", level: "spicy", mode: "questions" } });
   await settle();
-  assert.equal(line.textContent, "Spicy");
+  assert.equal(comfortLine.hidden, true);  // "Keep it sweet" off for both: no line.
   assert.equal(spicyTile.attributes["aria-disabled"], undefined);
   assert.equal(lockNote.hidden, true);
   assert.deepEqual(visited, []);

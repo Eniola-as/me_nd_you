@@ -13,7 +13,7 @@ from game.levels import RANK, SPICY, SWEET, allowed, lowest
 # Modes with a minimum level. Spicy Only is locked below Spicy, with an
 # explanation on its tile.
 MODE_LEVELS = {"spicy": SPICY}
-LOCKED_MODE_MESSAGE = "Spicy Only opens when you both choose Spicy."
+LOCKED_MODE_MESSAGE = "Spicy Only opens when neither of you has Keep it sweet on."
 FRIENDS_LOCKED_MODE_MESSAGE = "Spicy Only is for couple spaces."
 FRIENDS_LEVEL_MESSAGE = "Friends spaces always play at Sweet."
 # Where a couple playing a locked mode goes when their level drops (owner,

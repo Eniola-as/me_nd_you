@@ -4,7 +4,8 @@
   {% include "accounts/_verify_banner.html" %}
   <h1>Your {{ space_noun }}</h1>
   {% include "game/_mode_banner.html" %}
-  {% if review_questions %}
+  {# Only while it plays Sweet: at Spicy, questions not reviewed yet play anyway. #}
+  {% if review_questions and mode_state.level == "sweet" %}
     <p class="banner" role="status">
       <span>You have {{ review_questions|length }} custom question{{ review_questions|length|pluralize }} to review.
         <a href="{{ space_url }}settings/#review" style="color: var(--accent)">Review now</a></span>

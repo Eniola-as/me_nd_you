@@ -10,7 +10,7 @@
   };
   // The couple's comfort level (play.comfort): the lower of the two settings.
   const LEVEL_LABELS = { sweet: "Sweet", spicy: "Spicy" };
-  const LOCKED_MESSAGE = "Spicy Only opens when you both choose Spicy.";
+  const LOCKED_MESSAGE = "Spicy Only opens when neither of you has Keep it sweet on.";
   const banner = document.getElementById("mode-banner");
   const stateScript = document.getElementById("mode-state");
   let state = stateScript ? JSON.parse(stateScript.textContent) : { mode: null, version: 0, pending: null };
@@ -44,6 +44,9 @@
   function renderLevel() {
     const line = document.getElementById("comfort-level");
     if (line && LEVEL_LABELS[state.level]) line.textContent = LEVEL_LABELS[state.level];
+    // "Playing at: Sweet" only while Keep it sweet is on; nothing when everything is allowed.
+    const comfortLine = document.getElementById("comfort-line");
+    if (comfortLine) comfortLine.hidden = state.level !== "sweet";
     const locked = state.level !== "spicy";
     const tile = document.getElementById("mode-card-spicy");
     if (tile) {

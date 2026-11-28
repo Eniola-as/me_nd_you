@@ -174,9 +174,9 @@ data and that system has been removed. The PostgreSQL database starts empty.
 - Spaces: one person in a couple space and a friends space, in two tabs,
   sees each space's own chat, game and "Now playing"; a stranger opening
   either space's address (or a made-up one) gets the same "Not found".
-- A new couple (both at Sweet) first loading "Questions" mode shows 769
-  left: 770 Sweet questions, with the first one on the card. An existing
-  couple from before comfort levels is at Spicy and still sees 889 left.
+- A new couple (Spicy by default: "Keep it sweet" off for both) first
+  loading "Questions" mode sees 889 left, like an existing couple. With
+  "Keep it sweet" on for either of them, 769 left (770 Sweet questions).
 - In "Questions" mode, answer on one device: the other shows "<name> has
   answered." but not the answer, until it answers too.
 - The build log shows "Mixed card types: 164 cards marked, 164 expected."

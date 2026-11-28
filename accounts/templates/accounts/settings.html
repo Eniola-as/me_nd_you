@@ -9,21 +9,27 @@
     <section id="settings-game">
       <h2>Game</h2>
       {% if space.kind != "friends" %}{# A friends space always plays at Sweet. #}
-      <h3>How spicy?</h3>
+      <h3 id="keep-sweet">Keep it sweet</h3>
       {% include "game/_comfort_level.html" %}
-      <p>Sweet leaves out explicit and sexual prompts. Spicy includes them, and opens Spicy Only.
-        Each of you chooses for yourself. You play at the lower of your two settings, so your partner can
-        sometimes tell which level you picked.</p>
-      <form method="post" action="{{ space_url }}">
+      {# Each partner's own switch; the couple plays Sweet if either is on (play.comfort). #}
+      <form method="post" action="{{ space_url }}" id="keep-sweet-form">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ space_url }}settings/" />
-        <fieldset class="comfort-choice" style="border: none; padding: 0; margin: 0 0 8px">
-          <legend>Your setting</legend>
-          <label><input type="radio" name="level" value="sweet"{% if membership.comfort == "sweet" %} checked{% endif %} style="width: auto" /> Sweet</label>
-          <label><input type="radio" name="level" value="spicy"{% if membership.comfort == "spicy" %} checked{% endif %} style="width: auto" /> Spicy</label>
-        </fieldset>
-        <button type="submit" name="action" value="set_comfort" class="secondary">Save my setting</button>
+        <input type="hidden" name="action" value="set_comfort" />
+        <input type="hidden" name="level" value="spicy" />{# Sent when the switch is off. #}
+        <label style="display: flex; gap: 10px; align-items: center">
+          <input type="checkbox" role="switch" id="keep-sweet-switch" name="level" value="sweet"{% if membership.comfort == "sweet" %} checked{% endif %} style="width: auto" />
+          <span>Keep it sweet</span>
+        </label>
+        <p class="help-text">Hide adult content. If either of you turns this on, you both play sweet.</p>
+        <noscript><button type="submit" class="secondary">Save</button></noscript>
       </form>
+      <script>
+        // The switch saves as soon as it's flipped.
+        document.getElementById("keep-sweet-switch").addEventListener("change", (event) => {
+          event.target.form.requestSubmit();
+        });
+      </script>
       {% endif %}
       {% if partner %}
         <h3 id="save-answers">Save our answers</h3>

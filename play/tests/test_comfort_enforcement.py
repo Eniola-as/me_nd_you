@@ -158,8 +158,10 @@ class ComfortSetup(TestCase):
 
 
 class CoupleLevelTests(ComfortSetup):
-    def test_new_partners_play_at_sweet(self):
-        self.assertEqual(comfort.couple_level(self.couple.pk), SWEET)
+    def test_new_partners_play_everything(self):
+        # "Keep it sweet" starts off for both (owner, 2026-11-28).
+        self.assertEqual(set(self.couple.memberships.values_list("comfort", flat=True)), {SPICY})
+        self.assertEqual(comfort.couple_level(self.couple.pk), SPICY)
 
     def test_the_lower_setting_wins_whoever_holds_it(self):
         for levels_by_slot, expected in [((SPICY, SWEET), SWEET), ((SWEET, SPICY), SWEET),
@@ -170,6 +172,10 @@ class CoupleLevelTests(ComfortSetup):
 
 class SweetCoupleTests(ComfortSetup):
     """No card above Sweet in any mode, all the way through."""
+
+    def setUp(self):
+        super().setUp()
+        set_comfort(self.couple, SWEET, SWEET)  # "Keep it sweet" on for both.
 
     def test_no_spicy_card_reaches_a_sweet_couple_in_any_mode(self):
         for mode in ["questions", "truth", "challenge", "would", "mixed"]:
@@ -267,11 +273,12 @@ class CustomQuestionLevelTests(ComfortSetup):
                                 content_type="application/json")
 
     def test_a_new_question_defaults_to_the_couples_level(self):
+        # Spicy by default in a couple space; Sweet while "Keep it sweet" is on.
         self.assertEqual(self.post(text="One").status_code, 201)
-        self.assertEqual(CustomQuestion.objects.get(text="One").level, SWEET)
-        set_comfort(self.couple, SPICY, SPICY)
+        self.assertEqual(CustomQuestion.objects.get(text="One").level, SPICY)
+        set_comfort(self.couple, SPICY, SWEET)
         self.post(text="Two")
-        self.assertEqual(CustomQuestion.objects.get(text="Two").level, SPICY)
+        self.assertEqual(CustomQuestion.objects.get(text="Two").level, SWEET)
 
     def test_the_author_can_choose_a_level(self):
         self.assertEqual(self.post(text="Hot", level=SPICY).status_code, 201)

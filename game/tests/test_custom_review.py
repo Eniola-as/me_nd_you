@@ -57,6 +57,8 @@ class ReviewSetup(TestCase):
     def setUp(self):
         cache.clear()
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
+        # Reviewing matters while they play Sweet: "Keep it sweet" on.
+        Membership.objects.filter(couple=self.couple).update(comfort=SWEET)
         patcher = mock.patch("play.modes.notify")
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -86,6 +88,14 @@ class ReviewListTests(ReviewSetup):
         self.assertNotIn("Ben only?", ann)
         self.assertIn("Whose?", ben)
         self.assertNotIn("Already done?", ann)
+
+    def test_the_banner_shows_only_while_keep_it_sweet_is_on(self):
+        self.custom("Ann first?", self.ann)
+        Membership.objects.filter(couple=self.couple).update(comfort=SPICY)  # Off for both.
+        self.assertIsNone(self.banner(client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()))
+        self.assertIn("Ann first?", client_for(self.ann).get(page_of(self.ann, "/settings/")).content.decode())
+        Membership.objects.filter(user=self.ben).update(comfort=SWEET)  # Either one turns it on.
+        self.assertEqual(self.banner(client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()), 1)
 
     def test_one_question_is_singular_and_none_shows_no_banner(self):
         self.custom("Only one?", self.ann)

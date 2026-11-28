@@ -157,6 +157,7 @@ class SpacePageTests(Setup):
 
     def test_the_review_banner_points_to_settings(self):
         CustomQuestion.objects.create(space=self.couple, text="Old one?", mode="questions", author=self.ann)
+        Membership.objects.filter(user=self.ann).update(comfort="sweet")  # Shown only while "Keep it sweet" is on.
         html = self.page("/space/")
         self.assertIn("You have 1 custom question to review", html)
         self.assertIn(f'href="{self.here}settings/#review"', html)

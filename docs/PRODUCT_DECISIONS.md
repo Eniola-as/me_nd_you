@@ -217,6 +217,18 @@ custom questions) and adds optional private answers:
   the couple plays below Spicy.
 - **Later:** the same levels will keep intimate content out of Friends
   spaces (docs/EXPANSION_PLAN.md).
+- **"Keep it sweet" (decided 2026-11-28; replaces the Sweet/Spicy choice
+  and the defaults above):** in Settings each partner has one switch, "Keep
+  it sweet" ("Hide adult content. If either of you turns this on, you both
+  play sweet."), off by default: new members start at Spicy, everything
+  allowed including Spicy Only (couples 0011 changes only the default; no
+  stored setting changes). If either has it on, the couple plays Sweet, as
+  before. "Playing at: Sweet" shows only while it's on, and so does the
+  "custom questions to review" banner (the list stays in Settings). A new
+  custom question still defaults to the level the couple plays at: Spicy,
+  or Sweet while the switch is on. Spicy Only's lock note: "Spicy Only opens
+  when neither of you has Keep it sweet on." Friends spaces are unchanged:
+  always Sweet, friends_ok questions only, and no switch.
 
 ## 9. Truths, dares and Mixed Mode (decided 2026-11-26)
 

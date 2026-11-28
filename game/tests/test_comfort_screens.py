@@ -1,9 +1,10 @@
-"""The comfort level on screen (owner, 2026-10-28 and 2026-11-26): each
-partner sets their own on the couple space page; the mode menu and the play
-page say "Playing at: Sweet" (never whose setting it is); Spicy Only's tile
-is locked below Spicy with an explanation; a new custom question's level
-defaults to the couple's. Also the logo plum in the browser bar, and
-/favicon.ico for browsers that ask the site root."""
+"""The comfort level on screen (owner, 2026-10-28, 2026-11-26 and
+2026-11-28): each partner has their own "Keep it sweet" switch in Settings,
+off by default; if either has it on, both play Sweet. Only then do the mode
+menu and the play page say "Playing at: Sweet" (never whose setting it is)
+and is Spicy Only's tile locked, with an explanation; a new custom
+question's level defaults to the couple's. Also the logo plum in the
+browser bar, and /favicon.ico for browsers that ask the site root."""
 
 import re
 from unittest import mock
@@ -19,7 +20,7 @@ from couples.models import Membership
 from game.levels import SPICY, SWEET
 from play import comfort
 
-LOCKED = "Spicy Only opens when you both choose Spicy."
+LOCKED = "Spicy Only opens when neither of you has Keep it sweet on."
 PLAYING_AT = 'Playing at: <strong id="comfort-level">%s</strong>'
 
 
@@ -57,17 +58,45 @@ class ScreenSetup(TestCase):
         return re.findall(r'<input[^>]*name="level"[^>]*value="(\w+)"[^>]*checked', html)
 
 
+SHOWN = '<p class="comfort-line" id="comfort-line">Playing at:'
+HIDDEN = '<p class="comfort-line" id="comfort-line" hidden>Playing at:'
+
+
 class SpacePageTests(ScreenSetup):
-    def test_each_partner_sees_their_own_setting_and_the_couples_level(self):
-        self.set_levels(SPICY, SWEET)
-        # The setting is in Settings → Game.
+    def test_one_keep_it_sweet_switch_each_off_by_default(self):
+        html = client_for(self.ann).get(page_of(self.ann, "/settings/")).content.decode()  # Settings → Game.
+        self.assertIn(">Keep it sweet<", html)
+        self.assertIn("Hide adult content. If either of you turns this on, you both play sweet.", html)
+        self.assertRegex(html, r'<input type="checkbox" role="switch" id="keep-sweet-switch" name="level" value="sweet"\s')
+        self.assertEqual(self.checked(html), [])  # Off.
+        # Unticked, the form still sends a level (Spicy), so the switch can be turned off.
+        form = html[html.index('id="keep-sweet-form"'):html.index("</form>", html.index('id="keep-sweet-form"'))]
+        self.assertLess(form.index('<input type="hidden" name="level" value="spicy" />'), form.index('role="switch"'))
+        self.assertNotIn("How spicy?", html)
+        self.assertNotIn('name="level" value="spicy" checked', html)  # No Sweet/Spicy radios any more.
+        self.assertIn(HIDDEN, html)  # Everything allowed: no "Playing at" line.
+
+    def test_each_partner_sees_their_own_switch_and_either_one_makes_both_sweet(self):
+        self.set_levels(SPICY, SWEET)  # Ben turned it on.
         ann = client_for(self.ann).get(page_of(self.ann, "/settings/")).content.decode()
         ben = client_for(self.ben).get(page_of(self.ben, "/settings/")).content.decode()
-        self.assertEqual(self.checked(ann), [SPICY])
+        self.assertEqual(self.checked(ann), [])
         self.assertEqual(self.checked(ben), [SWEET])
         for html in (ann, ben):
+            self.assertIn(SHOWN, html)
             self.assertIn(PLAYING_AT % "Sweet", html)
-            self.assertIn("You play at the lower of your two settings", html)
+        self.assertEqual(comfort.couple_level(self.couple.pk), SWEET)
+
+    def test_switching_on_and_off(self):
+        here = f"/s/{self.couple.pk}/"
+        on = client_for(self.ann).post(here, {"action": "set_comfort", "level": ["spicy", "sweet"],
+                                              "next": f"{here}settings/"})
+        self.assertRedirects(on, f"{here}settings/", fetch_redirect_response=False)
+        self.assertEqual(Membership.objects.get(user=self.ann).comfort, SWEET)
+        self.assertEqual(comfort.couple_level(self.couple.pk), SWEET)  # Either one is enough.
+        client_for(self.ann).post(here, {"action": "set_comfort", "level": "spicy"})  # The switch off.
+        self.assertEqual(Membership.objects.get(user=self.ann).comfort, SPICY)
+        self.assertEqual(comfort.couple_level(self.couple.pk), SPICY)
 
     def test_saving_a_setting_changes_it_through_the_level_service(self):
         with mock.patch("couples.views.comfort.set_level", wraps=comfort.set_level) as set_level:
@@ -80,13 +109,13 @@ class SpacePageTests(ScreenSetup):
         response = client_for(self.ann).post(f"/s/{self.couple.pk}/", {"action": "set_comfort", "level": "extreme"},
                                              follow=True)
         self.assertContains(response, "Choose Sweet or Spicy.")
-        self.assertEqual(Membership.objects.get(user=self.ann).comfort, SWEET)
+        self.assertEqual(Membership.objects.get(user=self.ann).comfort, SPICY)
 
     def test_the_form_needs_the_csrf_token(self):
         response = client_for(self.ann, enforce_csrf_checks=True).post(
-            f"/s/{self.couple.pk}/", {"action": "set_comfort", "level": SPICY})
+            f"/s/{self.couple.pk}/", {"action": "set_comfort", "level": SWEET})
         self.assertEqual(response.status_code, 403)
-        self.assertEqual(Membership.objects.get(user=self.ann).comfort, SWEET)
+        self.assertEqual(Membership.objects.get(user=self.ann).comfort, SPICY)
 
     def test_someone_without_a_couple_sees_no_setting(self):
         loner = get_user_model().objects.create_user(email="cy@example.com", password="a-long-passphrase-1")
@@ -97,35 +126,38 @@ class SpacePageTests(ScreenSetup):
 
 
 class ModeMenuTests(ScreenSetup):
-    def test_below_spicy_the_spicy_tile_is_locked_with_an_explanation(self):
+    def test_with_keep_it_sweet_on_the_spicy_tile_is_locked_with_an_explanation(self):
+        self.set_levels(SWEET, SPICY)
         html = client_for(self.ann).get(page_of(self.ann, "/modes/")).content.decode()
+        self.assertIn(SHOWN, html)
         self.assertIn(PLAYING_AT % "Sweet", html)
         tile = re.search(r'<button[^>]*data-mode="spicy"[^>]*>', html).group(0)
         self.assertIn('aria-disabled="true"', tile)
         self.assertIn(LOCKED, html)
 
-    def test_at_spicy_the_tile_is_open(self):
-        self.set_levels(SPICY, SPICY)
+    def test_by_default_the_tile_is_open_and_no_level_line_shows(self):
         html = client_for(self.ann).get(page_of(self.ann, "/modes/")).content.decode()
-        self.assertIn(PLAYING_AT % "Spicy", html)
+        self.assertIn(HIDDEN, html)
         tile = re.search(r'<button[^>]*data-mode="spicy"[^>]*>', html).group(0)
         self.assertNotIn('aria-disabled="true"', tile)
 
     def test_the_mode_state_carries_the_level(self):
         state = client_for(self.ann).get(f"/api/s/{self.couple.pk}/mode/").json()
-        self.assertEqual(state["level"], SWEET)
-        self.set_levels(SPICY, SPICY)
-        self.assertEqual(client_for(self.ben).get(f"/api/s/{self.couple.pk}/mode/").json()["level"], SPICY)
+        self.assertEqual(state["level"], SPICY)
+        self.set_levels(SPICY, SWEET)
+        self.assertEqual(client_for(self.ann).get(f"/api/s/{self.couple.pk}/mode/").json()["level"], SWEET)
 
 
 class PlayPageTests(ScreenSetup):
-    def test_the_play_page_says_the_level_and_the_new_question_defaults_to_it(self):
+    def test_the_level_line_only_while_sweet_and_a_new_question_defaults_to_the_level(self):
         html = client_for(self.ann).get(page_of(self.ann, "/play/?mode=questions")).content.decode()
+        self.assertIn(HIDDEN, html)
+        self.assertEqual(re.findall(r'<input[^>]*name="new-level"[^>]*value="(\w+)"[^>]*checked', html), [SPICY])
+        self.set_levels(SWEET, SPICY)
+        html = client_for(self.ann).get(page_of(self.ann, "/play/?mode=questions")).content.decode()
+        self.assertIn(SHOWN, html)
         self.assertIn(PLAYING_AT % "Sweet", html)
         self.assertEqual(re.findall(r'<input[^>]*name="new-level"[^>]*value="(\w+)"[^>]*checked', html), [SWEET])
-        self.set_levels(SPICY, SPICY)
-        html = client_for(self.ann).get(page_of(self.ann, "/play/?mode=questions")).content.decode()
-        self.assertEqual(re.findall(r'<input[^>]*name="new-level"[^>]*value="(\w+)"[^>]*checked', html), [SPICY])
 
 
 class BrowserBarTests(ScreenSetup):

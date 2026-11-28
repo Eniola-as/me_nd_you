@@ -1,7 +1,7 @@
 {% comment %}
   The level the couple plays at (play.comfort): the lower of the two
-  partners' settings, never whose setting it is. static/js/mode-banner.js
-  keeps it live.
+  partners' settings, never whose setting it is. Shown only while it's
+  Sweet ("Keep it sweet" is on); static/js/mode-banner.js keeps it live.
 {% endcomment %}
 {% if mode_state %}
   <style>
@@ -12,5 +12,5 @@
       text-align: center;
     }
   </style>
-  <p class="comfort-line">Playing at: <strong id="comfort-level">{{ level_label }}</strong></p>
+  <p class="comfort-line" id="comfort-line"{% if mode_state.level != "sweet" %} hidden{% endif %}>Playing at: <strong id="comfort-level">{{ level_label }}</strong></p>
 {% endif %}
