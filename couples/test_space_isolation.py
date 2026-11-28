@@ -331,7 +331,7 @@ class ServiceLevelTests(Spaces, TestCase):
         self.assertIn("Friends hello", exported)
         self.assertNotIn("Only for Cy", exported)
         self.assertNotIn("B's own question?", exported)
-        self.assertEqual(len(export_for(self.ann)["couple_spaces"]), 2)
+        self.assertEqual(len(export_for(self.ann)["spaces"]), 2)
 
 
 class OldAddressTests(Spaces, TestCase):

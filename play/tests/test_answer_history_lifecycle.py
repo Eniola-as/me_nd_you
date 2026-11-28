@@ -43,7 +43,7 @@ class Setup(TestCase):
         return record, answers
 
     def saved(self, user):
-        return export_for(user)["couple_spaces"][0]["saved_answers"]
+        return export_for(user)["spaces"][0]["saved_answers"]
 
 
 class ExportTests(Setup):

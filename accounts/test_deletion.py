@@ -67,7 +67,7 @@ class DeleteAccountTests(TestCase):
         html = squash(self.client.get("/settings/", follow=True).content.decode())  # Part of the space's Settings.
         self.assertIn(f'action="{URL}"', html)
         self.assertIn(POLICY_WORDING, html)
-        self.assertIn("closes your couple space for both of you", html)
+        self.assertIn("Deleting your account also closes every space you're in, for both people in each.", html)
         # Saved answers go too (owner, 2026-11-27; on-screen text, not the policy).
         self.assertIn("(your chat messages and reactions, your saved answers, and the custom questions we know "
                       "are yours)", html)

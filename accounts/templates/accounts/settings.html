@@ -121,9 +121,13 @@
     <p class="help-text">The app can't work without these, so to withdraw your consent, delete your account.</p>
 
     <h3 id="download">Download my data</h3>
-    <p class="help-text">A file with your account, consents, your couple's custom questions, and your own chat
-      messages and reactions. If your couple space has closed, it's included until it's deleted, 30 days after
-      closing. Up to 3 downloads an hour.</p>
+    <p class="help-text">A file with your account (email, name and dates), the consents you gave, your
+      notifications (what happened and when, never what anyone wrote) and the devices you turned them on for. And,
+      for each of your spaces: its kind, when you joined, last opened it and were last seen, your settings (comfort
+      level and your "Save our answers" choice), how far you've read the chat, its custom questions (the other
+      person's only up to the level you play at), your game progress as you see it, your saved answers, and your own
+      chat messages and reactions. A space that has closed is included until it's deleted, 30 days after closing.
+      Up to 3 downloads an hour.</p>
     <form method="post" action="/accounts/profile/download/" novalidate>
       {% csrf_token %}
       <label for="export-password">Your password</label>

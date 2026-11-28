@@ -52,12 +52,13 @@ class SignUpConsentTests(TestCase):
             "I confirm I'm 18 or older.",
             "I've read the beta privacy notice and its safety rules and understand Me & You is a beta.",
             "I consent to Me & You storing and processing the intimate and sensitive things I share (such as "
-            "answers and messages about my relationship and sex life), only to run the app for me and my partner. "
+            "answers and messages about my relationship and sex life), only to run the app for me and the people "
+            "I share a space with. "
             "Chat messages are encrypted when stored. Answers in games, including typed answers to truths, "
             "aren't encrypted, but they're deleted as soon as the card moves on or the game is reset. "
             "If you both turn on \"Save our answers\", the answers you both reveal in Questions are kept, "
             "encrypted, until either of you deletes them. "
-            "Custom questions are kept until your couple space is deleted, or until the person who wrote them "
+            "Custom questions are kept until the space they're in is deleted, or until the person who wrote them "
             "deletes their account.",
             "I consent to Me & You using Render (web service and PostgreSQL database in Oregon, USA) "
             "and Brevo (account email delivery). If I turn on notifications, my browser's push service (such "

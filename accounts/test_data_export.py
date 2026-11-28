@@ -44,6 +44,44 @@ class DataExportTests(TestCase):
     def say(self, user, text):
         return chat.send(user, self.couple.id, text, str(uuid.uuid4()))
 
+    def test_each_space_has_its_kind_your_settings_and_how_far_you_have_read(self):
+        from couples.models import Membership
+
+        message = self.say(self.ben, "Hi")
+        chat.mark_read(self.ann, self.couple.pk, message.pk)
+        Membership.objects.filter(user=self.ann).update(save_answers=True)
+        self.client.get(f"/s/{self.couple.pk}/")  # Opens it.
+        space = self.data()["spaces"][0]
+        self.assertEqual(space["kind"], "couple")
+        self.assertEqual(space["your_comfort_level"], "spicy")
+        self.assertIs(space["your_save_answers_choice"], True)
+        self.assertEqual(space["your_chat_read_up_to"], message.pk)
+        self.assertIsNotNone(space["you_last_opened_at"])
+        self.assertIn("you_last_seen_at", space)
+
+    def test_the_settings_page_describes_everything_in_the_file(self):
+        # One phrase in the "Download my data" description for each part of the file.
+        described = {
+            "account": "your account (email, name and dates)", "consents": "the consents you gave",
+            "notifications": "your notifications", "push_devices": "the devices you turned them on for",
+            "kind": "its kind", "you_joined_at": "when you joined", "you_last_opened_at": "last opened it",
+            "you_last_seen_at": "were last seen", "your_comfort_level": "comfort level",
+            "your_save_answers_choice": '"Save our answers" choice', "your_chat_read_up_to": "how far you've read",
+            "custom_questions": "its custom questions", "game_rooms": "your game progress",
+            "saved_answers": "your saved answers", "chat_messages": "your own chat messages",
+            "chat_reactions": "and reactions", "closed_at": "A space that has closed is included",
+        }
+        data = self.data()
+        exported = (set(data) - {"about", "exported_at", "policy_version", "spaces"}) | set(data["spaces"][0]) \
+            | {"closed_at"}
+        exported -= {"status", "created_at", "you_left_at", "deleted_after"}  # The space's own dates and status.
+        self.assertEqual(exported, set(described))  # A new part of the file needs describing first.
+        html = " ".join(self.client.get(f"/s/{self.couple.pk}/settings/").content.decode().split())
+        html = html.replace("&quot;", '"').replace("&#x27;", "'")
+        for part, phrase in described.items():
+            with self.subTest(part):
+                self.assertIn(phrase, html)
+
     def test_the_profile_offers_the_download_behind_a_password(self):
         html = self.client.get("/settings/", follow=True).content.decode()  # Part of Settings (the space's).
         self.assertIn(f'action="{URL}"', html)
@@ -96,7 +134,7 @@ class DataExportTests(TestCase):
         CustomQuestion.objects.create(space=self.couple, text="Mine?", mode="questions", author=self.ann)
         CustomQuestion.objects.create(space=self.couple, text="His?", mode="questions", author=self.ben)
         CustomQuestion.objects.create(space=self.couple, text="Before authors?", mode="questions")
-        questions = {q["text"]: q["yours"] for q in self.data()["couple_spaces"][0]["custom_questions"]}
+        questions = {q["text"]: q["yours"] for q in self.data()["spaces"][0]["custom_questions"]}
         self.assertEqual(questions, {"Mine?": True, "His?": False, "Before authors?": None})
 
     def test_game_export_contains_the_viewers_progress_and_private_answer_only(self):
@@ -110,7 +148,7 @@ class DataExportTests(TestCase):
             )
 
         data = self.data()
-        game_room = data["couple_spaces"][0]["game_rooms"][0]
+        game_room = data["spaces"][0]["game_rooms"][0]
         self.assertEqual((game_room["game"], game_room["mode"], game_room["status"]),
                          ("answer_reveal", "spicy", "active"))
         self.assertEqual(game_room["state"]["my_answer"], "Ann's private answer")
@@ -124,7 +162,7 @@ class DataExportTests(TestCase):
         chat.react(self.ben, self.couple.id, mine.id, "😂")
         raw = self.download().content.decode()
         data = json.loads(raw)
-        space = data["couple_spaces"][0]
+        space = data["spaces"][0]
         self.assertEqual([m["text"] for m in space["chat_messages"]], ["Ann's secret"])
         self.assertEqual([r["emoji"] for r in space["chat_reactions"]], ["❤️"])
         for leaked in ["Ben's secret", "ben@example.com", "😂", mine.body]:
@@ -134,12 +172,12 @@ class DataExportTests(TestCase):
         self.say(self.ann, "Before closing")
         with self.captureOnCommitCallbacks(execute=True):
             couples.close_couple(self.ben, self.couple)
-        space = self.data()["couple_spaces"][0]
+        space = self.data()["spaces"][0]
         self.assertEqual(space["status"], "closed")
         self.assertEqual([m["text"] for m in space["chat_messages"]], ["Before closing"])
         self.assertIn("deleted_after", space)
         Couple.objects.filter(pk=self.couple.pk).update(closed_at=timezone.now() - timedelta(days=31))
-        self.assertEqual(self.data()["couple_spaces"], [])
+        self.assertEqual(self.data()["spaces"], [])
 
     def test_three_downloads_an_hour_per_account(self):
         for _ in range(2):

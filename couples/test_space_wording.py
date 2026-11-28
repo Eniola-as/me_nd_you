@@ -20,23 +20,12 @@ from play import modes
 FRIENDS_PAGES = ["", "modes/", "play/?mode=questions", "play/?mode=would", "answers/", "settings/"]
 
 
-# Data and deletion texts in Settings, kept for the owner's approval of the
-# wording (spaces checkpoint 9); until then they still speak of a couple space.
-AWAITING_POLICY_WORDING = [
-    "Deleting your account also closes your couple space for both of you.",
-    "If your couple space has closed, it's included until it's deleted",
-]
-
-
 def visible(html):
     """The text a person reads: no scripts, styles or comments, and not the
     tour (it explains the whole app, couple spaces too)."""
     html = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S)
     html = re.sub(r'<dialog id="tour".*?</dialog>', " ", html, flags=re.S)
-    text = " ".join(strip_tags(html).split()).replace("&#x27;", "'")
-    for sentence in AWAITING_POLICY_WORDING:
-        text = text.replace(sentence, "")
-    return text
+    return " ".join(strip_tags(html).split()).replace("&#x27;", "'")
 
 
 @mock.patch("play.modes.notify")

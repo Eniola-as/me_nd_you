@@ -79,7 +79,7 @@ class QuoteTests(TestCase):
 
     def test_the_export_has_only_the_link(self):
         reply = self.reply()
-        messages = export_for(self.ben)["couple_spaces"][0]["chat_messages"]
+        messages = export_for(self.ben)["spaces"][0]["chat_messages"]
         self.assertEqual([m["reply_to"] for m in messages], [self.original.pk])
         self.assertEqual(messages[0]["id"], reply.pk)
         self.assertNotIn("First line of it", json.dumps(messages))  # Ann's text isn't Ben's to download.

@@ -1,7 +1,7 @@
 """Download my data: everything Me & You holds that is this user's, as JSON.
 
-Covers active couple spaces and spaces that closed less than 30 days ago
-(they become eligible for deletion after that). The partner's own messages,
+Covers every space (couple and friends) that is open or closed less than
+30 days ago (they become eligible for deletion after that). The partner's own messages,
 reactions, email and name are theirs, so they're left out. So are their
 custom questions above the level the couple plays at (comfort levels,
 owner 2026-11-26): a Sweet export leaves out what you chose not to see.
@@ -15,8 +15,8 @@ from django.utils import timezone
 
 from chat import crypto
 from chat.models import ChatMessage, ChatReaction
-from couples.models import CLOSED_SPACE_RETENTION, Membership
-from game.levels import lowest
+from couples.models import CLOSED_SPACE_RETENTION, FRIENDS, Membership
+from game.levels import SWEET, lowest
 from game.models import CustomQuestion
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
@@ -39,13 +39,21 @@ def _space(user, membership):
     couple = membership.couple
     # The level the couple plays (or played) at: the lower of both
     # settings, including a member who has left a closed space.
-    level = lowest(Membership.objects.filter(couple=couple).values_list("comfort", flat=True))
+    level = (SWEET if couple.kind == FRIENDS
+             else lowest(Membership.objects.filter(couple=couple).values_list("comfort", flat=True)))
     space = {
+        "kind": couple.kind,  # "couple" or "friends".
         "status": "closed" if couple.closed_at else "active",
         "created_at": _time(couple.created_at),
         "you_joined_at": _time(membership.joined_at),
         "you_left_at": _time(membership.left_at),
-        "your_comfort_level": membership.comfort,
+        "you_last_opened_at": _time(membership.last_opened_at),
+        "you_last_seen_at": _time(membership.last_seen_at),
+        # Your settings here: a friends space always plays at Sweet.
+        "your_comfort_level": SWEET if couple.kind == FRIENDS else membership.comfort,
+        "your_save_answers_choice": membership.save_answers,
+        # How far you've read the chat: the id of the last message you've seen.
+        "your_chat_read_up_to": membership.chat_read_up_to,
     }
     if couple.closed_at:
         space["closed_at"] = _time(couple.closed_at)
@@ -127,7 +135,7 @@ def export_for(user):
     return {
         "about": (
             "Your data from Me & You. Game state is shown as you see it, including only your private "
-            "answers until they are revealed. Chat messages are your own; your partner's are theirs."
+            "answers until they are revealed. Chat messages are your own; the other person's are theirs."
         ),
         "exported_at": _time(now),
         "policy_version": settings.POLICY_VERSION,
@@ -143,7 +151,7 @@ def export_for(user):
              "given_at": _time(c.given_at)}
             for c in user.consents.order_by("given_at", "pk")
         ],
-        "couple_spaces": [_space(user, m) for m in exportable_memberships(user, now)],
+        "spaces": [_space(user, m) for m in exportable_memberships(user, now)],
         # What kind of thing happened and when; notifications hold no content.
         "notifications": [
             {"kind": n.kind, "mode": n.mode or None, "created_at": _time(n.created_at),

@@ -68,11 +68,11 @@ def consent_box_labels():
         "agree_sensitive": (
             "I consent to Me & You storing and processing the intimate and sensitive things I share "
             "(such as answers and messages about my relationship and sex life), only to run the app "
-            "for me and my partner. Chat messages are encrypted when stored. Answers in games, including "
+            "for me and the people I share a space with. Chat messages are encrypted when stored. Answers in games, including "
             "typed answers to truths, aren't encrypted, but they're deleted as soon as the card moves on or "
             "the game is reset. If you both turn on \"Save our answers\", the answers you both reveal in "
             "Questions are kept, encrypted, until either of you deletes them. Custom questions are kept "
-            "until your couple space is deleted, "
+            "until the space they're in is deleted, "
             "or until the person who wrote them deletes their account."
         ),
         "agree_transfer": (

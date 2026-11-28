@@ -47,9 +47,9 @@ class LegalPagesTests(TestCase):
             self.assertIn(heading, text)
         self.assertIn("Adewale Saheed", text)
         self.assertIn("We reply within 30 days.", text)
-        self.assertIn("Profile → \"Delete my account\"", text)
+        self.assertIn("Settings → \"Delete my account\"", text)
         self.assertIn("Never your email address.", text)
-        self.assertIn("Either partner can skip a prompt or stop playing at any time.", text)
+        self.assertIn("Either of you can skip a prompt or stop playing at any time.", text)
         self.assertIn("not relationship, medical or psychological advice.", text)
         self.assertIn("web service and PostgreSQL database are in Oregon, USA", text)
         self.assertIn("web service and PostgreSQL database are in Oregon, USA", text)
@@ -70,9 +70,9 @@ class LegalPagesTests(TestCase):
         """Comfort levels (owner, 2026-11-26): the setting is collected, and
         with two people the level can reveal the partner's choice."""
         text = " ".join(strip_tags(Client().get("/privacy/").content.decode()).split())
-        self.assertIn("and your comfort level (Sweet or Spicy) and the level chosen for each custom question. "
-                      "You play at the lower of your two settings, so your partner can sometimes tell which "
-                      "level you picked.", text)
+        self.assertIn("In a couple space, also your comfort level (Sweet or Spicy) and the level chosen for each "
+                      "custom question: you play at the lower of your two settings, so your partner can sometimes "
+                      "tell which level you picked. Friends spaces always play at Sweet.", text)
         self.assertNotEqual(settings.POLICY_VERSION, "beta-2026-10-30-6")
         self.assertNotIn("draft", settings.POLICY_VERSION)
 
@@ -108,7 +108,34 @@ class LegalPagesTests(TestCase):
             "account deletes your own saved answers and reactions.",
         ]:
             self.assertIn(approved, text)
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-27-2")
+        self.assertNotIn("draft", settings.POLICY_VERSION)
+
+    def test_spaces_are_described_and_everyone_agrees_again(self):
+        """Spaces (owner-approved wording, 2026-11-28), with the reply line
+        queued since 2026-11-27."""
+        text = " ".join(strip_tags(Client().get("/privacy/").content.decode()).split()).replace("&#x27;", "'")
+        for approved in [
+            "Your spaces: a couple space (at most one) and friends spaces (up to five), each shared by two people: "
+            "who's in each and which kind it is, when you last opened each one (to open it again next time), "
+            "invitation links (stored only as a fingerprint, and they expire), and the custom questions each of "
+            "you adds, with who wrote each one (from the beta on).",
+            "Chat: each space has its own. Your messages and reactions and, for a reply, which earlier message it "
+            "answers; when you were last seen, and how far you've read (the other person sees this as \"Seen\" on "
+            "their messages).",
+            "The other person in each space (your partner, or your friend) sees, in that space only, your display "
+            "name,",
+            "Nobody in one of your spaces sees anything from your other spaces, not even whether you're online "
+            "there.",
+            "A closed space (if either of you leaves or deletes their account, or, for a couple space, one of you "
+            "joins another couple space):",
+            "It also closes every space you're in.",
+            "Notifications: kept with the space they're about and deleted with it, or with your account.",
+            "Settings → \"Download my data\"",
+            "account-deletion and space-closure email notices are also not sent.",
+        ]:
+            with self.subTest(approved[:40]):
+                self.assertIn(approved, text)
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-28-1")
 
     def test_the_contact_email_and_policy_version_come_from_settings(self):
         response = Client().get("/privacy/")
@@ -168,7 +195,7 @@ class FooterTests(TestCase):
     def test_sign_up_displays_the_play_safety_rules(self):
         response = Client().get("/accounts/register/")
         self.assertContains(response, "Adults 18+ only.")
-        self.assertContains(response, "either partner can skip or stop at any time.")
+        self.assertContains(response, "either of you can skip or stop at any time.")
         self.assertContains(response, "not relationship, medical or psychological advice.")
         self.assertContains(response, 'href="/privacy/#playing-safely"')
 

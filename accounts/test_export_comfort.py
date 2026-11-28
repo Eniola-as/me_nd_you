@@ -33,7 +33,7 @@ class ComfortExportTests(TestCase):
         Membership.objects.filter(user=self.ben).update(comfort=ben)
 
     def space(self, user):
-        return export_for(user)["couple_spaces"][0]
+        return export_for(user)["spaces"][0]
 
     def texts(self, user):
         return {q["text"]: q["level"] for q in self.space(user)["custom_questions"]}
