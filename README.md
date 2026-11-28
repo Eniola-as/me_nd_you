@@ -6,7 +6,7 @@
 
 ## Project Overview
 
-Me & You is a playful, mobile-friendly web application built with Django for two people to share a private, interactive game experience. Each person has an account; partners share a private couple space, choose from several themed game modes, and play through the same shuffled deck of questions, challenges, and prompts together.
+Me & You is a playful, mobile-friendly web application built with Django for two people to share a private, interactive game experience. Each person has an account; partners share a private couple space (and friends can share friends spaces), choose from several themed game modes, and play through the same shuffled deck of questions, challenges, and prompts together.
 
 The app is designed to feel like a lightweight social game that can be played casually at home, during dates, or in any private setting. It also includes support for custom questions so each couple can personalize the experience.
 
@@ -16,7 +16,7 @@ visit https://me-nd-you.onrender.com
 
 - Email accounts with display names; partners never see each other's email
 - Email verification (a reminder, never a requirement) and password reset by email
-- Private couple spaces, joined with a single-use invitation link
+- Private spaces, joined with a single-use invitation link: one couple space and up to five friends spaces each (friends get only questions chosen for friends, at Sweet); the same two people share only one space. Every page, API and socket names its space, and anyone not in it gets the same "Not found"
 - Multiple game modes including Questions, Truth or Dare, Challenges, Spicy Only, Mixed Mode, and Would You Rather (3,105 questions)
 - One shared mode per couple, shown on every member page ("Now playing"); switching is a request the partner accepts, and every mode keeps its progress
 - Truth or Dare and Challenges in turns (unlimited skips): a truth is answered by typing (sent once, seen straight away, with reactions) or "Said it out loud"; a dare or challenge is marked Done and the partner says "Yes, they did it" or "Not yet"
@@ -172,7 +172,7 @@ me_nd_you/
 
 ## How the Game Works
 
-1. Each partner creates an account; one starts a couple space and sends the other a single-use invitation link.
+1. Each person creates an account; one starts a couple space (or a friends space) and sends the other a single-use invitation link.
 2. Either partner picks a game mode.
 3. The server shuffles that mode's questions (plus the couple's own) into one deck for the couple.
 4. Next and Reset are requests to the server, which applies each one once, in order, and sends both partners the same card.

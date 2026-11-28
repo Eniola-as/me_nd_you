@@ -171,6 +171,9 @@ data and that system has been removed. The PostgreSQL database starts empty.
 - The site loads over HTTPS, and `/admin/` is not the admin path.
 - Two browsers on the same couple: Next on one shows the question on the
   other (WebSockets work).
+- Spaces: one person in a couple space and a friends space, in two tabs,
+  sees each space's own chat, game and "Now playing"; a stranger opening
+  either space's address (or a made-up one) gets the same "Not found".
 - A new couple (both at Sweet) first loading "Questions" mode shows 769
   left: 770 Sweet questions, with the first one on the card. An existing
   couple from before comfort levels is at Spicy and still sees 889 left.
@@ -260,6 +263,15 @@ Limits:
   written after that backup is lost, so take it right before deploying.
 
 ## Migration history notes
+
+- `couples/migrations/0010_spaces.py` (spaces) adds the space kind, the
+  membership's kind and last-opened time, and the new rules (one active
+  couple space each; one membership per space), then drops the old
+  one-space rule. Adding only; existing spaces are couple spaces.
+- `game/migrations/0014_question_audience.py` marks the questions for
+  friends from `game/data/friends_audience.tsv` and prints `Audience: N
+  questions marked for friends too, 1404 expected.` in the build log. A
+  lower N means some were edited; they stay couples only.
 
 - `game/migrations/0012_comfort_levels.py` marks the approved Sweet
   questions by their exact text and prints `Comfort levels: N questions

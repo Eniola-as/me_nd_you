@@ -162,8 +162,9 @@ part of `state`), quizzes about each other, guessing games, and drawing games
 (strokes are relayed live over the socket without database writes; only
 the finished drawing is saved when the phase ends).
 
-### Event protocol (WebSocket `/ws/space/<game>/`)
-- On connect (after membership is checked): server sends
+### Event protocol (WebSocket `/ws/s/<space id>/room/<game>/<mode>/`)
+- On connect (after membership of that space is checked; anyone else is
+  refused the same way, whether the space exists or not): server sends
   `{"type": "state", "version": n, "state": {...view...}}`.
 - Client action:
   `{"type": "action", "action": "next", "expectedVersion": n, "requestId": "<uuid>"}`

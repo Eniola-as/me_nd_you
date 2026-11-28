@@ -313,4 +313,36 @@ custom questions) and adds optional private answers:
   answer, so nothing leaks).
 - **Notifications** never quote; **Download my data** has each message's
   `reply_to` id only. The privacy notice is unchanged for now; a line about
-  replies is queued for the next policy version.
+  replies is queued for the next policy version (added in beta-2026-11-28-1).
+
+## 13. Spaces: several per person, couple or friends (decided 2026-11-27)
+
+- **Kinds and limits:** each person can be in one couple space and up to
+  five friends spaces at once. Two people per space.
+- **One space per pair:** the same two people never share a second space,
+  of either kind. The invitation is refused: "You already share a space with
+  {Name}. Two people can share only one space." Checked with both people's
+  rows locked, so two crossed invitations accepted at once still make one.
+- **Joining:** a friends space never closes anything. A second couple space
+  still asks to confirm and then closes only the old couple space.
+- **Addresses and security:** every page, API and socket names its space:
+  `/s/<id>/…`, `/api/s/<id>/…`, `/ws/s/<id>/…` (the id is the space's random
+  UUID). One resolver (`couples.access.space_for`) checks the visitor is an
+  active member of that open space on every request and connection; a
+  space that doesn't exist, has closed, or is someone else's gets the same
+  404 (the same bytes), and a socket is refused the same way.
+- **Getting around:** `/spaces/` lists your spaces (with how many
+  notifications are new in each) and starts or joins one; each space page
+  links to it. Old addresses (`/space/`, `/modes/`, `/play/`, `/answers/`,
+  `/settings/`) and sign-in open the space you opened last, never one that
+  has closed or that you left, else the hub.
+- **Per space:** presence, typing, the mode banner's notices, "Seen" and
+  push are per space: a friend never learns where you are in your couple
+  space. Push in a friends space says "Your friend…", never names.
+- **Friends content:** the owner classified the 1,738 Sweet questions
+  (`game/data/friends_audience.tsv`: 1,404 friends_ok, 334 couple_only).
+  A friends space gets only friends_ok bank questions and its own, plays at
+  Sweet (no setting), and never has Spicy Only. Saved answers work the same.
+- **Words:** "your friend" and "friends space" in a friends space; a couple
+  space keeps its wording, including the approved closure notices.
+- **Account deletion** closes every space the account is in.
