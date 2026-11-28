@@ -199,7 +199,10 @@ def pending_invitation(user, couple):
 def _usable_invitation(raw_token, now, lock=False):
     invitations = Invitation.objects.select_related("couple", "created_by")
     if lock:
-        invitations = invitations.select_for_update()
+        # The invitation row only: locking the joined inviter's row here too
+        # would take one person's lock before _lock_people takes both in
+        # order, and two crossed invitations would deadlock (PostgreSQL).
+        invitations = invitations.select_for_update(of=("self",))
     invitation = invitations.filter(token_hash=hash_token(raw_token)).first()
     if invitation is None or not invitation.is_usable(now) or invitation.couple.closed_at:
         raise InvalidInvitation()
