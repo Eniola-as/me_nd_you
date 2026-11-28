@@ -79,3 +79,45 @@ class DatabaseCards:
         else:
             return None
         return card_for_question(question) if question else None
+
+
+class EmojiCards:
+    """Emoji Decoder's puzzles for one space (game.models.EmojiPuzzle), at or
+    below its comfort level; a friends space gets only those for friends.
+    A card carries the answer and the hint: it stays on the server
+    (play.games.emoji_race decides what a player may see)."""
+
+    def __init__(self, couple, mode=None, level=None):
+        self.couple = couple
+        self.level = level or couple_level(couple.pk)
+
+    def _puzzles(self):
+        from game.models import EmojiPuzzle
+
+        puzzles = EmojiPuzzle.objects.filter(level__in=allowed(self.level))
+        if _is_friends(self.couple):
+            puzzles = puzzles.filter(audience=FRIENDS_OK)
+        return puzzles
+
+    @staticmethod
+    def _card(puzzle):
+        return {"key": f"e:{puzzle.pk}", "emoji": puzzle.emoji, "answer": puzzle.answer,
+                "alternatives": puzzle.alternatives, "hint": puzzle.hint, "difficulty": puzzle.difficulty,
+                "category": puzzle.category}
+
+    def all(self):
+        return [self._card(puzzle) for puzzle in self._puzzles().order_by("pk")]
+
+    def get(self, key):
+        kind, _, pk = (key or "").partition(":")
+        if kind != "e" or not pk.isdigit():
+            return None
+        puzzle = self._puzzles().filter(pk=pk).first()
+        return self._card(puzzle) if puzzle else None
+
+
+def cards_for(couple, mode, level=None):
+    """The card source of a room of this mode."""
+    from game.emoji import MODE as EMOJI
+
+    return (EmojiCards if mode == EMOJI else DatabaseCards)(couple, mode, level=level)

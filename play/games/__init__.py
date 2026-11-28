@@ -817,8 +817,10 @@ class MixedGame(DoneFlow, QuestionsGame):
         return self._enter(state)
 
 
+from .emoji_race import EmojiRaceGame  # noqa: E402 (it uses the helpers above)
+
 GAMES = {game.key: game for game in (QuestionsGame(), AnswerRevealGame(), PickRevealGame(), TruthOrDareGame(),
-                                     ChallengeTurnsGame(), MixedGame())}
+                                     ChallengeTurnsGame(), MixedGame(), EmojiRaceGame())}
 
 
 def get_game(key):

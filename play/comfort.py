@@ -85,7 +85,7 @@ def _follow(couple, before, level):
     from notifications import services as notifications
 
     from . import games, modes, services
-    from .cards import DatabaseCards
+    from .cards import cards_for
     from .models import CoupleMode, GameRoom
 
     row = CoupleMode.objects.select_for_update().filter(couple=couple).first()
@@ -108,8 +108,8 @@ def _follow(couple, before, level):
         if not mode_allowed(room.variant, level):
             continue  # Locked (Spicy Only): its progress waits as it is.
         game = games.get_game(room.game)
-        cards = DatabaseCards(couple, room.variant, level=level)
-        allowed_before = {card["key"] for card in DatabaseCards(couple, room.variant, level=before).all()}
+        cards = cards_for(couple, room.variant, level=level)
+        allowed_before = {card["key"] for card in cards_for(couple, room.variant, level=before).all()}
         added = [card for card in cards.all() if card["key"] not in allowed_before]
         refitted = game.refit(room.state, cards, seed=games.new_seed(), added=added)
         if refitted != room.state:

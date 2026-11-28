@@ -22,11 +22,11 @@ def reset():
 
 
 def valid_where(where):
-    from game.models import Question
+    from game.models import PLAY_MODES
 
     if where in ("space", "menu"):
         return True
-    modes = {value for value, _ in Question.MODES}
+    modes = {value for value, _ in PLAY_MODES}
     return isinstance(where, str) and where.startswith("play:") and where[5:] in modes
 
 

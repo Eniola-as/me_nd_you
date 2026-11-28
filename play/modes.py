@@ -20,7 +20,7 @@ from django.db import IntegrityError, transaction
 from couples.models import Membership
 from couples.access import membership_in
 from game.levels import LEVELS
-from game.models import Question
+from game.models import PLAY_MODES
 from notifications import services as notifications
 
 from . import comfort
@@ -28,7 +28,7 @@ from .games import get_game
 from .groups import mode_group_name
 from .models import CoupleMode, GameRoom
 
-LABELS = dict(Question.MODES)
+LABELS = dict(PLAY_MODES)
 LEVEL_LABELS = dict(LEVELS)
 # Which game each mode plays: turn-based Truth or Dare and Challenges,
 # private answers for Questions and Spicy Only (owner, 2026-10-29), private
@@ -42,6 +42,7 @@ MODE_GAMES = {
     "challenge": "challenge_turns",
     "spicy": "answer_reveal",
     "mixed": "mixed_turns",
+    "emoji": "emoji_race",  # Emoji Decoder (owner, 2026-11-28).
 }
 
 

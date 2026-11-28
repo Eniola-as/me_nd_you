@@ -16,16 +16,16 @@ from django.db import IntegrityError, transaction
 from accounts.consents import missing_consents
 from couples.models import Membership
 from couples.access import membership_in
-from game.models import Question
+from game.models import PLAY_MODES
 from notifications import services as notifications
 
 from . import comfort, games, history
-from .cards import DatabaseCards, card_for_question
+from .cards import card_for_question, cards_for
 from .groups import room_group_name, user_group_name
 from .models import CoupleMode, GameRoom, RoomEvent
 
 
-VALID_MODES = {value for value, _ in Question.MODES}
+VALID_MODES = {value for value, _ in PLAY_MODES}
 
 
 class PlayError(Exception):
@@ -75,7 +75,7 @@ def room_for(user, couple, game_key, variant):
     room = _active_room(couple, game_key, variant)
     if room:
         return room
-    state = games.get_game(game_key).start(DatabaseCards(couple, variant), seed=games.new_seed())
+    state = games.get_game(game_key).start(cards_for(couple, variant), seed=games.new_seed())
     try:
         with transaction.atomic():
             return GameRoom.objects.create(couple=couple, game=game_key, variant=variant, state=state)
@@ -116,7 +116,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
         try:
             new_state = game.apply(
                 room.state, action, actor_slot=membership.slot,
-                cards=DatabaseCards(room.couple, room.variant), payload=payload,
+                cards=cards_for(room.couple, room.variant), payload=payload,
             )
         except games.ActionInvalid as error:
             raise Invalid(str(error)) from None
@@ -220,9 +220,10 @@ def _commit(room, new_state, kind, actor, payload=None, request_id=None):
 
 
 def _event_payload(kind, payload):
-    # Keep answers (a truth's too), Would You Rather picks and reactions out
-    # of the history; the room state holds them until the card moves on.
-    return {} if kind in ("answer", "react", "pick", "respond") else (payload or {})
+    # Keep answers (a truth's too), Would You Rather picks, reactions and
+    # Emoji Decoder guesses out of the history; the room state holds them
+    # until the card moves on.
+    return {} if kind in ("answer", "react", "pick", "respond", "guess") else (payload or {})
 
 
 def _membership(user, room):
