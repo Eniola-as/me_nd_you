@@ -16,7 +16,10 @@
   }
 })(typeof self !== "undefined" ? self : this, function () {
   const KEY = "meyou-game-sounds";
-  const VOLUME = 0.25; // Modest: the master level at full.
+  // The master level: the loudest moment the game can make (a close race on
+  // the final puzzle, the fast countdown and a correct answer at once)
+  // peaks at about 0.3 of full scale (owner, 2026-11-28); far from clipping.
+  const VOLUME = 0.34;
   const LOOKAHEAD = 0.12; // Seconds of notes scheduled ahead.
   const STEPS_PER_BEAT = 4; // Sixteenths.
 

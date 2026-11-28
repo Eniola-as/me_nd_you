@@ -72,6 +72,43 @@
     src.stop(time + 0.05);
   }
 
+  // A soft kick: a low note of the key that drops away quickly.
+  function kick(ctx, out, time, gain) {
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(note("C3"), time);
+    osc.frequency.linearRampToValueAtTime(note("C2"), time + 0.08);
+    env.gain.setValueAtTime(0, time);
+    env.gain.linearRampToValueAtTime(gain, time + 0.005);
+    env.gain.linearRampToValueAtTime(0, time + 0.18);
+    osc.connect(env);
+    env.connect(out);
+    osc.start(time);
+    osc.stop(time + 0.2);
+  }
+
+  // A soft snare: a short burst of mid-range noise.
+  function snare(ctx, out, time, gain) {
+    if (!noiseBuffer) hat(ctx, ctx.createGain(), time, 0); // Makes the shared noise.
+    const src = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+    src.buffer = noiseBuffer;
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1800, time);
+    env.gain.setValueAtTime(gain, time);
+    env.gain.linearRampToValueAtTime(0, time + 0.05);
+    src.connect(filter);
+    filter.connect(env);
+    env.connect(out);
+    src.start(time);
+    src.stop(time + 0.06);
+  }
+
+  // A rising line for the final puzzle: up the key, one note a beat.
+  const RISE = ["A3", "C4", "D4", "E4", "G4", "A4", "C5", "D5"];
+
   // Two bars: C major, then A minor.
   const CHORDS = [["C4", "E4", "G4", "C5"], ["A3", "C4", "E4", "A4"]];
   const BASS = ["C3", "A2"];
@@ -88,13 +125,19 @@
         if (step % 8 === 0) tone(ctx, out, time, BASS[bar], { type: "sine", gain: 0.28, dur: beat * 1.8 });
       },
     },
-    // Close race: a light pulse of off-beat hats and a busier bass.
+    // Close race: a lively rhythm on the same tempo. A soft kick on every
+    // beat, a snare on 2 and 4, eighth-note hats (the off-beats stronger)
+    // and a bouncing bass on the eighths.
     close: {
-      gain: 0.7,
+      gain: 0.9,
       step(ctx, out, time, step, beat) {
-        if (step % 4 === 2) hat(ctx, out, time, 0.12);
-        if (step % 4 === 0 && step % 8 !== 0) {
-          tone(ctx, out, time, BASS[Math.floor(step / 16) % 2], { type: "sine", gain: 0.18, dur: beat * 0.5 });
+        const bar = Math.floor(step / 16) % 2;
+        if (step % 4 === 0) kick(ctx, out, time, 0.2);
+        if (step % 8 === 4) snare(ctx, out, time, 0.16);
+        if (step % 2 === 0) hat(ctx, out, time, step % 4 === 2 ? 0.14 : 0.07);
+        if (step % 2 === 0) {
+          const octave = step % 4 === 0 ? BASS[bar] : BASS[bar].replace(/\d$/, (n) => String(Number(n) + 1));
+          tone(ctx, out, time, octave, { type: "triangle", gain: 0.14, dur: beat * 0.4 });
         }
       },
     },
@@ -116,13 +159,34 @@
         if (step % 6 === 0) tone(ctx, out, time, BELLS[(step / 6) % 4], { type: "sine", gain: 0.1, dur: beat * 0.9 });
       },
     },
-    // The double-points puzzle: a low swell on each beat, in the key.
+    // The double-points puzzle: rising tension. A pulsing low A on the
+    // eighths, and a line climbing the key one note a beat, louder as it
+    // climbs, through a filter that opens across the two bars.
     final: {
-      gain: 0.6,
+      gain: 0.9,
       step(ctx, out, time, step, beat) {
+        const position = step % 32; // Where in the two bars.
+        if (step % 2 === 0) {
+          tone(ctx, out, time, "A2", { type: "sawtooth", gain: 0.06 + 0.04 * (position / 32), dur: beat * 0.35 });
+        }
         if (step % 4 !== 0) return;
-        tone(ctx, out, time, "A2", { type: "sawtooth", gain: 0.05, attack: beat * 0.4, dur: beat * 0.95 });
-        if (step % 8 === 0) tone(ctx, out, time, "E3", { type: "sine", gain: 0.08, attack: beat * 0.3, dur: beat });
+        const index = position / 4;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+        const peak = 0.06 + 0.1 * (index / (RISE.length - 1));
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(note(RISE[index]), time);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(600 + 2600 * (position / 32), time);
+        env.gain.setValueAtTime(0, time);
+        env.gain.linearRampToValueAtTime(peak, time + beat * 0.25);
+        env.gain.linearRampToValueAtTime(0, time + beat * 0.95);
+        osc.connect(filter);
+        filter.connect(env);
+        env.connect(out);
+        osc.start(time);
+        osc.stop(time + beat);
       },
     },
   };

@@ -342,3 +342,18 @@ test("Emoji Decoder's set: one tempo and key, every layer and every cue", () => 
   // Every note comes from the one key.
   for (const hz of emojiSet.notesUsed()) assert.ok(emojiSet.inKey(hz), `${hz} Hz`);
 });
+
+test("every layer and every stinger plays only notes of the key (a note outside it can't be played)", () => {
+  const { FakeContext } = fakeAudio();
+  const ctx = new FakeContext();
+  const out = ctx.createGain();
+  for (const [name, layer] of Object.entries(emojiSet.layers)) {
+    assert.doesNotThrow(() => {
+      for (let step = 0; step < 64; step++) layer.step(ctx, out, step * 0.16, step, 0.65);
+    }, name);
+  }
+  for (const cue of Object.keys(emojiSet.stingers)) {
+    for (const step of [0, 5]) assert.doesNotThrow(() => emojiSet.stingers[cue](ctx, out, 0, { step }), cue);
+  }
+  assert.doesNotThrow(() => emojiSet.countdown(ctx, out, 0, 4));
+});
