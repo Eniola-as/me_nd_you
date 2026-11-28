@@ -19,6 +19,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 
 from couples.access import landing_space, space_for, space_member_required, space_url
+from couples.models import FRIENDS
+from game.levels import SWEET
 from notifications import services as notifications
 from play import comfort, history, modes
 from play.services import add_custom_card
@@ -103,6 +105,8 @@ def add_space_custom_question(request, space_id):
         kind = data.get("kind") or classify(data["text"])
     # The author picks the level; by default, the level the couple plays at.
     level = data.get("level") or comfort.couple_level(couple.pk)
+    if couple.kind == FRIENDS:  # A friends space plays at Sweet, its own questions too.
+        level = SWEET
     question = CustomQuestion.objects.create(
         space=couple, text=data["text"], mode=data["mode"], kind=kind, author=request.user, level=level
     )

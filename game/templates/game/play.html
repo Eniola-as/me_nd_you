@@ -620,7 +620,8 @@
           <input type="radio" name="new-kind" id="new-kind-dare" value="dare" />
           <label for="new-kind-dare">Dare</label>
         </fieldset>
-        <fieldset id="new-level-choice">
+        {# A friends space plays at Sweet: its own questions are Sweet, no choice. #}
+        <fieldset id="new-level-choice"{% if space.kind == "friends" %} hidden{% endif %}>
           <legend class="visually-hidden">How spicy is it?</legend>
           <input type="radio" name="new-level" id="new-level-sweet" value="sweet"{% if mode_state.level != "spicy" %} checked{% endif %} />
           <label for="new-level-sweet">Sweet</label>

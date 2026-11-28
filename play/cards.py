@@ -1,8 +1,11 @@
-"""Where a couple space's cards come from: the shared question bank plus the
-couple's own custom questions, at or below the couple's comfort level."""
+"""Where a space's cards come from: the shared question bank plus the
+space's own custom questions, at or below its comfort level. A friends
+space gets only the bank questions marked for friends (game.audience), and
+plays at Sweet."""
 
 from django.db.models import Q
 
+from game.audience import FRIENDS_OK
 from game.levels import SPICY, allowed
 from game.models import CustomQuestion, Question
 
@@ -20,6 +23,15 @@ def card_for_question(question):
     }
 
 
+def _is_friends(couple):
+    from couples.models import FRIENDS, Couple
+
+    kind = getattr(couple, "kind", None)
+    if kind is None:  # Given an id.
+        kind = Couple.objects.filter(pk=couple).values_list("kind", flat=True).first()
+    return kind == FRIENDS
+
+
 class DatabaseCards:
     """The card source for one couple space and question mode. Only cards at
     or below the couple's level exist here, for building a deck and for
@@ -32,7 +44,10 @@ class DatabaseCards:
         self.level = level or couple_level(couple.pk)
 
     def _bank(self):
-        return Question.objects.filter(level__in=allowed(self.level))
+        bank = Question.objects.filter(level__in=allowed(self.level))
+        if _is_friends(self.couple):  # Never anything for couples only.
+            bank = bank.filter(audience=FRIENDS_OK)
+        return bank
 
     def _custom(self):
         levels = Q(level__in=allowed(self.level))

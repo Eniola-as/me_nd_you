@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 
+from .audience import AUDIENCES, COUPLE_ONLY
 from .levels import LEVELS, SPICY
 from .card_types import MIXED, MIXED_KINDS
 from .truth_or_dare import KINDS, MODE as TRUTH_OR_DARE
@@ -32,6 +33,9 @@ class Question(models.Model):
     # question is Spicy until someone marks it Sweet, so nothing unreviewed
     # reaches a Sweet couple.
     level = models.CharField(max_length=10, choices=LEVELS, default=SPICY, db_default=SPICY)
+    # From the owner's classification (game migration 0014): friends spaces
+    # see only friends_ok questions; a new one is couples only until marked.
+    audience = models.CharField(max_length=12, choices=AUDIENCES, default=COUPLE_ONLY, db_default=COUPLE_ONLY)
 
     class Meta:
         constraints = [

@@ -245,8 +245,10 @@ class MixedRoomsMigrationTests(TransactionTestCase):
         old = self.migrate(self.BEFORE)
         Room = old.get_model("play", "GameRoom")
         couple = old.get_model("couples", "Couple").objects.create()
-        truth = Question.objects.filter(mode="mixed", kind="truth").first()
-        plain = Question.objects.filter(mode="mixed", kind="").first()
+        # The questions as they were then (later migrations add fields).
+        questions = old.get_model("game", "Question").objects
+        truth = questions.filter(mode="mixed", kind="truth").first()
+        plain = questions.filter(mode="mixed", kind="").first()
         # As the shared deck stored them, before Mixed cards had kinds.
         old_card = {"key": f"q:{truth.pk}", "text": truth.text, "mode": "mixed", "kind": "", "custom": False}
         shared = {"deck": [f"q:{plain.pk}", f"q:{truth.pk}", "q:999999"], "position": 1, "seed": 5,
@@ -273,7 +275,7 @@ class MixedRoomsMigrationTests(TransactionTestCase):
         version stays live."""
         old = self.migrate(self.BEFORE)
         couples_ = old.get_model("couples", "Couple").objects
-        plain = Question.objects.filter(mode="mixed", kind="").first()
+        plain = old.get_model("game", "Question").objects.filter(mode="mixed", kind="").first()
         card = {"key": f"q:{plain.pk}", "text": plain.text, "mode": "mixed", "kind": "", "custom": False}
         state = {"deck": [card["key"]], "position": 0, "seed": 1, "finished": False, "current": card}
         rooms = [old.get_model("play", "GameRoom").objects.create(
@@ -299,7 +301,7 @@ class MixedRoomsMigrationTests(TransactionTestCase):
     def test_a_question_on_screen_starts_with_no_answers(self):
         old = self.migrate(self.BEFORE)
         couple = old.get_model("couples", "Couple").objects.create()
-        plain = Question.objects.filter(mode="mixed", kind="").first()
+        plain = old.get_model("game", "Question").objects.filter(mode="mixed", kind="").first()
         card = {"key": f"q:{plain.pk}", "text": plain.text, "mode": "mixed", "kind": "", "custom": False}
         room = old.get_model("play", "GameRoom").objects.create(
             couple=couple, game="questions", variant="mixed",

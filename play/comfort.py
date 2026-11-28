@@ -7,20 +7,25 @@ questions join open games only at or below it, and Spicy Only needs Spicy.
 No card above the level is sent in a page, the API or a WebSocket message.
 """
 
-from couples.models import Membership
-from game.levels import RANK, SPICY, allowed, lowest
+from couples.models import FRIENDS, Couple, Membership
+from game.levels import RANK, SPICY, SWEET, allowed, lowest
 
 # Modes with a minimum level. Spicy Only is locked below Spicy, with an
 # explanation on its tile.
 MODE_LEVELS = {"spicy": SPICY}
 LOCKED_MODE_MESSAGE = "Spicy Only opens when you both choose Spicy."
+FRIENDS_LOCKED_MODE_MESSAGE = "Spicy Only is for couple spaces."
+FRIENDS_LEVEL_MESSAGE = "Friends spaces always play at Sweet."
 # Where a couple playing a locked mode goes when their level drops (owner,
 # 2026-11-26): Questions; the locked mode keeps its progress for later.
 FALLBACK_MODE = "questions"
 
 
 def couple_level(couple_id):
-    """The level the couple plays at: the lower of its active members'."""
+    """The level the couple plays at: the lower of its active members'. A
+    friends space always plays at Sweet (owner, 2026-11-27)."""
+    if Couple.objects.filter(pk=couple_id, kind=FRIENDS).exists():
+        return SWEET
     return lowest(Membership.objects.active().filter(couple_id=couple_id).values_list("comfort", flat=True))
 
 
@@ -56,6 +61,8 @@ def set_level(user, couple, level):
     if membership is None:
         raise LevelError("Join a couple first.")
     couple = membership.couple
+    if couple.kind == FRIENDS:
+        raise LevelError(FRIENDS_LEVEL_MESSAGE)
     with transaction.atomic():
         # Lock order everywhere: memberships, the couple's mode, then rooms.
         members = list(Membership.objects.active().select_for_update().filter(couple=couple).order_by("slot"))

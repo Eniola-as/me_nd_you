@@ -1,0 +1,1739 @@
+row	source	id_or_number	mode	kind	text	audience	note
+1	orig	1	questions		What’s your favorite memory of us?	friends_ok	
+2	orig	2	questions		What’s something new you want to try together?	friends_ok	review: ok for friends
+3	orig	3	questions		How do I make you feel loved?	couple_only	kw:love
+4	orig	4	questions		What’s your biggest relationship fear?	friends_ok	review: ok for friends
+5	orig	6	truth		Dare: Send your partner a flirty voice note.	couple_only	kw:partner
+6	orig	7	truth		Truth: Have you ever stalked my ex?	couple_only	kw:ex
+7	orig	8	truth		Dare: Kiss your partner like it's your last time.	couple_only	kw:kiss
+8	orig	9	challenge		Challenge: Stare into each other’s eyes for 60 seconds.	couple_only	review: romantic
+9	orig	10	challenge		Challenge: Compliment your partner for 30 seconds non-stop.	friends_ok	review: ok for friends
+10	orig	11	challenge		Challenge: Let your partner control your phone for 2 minutes.	friends_ok	review: ok for friends
+11	orig	14	spicy		Rate my kissing skills from 1–10.	couple_only	Spicy Only mode
+12	orig	17	mixed		If we switched lives for a day, what would you do?	friends_ok	
+13	orig	18	mixed		Truth: Describe your first crush in detail.	friends_ok	
+14	orig	21	spicy		What’s your favorite way to be kissed when no one is watching?	couple_only	Spicy Only mode
+15	orig	22	spicy		Describe your perfect slow dance with your partner.	couple_only	Spicy Only mode
+16	orig	28	spicy		When do you feel most attractive around your partner?	couple_only	Spicy Only mode
+17	orig	32	spicy		How do you like to be surprised romantically?	couple_only	Spicy Only mode
+18	orig	33	spicy		What’s the most memorable compliment you’ve received from a lover?	couple_only	Spicy Only mode
+19	orig	34	spicy		What scent do you associate with your partner?	couple_only	Spicy Only mode
+20	orig	37	spicy		Which movie scene best describes your ideal romantic moment?	couple_only	Spicy Only mode
+21	orig	41	spicy		When was the last time you felt butterflies around your partner?	couple_only	Spicy Only mode
+22	orig	42	spicy		What’s a nickname you secretly want your partner to call you?	couple_only	Spicy Only mode
+23	orig	43	spicy		How do you show your attraction without saying a word?	couple_only	Spicy Only mode
+24	orig	44	spicy		What’s the most unexpected place you’ve ever felt attracted to your partner?	couple_only	Spicy Only mode
+25	orig	46	spicy		What’s a compliment that instantly boosts your confidence in front of your partner?	couple_only	Spicy Only mode
+26	orig	47	spicy		If you could recreate any romantic movie scene with your partner, which would it be?	couple_only	Spicy Only mode
+27	orig	50	spicy		How do you feel about playful tickling during cuddles?	couple_only	Spicy Only mode
+28	orig	51	spicy		What’s your favorite time of day for romance?	couple_only	Spicy Only mode
+29	orig	52	spicy		What’s one adventurous thing you want to try as a couple?	couple_only	Spicy Only mode
+30	orig	54	spicy		What’s your secret move to get your partner’s attention?	couple_only	Spicy Only mode
+31	orig	56	spicy		What’s a phrase that always gets you smiling from your partner?	couple_only	Spicy Only mode
+32	orig	58	spicy		What’s your favorite way to surprise your partner without words?	couple_only	Spicy Only mode
+33	orig	60	spicy		What’s the most romantic gift you’ve ever received?	couple_only	Spicy Only mode
+34	orig	76	spicy		What’s one thing you do that always gets your partner’s attention?	couple_only	Spicy Only mode
+35	orig	124	questions		What’s your favorite way to be kissed when no one is watching?	couple_only	kw:kissed
+36	orig	164	questions		What’s your favorite way to be kissed when we’re slow dancing?	couple_only	kw:kissed
+37	orig	178	questions		How do you want me to hold you when we’re close?	couple_only	review: romantic
+38	orig	192	questions		What’s one thing you want to try that scares you a little?	friends_ok	
+39	orig	193	questions		Describe your ideal morning wake-up with me.	couple_only	review: romantic
+40	orig	195	questions		How do you feel about public displays of affection?	couple_only	review: romantic
+41	orig	196	questions		What’s your favorite way to be kissed when we’re out together?	couple_only	kw:kissed
+42	orig	202	questions		What’s your favorite scent that reminds you of me?	couple_only	review: romantic
+43	orig	210	questions		What’s your favorite way to be kissed when it’s just the two of us?	couple_only	kw:kissed
+44	orig	216	questions		What’s one thing you want to say to me that you’ve never said before?	friends_ok	
+45	orig	217	questions		How do you want me to hold you after a long day?	couple_only	review: romantic
+46	orig	229	truth		What’s your go-to move to get someone interested?	friends_ok	
+47	orig	231	truth		Have you ever kissed someone you regret? Spill the details.	couple_only	kw:kissed
+48	orig	235	truth		Have you ever been caught flirting when you shouldn’t?	couple_only	kw:flirting
+49	orig	247	truth		Have you ever kissed someone of the same gender? Tell us about it.	couple_only	kw:kissed
+50	orig	249	truth		Have you ever had a crush on a teacher or boss?	friends_ok	
+51	orig	257	truth		Have you ever kissed someone during a dare?	couple_only	kw:kissed
+52	orig	259	truth		Have you ever flirted with someone just to make someone jealous?	couple_only	kw:flirted
+53	orig	260	truth		What’s the most adventurous thing you want to try?	friends_ok	
+54	orig	261	truth		Have you ever been attracted to a friend’s partner?	couple_only	kw:attracted
+55	orig	263	truth		Have you ever had a secret admirer?	friends_ok	
+56	orig	267	truth		Have you ever kissed someone at a party and regretted it?	couple_only	kw:kissed
+57	orig	270	truth		What’s one thing you want to do that you haven’t done yet?	friends_ok	
+58	orig	277	truth		Have you ever been attracted to someone unexpected?	couple_only	kw:attracted
+59	orig	279	truth		Have you ever kissed a stranger? How was it?	couple_only	kw:kissed
+60	orig	281	truth		Have you ever had a crush on a celebrity?	friends_ok	
+61	orig	285	truth		Have you ever flirted with someone just for fun?	couple_only	kw:flirted
+62	orig	286	truth		What’s one thing you want your partner to do differently?	couple_only	kw:partner
+63	orig	299	truth		Have you ever been tempted to cheat?	couple_only	review: romantic
+64	orig	307	truth		Have you ever had a crush on a teacher or coworker?	friends_ok	
+65	orig	333	challenge		Kiss me like you’re trying to erase all my stress.	couple_only	kw:kiss
+66	orig	343	challenge		Tell me your top 3 favorite ways to be kissed.	couple_only	kw:kissed
+67	orig	369	challenge		Show me how you’d kiss me to make me forget time.	couple_only	kw:kiss
+68	orig	371	challenge		Give me a footsie under the table (or pretend to).	couple_only	review: romantic
+69	orig	385	challenge		Tell me how you want me to kiss you when you wake up.	couple_only	kw:kiss
+70	orig	405	challenge		Describe your favorite way to feel close to me.	couple_only	review: romantic
+71	orig	499	spicy		Describe how you want me to hold you while we fall asleep.	couple_only	Spicy Only mode
+72	orig	502	mixed		Kiss me like it’s the last time for a full minute.	couple_only	kw:kiss
+73	orig	538	mixed		Describe how you want me to hold you tight.	couple_only	review: romantic
+74	orig	541	mixed		Describe how you want me to kiss you when you wake up.	couple_only	kw:kiss
+75	orig	581	mixed		Describe how you want me to hold you when falling asleep.	couple_only	review: romantic
+76	orig	596	mixed		Describe how you want me to hold you while we fall asleep.	couple_only	review: romantic
+77	orig	690	would		Would you rather kiss in the rain or under the stars?	couple_only	kw:kiss
+78	orig	733	questions		What's a memory that always makes you smile?	friends_ok	
+79	orig	734	questions		What’s a dream you’ve never shared with anyone?	friends_ok	
+80	orig	735	questions		When do you feel most like your true self?	friends_ok	
+81	orig	736	questions		What’s one thing you wish people understood about you?	friends_ok	
+82	orig	737	questions		How do you handle difficult emotions?	friends_ok	
+83	orig	738	questions		What does love mean to you?	friends_ok	review: ok for friends
+84	orig	739	questions		What’s a challenge that made you stronger?	friends_ok	
+85	orig	740	questions		What’s something new you’ve learned about yourself recently?	friends_ok	
+86	orig	741	questions		What’s a secret talent or skill you have?	friends_ok	
+87	orig	742	questions		How do you show someone you care deeply?	friends_ok	
+88	orig	743	questions		What’s your biggest fear and why?	friends_ok	
+89	orig	744	questions		If you could change one thing about your past, what would it be?	friends_ok	
+90	orig	745	questions		What’s a habit you want to build or break?	friends_ok	
+91	orig	746	questions		What’s a quality in people that you admire the most?	friends_ok	
+92	orig	747	questions		When was the last time you felt truly proud of yourself?	friends_ok	
+93	orig	748	questions		What’s a value you refuse to compromise on?	friends_ok	
+94	orig	749	questions		What’s the best advice you’ve ever received?	friends_ok	
+95	orig	750	questions		What’s something you want to do but haven’t found the courage for?	friends_ok	
+96	orig	751	questions		How do you recharge after a tough day?	friends_ok	
+97	orig	752	questions		What’s something that instantly calms you down?	friends_ok	
+98	orig	753	questions		What’s a dream you’re currently chasing?	friends_ok	
+99	orig	754	questions		What’s the most important lesson you’ve learned from past relationships?	friends_ok	review: ok for friends
+100	orig	755	questions		What’s your love language or how do you like to receive love?	friends_ok	review: ok for friends
+101	orig	756	questions		How do you define happiness?	friends_ok	
+102	orig	757	questions		What’s a moment when you felt completely at peace?	friends_ok	
+103	orig	758	questions		What’s something you’re grateful for today?	friends_ok	
+104	orig	759	questions		If you could ask your future self one question, what would it be?	friends_ok	
+105	orig	760	questions		What’s a book or movie that changed your perspective?	friends_ok	
+106	orig	761	questions		What’s one thing you want people to remember about you?	friends_ok	
+107	orig	762	questions		How do you deal with disappointment?	friends_ok	
+108	orig	763	questions		What’s your biggest source of motivation?	friends_ok	
+109	orig	764	questions		What’s the most spontaneous thing you’ve ever done?	friends_ok	
+110	orig	765	questions		What’s a place that feels like home to you?	friends_ok	
+111	orig	766	questions		Who has had the biggest impact on your life?	friends_ok	
+112	orig	767	questions		What’s your definition of success?	friends_ok	
+113	orig	768	questions		What’s a habit that brings you joy?	friends_ok	
+114	orig	770	questions		If you could relive one day, which would it be and why?	friends_ok	
+115	orig	771	questions		What’s something you struggle to talk about?	friends_ok	
+116	orig	772	questions		What’s a way you like to express creativity?	friends_ok	
+117	orig	773	questions		What’s a small act of kindness you’ll never forget?	friends_ok	
+118	orig	774	questions		What’s a lesson you learned the hard way?	friends_ok	
+119	orig	775	questions		What’s one thing that always makes you laugh?	friends_ok	
+120	orig	776	questions		What’s a fear you’ve overcome or want to overcome?	friends_ok	
+121	orig	777	questions		How do you like to celebrate your achievements?	friends_ok	
+122	orig	778	questions		What’s a song or artist that speaks to your soul?	friends_ok	
+123	orig	779	questions		What’s your favorite way to spend a lazy Sunday?	friends_ok	
+124	orig	780	questions		What’s something you wish you did more often?	friends_ok	
+125	orig	781	questions		If you could master one skill instantly, what would it be?	friends_ok	
+126	orig	782	questions		What’s a story from your childhood that shaped who you are?	friends_ok	
+127	orig	783	questions		What’s something you want to experience with a partner?	couple_only	kw:partner
+128	orig	784	questions		What’s your go-to way to lift your spirits?	friends_ok	
+129	orig	785	questions		What’s a belief or value you’ve questioned?	friends_ok	
+130	orig	786	questions		What’s something you’ve done that scared you but you’re glad you did?	friends_ok	
+131	orig	787	questions		What’s your idea of a perfect day?	friends_ok	
+132	orig	788	questions		What’s something new you want to try this year?	friends_ok	
+133	orig	789	questions		What’s your proudest accomplishment so far?	friends_ok	
+134	orig	790	questions		What’s a compliment you never get tired of hearing?	friends_ok	
+135	orig	791	questions		What’s something you wish people asked you about more often?	friends_ok	
+136	orig	792	questions		What’s a way you like to relax when you’re stressed?	friends_ok	
+137	orig	793	questions		If you could change one thing about yourself, what would it be?	friends_ok	
+138	orig	794	questions		What’s a moment when you felt truly understood?	friends_ok	
+139	orig	795	questions		What’s something you want to teach others?	friends_ok	
+140	orig	796	questions		What’s your favorite way to show love to someone?	friends_ok	review: ok for friends
+141	orig	797	questions		What’s a place you’ve always wanted to visit and why?	friends_ok	
+142	orig	798	questions		What’s a memory that makes you feel nostalgic?	friends_ok	
+143	orig	799	questions		What’s something that inspires you daily?	friends_ok	
+144	orig	800	questions		What’s your favorite way to spend time with someone you love?	friends_ok	review: ok for friends
+145	orig	801	questions		What’s a book or movie character you relate to?	friends_ok	
+146	orig	802	questions		What’s a tradition or ritual that’s important to you?	friends_ok	
+147	orig	803	questions		What’s something you’ve always wanted to learn?	friends_ok	
+148	orig	804	questions		What’s your favorite way to connect with others?	friends_ok	
+149	orig	805	questions		What’s something that challenges you but you enjoy?	friends_ok	
+150	orig	806	questions		What’s a way you like to express gratitude?	friends_ok	
+151	orig	807	questions		What’s a moment when you felt pure joy?	friends_ok	
+152	orig	808	questions		What’s something you want to be remembered for?	friends_ok	
+153	orig	810	questions		What’s something you appreciate about your family?	friends_ok	
+154	orig	811	questions		What’s your favorite memory with a close friend?	friends_ok	
+155	orig	812	questions		What’s a way you like to celebrate love?	couple_only	kw:love
+156	orig	813	questions		What’s something you want to do more with your partner?	couple_only	kw:partner
+157	orig	814	questions		What’s a personal goal you’re working on?	friends_ok	
+158	orig	815	questions		What’s a way you practice self-care?	friends_ok	
+159	orig	816	questions		What’s a quality you value in a partner?	friends_ok	review: ok for friends
+160	orig	817	questions		What’s a lesson love has taught you?	friends_ok	review: ok for friends
+161	orig	818	questions		What’s a way you like to surprise someone you care about?	friends_ok	
+162	orig	819	questions		What’s a question you wish people would ask you?	friends_ok	
+163	orig	820	questions		What’s a place where you feel completely safe?	friends_ok	
+164	orig	821	questions		What’s a way you like to express affection?	friends_ok	
+165	orig	822	questions		What’s a goal you have for your relationship?	couple_only	kw:relationship
+166	orig	823	questions		What’s a story about your first love?	friends_ok	review: ok for friends
+167	orig	824	questions		What’s a way you like to make someone feel special?	friends_ok	
+168	orig	825	questions		What’s a way you like to spend quality time?	friends_ok	
+169	orig	826	questions		What’s something you want to experience together?	friends_ok	review: ok for friends
+170	orig	827	questions		What’s a compliment you love giving?	friends_ok	review: ok for friends
+171	orig	828	questions		What’s something you want to create or build with someone?	friends_ok	
+172	orig	829	questions		What’s your go-to karaoke song?	friends_ok	
+173	orig	830	questions		If you could instantly learn any skill, what would it be?	friends_ok	
+174	orig	831	questions		What’s your favorite way to spend a weekend?	friends_ok	
+175	orig	832	questions		What’s the weirdest food you’ve ever tried?	friends_ok	
+176	orig	833	questions		What’s one thing you can’t live without?	friends_ok	
+177	orig	834	questions		If you had a superpower for a day, what would it be?	friends_ok	
+178	orig	835	questions		What’s your favorite way to relax after a long day?	friends_ok	
+179	orig	836	questions		What’s a movie or show you can watch over and over?	friends_ok	
+180	orig	837	questions		What’s your guilty pleasure?	friends_ok	
+181	orig	838	questions		If you could travel anywhere right now, where would you go?	friends_ok	
+182	orig	839	questions		What’s your go-to dance move?	friends_ok	
+183	orig	840	questions		What’s your hidden talent?	friends_ok	
+184	orig	841	questions		What’s something you always wanted to try but haven’t yet?	friends_ok	
+185	orig	842	questions		What’s the best compliment you’ve ever received?	friends_ok	
+186	orig	843	questions		If you could swap lives with a celebrity for a day, who would it be?	friends_ok	
+187	orig	844	questions		What’s the funniest thing that’s ever happened to you?	friends_ok	
+188	orig	845	questions		What’s your favorite holiday destination?	friends_ok	
+189	orig	846	questions		What’s your dream pet?	friends_ok	
+190	orig	847	questions		If you had to eat one meal every day for a week, what would it be?	friends_ok	
+191	orig	848	questions		What’s your biggest pet peeve?	friends_ok	
+192	orig	849	questions		What’s one thing you’re surprisingly good at?	friends_ok	
+193	orig	851	questions		What’s a song that always makes you dance?	friends_ok	
+194	orig	852	questions		If you were stranded on a desert island, what three things would you bring?	friends_ok	
+195	orig	853	questions		What’s your favorite childhood memory?	friends_ok	
+196	orig	854	questions		What’s the craziest thing on your bucket list?	friends_ok	
+197	orig	855	questions		What’s your favorite way to celebrate your birthday?	friends_ok	
+198	orig	856	questions		What’s your go-to joke or funny story?	friends_ok	
+199	orig	857	questions		If you could live in any era, which would it be?	friends_ok	
+200	orig	858	questions		What’s something you want to learn this year?	friends_ok	
+201	orig	859	questions		What’s your favorite way to unwind after a stressful day?	friends_ok	
+202	orig	860	questions		What’s your favorite app on your phone right now?	friends_ok	
+203	orig	861	questions		If you had unlimited free time, how would you spend it?	friends_ok	
+204	orig	862	questions		What’s your favorite ice cream flavor?	friends_ok	
+205	orig	863	questions		What’s one thing you wish you could do better?	friends_ok	
+206	orig	864	questions		What’s a hidden gem place you’d recommend visiting?	friends_ok	
+207	orig	865	questions		What’s your dream job as a kid?	friends_ok	
+208	orig	866	questions		What’s a TV show you binge-watched recently?	friends_ok	
+209	orig	867	questions		What’s your go-to comfort food?	friends_ok	
+210	orig	868	questions		If you could switch places with someone for a day, who?	friends_ok	
+211	orig	869	questions		What’s your favorite holiday tradition?	friends_ok	
+212	orig	870	questions		What’s the last book you read or movie you watched?	friends_ok	
+213	orig	871	questions		What’s a fun fact about yourself that surprises people?	friends_ok	
+214	orig	872	questions		What’s your favorite way to exercise or stay active?	friends_ok	
+215	orig	873	questions		What’s your favorite type of music or artist?	friends_ok	
+216	orig	874	questions		If you could teleport anywhere, where would you go first?	friends_ok	
+217	orig	875	questions		What’s the best gift you’ve ever received?	friends_ok	
+218	orig	876	questions		What’s your favorite way to spend a rainy day?	friends_ok	
+219	orig	877	questions		What’s your signature dance move?	friends_ok	
+220	orig	878	questions		If you could have dinner with any historical figure, who would it be?	friends_ok	
+221	orig	879	questions		What’s your favorite childhood game?	friends_ok	
+222	orig	880	questions		What’s the best advice you’ve ever gotten?	friends_ok	
+223	orig	881	questions		What’s your favorite place in your city?	friends_ok	
+224	orig	882	questions		What’s something you want to try but are scared of?	friends_ok	
+225	orig	884	questions		What’s your favorite scent or perfume/cologne?	friends_ok	
+226	orig	885	questions		If you could learn any language instantly, which one?	friends_ok	
+227	orig	886	questions		What’s your favorite thing to do outdoors?	friends_ok	
+228	orig	887	questions		What’s a skill you wish you had?	friends_ok	
+229	orig	888	questions		What’s your favorite way to treat yourself?	friends_ok	
+230	orig	889	questions		If you could only eat one cuisine forever, which would it be?	friends_ok	
+231	orig	890	questions		What’s your biggest goal for this year?	friends_ok	
+232	orig	891	questions		What’s your favorite way to connect with friends?	friends_ok	
+233	orig	892	questions		What’s your favorite movie genre?	friends_ok	
+234	orig	893	questions		If you had a theme song, what would it be?	friends_ok	
+235	orig	894	questions		What’s something you collect or want to collect?	friends_ok	
+236	orig	895	questions		What’s a habit you’re proud of developing?	friends_ok	
+237	orig	896	questions		What’s your favorite way to celebrate small wins?	friends_ok	
+238	orig	897	questions		What’s your favorite thing to do when bored?	friends_ok	
+239	orig	898	questions		What’s your dream vacation spot?	friends_ok	
+240	orig	899	questions		What’s something that instantly cheers you up?	friends_ok	
+241	orig	900	questions		If you had a mascot, what would it be?	friends_ok	
+242	orig	901	questions		What’s your favorite way to pamper yourself?	friends_ok	
+243	orig	902	questions		What’s your favorite season and why?	friends_ok	
+244	orig	903	questions		What’s a guilty pleasure TV show or movie?	friends_ok	
+245	orig	904	questions		What’s your favorite way to start the day?	friends_ok	
+246	orig	905	questions		What’s something you’ve never done but want to try?	friends_ok	
+247	orig	906	questions		What’s your favorite kind of party or event?	friends_ok	
+248	orig	907	questions		If you could invent a holiday, what would it celebrate?	friends_ok	
+249	orig	908	questions		What’s your favorite way to spend time with family?	friends_ok	
+250	orig	909	questions		What’s your favorite joke or meme?	friends_ok	
+251	orig	910	questions		If you could master one sport, which would it be?	friends_ok	
+252	orig	912	questions		What’s your favorite way to express creativity?	friends_ok	
+253	orig	913	questions		What’s your favorite thing about weekends?	friends_ok	
+254	orig	914	questions		If you could change one thing about your daily routine, what?	friends_ok	
+255	orig	915	questions		What’s your favorite snack or treat?	friends_ok	
+256	orig	916	questions		What’s your favorite way to give back or help others?	friends_ok	
+257	orig	917	questions		What’s a fear you’ve conquered?	friends_ok	
+258	orig	918	questions		What’s your favorite memory with a friend?	friends_ok	
+259	orig	919	questions		What’s a place you want to visit before you die?	friends_ok	
+260	orig	920	questions		What’s your favorite way to celebrate achievements?	friends_ok	
+261	orig	921	questions		If you could live anywhere in the world, where?	friends_ok	
+262	orig	922	questions		What’s a fun skill or trick you know?	friends_ok	
+263	orig	924	questions		What’s your favorite way to relax on a weekend?	friends_ok	
+264	orig	928	challenge		Show me your best slow dance moves.	couple_only	kw:slow dance
+265	orig	936	challenge		Call me and say something flirty but subtle.	couple_only	kw:call me
+266	orig	938	challenge		Write a short note telling me what you love about me — no sappy stuff, just real.	couple_only	kw:love
+267	orig	945	challenge		Describe your ideal slow dance with me.	couple_only	kw:slow dance
+268	orig	947	challenge		Act out your favorite way to cuddle.	couple_only	kw:cuddle
+269	orig	953	challenge		Send me your best flirty emoji combo.	couple_only	kw:flirty
+270	orig	956	challenge		Describe the perfect kiss in three words.	couple_only	kw:kiss
+271	orig	965	challenge		Send a flirty voice note (or imagine it for now).	couple_only	kw:flirty
+272	orig	969	challenge		Act out your favorite way to hold me close.	couple_only	review: romantic
+273	orig	1004	challenge		Show me your best playful wink.	couple_only	review: romantic
+274	orig	1005	challenge		Describe your dream way to wake up next to me.	couple_only	review: romantic
+275	orig	1011	challenge		Send me your best flirty smile right now.	couple_only	kw:flirty
+276	orig	1019	challenge		Describe your favorite way to be kissed softly.	couple_only	kw:kissed
+277	orig	1030	questions		What’s something about you that not many people know?	friends_ok	
+278	orig	1031	questions		What memory always makes you smile?	friends_ok	
+279	orig	1033	questions		What’s your biggest fear in a relationship?	friends_ok	review: ok for friends
+280	orig	1034	questions		If you could relive one day of your life, which would it be?	friends_ok	
+281	orig	1035	questions		What’s the most romantic thing someone has done for you?	couple_only	kw:romantic
+282	orig	1036	questions		How do you show love when you care about someone?	friends_ok	review: ok for friends
+283	orig	1037	questions		What do you want us to always remember about each other?	friends_ok	
+284	orig	1038	questions		What’s your love language and why?	friends_ok	review: ok for friends
+285	orig	1039	questions		What’s something you’ve always wanted to try but haven’t?	friends_ok	
+286	orig	1040	questions		What’s the best compliment you’ve received?	friends_ok	
+287	orig	1043	questions		What’s the biggest lesson you’ve learned from past relationships?	friends_ok	review: ok for friends
+288	orig	1044	questions		What makes you feel most alive?	friends_ok	
+289	orig	1045	questions		Describe our relationship in one word.	couple_only	kw:our relationship
+290	orig	1046	questions		What’s your favorite way to spend quality time together?	friends_ok	review: ok for friends
+291	orig	1047	questions		What’s a question you’ve never asked me but want to?	friends_ok	
+292	orig	1048	questions		What’s the nicest thing someone has done for you recently?	friends_ok	
+293	orig	1049	questions		What’s something you want us to do together this year?	friends_ok	review: ok for friends
+294	orig	1050	questions		What’s the one thing that always cheers you up?	friends_ok	review: ok for friends
+295	orig	1051	questions		If you could live anywhere in the world, where would it be and why?	friends_ok	
+296	orig	1052	questions		What’s your favorite way to relax after a tough day?	friends_ok	
+297	orig	1053	questions		What’s your proudest achievement so far?	friends_ok	
+298	orig	1054	questions		Who has influenced you the most in life?	friends_ok	
+299	orig	1055	questions		What’s one habit you want to break?	friends_ok	
+300	orig	1056	questions		What’s a value you never compromise on?	friends_ok	
+301	orig	1057	questions		What’s your idea of a perfect date?	couple_only	kw:date
+302	orig	1058	questions		How do you deal with stress or anxiety?	friends_ok	
+303	orig	1059	questions		What’s a childhood memory that shaped who you are?	friends_ok	
+304	orig	1060	questions		If you won the lottery tomorrow, what’s the first thing you’d do?	friends_ok	
+305	orig	1061	questions		What’s something you want to learn more about?	friends_ok	
+306	orig	1062	questions		What’s a book or movie that really impacted you?	friends_ok	
+307	orig	1063	questions		If you had to describe yourself in 3 words, what would they be?	friends_ok	
+308	orig	1064	questions		What’s your favorite thing about yourself?	friends_ok	
+309	orig	1065	questions		What’s something that always makes you laugh no matter what?	friends_ok	
+310	orig	1066	questions		If you could master any skill instantly, what would it be?	friends_ok	
+311	orig	1067	questions		What’s a small thing that makes your day better?	friends_ok	
+312	orig	1068	questions		Who do you turn to when you need advice?	friends_ok	
+313	orig	1069	questions		What’s a misconception people often have about you?	friends_ok	
+314	orig	1071	questions		What’s one thing you’d tell your younger self?	friends_ok	
+315	orig	1072	questions		What’s your biggest motivation in life?	friends_ok	
+316	orig	1073	questions		If you had only one year to live, what would you do differently?	friends_ok	
+317	orig	1074	questions		What’s the kindest thing someone has done for you?	friends_ok	
+318	orig	1075	questions		What’s your go-to way to cheer someone up?	friends_ok	
+319	orig	1076	questions		If you could be famous for one thing, what would it be?	friends_ok	
+320	orig	1077	questions		What’s a fear you’ve overcome?	friends_ok	
+321	orig	1078	questions		What’s your favorite way to celebrate success?	friends_ok	
+322	orig	1080	questions		If you could change one event in your past, would you? Why?	friends_ok	
+323	orig	1081	questions		What’s something that always inspires you?	friends_ok	
+324	orig	1082	questions		What’s your favorite memory of us so far?	friends_ok	
+325	orig	1083	questions		What’s one thing you want me to know about you?	friends_ok	
+326	orig	1084	questions		What’s your idea of a happy life?	friends_ok	
+327	orig	1085	questions		What’s a topic you could talk about for hours?	friends_ok	
+328	orig	1087	questions		If you could have dinner with anyone, dead or alive, who?	friends_ok	
+329	orig	1088	questions		What’s something that’s been on your mind lately?	friends_ok	
+330	orig	1089	questions		What’s a quality you admire in others?	friends_ok	
+331	orig	1090	questions		What’s a secret talent you have?	friends_ok	
+332	orig	1091	questions		What’s one goal you’re working on right now?	friends_ok	
+333	orig	1093	questions		What’s your biggest insecurity?	friends_ok	
+334	orig	1095	questions		What’s the best compliment you can give someone?	friends_ok	
+335	orig	1096	questions		What’s something you’ve learned recently that surprised you?	friends_ok	
+336	orig	1097	questions		What’s your favorite kind of adventure?	friends_ok	
+337	orig	1098	questions		What’s a habit you’re proud to have?	friends_ok	
+338	orig	1099	questions		What’s one thing that makes you feel truly free?	friends_ok	
+339	orig	1100	questions		What’s the hardest lesson you’ve learned?	friends_ok	
+340	orig	1101	questions		What’s your favorite way to show affection?	friends_ok	
+341	orig	1103	questions		If you could live a day in someone else’s shoes, whose would it be?	friends_ok	
+342	orig	1104	questions		What’s the most meaningful gift you’ve ever received?	friends_ok	
+343	orig	1105	questions		What’s a place you’ve always wanted to visit?	friends_ok	
+344	orig	1106	questions		What’s your favorite way to unwind?	friends_ok	
+345	orig	1107	questions		What’s one thing you want to improve about yourself?	friends_ok	
+346	orig	1109	questions		What’s a mistake you learned a lot from?	friends_ok	
+347	orig	1110	questions		What’s your dream job?	friends_ok	
+348	orig	1111	questions		What’s something you wish people understood about you?	friends_ok	
+349	orig	1113	questions		What’s a question you wish more people asked you?	friends_ok	
+350	orig	1114	questions		What’s your favorite thing to do with friends?	friends_ok	
+351	orig	1115	questions		What’s your biggest source of happiness?	friends_ok	
+352	orig	1116	questions		What’s one thing you’d like to do more often?	friends_ok	
+353	orig	1117	questions		What’s a memory that makes you emotional?	friends_ok	
+354	orig	1119	questions		What’s a secret you’ve never told anyone?	friends_ok	
+355	orig	1120	questions		What’s the best decision you’ve ever made?	friends_ok	
+356	orig	1121	questions		What’s something you want to do before you die?	friends_ok	
+357	orig	1122	questions		What’s your favorite thing about being in a relationship?	couple_only	kw:relationship
+358	orig	1256	truth		Have you ever cheated or been cheated on?	couple_only	review: romantic
+359	orig	1275	truth		Give me a kiss that lasts at least 10 seconds.	couple_only	kw:kiss
+360	orig	1283	truth		Pretend we’re strangers meeting for the first time and flirt.	couple_only	kw:flirt
+361	orig	1297	truth		Pretend to write me a love letter out loud.	couple_only	kw:love
+362	orig	1306	truth		Kiss me with your eyes closed for 15 seconds.	couple_only	kw:kiss
+363	orig	1311	truth		Do a slow dance with me without music.	couple_only	kw:slow dance
+364	orig	1312	truth		Describe your favorite type of kiss.	couple_only	kw:kiss
+365	orig	1315	truth		Pretend you’re a character from a romantic movie and act it out.	couple_only	kw:romantic
+366	orig	1337	challenge		Hold a gaze with me for 1 full minute without blinking.	couple_only	review: romantic
+367	orig	1341	challenge		Tickle me for 1 minute but stop if I laugh.	couple_only	review: romantic
+368	orig	1352	challenge		Try to get me to say ‘I love you’ without using words.	couple_only	kw:love
+369	orig	1356	challenge		Act out a romantic scene from a movie with me.	couple_only	kw:romantic
+370	orig	1360	challenge		Pretend we’re strangers meeting for the first time and flirt.	couple_only	kw:flirt
+371	orig	1363	challenge		Challenge me to a staring contest but loser gives a kiss.	couple_only	kw:kiss
+372	orig	1372	challenge		Try to make me blush with just words and facial expressions.	couple_only	review: romantic
+373	orig	1376	challenge		Pretend we’re in a romantic movie and act out a scene.	couple_only	kw:romantic
+374	orig	1382	challenge		Play a game of ‘yes or no’ but every yes earns a kiss.	couple_only	kw:kiss
+375	orig	1390	challenge		Give me a slow kiss on the cheek and hold it for 10 seconds.	couple_only	kw:kiss
+376	orig	1393	challenge		Play a game of ‘who knows the other better’ but loser does a dare.	friends_ok	
+377	orig	1397	challenge		Play ‘freeze dance’ but when frozen, give a kiss or a dare.	couple_only	kw:kiss
+378	orig	1400	challenge		Trace the outline of my face with your finger slowly.	couple_only	review: romantic
+379	orig	1406	challenge		Try to kiss me on the nose without me moving.	couple_only	kw:kiss
+380	orig	1417	challenge		Try to kiss me while making me laugh.	couple_only	kw:kiss
+381	orig	1419	challenge		Pretend we’re strangers on a first date and flirt outrageously.	couple_only	kw:first date
+382	orig	1424	challenge		Give me a slow kiss on the forehead and smile.	couple_only	kw:kiss
+383	orig	1425	challenge		Take turns giving each other a nickname based on personality.	friends_ok	
+384	orig	1426	challenge		Pretend you’re a famous romantic and recite a line to me.	couple_only	kw:romantic
+385	orig	1427	challenge		Try to kiss me with your eyes closed while I move away gently.	couple_only	kw:kiss
+386	orig	1435	truth		Dare: Give me a 30-second slow dance without music.	couple_only	kw:slow dance
+387	orig	1476	truth		Truth: What’s your favorite way to be kissed?	couple_only	kw:kissed
+388	orig	1477	truth		Dare: Give me a playful scratch on my arm.	couple_only	review: romantic
+389	orig	1481	truth		Dare: Run your fingers through my hair gently.	couple_only	review: romantic
+390	orig	1499	truth		Dare: Kiss me with your eyes closed for 20 seconds.	couple_only	kw:kiss
+391	orig	1502	truth		Truth: What’s one thing you’ve always wanted to tell me?	friends_ok	
+392	orig	1528	truth		Truth: What’s your favorite way to be kissed goodnight?	couple_only	kw:kissed
+393	orig	1531	would		Would you rather share a slow dance in the rain or steal a kiss under city lights at midnight?	couple_only	kw:slow dance
+394	orig	1533	would		Would you rather send each other mysterious texts all day or surprise each other with an unplanned visit?	friends_ok	
+395	orig	1536	would		Would you rather have a deep, meaningful conversation while wrapped up in a cozy blanket or a playful debate over a game of truth or dare?	couple_only	review: romantic
+396	orig	1537	would		Would you rather spend an entire day learning each other’s favorite songs or invent your own secret handshake?	friends_ok	
+397	orig	1539	would		Would you rather be caught in a sudden thunderstorm together or watch the sunrise in complete silence?	friends_ok	review: ok for friends
+398	orig	1544	would		Would you rather have a playlist made just for you that tells your story or a scrapbook filled with memories you built together?	friends_ok	review: ok for friends
+399	orig	1545	would		Would you rather share your biggest secret or hear one from your partner you never expected?	couple_only	kw:partner
+400	orig	1546	would		Would you rather get lost on purpose in a new place or always know exactly where you’re going together?	friends_ok	review: ok for friends
+401	orig	1547	would		Would you rather kiss with a soundtrack of your favorite song or the natural sounds of the ocean?	couple_only	kw:kiss
+402	orig	1548	would		Would you rather have a spontaneous midnight adventure or a perfectly planned romantic day?	couple_only	kw:romantic
+403	orig	1549	would		Would you rather laugh until you cry or sit in silence feeling completely understood?	friends_ok	
+404	orig	1552	would		Would you rather your partner surprise you with tickets to an unknown destination or a homemade dinner with candles and stories?	couple_only	kw:partner
+405	orig	1555	would		Would you rather be caught staring at each other in public or sneak away for a secret kiss?	couple_only	kw:kiss
+406	orig	1556	would		Would you rather cook a meal together and accidentally mess it up or nail the perfect recipe but never try again?	friends_ok	review: ok for friends
+407	orig	1559	would		Would you rather write your own couple’s mantra or make up silly rules only you two follow?	couple_only	kw:couple
+408	orig	1560	would		Would you rather dance in the rain with no music or make your own music without dancing?	friends_ok	
+409	orig	1561	would		Would you rather make a midnight pact or a daytime promise to try something new together?	friends_ok	review: ok for friends
+410	orig	1562	would		Would you rather have your partner read your mind for a day or give you the power to read theirs?	couple_only	kw:partner
+411	orig	1563	would		Would you rather share a secret place only you two know or an open spot where everyone can see your love?	couple_only	kw:love
+412	orig	1565	would		Would you rather be the mystery your partner can’t solve or the open book they can’t put down?	couple_only	kw:partner
+413	orig	1572	would		Would you rather surprise your partner with a secret talent or a new look?	couple_only	kw:partner
+414	orig	1574	would		Would you rather share a dance in the kitchen or a laugh over burnt toast?	couple_only	review: romantic
+415	orig	1576	would		Would you rather be surprised with a day of new experiences or a day of your favorite old traditions?	friends_ok	
+416	orig	1578	would		Would you rather have your partner create a secret handshake or a secret nickname just for you?	couple_only	kw:partner
+417	orig	1579	would		Would you rather have a deep conversation under the stars or a playful one over breakfast?	friends_ok	
+418	orig	1580	would		Would you rather send your partner a poem or a painting that shows how you feel?	couple_only	kw:partner
+419	orig	1582	would		Would you rather your partner surprise you with tickets to a concert or a handwritten love note?	couple_only	kw:partner
+420	orig	1583	would		Would you rather dance barefoot on the grass or barefoot on a rooftop?	friends_ok	
+421	orig	1584	would		Would you rather watch a movie wrapped up in blankets or take a spontaneous road trip?	friends_ok	
+422	orig	1586	would		Would you rather your partner tell you their first impression or their last impression of you?	couple_only	kw:partner
+423	orig	1587	would		Would you rather share a secret handshake or a secret song?	friends_ok	
+424	orig	1588	would		Would you rather spend a whole day talking or a whole day doing fun, spontaneous things?	friends_ok	
+425	orig	1589	would		Would you rather cook a complicated meal together or eat street food in a new city?	friends_ok	review: ok for friends
+426	orig	1590	would		Would you rather laugh at your worst dance moves or sing your worst karaoke songs?	friends_ok	
+427	orig	1594	would		Would you rather tell your partner something they don’t know about you or ask them a question they’ve never been asked?	couple_only	kw:partner
+428	orig	1596	would		Would you rather create a couple’s bucket list or check off an old favorite memory?	couple_only	kw:couple
+429	orig	1599	would		Would you rather share a secret dance move or a secret phrase only you two understand?	friends_ok	
+430	orig	1600	would		Would you rather kiss in the morning light or in the glow of city lights?	couple_only	kw:kiss
+431	orig	1601	would		Would you rather make up a silly game or play a serious one together?	friends_ok	review: ok for friends
+432	orig	1608	questions		If you could relive one romantic moment in your life, which would it be?	couple_only	kw:romantic
+433	orig	1609	questions		What’s the most surprising thing you’ve learned about yourself through love?	friends_ok	review: ok for friends
+434	orig	1611	questions		How do you like to be comforted when you’re feeling vulnerable?	friends_ok	
+435	orig	1612	questions		What’s a playful way you express affection that not many people know?	friends_ok	
+436	orig	1613	questions		Which song would be the soundtrack for our relationship and why?	couple_only	kw:our relationship
+437	orig	1614	questions		What’s a quality in a partner that instantly makes you feel safe?	couple_only	kw:partner
+438	orig	1615	questions		If you could plan a secret getaway just for us, where would it be?	couple_only	review: romantic
+439	orig	1616	questions		What’s something small but meaningful you want your partner to notice about you?	couple_only	kw:partner
+440	orig	1617	questions		How do you recharge after a long stressful day with your partner?	couple_only	kw:partner
+441	orig	1618	questions		What’s the best compliment you’ve ever received about your personality?	friends_ok	
+442	orig	1619	questions		If you could wake up tomorrow with one new skill to impress your partner, what would it be?	couple_only	kw:partner
+443	orig	1620	questions		What’s a boundary you’ve learned to set that improved your relationships?	friends_ok	review: ok for friends
+444	orig	1621	questions		What’s your favorite way to show love without saying a word?	couple_only	kw:love
+445	orig	1622	questions		What’s one question you’ve always wanted to ask your partner but never did?	couple_only	kw:partner
+446	orig	1623	questions		Describe the moment you felt the closest to a past partner or loved one.	friends_ok	review: ok for friends
+447	orig	1624	questions		What’s your idea of a romantic surprise that’s not materialistic?	couple_only	kw:romantic
+448	orig	1625	questions		How do you balance your independence with being close to someone?	friends_ok	
+449	orig	1626	questions		What’s a playful habit or quirk your partner has that you adore?	couple_only	kw:partner
+450	orig	1627	questions		What’s a memory that makes you smile every time you think of it?	friends_ok	
+451	orig	1628	questions		What’s something you want to create together as a couple?	couple_only	kw:together
+452	orig	1629	questions		If love was a flavor, how would you describe ours?	couple_only	kw:love
+453	orig	1630	questions		What’s the one thing that always makes you feel better when you’re down?	friends_ok	review: ok for friends
+454	orig	1631	questions		What’s a secret talent or hobby you’d love to share with your partner?	couple_only	kw:love
+455	orig	1632	questions		What’s your love language and how did you discover it?	friends_ok	review: ok for friends
+456	orig	1634	questions		What’s the most romantic movie scene you secretly wish could happen in real life?	couple_only	kw:romantic
+457	orig	1636	questions		What’s something new you want to learn about your partner?	couple_only	kw:partner
+458	orig	1637	questions		What’s a little thing your partner does that always makes your heart race?	couple_only	kw:partner
+459	orig	1639	questions		What’s a challenge you overcame that made you stronger in love?	couple_only	kw:in love
+460	orig	1640	questions		If you could write a love letter to your younger self, what advice would you give?	friends_ok	review: ok for friends
+461	orig	1641	questions		What’s a place that holds special meaning for you and why?	friends_ok	
+462	orig	1642	questions		What’s the best way your partner can support you during tough times?	couple_only	kw:partner
+463	orig	1644	questions		What’s a habit you’d love your partner to pick up for fun?	couple_only	kw:love
+464	orig	1645	questions		What’s the sweetest thing you remember someone doing for you in a relationship?	friends_ok	review: ok for friends
+465	orig	1646	questions		How do you feel about surprises: love them or hate them?	friends_ok	review: ok for friends
+466	orig	1648	questions		What’s your favorite way to unwind together after a long week?	friends_ok	review: ok for friends
+467	orig	1649	questions		What’s a little secret you want your partner to know about you?	couple_only	kw:partner
+468	orig	1650	questions		If you could sum up love in three words, what would they be?	couple_only	kw:love
+469	orig	1651	questions		What’s the best piece of relationship advice you’ve ever gotten?	couple_only	kw:relationship
+470	orig	1652	questions		What’s one thing you want to improve about how you express love?	couple_only	kw:love
+471	orig	1653	questions		What’s a silly or funny moment that made you fall more in love?	couple_only	kw:in love
+472	orig	1654	questions		What’s a way you like to celebrate milestones in a relationship?	couple_only	kw:relationship
+473	orig	1655	questions		How do you like to be surprised romantically?	couple_only	kw:romantically
+474	orig	1657	questions		What’s a way to tell your partner “I love you” without words?	couple_only	kw:partner
+475	orig	1658	questions		If we could live in any time period for a love story, which would you pick?	couple_only	kw:love
+476	orig	1659	questions		What’s a song that always makes you think of your partner?	couple_only	kw:partner
+477	orig	1660	questions		What’s something you want to build or create with your partner in the future?	couple_only	kw:partner
+478	orig	1662	questions		What’s a way you like to show affection that’s unique to you?	friends_ok	
+479	orig	1663	questions		What’s a romantic gesture you think is underrated?	couple_only	kw:romantic
+480	orig	1664	questions		What’s one thing that always makes you feel closer to your partner?	couple_only	kw:partner
+481	orig	1665	questions		What’s a way you like to spend a lazy Sunday together?	friends_ok	review: ok for friends
+482	orig	1666	questions		What’s something that instantly makes you smile about your partner?	couple_only	kw:partner
+483	orig	1668	questions		What’s a quality that you admire most in your partner?	couple_only	kw:partner
+484	orig	1669	questions		What’s something you want to learn from your partner?	couple_only	kw:partner
+485	orig	1670	questions		What’s your favorite way to be surprised romantically?	couple_only	kw:romantically
+486	orig	1671	questions		What’s a moment when you felt truly understood by your partner?	couple_only	kw:partner
+487	orig	1672	questions		What’s a way to make even ordinary days feel special together?	friends_ok	review: ok for friends
+488	orig	1674	questions		What’s the best way to say sorry in a relationship?	friends_ok	review: ok for friends
+489	orig	1676	questions		What’s a way to keep communication open even when things get tough?	friends_ok	
+490	orig	1677	questions		What’s something you want to share more often with your partner?	couple_only	kw:partner
+491	orig	1678	questions		What’s the most meaningful compliment you’ve ever received?	friends_ok	
+492	orig	1679	questions		What’s a way to celebrate love that feels authentic to you?	couple_only	kw:love
+493	orig	1683	questions		What’s something you want to do more often as a couple?	couple_only	kw:couple
+494	orig	1684	questions		What’s a small act of kindness you appreciate the most?	friends_ok	
+495	orig	1685	questions		What’s a song that reminds you of us and why?	friends_ok	
+496	orig	1686	questions		What’s your idea of a perfect cuddle session?	couple_only	kw:cuddle
+497	orig	1687	questions		What’s a way to support each other’s dreams while staying close?	friends_ok	
+498	orig	1688	questions		What’s a playful way to reconnect after a disagreement?	friends_ok	
+499	orig	1689	questions		What’s something new you want to try together this year?	friends_ok	review: ok for friends
+500	orig	1691	questions		What’s a way to make long-distance feel shorter?	friends_ok	
+501	orig	1692	questions		What’s the best surprise you’ve ever planned for someone?	friends_ok	
+502	orig	1693	questions		What’s a way to show love in everyday moments?	couple_only	kw:love
+503	orig	1694	questions		What’s a dream vacation you want to take together?	friends_ok	review: ok for friends
+504	orig	1695	questions		What’s a way to keep things exciting after years together?	couple_only	kw:together
+505	orig	1696	questions		What’s a thing your partner does that makes your heart skip a beat?	couple_only	kw:partner
+506	orig	1697	questions		What’s a way to celebrate each other’s quirks?	friends_ok	
+507	orig	1698	questions		What’s something you’re grateful for in this relationship?	couple_only	kw:relationship
+508	orig	1699	questions		What’s the most romantic thing someone has ever done for you?	couple_only	kw:romantic
+509	orig	1700	questions		If you could relive one date we had, which one would it be and why?	couple_only	kw:date
+510	orig	1701	questions		What’s something new about yourself you want me to discover?	friends_ok	
+511	orig	1702	questions		How do you feel when we spend time doing nothing but just being together?	couple_only	kw:together
+512	orig	1703	questions		What’s a way I could make you feel even more appreciated?	friends_ok	
+513	orig	1704	questions		What’s a dream or goal you have that you’ve never shared before?	friends_ok	
+514	orig	1705	questions		If you could describe our connection in a song lyric, what would it be?	friends_ok	
+515	orig	1706	questions		What’s one thing you want to teach me about yourself?	friends_ok	
+516	orig	1709	questions		What’s a secret you’ve kept from past relationships that you want to share now?	couple_only	kw:relationship
+517	orig	1710	questions		What’s the most unexpected thing you’ve learned about love?	friends_ok	review: ok for friends
+518	orig	1711	questions		What’s a memory with me that makes you laugh every time you think about it?	friends_ok	
+519	orig	1712	questions		What’s a way I can make you feel safe to be vulnerable?	friends_ok	
+520	orig	1713	questions		What’s something about me that you find irresistible?	couple_only	review: romantic
+521	orig	1714	questions		If we could spend a whole day doing anything you want, what would we do?	friends_ok	
+522	orig	1715	questions		What’s your favorite way to receive affection from me?	couple_only	review: romantic
+523	orig	1716	questions		What’s a habit or trait I have that you secretly love?	couple_only	kw:love
+524	orig	1717	questions		What’s a challenge we faced that made our bond stronger?	friends_ok	
+525	orig	1718	questions		If you could create a new tradition for us, what would it be?	friends_ok	
+526	orig	1719	questions		What’s the best advice about love you’ve ever gotten?	friends_ok	review: ok for friends
+527	orig	1720	questions		What’s a question you want to ask me but never dared to?	friends_ok	
+528	orig	1721	questions		How do you like to celebrate small wins together?	friends_ok	review: ok for friends
+529	orig	1722	questions		What’s something that always reminds you of me?	friends_ok	
+530	orig	1723	questions		What’s a secret way you like to say ‘I love you’ without words?	couple_only	kw:love
+531	orig	1724	questions		What’s a place you want to take me that holds meaning for you?	friends_ok	
+532	orig	1725	questions		If you could relive our first kiss, what would you want to do differently?	couple_only	kw:our first
+533	orig	1726	questions		What’s a song that makes you think of me in a good way?	friends_ok	
+534	orig	1728	questions		What’s a way to keep our connection fresh and exciting?	couple_only	review: romantic
+535	orig	1729	questions		What’s a romantic gesture you want me to try?	couple_only	kw:romantic
+536	orig	1730	questions		What’s the sweetest compliment you’ve ever wanted to hear?	friends_ok	
+537	orig	1731	questions		How do you want to be supported when you’re stressed?	friends_ok	
+538	orig	1732	questions		What’s a quality in me that made you fall for me?	couple_only	kw:fall for
+539	orig	1733	questions		What’s a small thing I do that brightens your day?	friends_ok	
+540	orig	1735	questions		What’s a way to surprise you that would really mean a lot?	friends_ok	
+541	orig	1736	questions		What’s the most important lesson love has taught you?	friends_ok	review: ok for friends
+542	orig	1737	questions		If our love was a color, what would it be and why?	couple_only	kw:love
+543	orig	1738	questions		What’s a way we can grow together emotionally?	couple_only	kw:together
+544	orig	1739	questions		What’s a time you felt truly understood by me?	friends_ok	
+545	orig	1740	questions		What’s a love story you want ours to resemble?	couple_only	kw:love
+546	orig	1741	questions		What’s a way you want to express your love more often?	couple_only	kw:love
+547	orig	1742	questions		What’s a secret wish you have for our future?	couple_only	kw:our future
+548	orig	1744	questions		What’s a way you want us to communicate better?	friends_ok	
+549	orig	1745	questions		What’s something small that makes you feel appreciated?	friends_ok	
+550	orig	1749	questions		What’s a fun, new hobby we could try as a couple?	couple_only	kw:couple
+551	orig	1750	questions		What’s a moment when you felt proud of our relationship?	couple_only	kw:our relationship
+552	orig	1751	questions		What’s a playful way you want to flirt more with me?	couple_only	kw:flirt
+553	orig	1753	questions		What’s something new you want to learn about love?	friends_ok	review: ok for friends
+554	orig	1754	questions		What’s a way you want to celebrate us on our next anniversary?	couple_only	kw:anniversary
+555	orig	1755	questions		What’s a little thing that instantly makes you think of me?	friends_ok	
+556	orig	1756	questions		What’s a way to make even mundane moments feel magical?	friends_ok	
+557	orig	1757	questions		What’s a question about our future you’ve been thinking about?	couple_only	kw:our future
+558	orig	1758	questions		What’s a quality in me you admire but don’t say enough?	friends_ok	
+559	orig	1760	questions		What’s your favorite thing I do that makes you smile?	friends_ok	
+560	orig	1761	questions		What’s a challenge you want us to face and conquer together?	friends_ok	review: ok for friends
+561	orig	1762	questions		What’s a moment when you felt most connected to me?	friends_ok	
+562	orig	1763	questions		What’s something you want us to do more often?	friends_ok	
+563	orig	1764	questions		What’s a way to surprise each other without special occasions?	friends_ok	
+564	orig	1765	questions		What’s a habit you want us to build as a couple?	couple_only	kw:couple
+565	orig	1767	questions		What’s a way you want to make me feel special regularly?	couple_only	review: romantic
+566	orig	1768	questions		What’s a quality you want to develop together?	friends_ok	review: ok for friends
+567	orig	1769	questions		What’s a way to make long-distance more fun or romantic?	couple_only	kw:romantic
+568	orig	1770	questions		What’s a dream date you want us to plan soon?	couple_only	kw:date
+569	orig	1771	questions		What’s something you’ve never told anyone about love?	friends_ok	review: ok for friends
+570	orig	1772	questions		What’s a small act of love that means the most to you?	friends_ok	review: ok for friends
+571	orig	1773	questions		What’s a way to keep our conversations deeper and more meaningful?	friends_ok	
+572	orig	1774	questions		What’s a way to create unforgettable memories together?	friends_ok	review: ok for friends
+573	orig	1775	questions		What’s something I do that makes you feel truly loved?	couple_only	kw:love
+574	orig	1776	questions		What’s a way you want to surprise me that’s totally out of the box?	friends_ok	
+575	orig	1777	questions		What’s a quality in a relationship you think is underrated?	friends_ok	review: ok for friends
+576	orig	1778	questions		What’s a way you want us to celebrate milestones differently?	friends_ok	
+577	orig	1779	questions		What’s something you want to teach me about yourself?	friends_ok	
+578	orig	1780	questions		What’s a way to show love even on our busiest days?	couple_only	kw:love
+579	orig	1783	questions		What’s a way to express love without words that you appreciate?	couple_only	kw:love
+580	orig	1791	truth		Have you ever had a crush on someone you shouldn’t have?	friends_ok	
+581	orig	1804	truth		Have you ever had a crush on a friend’s partner? What did you do?	couple_only	kw:partner
+582	orig	1812	truth		Have you ever been caught checking someone out? What happened?	friends_ok	
+583	orig	1828	truth		Have you ever experienced love at first sight? How did it feel?	friends_ok	review: ok for friends
+584	orig	1830	truth		Have you ever had a secret crush on a teacher or boss?	friends_ok	
+585	orig	1834	truth		Have you ever been tempted to cheat? What stopped you?	couple_only	review: romantic
+586	orig	1838	truth		Have you ever had a crush on someone much older or younger?	friends_ok	
+587	orig	1842	truth		Have you ever been caught in a lie about your dating life?	friends_ok	review: ok for friends
+588	orig	1846	truth		Have you ever had a crush on someone you met online?	friends_ok	
+589	orig	1850	truth		Have you ever kissed someone in the rain? How was it?	couple_only	kw:kissed
+590	orig	1858	truth		Have you ever been caught staring at someone you found irresistible?	friends_ok	
+591	orig	1875	truth		Have you ever had a secret crush on someone at work or school?	friends_ok	
+592	orig	1879	truth		Have you ever been caught texting someone you shouldn’t have?	couple_only	review: romantic
+593	orig	1883	truth		Have you ever been jealous of a partner’s ex? Why?	friends_ok	review: ok for friends
+594	orig	1885	truth		Have you ever had a crush on a stranger? What drew you to them?	friends_ok	
+595	orig	1887	truth		Have you ever faked being asleep to avoid a situation? What happened?	friends_ok	
+596	orig	1893	truth		Have you ever been tempted to kiss someone unexpectedly? Who?	couple_only	kw:kiss
+597	orig	1895	truth		Have you ever had a secret admirer? How did you find out?	friends_ok	
+598	orig	1897	truth		Have you ever thought about dating someone way out of your league?	friends_ok	review: ok for friends
+599	orig	1900	truth		What’s the most flirtatious thing you’ve done in public?	couple_only	kw:flirtatious
+600	orig	1903	truth		Have you ever been shy about telling someone you liked them?	friends_ok	
+601	orig	1904	truth		What’s the most unforgettable kiss you’ve ever had?	couple_only	kw:kiss
+602	orig	1907	truth		Have you ever been caught staring at someone you found attractive?	couple_only	kw:attractive
+603	orig	1921	truth		Have you ever been caught sending a flirty message by accident?	couple_only	kw:flirty
+604	orig	1923	truth		Have you ever had a crush on someone from a completely different culture?	friends_ok	
+605	orig	1935	truth		Have you ever felt butterflies just thinking about someone?	couple_only	kw:butterflies
+606	orig	1942	truth		What’s a playful way you want to flirt with me more?	couple_only	kw:flirt
+607	orig	1945	truth		Have you ever been caught checking someone out? How did you handle it?	friends_ok	
+608	orig	1947	truth		Have you ever been tempted to kiss someone in a crowd? What stopped you?	couple_only	kw:kiss
+609	orig	1950	truth		What’s a romantic adventure you want us to plan?	couple_only	kw:romantic
+610	orig	1967	spicy		Describe the most unforgettable kiss you’ve ever had.	couple_only	Spicy Only mode
+611	orig	2002	spicy		Do you like slow kisses or quick pecks?	couple_only	Spicy Only mode
+612	orig	2003	spicy		What’s your favorite way to be surprised romantically?	couple_only	Spicy Only mode
+613	orig	2009	mixed		What’s one secret you’ve never told anyone but want me to know?	friends_ok	
+614	orig	2010	mixed		If you could relive one moment with me, what would it be?	friends_ok	
+615	orig	2012	mixed		What’s your favorite way to be surprised romantically?	couple_only	kw:romantically
+616	orig	2013	mixed		Have you ever had a crush that took you by surprise? Tell me.	friends_ok	
+617	orig	2015	mixed		If I dared you to kiss me in front of everyone, what would you do?	couple_only	kw:kiss
+618	orig	2016	mixed		What’s your favorite way to show affection without words?	friends_ok	
+619	orig	2017	mixed		Tell me about a time you felt truly vulnerable and what you learned.	friends_ok	
+620	orig	2019	mixed		What’s your favorite memory of us laughing together?	friends_ok	review: ok for friends
+621	orig	2020	mixed		If we could go anywhere tomorrow, where would you want to go?	friends_ok	
+622	orig	2021	mixed		What’s one thing about you that most people don’t notice but I should?	friends_ok	
+623	orig	2023	mixed		Describe a time you overcame a fear and how it changed you.	friends_ok	
+624	orig	2024	mixed		What’s your favorite way to make me smile on a bad day?	friends_ok	
+625	orig	2025	mixed		Have you ever had a secret crush on someone unexpected? Spill it.	friends_ok	
+626	orig	2027	mixed		What’s one thing you want to learn about me that you haven’t asked?	friends_ok	
+627	orig	2028	mixed		What’s the most romantic gesture someone’s ever done for you?	couple_only	kw:romantic
+628	orig	2030	mixed		What’s your favorite way to cuddle after a long day?	couple_only	kw:cuddle
+629	orig	2031	mixed		Tell me about a time you felt truly loved and why it mattered.	couple_only	kw:love
+630	orig	2032	mixed		What’s your go-to move when you want to make someone feel special?	friends_ok	
+631	orig	2034	mixed		What’s the sweetest compliment you’ve ever received?	friends_ok	
+632	orig	2036	mixed		What’s one thing you want to tell me but haven’t found the right moment?	friends_ok	
+633	orig	2037	mixed		Describe your ideal way to spend a lazy Sunday with me.	friends_ok	
+634	orig	2038	mixed		What’s a secret talent or skill you have that surprises people?	friends_ok	
+635	orig	2039	mixed		If I surprised you with a trip, where would you want it to be?	friends_ok	
+636	orig	2040	mixed		What’s the most meaningful gift you’ve ever given or received?	friends_ok	
+637	orig	2041	mixed		Tell me about a song that reminds you of us and why.	friends_ok	
+638	orig	2042	mixed		What’s one thing you want us to do more often together?	friends_ok	review: ok for friends
+639	orig	2044	mixed		What’s your favorite way to say ‘I love you’ without words?	couple_only	kw:love
+640	orig	2045	mixed		If we could freeze one moment forever, which would it be?	friends_ok	
+641	orig	2046	mixed		What’s the biggest lesson you’ve learned from past relationships?	friends_ok	review: ok for friends
+642	orig	2047	mixed		Describe the perfect way to wake up next to me.	couple_only	review: romantic
+643	orig	2048	mixed		What’s one question you wish I’d ask you more often?	friends_ok	
+644	orig	2049	mixed		If you could change one thing about how we met, what would it be?	couple_only	kw:how we met
+645	orig	2050	mixed		What’s your favorite way to celebrate a special occasion with me?	friends_ok	
+646	orig	2051	mixed		Tell me about a time you surprised yourself in love or friendship.	couple_only	kw:in love
+647	orig	2053	mixed		If I asked you to dance right now, what song would you want to hear?	couple_only	review: romantic
+648	orig	2054	mixed		What’s your favorite way to be comforted when you’re down?	friends_ok	
+649	orig	2055	mixed		Describe a time you felt truly connected to someone else.	friends_ok	
+650	orig	2056	mixed		What’s one dream or goal you want us to achieve together?	friends_ok	review: ok for friends
+651	orig	2057	mixed		If I made a playlist just for us, what song has to be on it?	friends_ok	
+652	orig	2058	mixed		What’s the best way I can show you I care when words aren’t enough?	friends_ok	
+653	orig	2059	mixed		Tell me about a book or movie that really moved you and why.	friends_ok	
+654	orig	D1	truth (dare)		Send me three emojis that sum up our last date. I get three guesses to decode them, and every miss costs you a compliment.	couple_only	kw:date
+655	orig	D2	truth (dare)		Do your best impression of me first thing in the morning. I score it out of 10, and anything under 7 means you go again.	friends_ok	
+656	orig	D3	truth (dare)		On video, give me a 60-second tour of your room as if it were a museum, with me as its most famous exhibit.	friends_ok	
+657	orig	D4	truth (dare)		Feed me a snack you know I love while I keep my eyes shut. If I guess what it is, you owe me a kiss.	couple_only	kw:love
+658	orig	D5	truth (dare)		Send me a voice note reading my last text to you as if it were the most romantic line ever written.	couple_only	kw:romantic
+659	orig	D6	truth (dare)		Rename me in your phone to the most flattering nickname you can think of and send me a screenshot.	friends_ok	
+660	orig	D7	truth (dare)		Hide a handwritten compliment somewhere I'll find it later today, and don't tell me where.	friends_ok	
+661	orig	D10	truth (dare)		Play a song that reminds you of me and sing me your favorite line while looking me in the eye.	couple_only	review: romantic
+662	orig	D12	truth (dare)		Text me the cheesiest pickup line you know, then follow it with one you actually mean.	couple_only	review: romantic
+663	orig	D26	truth (dare)		Challenge me to a thumb war, best of three. The loser makes the winner breakfast tomorrow.	friends_ok	
+664	orig	D27	truth (dare)		Send me a selfie of the face you'd make if I turned up at your door right now.	friends_ok	
+665	orig	D28	truth (dare)		Draw my portrait in 60 seconds with your non-dominant hand, then sign it and give it to me.	friends_ok	
+666	orig	D29	truth (dare)		"Text me the exact moment today you thought about me, in one sentence starting with ""At…""."	couple_only	review: romantic
+667	orig	D31	truth (dare)		Give me a 30-second pep talk as if I were about to win an award for being your favorite person.	friends_ok	
+668	orig	D32	truth (dare)		Write three words that describe me on my palm with your fingertip and make me guess them.	couple_only	review: romantic
+669	orig	D34	truth (dare)		Kiss me like it's our very first kiss: nervous, unsure and a little awkward.	couple_only	kw:kiss
+670	orig	D51	truth (dare)		Send me a voice note narrating my day so far like a nature documentary.	friends_ok	
+671	orig	D52	truth (dare)		Give me a ridiculous new hairstyle using only your hands. I have to keep it until my next turn.	friends_ok	
+672	orig	D53	truth (dare)		Text me our relationship as a movie: a title, a tagline and who'd play each of us.	couple_only	kw:our relationship
+673	orig	D59	truth (dare)		Text me five words that describe the way I kiss.	couple_only	kw:kiss
+674	orig	D61	truth (dare)		Send me a voice note humming the song that feels most like us, and make me name it.	friends_ok	
+675	orig	D62	truth (dare)		Give me a compliment for every letter of my name.	friends_ok	
+676	orig	D76	truth (dare)		Send me a photo of your fridge and plan our next date-night dinner using only what's inside.	couple_only	kw:date
+677	orig	D77	truth (dare)		Teach me a dance move in 60 seconds. We both have to perform it before your next turn.	couple_only	kw:move in
+678	orig	D78	truth (dare)		Text me two truths and a lie about your day. If I spot the lie, you owe me a selfie.	friends_ok	
+679	orig	D84	truth (dare)		Text me a compliment you've never given me before. It has to be specific.	friends_ok	
+680	orig	D85	truth (dare)		Rest your head on my chest for one minute, then tell me what my heartbeat sounds like.	couple_only	review: romantic
+681	orig	D86	truth (dare)		On video, show me the spot in your home where you'd most like to kiss me, and explain why there.	couple_only	kw:kiss
+682	orig	D101	truth (dare)		Do your best impression of my laugh, film it (10 seconds, tops) and send it over.	friends_ok	
+683	orig	D102	truth (dare)		Make me a paper crown, give me an official title, and crown me.	friends_ok	
+684	orig	D103	truth (dare)		Write a four-line poem about us and send it. Rhymes are mandatory; good rhymes are optional.	friends_ok	
+685	orig	D104	truth (dare)		Hide somewhere in the room. If I find you within 60 seconds, I win a kiss.	couple_only	kw:kiss
+686	orig	D106	truth (dare)		Sit back to back with me and describe my face from memory.	friends_ok	
+687	orig	D107	truth (dare)		Read me the first line of a love letter to me over video, then promise to finish it by our next date.	couple_only	kw:love
+688	orig	D108	truth (dare)		Make me a coupon for one favor of my choice, signed and dated.	couple_only	kw:date
+689	orig	D110	truth (dare)		Lace your fingers with mine and tell me three things you're looking forward to doing together.	couple_only	kw:together
+690	orig	D112	truth (dare)		Kiss my forehead and hold it there for five slow breaths.	couple_only	kw:kiss
+691	orig	D126	truth (dare)		Draw the two of us as stick figures on our dream holiday and send me the masterpiece.	friends_ok	
+692	orig	D127	truth (dare)		Rock, paper, scissors, best of five. Every round you lose, you owe me a compliment out loud.	friends_ok	
+693	orig	D128	truth (dare)		Hunt down the most romantic song you'd never admit to liking and play it for me on a call.	couple_only	kw:romantic
+694	orig	D129	truth (dare)		Narrate this exact moment out loud, for 30 seconds, like the opening scene of our romance movie.	couple_only	review: romantic
+695	orig	D131	truth (dare)		Slip a note into my pocket or bag with a promise you'll keep this week.	friends_ok	
+696	orig	D132	truth (dare)		Plan our perfect lazy Sunday, hour by hour, and pitch it to me in a 30-second call.	friends_ok	
+697	orig	D133	truth (dare)		Invent a secret handshake for the two of us and teach it to me.	friends_ok	
+698	orig	D134	truth (dare)		Change your ringtone for me to a song that sums us up, then call me so I can hear it.	couple_only	kw:call me
+699	orig	D135	truth (dare)		Brush your nose against mine and hold still until one of us smiles.	couple_only	review: romantic
+700	orig	D137	truth (dare)		Over a call, describe the first date you'd plan if we met for the first time tomorrow.	couple_only	kw:first date
+701	new	1	questions		What's something you believed about love as a teenager that you've since changed your mind about?	friends_ok	review: ok for friends
+702	new	2	questions		Which version of yourself do you miss, and what would bring a little of them back?	friends_ok	
+703	new	3	questions		What's a compliment you got years ago that you still think about?	friends_ok	
+704	new	4	questions		When you go quiet and I ask what's wrong, what's usually actually going on?	friends_ok	
+705	new	5	questions		What's a fear you've never said out loud because saying it would make it feel real?	friends_ok	
+706	new	6	questions		What did your family teach you about arguing, and which parts do you want to keep?	friends_ok	
+707	new	7	questions		What's one thing you do to look strong that costs you more than people realize?	friends_ok	
+708	new	8	questions		If our relationship had a chapter title for this year, what would it be?	couple_only	kw:our relationship
+709	new	9	questions		What's a small habit of mine that makes you feel safe without me knowing?	friends_ok	
+710	new	10	questions		What's something you were too proud to admit you needed help with?	friends_ok	
+711	new	11	questions		What's a dream you quietly gave up on, and do you ever wish you hadn't?	friends_ok	
+712	new	12	questions		What's something you need more of from me but feel awkward asking for?	friends_ok	
+713	new	13	questions		Who taught you how to love, for better or worse?	friends_ok	review: ok for friends
+714	new	14	questions		What part of your childhood do you hope our home will feel like?	couple_only	kw:our home
+715	new	15	questions		What's an apology you're still waiting for, from anyone?	friends_ok	
+716	new	16	questions		What's a part of your story you rarely tell because it's hard to explain?	friends_ok	
+717	new	17	questions		When did you last feel truly proud of me, and did I know?	friends_ok	
+718	new	18	questions		What's one thing you've forgiven yourself for, and how did you get there?	friends_ok	
+719	new	19	questions		What does a really good day look like for you right now, hour by hour?	friends_ok	
+720	new	20	questions		What's a belief your parents hold that you've quietly let go of?	friends_ok	
+721	new	21	questions		What's something you've outgrown that you still feel a little sad about?	friends_ok	
+722	new	22	questions		What's something you saw growing up that you promised yourself you'd never repeat?	friends_ok	
+723	new	23	questions		What's something about you that took you years to accept?	friends_ok	
+724	new	24	questions		When you picture us in ten years, what's the first ordinary scene that comes to mind?	couple_only	review: romantic
+725	new	25	questions		What's a question you're scared I'll ask you one day?	friends_ok	
+726	new	26	questions		What do you do when you feel lonely, even when you're not alone?	friends_ok	
+727	new	27	questions		What's a risk you're glad you took, and one you're glad you didn't?	friends_ok	
+728	new	28	questions		Which friendship shaped you most, and what did it teach you?	friends_ok	
+729	new	29	questions		What's one thing you'd like us to stop doing when we disagree?	friends_ok	
+730	new	30	questions		"What's the most ""you"" thing about you that people often miss?"	friends_ok	
+731	new	31	questions		What does home smell, sound or taste like to you?	friends_ok	
+732	new	32	questions		If someone wrote about us one day, what would you hope they noticed about how we treat each other?	friends_ok	
+733	new	33	questions		What's something you're working on in yourself that I could support without trying to fix?	friends_ok	
+734	new	34	questions		What's a memory with a family member that you hold onto most?	friends_ok	
+735	new	35	questions		When did you first realize you could trust me?	friends_ok	
+736	new	36	questions		What's a moment you felt misunderstood by me, and what did you actually mean?	friends_ok	
+737	new	37	questions		What does rest really mean to you, beyond sleep?	friends_ok	
+738	new	38	questions		What do you hope never changes about us?	friends_ok	
+739	new	39	questions		What part of your day do you most wish I could see?	friends_ok	
+740	new	40	questions		What's something you only understood about your parents once you got older?	friends_ok	
+741	new	41	questions		What's something you were told you couldn't do that you did anyway?	friends_ok	
+742	new	42	questions		If you had a whole year with no money worries, what would you build or learn?	friends_ok	
+743	new	43	questions		What's one way I've changed you that you're grateful for?	friends_ok	
+744	new	44	questions		When you're overwhelmed, what helps more: being held, being heard, or a little time alone?	friends_ok	
+745	new	45	questions		What tradition from your family do you want to carry into ours?	couple_only	review: romantic
+746	new	46	questions		What's a promise you've kept that nobody knows about?	friends_ok	
+747	new	47	questions		What's a song lyric that says something you find hard to say?	friends_ok	
+748	new	48	questions		What's a small moment with me that turned out to be a big one for you?	friends_ok	
+749	new	49	questions		What would make you feel even more at home in this relationship?	couple_only	kw:relationship
+750	new	50	questions		What's something you never thanked someone for, and would you still like to?	friends_ok	
+751	new	51	questions		What's a part of your personality you had to fight to keep?	friends_ok	
+752	new	52	questions		Which year of your life changed you the most, and why that one?	friends_ok	
+753	new	53	questions		What's something you've never told me because you weren't sure how I'd react?	friends_ok	
+754	new	54	questions		What did 18-year-old you get completely right?	friends_ok	
+755	new	55	questions		When do you feel most like yourself around me?	friends_ok	
+756	new	56	questions		What's a worry you carry that you think I don't notice?	friends_ok	
+757	new	57	questions		What's a memory you're glad nobody filmed, because it was better just lived?	friends_ok	
+758	new	58	questions		What's a hard conversation you're glad we had?	friends_ok	
+759	new	59	questions		What's one thing you'd want to hear from me on a really bad day?	friends_ok	
+760	new	60	questions		What's a skill you're quietly proud of that nobody praises you for?	friends_ok	
+761	new	61	questions		What makes you feel respected, as opposed to just loved?	friends_ok	review: ok for friends
+762	new	62	questions		What's a part of your culture or upbringing you want me to understand better?	friends_ok	
+763	new	63	questions		What's a choice you made that your younger self would be shocked by?	friends_ok	
+764	new	64	questions		If you could spend one afternoon with anyone from your past, who would it be and what would you say?	friends_ok	
+765	new	65	questions		What's the bravest thing you've done that looked small from the outside?	friends_ok	
+766	new	66	questions		What does being a good partner mean to you, in one everyday example?	couple_only	kw:partner
+767	new	67	questions		What's something you're looking forward to that you haven't told anyone?	friends_ok	
+768	new	68	questions		What do you think we're better at as a team than either of us alone?	friends_ok	
+769	new	69	questions		What's a moment you felt you let yourself down, and what did you learn?	friends_ok	
+770	new	70	questions		What do you need to hear when you've made a mistake?	friends_ok	
+771	new	71	questions		What's a habit you picked up from me, good or bad?	friends_ok	
+772	new	72	questions		What's something money could never buy you that you already have?	friends_ok	
+773	new	73	questions		What does a perfect apology sound like to you?	friends_ok	
+774	new	74	questions		What's the first thing you notice when you walk into a room full of strangers?	friends_ok	
+775	new	75	questions		What do you think your closest friend really thinks of us?	couple_only	review: romantic
+776	new	76	questions		What's an opinion you hold that most people around you don't?	friends_ok	
+777	new	77	questions		What's something you're still learning to say no to?	friends_ok	
+778	new	78	questions		When have you felt most loved by me without me saying anything?	couple_only	kw:love
+779	new	79	questions		What would you do differently if nobody you knew would ever find out?	friends_ok	
+780	new	80	questions		What's something about the way you were raised that you're deeply grateful for?	friends_ok	
+781	new	81	questions		Where did you do most of your growing up, emotionally?	friends_ok	
+782	new	82	questions		What's one thing you'd like us to do every year, no matter what?	friends_ok	
+783	new	83	questions		What's a fear about the future that you'd like us to face together?	couple_only	kw:together
+784	new	84	questions		What's a time you surprised yourself by how calm you stayed?	friends_ok	
+785	new	85	questions		What do you think is the hardest thing about loving you?	couple_only	kw:loving
+786	new	86	questions		What's the best part of being loved by you, in your own words?	couple_only	kw:love
+787	new	87	questions		What's something you learned from a past heartbreak that helps us now?	couple_only	review: romantic
+788	new	88	questions		Which of your dreams do you think I underestimate?	friends_ok	
+789	new	89	questions		What's something you do just for you that keeps you sane?	friends_ok	
+790	new	90	questions		What's a small win from this week that you didn't mention?	friends_ok	
+791	new	91	questions		What's a question about my past that you've always been curious about?	friends_ok	
+792	new	92	questions		What's an argument we had that you now find funny?	friends_ok	
+793	new	93	questions		What does feeling chosen look like to you?	couple_only	review: romantic
+794	new	94	questions		What's something you've been carrying that you'd like to put down?	friends_ok	
+795	new	95	questions		What's one way you show love that you wish I noticed more?	couple_only	kw:love
+796	new	96	questions		When you were a child, what did you think adults had figured out?	friends_ok	
+797	new	97	questions		What's a value we share that you didn't expect us to share?	friends_ok	
+798	new	98	questions		What would you want to tell me if you knew I'd remember it forever?	friends_ok	
+799	new	99	questions		What's a goal you quietly let go of because you outgrew it, not because you failed?	friends_ok	
+800	new	100	questions		What's the most meaningful thing someone has ever written to you?	friends_ok	
+801	new	101	questions		What's one way you'd like us to grow in the next year?	friends_ok	
+802	new	102	questions		What part of your work or studies would you love me to understand better?	friends_ok	review: ok for friends
+803	new	103	questions		What did your favourite teacher see in you that others didn't?	friends_ok	
+804	new	104	questions		What's something you think about at 2am that you never bring up in the daytime?	friends_ok	
+805	new	105	questions		What's one thing you'd like to be braver about?	friends_ok	
+806	new	106	questions		What's a version of your life you sometimes imagine, and what draws you to it?	friends_ok	
+807	new	107	questions		What would you want me to do if you ever went quiet for a long time?	friends_ok	
+808	new	108	questions		What's a tiny luxury you'd never give up?	friends_ok	
+809	new	109	questions		Who outside our relationship do you go to for advice, and why them?	couple_only	kw:our relationship
+810	new	110	questions		What's a moment you realized you'd grown up?	friends_ok	
+811	new	111	questions		What always makes you feel understood, even by strangers?	friends_ok	
+812	new	112	questions		What's a misunderstanding between us that we never fully cleared up?	friends_ok	
+813	new	113	questions		What's your favourite thing about how we make up after a disagreement?	friends_ok	
+814	new	114	questions		What's one thing that drains you that I could take off your plate?	friends_ok	
+815	new	115	questions		What's a phase of your life you're glad is over?	friends_ok	
+816	new	116	questions		What's an honest thing about yourself you'd want me to know before anything else?	friends_ok	
+817	new	117	questions		What do you think love looks like on an ordinary Tuesday?	couple_only	kw:love
+818	new	118	questions		What's the last thing that gave you goosebumps?	friends_ok	
+819	new	119	questions		What do you hope people say about you when you're not in the room?	friends_ok	
+820	new	120	questions		What's a small kindness you'd like us to do for other people together?	friends_ok	review: ok for friends
+821	new	121	questions		What's something you're proud we've got through together?	friends_ok	review: ok for friends
+822	new	122	questions		What's a decision you're still unsure about, and what would help you decide?	friends_ok	
+823	new	123	questions		What did your first heartbreak teach you about yourself?	friends_ok	
+824	new	124	questions		What's something you used to be embarrassed about that you now find charming?	friends_ok	
+825	new	125	questions		What do you need when you're sick that you'd never ask for?	friends_ok	
+826	new	126	questions		What's a way I could love you better that wouldn't cost a thing?	couple_only	kw:love
+827	new	127	questions		What would a really peaceful home feel like to you?	friends_ok	
+828	new	128	questions		What always reminds you how far you've come?	friends_ok	
+829	new	129	questions		What's a moment you felt seen by someone you barely knew?	friends_ok	
+830	new	130	questions		What's a hope you have for me, separate from us?	friends_ok	
+831	new	131	questions		What's something you wish you could tell your teenage crush?	friends_ok	
+832	new	132	questions		What's a responsibility you carry that weighs more than people think?	friends_ok	
+833	new	133	questions		What do you want to be known for in our families?	couple_only	review: romantic
+834	new	134	questions		What's a sacrifice someone made for you that you think about often?	friends_ok	
+835	new	135	questions		What's a sign that you're stressed that I might miss?	friends_ok	
+836	new	136	questions		What's something you've changed your mind about because of me?	friends_ok	
+837	new	137	questions		When was the last time you cried, and what was it about?	friends_ok	
+838	new	138	questions		What's one thing you wish you'd done differently on our first date?	couple_only	kw:our first
+839	new	139	questions		What does commitment mean to you in practice, not just in words?	couple_only	review: romantic
+840	new	140	questions		What's a skill you want us to learn together?	friends_ok	review: ok for friends
+841	new	141	questions		What part of our relationship would you protect at all costs?	couple_only	kw:our relationship
+842	new	142	questions		What's a dream you have that feels a bit too big to say out loud?	friends_ok	
+843	new	143	questions		What's something you want to celebrate more often?	friends_ok	
+844	new	144	questions		What's a fear you overcame because someone else helped you?	friends_ok	
+845	new	145	questions		What's a version of success that would make you happy even if nobody else understood it?	friends_ok	
+846	new	146	questions		What's something that makes you feel instantly calmer when I do it?	friends_ok	
+847	new	147	questions		What's a memory from this year you want to keep forever?	friends_ok	
+848	new	148	questions		What do you think we'll laugh about when we're old?	friends_ok	
+849	new	149	questions		What's one thing you'd want to know about me that you still don't?	friends_ok	
+850	new	150	questions		What do you wish we talked about more?	friends_ok	
+851	new	151	questions		If we opened a small business together, what would it be and who would be the boss?	friends_ok	review: ok for friends
+852	new	152	questions		What's the most useless talent you have?	friends_ok	
+853	new	153	questions		If you could only eat one snack for a month, what would it be?	friends_ok	
+854	new	154	questions		What's a hill you'll die on that doesn't matter at all?	friends_ok	
+855	new	155	questions		If we swapped phones for a day, what would you be most nervous about me seeing?	friends_ok	
+856	new	156	questions		What would be your walk-out song if you were a boxer?	friends_ok	
+857	new	157	questions		What's the weirdest thing you believed as a kid?	friends_ok	
+858	new	158	questions		If our life had a TV theme tune, what genre would it be?	couple_only	review: romantic
+859	new	159	questions		What's a skill you'd learn if failing was impossible?	friends_ok	
+860	new	160	questions		Which fictional family would you most want to join for a week?	friends_ok	
+861	new	161	questions		If you could add one rule that everyone in the world had to follow, what would it be?	friends_ok	
+862	new	162	questions		What's your most unpopular food opinion?	friends_ok	
+863	new	163	questions		If you had a robot assistant, what's the first chore you'd give it?	friends_ok	
+864	new	164	questions		What's a movie you pretend to have seen?	friends_ok	
+865	new	165	questions		Which emoji do you overuse, and what does it really mean when you send it?	friends_ok	
+866	new	166	questions		If you could be famous for something silly, what would it be?	friends_ok	
+867	new	167	questions		What's the best gift you ever gave someone?	friends_ok	
+868	new	168	questions		If we had a pet, what would we name it, and who would be its favourite?	couple_only	review: romantic
+869	new	169	questions		What job would you be terrible at, and why?	friends_ok	
+870	new	170	questions		What song do you secretly know every word to?	friends_ok	
+871	new	171	questions		If you could live inside any video game or cartoon world, which one?	friends_ok	
+872	new	172	questions		What's the most spontaneous plan you'd say yes to right now?	friends_ok	
+873	new	173	questions		If you wrote a cookbook, what would the first recipe be?	friends_ok	
+874	new	174	questions		What's a trend you joined that you now regret?	friends_ok	
+875	new	175	questions		What would your superhero name be, based on your real personality?	friends_ok	
+876	new	176	questions		Which of us would survive longer in a zombie movie, honestly?	friends_ok	
+877	new	177	questions		What's the most random thing in your phone's camera roll right now?	friends_ok	
+878	new	178	questions		If you had to teach a class tomorrow on anything, what would it be?	friends_ok	
+879	new	179	questions		What's your favourite way to waste a free afternoon?	friends_ok	
+880	new	180	questions		If we could teleport for one dinner date, where would we go?	couple_only	kw:date
+881	new	181	questions		What would you do with an extra hour every day?	friends_ok	
+882	new	182	questions		What's a smell that instantly makes you happy?	friends_ok	
+883	new	183	questions		If you could have any animal's ability for a day, which would you pick?	friends_ok	
+884	new	184	questions		"What's your ""I'm on holiday"" personality like?"	friends_ok	
+885	new	185	questions		Which actor would play you in a movie of your life, and who would play me?	friends_ok	
+886	new	186	questions		What's a small thing that ruins your mood instantly?	friends_ok	
+887	new	187	questions		If you could master any instrument overnight, which one?	friends_ok	
+888	new	188	questions		What's the nicest thing a stranger has ever said to you?	friends_ok	
+889	new	189	questions		If we had a couple motto, what would it be?	couple_only	kw:couple
+890	new	190	questions		What's a game you used to be unbeatable at?	friends_ok	
+891	new	191	questions		What's the strangest food combination you secretly love?	friends_ok	review: ok for friends
+892	new	192	questions		If you could only use three apps for a year, which three?	friends_ok	
+893	new	193	questions		What's the funniest thing you did to impress a crush?	friends_ok	
+894	new	194	questions		What's a place you went once and would love to show me?	friends_ok	review: ok for friends
+895	new	195	questions		If you could relive one concert, party or event, which one?	friends_ok	
+896	new	196	questions		What's the most grown-up thing you've done that made you feel proud?	friends_ok	
+897	new	197	questions		If you had to wear one outfit forever, what would it be?	friends_ok	
+898	new	198	questions		What's something you're weirdly competitive about?	friends_ok	
+899	new	199	questions		What's a word you always mispronounce?	friends_ok	
+900	new	200	questions		Which cartoon or fictional character did you have a childhood crush on?	friends_ok	
+901	new	201	questions		What's the best road-trip snack, and who controls the music?	friends_ok	
+902	new	202	questions		What's a dream you had recently that made no sense?	friends_ok	
+903	new	203	questions		If you could be any age for a week, what age would you pick?	friends_ok	
+904	new	204	questions		What's your favourite sound in the whole world?	friends_ok	
+905	new	205	questions		What would you name a boat if you owned one?	friends_ok	
+906	new	206	questions		What's a skill you think I'd be secretly amazing at?	friends_ok	
+907	new	207	questions		If you won a free trip tomorrow but had to leave in an hour, where would you go?	friends_ok	
+908	new	208	questions		What's a childhood TV show you'd love to rewatch with me?	friends_ok	review: ok for friends
+909	new	209	questions		Which household chore do you secretly enjoy?	friends_ok	
+910	new	210	questions		If you came with a warning label, what would it say?	friends_ok	
+911	new	211	questions		What's the most interesting fact you know?	friends_ok	
+912	new	212	questions		If you could swap one talent with me, which would you take?	friends_ok	
+913	new	213	questions		What's your comfort movie when life gets busy?	friends_ok	
+914	new	214	questions		If we built a fort tonight, what would be inside it?	friends_ok	
+915	new	215	questions		What's the best birthday you've ever had?	friends_ok	
+916	new	216	questions		If you could time-travel to watch any moment in history, which one?	friends_ok	
+917	new	217	questions		What's a hobby you dropped that you'd like to try again?	friends_ok	
+918	new	218	questions		What's a phrase you say way too often?	friends_ok	
+919	new	219	questions		If you could only speak in song lyrics for a day, which song would you start with?	friends_ok	
+920	new	220	questions		What's your ideal breakfast if someone else was cooking?	friends_ok	
+921	new	221	questions		What would you do if you were invisible for one harmless hour?	friends_ok	
+922	new	222	questions		Which season of the year matches your personality?	friends_ok	
+923	new	223	questions		What's a small luxury you'd treat me to if you could?	friends_ok	
+924	new	224	questions		If you had to give a talk with no preparation, what would it be about?	friends_ok	
+925	new	225	questions		What's the most adventurous food you'd try with me?	friends_ok	
+926	new	226	questions		If you could have dinner with any cartoon character, who would it be?	friends_ok	
+927	new	227	questions		What's your biggest small win of the month?	friends_ok	
+928	new	228	questions		What's something on your bucket list that would surprise me?	friends_ok	
+929	new	229	questions		If you had to choose a new first name, what would it be?	friends_ok	
+930	new	230	questions		What's the most memorable thing you've ever won?	friends_ok	
+931	new	231	questions		If any chef in the world could cook you one meal, what dish would you order?	friends_ok	
+932	new	232	questions		Which room in a house would you design first, and how?	friends_ok	
+933	new	233	questions		What's a fashion choice from your past you'd love to bring back?	friends_ok	review: ok for friends
+934	new	234	questions		If you could make one boring task fun, which one and how?	friends_ok	
+935	new	235	questions		What's a sport you'd love to watch live with me?	friends_ok	review: ok for friends
+936	new	236	questions		What song would start our perfect lazy-Saturday playlist?	friends_ok	
+937	new	237	questions		If you could own any shop for a day, which shop?	friends_ok	
+938	new	238	questions		What's something you think everyone should try at least once?	friends_ok	
+939	new	239	questions		If your week were a weather forecast, what would it be?	friends_ok	
+940	new	240	questions		What always makes you feel like a kid again?	friends_ok	
+941	new	241	questions		What's the most embarrassing thing you've said to a teacher by accident?	friends_ok	
+942	new	242	questions		What's the worst haircut you've ever had, and who's to blame?	friends_ok	
+943	new	243	questions		If your life had a blooper reel, what would the first clip be?	friends_ok	
+944	new	244	questions		What's the silliest argument you've ever won?	friends_ok	
+945	new	245	questions		What's the dumbest way you've ever hurt yourself?	friends_ok	
+946	new	246	questions		What's the funniest autocorrect fail you've ever sent?	friends_ok	
+947	new	247	questions		If you were a kitchen appliance, which one would you be and why?	friends_ok	
+948	new	248	questions		What's the most ridiculous thing you've cried at?	friends_ok	
+949	new	249	questions		What's the strangest thing you've said while half asleep?	friends_ok	
+950	new	250	questions		If animals could talk, which one would be the rudest?	friends_ok	
+951	new	251	questions		What's the worst gift you've pretended to love?	friends_ok	review: ok for friends
+952	new	252	questions		What's your most dramatic overreaction story?	friends_ok	
+953	new	253	questions		If you were a ghost, who would you haunt first and how?	friends_ok	
+954	new	254	questions		What's the weirdest thing you've searched online this month?	friends_ok	
+955	new	255	questions		What's a word you used wrongly for years before someone corrected you?	friends_ok	
+956	new	256	questions		What's the most awkward way you've ever greeted someone?	friends_ok	
+957	new	257	questions		If a pet could rate you as an owner, what score would you get?	friends_ok	
+958	new	258	questions		What's a food you hated as a child that you now pretend you always loved?	friends_ok	review: ok for friends
+959	new	259	questions		What's the most useless superpower you'd still enjoy?	friends_ok	
+960	new	260	questions		What's the funniest lie you told your parents as a child?	friends_ok	
+961	new	261	questions		If you had to rename yourself after a snack, what would it be?	friends_ok	
+962	new	262	questions		What's the most embarrassing song on your playlist?	friends_ok	
+963	new	263	questions		What's a sound you make that you didn't know about until someone told you?	friends_ok	
+964	new	264	questions		Who in your family would be worst at keeping a surprise party secret?	friends_ok	
+965	new	265	questions		What's the most chaotic group chat you're in, and what happened there last?	friends_ok	
+966	new	266	questions		If you could only communicate through dance for a day, how would you order food?	friends_ok	
+967	new	267	questions		What's the worst cooking disaster you've ever had?	friends_ok	
+968	new	268	questions		If I were a fruit, which one would I be, and why?	friends_ok	
+969	new	269	questions		What's a ridiculous fear you still have?	friends_ok	
+970	new	270	questions		What's the funniest thing you've seen happen at a wedding or party?	couple_only	kw:wedding
+971	new	271	questions		What's your most embarrassing moment on public transport?	friends_ok	
+972	new	272	questions		If you were a cartoon villain, what would your evil plan be?	friends_ok	
+973	new	273	questions		What's the cringiest thing you posted online years ago?	friends_ok	
+974	new	274	questions		What's the weirdest compliment you've ever received?	friends_ok	
+975	new	275	questions		If you swapped lives with a cat for a day, what would you do first?	friends_ok	
+976	new	276	questions		What's the worst fashion trend you fully committed to?	friends_ok	
+977	new	277	questions		What's the strangest thing you've done when you thought nobody was watching?	friends_ok	
+978	new	278	questions		If you had a reality show, what would it be called?	friends_ok	
+979	new	279	questions		What's the most embarrassing thing your parents did in front of your friends?	friends_ok	
+980	new	280	questions		What's the funniest misunderstanding you've had because of a language or accent?	friends_ok	
+981	new	281	questions		What's the silliest thing you've ever spent money on?	friends_ok	
+982	new	282	questions		If your laugh were an animal, which animal would it be?	friends_ok	
+983	new	283	questions		What's the most dramatic thing you've done to avoid a phone call?	friends_ok	
+984	new	284	questions		What would the title of your autobiography be right now?	friends_ok	
+985	new	285	questions		If you were a cartoon, what would your catchphrase be?	friends_ok	
+986	new	286	questions		What's the worst nickname you've ever had?	friends_ok	
+987	new	287	questions		What's the most ridiculous excuse you've used to get out of something?	friends_ok	
+988	new	288	questions		Which of my habits would make a funny sitcom episode?	friends_ok	
+989	new	289	questions		If you could ban one sound from the world forever, which would it be?	friends_ok	
+990	new	290	questions		What's the longest you've been lost somewhere you thought you knew?	friends_ok	
+991	new	291	questions		What's the funniest thing you've done while trying to look cool?	friends_ok	
+992	new	292	questions		If you were a flavour of crisps, what would you be called?	friends_ok	
+993	new	293	questions		What's a rule you broke as a child and never got caught for?	friends_ok	
+994	new	294	questions		What would your self-portrait honestly look like if you drew it right now?	friends_ok	
+995	new	295	questions		What's the worst advice you ever followed?	friends_ok	
+996	new	296	questions		If you were stuck on a desert island with one celebrity, who would be the most annoying?	friends_ok	
+997	new	297	questions		What's the strangest dream you've had about a friend or family member?	friends_ok	
+998	new	298	questions		"What's your most embarrassing ""I thought they were waving at me"" moment?"	friends_ok	
+999	new	299	questions		If your mood today were a meme, which one would it be?	friends_ok	
+1000	new	300	questions		What's the funniest thing you've overheard a stranger say?	friends_ok	
+1001	new	301	questions		What Nigerian dish tastes like home to you, and who makes it best?	friends_ok	
+1002	new	302	questions		Jollof showdown: whose family makes better jollof, yours or mine? Defend your answer.	friends_ok	
+1003	new	303	questions		What's an owambe memory you still laugh about?	friends_ok	
+1004	new	304	questions		Which aunty or uncle would you call first with good news, and why them?	friends_ok	
+1005	new	305	questions		What's a phrase in your mother tongue that English just can't translate properly?	friends_ok	
+1006	new	306	questions		What did going home for Christmas or the holidays look like when you were growing up?	friends_ok	
+1007	new	307	questions		Which Nollywood movie could you watch again and again, and which scene gets you every time?	friends_ok	
+1008	new	308	questions		If NEPA took light for a whole weekend, how would we keep ourselves entertained?	friends_ok	
+1009	new	309	questions		What's the most Lagos-traffic thing that has ever happened to you?	friends_ok	
+1010	new	310	questions		What's something your parents always said that you now catch yourself saying?	friends_ok	
+1011	new	311	questions		Which Afrobeats song would you want for our next dance in the kitchen?	couple_only	review: romantic
+1012	new	312	questions		What's a proverb from your culture that you actually live by?	friends_ok	
+1013	new	313	questions		What did you love buying with your small change on the way back from school?	friends_ok	review: ok for friends
+1014	new	314	questions		Who's the unofficial admin of your family WhatsApp group, and what's their worst forward?	friends_ok	
+1015	new	315	questions		What's something about growing up in Nigeria you'd want the people you love to experience?	friends_ok	review: ok for friends
+1016	new	316	questions		Suya, puff-puff or boli: which one would you cross the road for at night?	friends_ok	
+1017	new	317	questions		What's a market or bus-park story you still tell people?	friends_ok	
+1018	new	318	questions		What's a Nigerian tradition you love, and one you'd quietly update?	friends_ok	review: ok for friends
+1019	new	319	questions		If we hosted Sunday lunch for both our families, what's on the menu and who causes the drama?	couple_only	review: romantic
+1020	new	320	questions		Which part of Nigeria have you never visited but want to see with me?	friends_ok	
+1021	new	321	questions		What's the most honest, no-sugarcoating advice an older person ever gave you?	friends_ok	
+1022	new	322	questions		Danfo, keke or okada: which one gave you your best story?	friends_ok	
+1023	new	323	questions		What Nigerian slang do you use that would completely confuse someone abroad?	friends_ok	
+1024	new	324	questions		When have you felt most proud to be Nigerian?	friends_ok	
+1025	new	325	questions		What game did you play in the compound or on the street as a child?	friends_ok	
+1026	new	326	questions		Who was the strictest teacher you ever had, and what did they teach you that stuck?	friends_ok	
+1027	new	327	questions		If your mum or an aunty gave us relationship advice, what's the first thing she'd say?	couple_only	kw:relationship
+1028	new	328	questions		"What's your go-to ""I'm too tired to cook"" Nigerian meal?"	friends_ok	
+1029	new	329	questions		If our love story were a Nollywood movie, what would the title be?	couple_only	kw:love
+1030	new	330	questions		Which Nigerian festival or celebration would you love us to experience together?	couple_only	kw:love
+1031	new	331	questions		"""Have you eaten?"" Who says it to you most, and what do they really mean by it?"	friends_ok	
+1032	new	332	questions		What's a song in your language that you'd like to teach me?	friends_ok	
+1033	new	333	questions		What did you want to be as a child, and what did the adults around you want you to be?	friends_ok	
+1034	new	334	questions		What's one rule about respecting elders you'd never drop, and one you'd relax?	friends_ok	
+1035	new	335	questions		Who's the funniest person at every family gathering, and what's their signature move?	friends_ok	
+1036	new	336	questions		Which Nigerian snack instantly takes you back to being ten years old?	friends_ok	
+1037	new	337	questions		If we threw an owambe for no reason at all, what colour would the aso-ebi be?	friends_ok	
+1038	new	338	questions		What's a Naija superstition you grew up with, and do you still half-believe it?	friends_ok	
+1039	new	339	questions		What's something your grandparents did or said that you want to remember forever?	friends_ok	
+1040	new	340	questions		"What does ""home"" mean to you: the house, the city, the people or the food?"	friends_ok	
+1041	new	341	truth	truth	What's the last lie you told, however small?	friends_ok	
+1042	new	342	truth	truth	What's something you borrowed and never returned?	friends_ok	
+1043	new	343	truth	truth	What's a secret talent you've never shown me?	friends_ok	
+1044	new	344	truth	truth	What's the most childish thing you still do?	friends_ok	
+1045	new	345	truth	truth	When did you last pretend to be busy to avoid someone?	friends_ok	
+1046	new	346	truth	truth	What's a food you've secretly thrown away so nobody would know you didn't like it?	friends_ok	
+1047	new	347	truth	truth	What's the most embarrassing thing you've searched online this week that you're willing to share?	friends_ok	
+1048	new	348	truth	truth	What's a habit of mine you've secretly copied?	friends_ok	
+1049	new	349	truth	truth	What's the longest you've gone without showering?	friends_ok	review: ok for friends
+1050	new	350	truth	truth	Have you ever blamed someone else for something you did? What was it?	friends_ok	
+1051	new	351	truth	truth	What's the most expensive thing you've ever broken?	friends_ok	
+1052	new	352	truth	truth	What's one text you sent and immediately wished you could unsend?	friends_ok	
+1053	new	353	truth	truth	What's a show you watch that you'd be embarrassed to admit?	friends_ok	
+1054	new	354	truth	truth	What's the worst thing you've ever cooked for someone?	friends_ok	
+1055	new	355	truth	truth	When was the last time you sang loudly because you thought you were alone?	friends_ok	
+1056	new	356	truth	truth	What's something you pretend to understand but don't?	friends_ok	
+1057	new	357	truth	truth	What's the silliest thing you've ever been jealous of?	friends_ok	review: ok for friends
+1058	new	358	truth	truth	What was your honest first impression of me?	friends_ok	
+1059	new	359	truth	truth	What's the pettiest thing you've ever done?	friends_ok	
+1060	new	360	truth	truth	What's your most-used excuse for being late?	friends_ok	
+1061	new	361	truth	truth	Have you ever eaten something off the floor when nobody was looking?	friends_ok	
+1062	new	362	truth	truth	What's a rumour you believed for far too long?	friends_ok	
+1063	new	363	truth	truth	What's the most embarrassing thing you did at school?	friends_ok	
+1064	new	364	truth	truth	Which of my friends or family do you find hardest to talk to?	friends_ok	
+1065	new	365	truth	truth	What's a compliment you've given that you didn't really mean?	friends_ok	
+1066	new	366	truth	truth	What's the weirdest thing you're scared of?	friends_ok	
+1067	new	367	truth	truth	What's something you've never admitted you're bad at?	friends_ok	
+1068	new	368	truth	truth	What's the most money you've spent on something you never used?	friends_ok	
+1069	new	369	truth	truth	Have you ever re-gifted a present? Who to?	friends_ok	
+1070	new	370	truth	truth	What's the most awkward first meeting you've ever had with someone?	friends_ok	
+1071	new	371	truth	truth	What's a nickname you secretly like being called?	friends_ok	
+1072	new	372	truth	truth	What's the most embarrassing thing you've done to get someone's attention?	friends_ok	
+1073	new	373	truth	truth	What's something I do that annoys you but you've never said?	friends_ok	
+1074	new	374	truth	truth	What's the most dramatic thing you've done after an argument?	friends_ok	
+1075	new	375	truth	truth	What's one thing you're secretly proud of that seems small?	friends_ok	
+1076	new	376	truth	truth	Which celebrity would leave you completely starstruck?	friends_ok	
+1077	new	377	truth	truth	What's the last thing you laughed at so hard you cried?	friends_ok	
+1078	new	378	truth	truth	Have you ever pretended to be sick to skip something? What was it?	friends_ok	
+1079	new	379	truth	truth	What's something you did as a child that you've never told your parents?	friends_ok	
+1080	new	380	truth	truth	What's the most you've ever eaten in one sitting?	friends_ok	
+1081	new	381	truth	truth	What's a word or phrase you say that you picked up from me?	friends_ok	
+1082	new	382	truth	truth	What's the worst haircut you almost got?	friends_ok	
+1083	new	383	truth	truth	When did you last get caught singing or dancing alone?	friends_ok	
+1084	new	384	truth	truth	What's the biggest mess you've ever made in a kitchen?	friends_ok	
+1085	new	385	truth	truth	What's a skill you've lied about having?	friends_ok	
+1086	new	386	truth	truth	Who was your first celebrity crush?	friends_ok	
+1087	new	387	truth	truth	What's the oldest photo on your phone you'd be embarrassed for me to see?	friends_ok	
+1088	new	388	truth	truth	What's something you're still a little scared of in the dark?	friends_ok	
+1089	new	389	truth	truth	What's the longest grudge you've ever held, and over what?	friends_ok	
+1090	new	390	truth	truth	What's the funniest thing you've done while trying to impress someone's family?	friends_ok	
+1091	new	391	truth	truth	Have you ever laughed at completely the wrong moment? When?	friends_ok	
+1092	new	392	truth	truth	What's the worst present you've ever bought someone?	friends_ok	
+1093	new	393	truth	truth	What's something you've done that you hoped I'd never find out about, but you're willing to tell now?	friends_ok	
+1094	new	394	truth	truth	What's a guilty-pleasure song you'd never play in front of others?	friends_ok	
+1095	new	395	truth	truth	What's the silliest reason you've ever cried?	friends_ok	
+1096	new	396	truth	truth	Whose social media profile did you last scroll way too far back on?	friends_ok	
+1097	new	399	truth	truth	What's the most embarrassing thing you've said in a voice note?	friends_ok	
+1098	new	400	truth	truth	When did you last forget someone's name in the middle of a conversation?	friends_ok	
+1099	new	401	truth	truth	What's a food you could eat every day and never get bored of?	friends_ok	
+1100	new	402	truth	truth	What's the worst result you ever hid from your family?	friends_ok	
+1101	new	403	truth	truth	Have you ever pretended to know a song at a party?	friends_ok	
+1102	new	404	truth	truth	What's the most chaotic thing you've done on holiday?	friends_ok	
+1103	new	405	truth	truth	What's a promise you made that you didn't keep?	friends_ok	
+1104	new	406	truth	truth	What's the weirdest thing you've done to fall asleep?	friends_ok	
+1105	new	407	truth	truth	What's something you believed about me before we got close that turned out wrong?	friends_ok	
+1106	new	408	truth	truth	What's the most embarrassing thing you've worn in public?	friends_ok	
+1107	new	409	truth	truth	Who do you text most, apart from me?	friends_ok	
+1108	new	410	truth	truth	What's the last thing you were too scared to try?	friends_ok	
+1109	new	411	truth	truth	What's a house rule you break when you're alone?	friends_ok	
+1110	new	412	truth	truth	What's the strangest place you've ever fallen asleep?	friends_ok	
+1111	new	413	truth	truth	What's something you'd be terrible at hiding if I asked you directly?	friends_ok	
+1112	new	414	truth	truth	What's the funniest thing you've done to avoid chores?	friends_ok	
+1113	new	415	truth	truth	What's the harshest thing you've secretly thought about a movie I love?	friends_ok	review: ok for friends
+1114	new	416	truth	truth	What's one thing you'd change about our first conversation?	couple_only	kw:our first
+1115	new	417	truth	truth	What's the most stubborn you've ever been?	friends_ok	
+1116	new	418	truth	truth	What's your secret comfort food when nobody's watching?	friends_ok	
+1117	new	419	truth	truth	What's an app you spend way too long on?	friends_ok	
+1118	new	420	truth	truth	What's the most dramatic you've ever been about a small injury?	friends_ok	
+1119	new	421	truth	truth	What's the last thing you pretended to like just to be polite?	friends_ok	
+1120	new	422	truth	truth	Have you ever snooped through someone's things? What did you find?	friends_ok	
+1121	new	423	truth	truth	What's the most embarrassing reason you've been late?	friends_ok	
+1122	new	424	truth	truth	What's a fear you've hidden from me?	friends_ok	
+1123	new	425	truth	truth	What's the kindest thing you've done that nobody knows about?	friends_ok	
+1124	new	426	truth	truth	What's something you wish I'd do more often that isn't romantic at all?	couple_only	kw:romantic
+1125	new	427	truth	truth	What's the most ridiculous thing you've argued about with a friend?	friends_ok	
+1126	new	428	truth	truth	What's the biggest lie you told as a teenager?	friends_ok	
+1127	new	429	truth	truth	What's a habit you really hope I never pick up?	friends_ok	
+1128	new	430	truth	truth	If you could be me for a day, what's the first thing you'd do?	friends_ok	
+1129	new	431	truth	truth	What's something you said while angry that you still regret?	friends_ok	
+1130	new	432	truth	truth	What's something childish you still half believe in?	friends_ok	
+1131	new	433	truth	truth	What's your most embarrassing typo moment?	friends_ok	
+1132	new	434	truth	truth	"When did you last say ""I'm on my way"" while you were still at home?"	friends_ok	
+1133	new	435	truth	truth	What's the most money you've ever found or lost?	friends_ok	
+1134	new	436	truth	truth	What's a talent you wish you had instead of one of your own?	friends_ok	
+1135	new	437	truth	truth	What's a compliment from me you remember word for word?	friends_ok	
+1136	new	438	truth	truth	What's something you do that you think is normal but probably isn't?	friends_ok	
+1137	new	439	truth	truth	What's the last thing that made you feel shy?	friends_ok	
+1138	new	440	truth	truth	What's your biggest crime against food, like eating the last piece and saying nothing?	friends_ok	
+1139	new	441	truth	dare	Do your best runway walk across the room while I give the commentary.	friends_ok	
+1140	new	442	truth	dare	Speak in a dramatic movie-trailer voice until your next turn.	friends_ok	
+1141	new	443	truth	dare	Send me a voice note singing the chorus of the last song you listened to.	friends_ok	
+1142	new	444	truth	dare	Draw your favourite animal with your eyes closed and let me guess what it is.	friends_ok	
+1143	new	445	truth	dare	Do 10 squats while telling me about your day.	friends_ok	
+1144	new	446	truth	dare	"Say ""red lorry, yellow lorry"" three times fast."	friends_ok	
+1145	new	447	truth	dare	Let me choose a word you must use in every sentence until your next turn.	friends_ok	
+1146	new	448	truth	dare	Do your best news-reporter impression describing what's happening right now.	friends_ok	
+1147	new	449	truth	dare	Show me the last photo you took and tell me the story behind it.	friends_ok	
+1148	new	450	truth	dare	"Text a friend ""I just learned to juggle"" and show me their reply."	friends_ok	
+1149	new	451	truth	dare	Balance a spoon on your nose for 10 seconds, or keep trying for a full minute.	couple_only	kw:spoon
+1150	new	452	truth	dare	Teach me a word in a language I don't speak.	friends_ok	
+1151	new	453	truth	dare	Hold a plank for 30 seconds while I try to make you laugh.	friends_ok	
+1152	new	454	truth	dare	Do a 20-second dance to a song I pick.	friends_ok	
+1153	new	455	truth	dare	Make a paper airplane and try to land it as close to me as you can.	friends_ok	
+1154	new	456	truth	dare	Describe your day as if it were live football commentary.	friends_ok	
+1155	new	457	truth	dare	Eat a spoonful of something from the kitchen without making a face.	couple_only	kw:spoonful
+1156	new	458	truth	dare	Make up a short rap about the snack nearest to you.	friends_ok	
+1157	new	459	truth	dare	Talk in an accent of my choice until your next turn.	friends_ok	
+1158	new	460	truth	dare	Pose like a museum statue and hold it until I guess what you are.	friends_ok	
+1159	new	461	truth	dare	"Show me your best ""shocked"" face, then your best ""unimpressed"" face."	friends_ok	
+1160	new	462	truth	dare	Send me a selfie with the most ridiculous face you can make.	friends_ok	
+1161	new	463	truth	dare	Tell me a joke. If I don't laugh, tell another one.	friends_ok	
+1162	new	464	truth	dare	Do an impression of a famous person and make me guess who it is.	friends_ok	
+1163	new	465	truth	dare	Build the tallest tower you can in one minute using things near you.	friends_ok	
+1164	new	466	truth	dare	Read the last message in your group chat out loud, as dramatically as possible.	friends_ok	
+1165	new	467	truth	dare	Act out a movie scene without words and make me guess it.	friends_ok	
+1166	new	468	truth	dare	Name 10 fruits in 15 seconds.	friends_ok	
+1167	new	469	truth	dare	Hum a song and see if I can guess it in three tries.	friends_ok	
+1168	new	470	truth	dare	Do a 30-second cooking-show demonstration of making a simple snack.	friends_ok	
+1169	new	471	truth	dare	Put a sock on your hand and let your new puppet tell me a secret.	friends_ok	
+1170	new	472	truth	dare	Commentate my next 30 seconds like a horse race.	friends_ok	
+1171	new	473	truth	dare	Show me the strangest thing in your bag or pocket and invent a backstory for it.	friends_ok	
+1172	new	474	truth	dare	Change your phone wallpaper to something I choose until tomorrow.	friends_ok	
+1173	new	475	truth	dare	"Do your best ""walking against the wind"" mime."	friends_ok	
+1174	new	476	truth	dare	Spell your full name backwards out loud without writing it down.	friends_ok	
+1175	new	477	truth	dare	Do a 30-second stand-up comedy routine about your week.	friends_ok	
+1176	new	478	truth	dare	Do an interpretive dance of your mood today.	friends_ok	
+1177	new	479	truth	dare	Speak only in questions until your next turn.	friends_ok	
+1178	new	480	truth	dare	Recreate a childhood photo pose and send it to me.	friends_ok	
+1179	new	481	truth	dare	Make up a two-line poem about the room you're in.	friends_ok	
+1180	new	482	truth	dare	Show me your best dance move from a decade before you were born.	friends_ok	
+1181	new	483	truth	dare	Try to lick your elbow. It's harder than it looks.	friends_ok	
+1182	new	484	truth	dare	"Sing ""Happy Birthday"" like an opera singer."	friends_ok	
+1183	new	485	truth	dare	Write a short review of me as if I were a restaurant.	friends_ok	
+1184	new	486	truth	dare	Hop on one foot until I say stop.	friends_ok	
+1185	new	487	truth	dare	Text me three emojis that describe your childhood, then explain them.	friends_ok	
+1186	new	488	truth	dare	Give a one-minute speech on why your favourite snack deserves an award.	friends_ok	
+1187	new	489	truth	dare	Do your best impression of a baby trying food for the first time.	friends_ok	review: ok for friends
+1188	new	490	truth	dare	Freestyle a jingle for something in the room.	friends_ok	
+1189	new	491	truth	dare	Let me choose your profile picture for one hour.	friends_ok	
+1190	new	492	truth	dare	Walk like a penguin to the door and back.	friends_ok	
+1191	new	493	truth	dare	Present this week's weather forecast for our life, TV-presenter style.	friends_ok	
+1192	new	494	truth	dare	Name a song for every letter of my name.	friends_ok	
+1193	new	495	truth	dare	Make me laugh in 30 seconds without saying a word.	friends_ok	
+1194	new	496	truth	dare	"Do your best ""my team just scored"" celebration."	friends_ok	
+1195	new	497	truth	dare	Be a tour guide and show me around your home.	friends_ok	
+1196	new	498	truth	dare	Send me a photo of the most random object within reach, with a dramatic caption.	friends_ok	
+1197	new	499	truth	dare	Say the alphabet backwards as fast as you can.	friends_ok	
+1198	new	500	truth	dare	Make a paper hat and wear it until your next turn.	friends_ok	
+1199	new	501	truth	dare	Do your best slow-motion action-movie run.	friends_ok	
+1200	new	502	truth	dare	Describe your favourite meal without naming it, and I'll guess.	friends_ok	
+1201	new	503	truth	dare	Give me a 30-second motivational speech for my next boring task.	friends_ok	
+1202	new	504	truth	dare	Do a magic trick, real or completely fake.	friends_ok	
+1203	new	505	truth	dare	Whisper the first line of a song, then shout the second.	friends_ok	review: ok for friends
+1204	new	506	truth	dare	Invent a silly dance move and name it after me.	friends_ok	
+1205	new	507	truth	dare	Spin around five times, then try to walk in a straight line.	friends_ok	
+1206	new	508	truth	dare	Make a funny face and hold it for 15 seconds without laughing.	friends_ok	
+1207	new	509	truth	dare	Tell a story with me, three words each at a time, until I say stop.	friends_ok	
+1208	new	510	truth	dare	Show me something you made yourself and tell me about it.	friends_ok	
+1209	new	511	truth	dare	Talk like a pirate until your next turn.	friends_ok	
+1210	new	512	truth	dare	Name five things you loved about today, as fast as you can.	friends_ok	review: ok for friends
+1211	new	513	truth	dare	Announce what you're having for dinner like it's breaking news.	friends_ok	
+1212	new	514	truth	dare	Do your best impression of your favourite cartoon character.	friends_ok	
+1213	new	515	truth	dare	Put on the most mismatched outfit you can in two minutes and model it.	friends_ok	
+1214	new	516	truth	dare	Try to juggle two or three soft things for 30 seconds.	friends_ok	
+1215	new	517	truth	dare	Draw a four-box comic strip about our day.	friends_ok	
+1216	new	518	truth	dare	Tell me your best dad joke.	friends_ok	
+1217	new	519	truth	dare	Make an animal noise and let me guess the animal.	friends_ok	
+1218	new	520	truth	dare	Lead a 30-second workout and make me copy every move.	friends_ok	
+1219	new	521	truth	dare	Describe the plot of your favourite movie badly, and I'll guess the movie.	friends_ok	
+1220	new	522	truth	dare	Use a spoon as a microphone and interview me for one minute.	couple_only	kw:spoon
+1221	new	523	truth	dare	Text a family member a compliment right now and show me their reply.	friends_ok	
+1222	new	524	truth	dare	The floor is lava for the next minute. Go.	friends_ok	
+1223	new	525	truth	dare	Invent a new word and keep using it until I start using it too.	friends_ok	
+1224	new	526	truth	dare	Spell my name using only things you can find nearby.	friends_ok	
+1225	new	527	truth	dare	"Make a ""breaking news"" announcement about our relationship."	couple_only	kw:our relationship
+1226	new	528	truth	dare	Sing everything you say until your next turn.	friends_ok	
+1227	new	529	truth	dare	Show me your best yoga pose and hold it for 20 seconds.	friends_ok	
+1228	new	530	truth	dare	Read the first sentence of the nearest book or app like a dramatic poem.	friends_ok	
+1229	new	531	truth	dare	Add a sound effect to every move you make for one minute.	friends_ok	
+1230	new	532	truth	dare	Clap a rhythm and see if I can copy it.	friends_ok	
+1231	new	533	truth	dare	Tell me three things you can see, hear and smell right now, like a detective.	friends_ok	
+1232	new	534	truth	dare	Do an impression of your favourite teacher.	friends_ok	
+1233	new	535	truth	dare	Plan our next date out loud in 60 seconds, with no pauses.	couple_only	kw:date
+1234	new	536	truth	dare	Pretend you're a robot whose battery is running out.	friends_ok	
+1235	new	537	truth	dare	Try to whistle a song I choose.	friends_ok	
+1236	new	538	truth	dare	Give a thank-you speech as if you just won an award for being you.	friends_ok	
+1237	new	539	truth	dare	Show me the oldest screenshot on your phone and explain it.	friends_ok	
+1238	new	540	truth	dare	Let me give you a new nickname, and sign your next three messages with it.	friends_ok	
+1239	new	541	would		Would you rather always know when someone is lying, or always get away with lying?	friends_ok	
+1240	new	542	would		Would you rather only be able to whisper, or only be able to shout?	friends_ok	review: ok for friends
+1241	new	543	would		Would you rather have a rewind button for your life, or a pause button?	friends_ok	
+1242	new	544	would		Would you rather live by the beach, or in the mountains?	friends_ok	
+1243	new	545	would		Would you rather be able to talk to animals, or speak every human language?	friends_ok	
+1244	new	546	would		Would you rather never use social media again, or never watch a movie again?	friends_ok	
+1245	new	547	would		Would you rather have unlimited jollof for life, or unlimited suya for life?	friends_ok	
+1246	new	548	would		Would you rather travel back in time, or into the future?	friends_ok	
+1247	new	549	would		Would you rather be the funniest person in the room, or the smartest?	friends_ok	
+1248	new	550	would		Would you rather always be 10 minutes early, or always be 20 minutes late?	friends_ok	
+1249	new	551	would		Would you rather have a personal chef, or a personal driver?	friends_ok	
+1250	new	552	would		Would you rather live without music, or without television?	friends_ok	
+1251	new	553	would		Would you rather read minds, or be invisible?	friends_ok	
+1252	new	554	would		Would you rather have a pet dragon, or a pet unicorn?	friends_ok	
+1253	new	555	would		Would you rather never feel tired, or never feel hungry?	friends_ok	
+1254	new	556	would		Would you rather live in a big city, or a quiet village?	friends_ok	
+1255	new	557	would		Would you rather only eat sweet food, or only eat spicy food?	friends_ok	
+1256	new	558	would		Would you rather win an Oscar, or a Grammy?	friends_ok	
+1257	new	559	would		Would you rather explore outer space, or the deep ocean?	friends_ok	
+1258	new	560	would		Would you rather be stuck in traffic for two hours, or stuck in a lift for 30 minutes?	friends_ok	
+1259	new	561	would		Would you rather have no phone for a month, or no internet for a month?	friends_ok	
+1260	new	562	would		Would you rather be able to fly, or breathe underwater?	friends_ok	
+1261	new	563	would		Would you rather always win at board games, or always win arguments?	friends_ok	
+1262	new	564	would		Would you rather live in a treehouse, or on a houseboat?	friends_ok	
+1263	new	565	would		Would you rather be famous online, or rich but unknown?	friends_ok	
+1264	new	566	would		Would you rather never have to sleep, or never have to eat?	friends_ok	
+1265	new	567	would		Would you rather cook every meal forever, or wash every dish forever?	friends_ok	
+1266	new	568	would		Would you rather have a theme song that plays when you walk in, or a laugh track for your jokes?	friends_ok	
+1267	new	569	would		Would you rather live without your phone for a week, or without your favourite food for a year?	friends_ok	
+1268	new	570	would		Would you rather only travel by plane, or only by train?	friends_ok	
+1269	new	571	would		Would you rather be a famous musician, or a famous chef?	friends_ok	
+1270	new	572	would		Would you rather have a photographic memory, or be able to forget anything you want?	friends_ok	
+1271	new	573	would		Would you rather talk to your younger self, or your future self, for five minutes?	friends_ok	
+1272	new	574	would		Would you rather always be slightly too hot, or slightly too cold?	friends_ok	
+1273	new	575	would		Would you rather have every traffic light turn green for you, or never wait in a queue again?	friends_ok	
+1274	new	576	would		Would you rather live in the world of your favourite movie, or your favourite book?	friends_ok	
+1275	new	577	would		Would you rather eat breakfast food for every meal, or dinner food for every meal?	friends_ok	
+1276	new	578	would		Would you rather be a world-class dancer, or a world-class singer?	friends_ok	
+1277	new	579	would		Would you rather go on a surprise trip, or plan every detail of a dream trip?	friends_ok	
+1278	new	580	would		Would you rather lose your keys every day, or lose your phone once a month?	friends_ok	
+1279	new	581	would		Would you rather holiday in the snow, or in the desert?	friends_ok	
+1280	new	582	would		Would you rather teleport anywhere once a year, or travel 10 times faster every day?	friends_ok	
+1281	new	583	would		Would you rather have unlimited data, or uninterrupted electricity?	friends_ok	
+1282	new	584	would		Would you rather only watch comedies, or only watch thrillers for a year?	friends_ok	
+1283	new	585	would		Would you rather know the ending of every movie, or never be able to finish one?	friends_ok	
+1284	new	586	would		Would you rather pause time for an hour a day, or rewind ten minutes once a day?	friends_ok	
+1285	new	587	would		Would you rather have a garden full of fruit trees, or a room full of books?	friends_ok	
+1286	new	588	would		Would you rather be the best player on a losing team, or the worst player on a winning team?	friends_ok	
+1287	new	589	would		Would you rather wake up at 5am feeling great, or sleep until noon feeling tired?	friends_ok	
+1288	new	590	would		Would you rather live in a house with no stairs, or a house with a slide?	friends_ok	
+1289	new	591	would		Would you rather sing instead of talk, or dance everywhere you walk?	friends_ok	
+1290	new	592	would		Would you rather eat a meal cooked by your mum, or by a world-famous chef?	friends_ok	
+1291	new	593	would		Would you rather have a dog that talks, or a cat that does your chores?	friends_ok	
+1292	new	594	would		Would you rather be at an owambe with no food, or a party with no music?	friends_ok	
+1293	new	595	would		Would you rather never sit in traffic again, or never pay for data again?	friends_ok	
+1294	new	596	would		Would you rather take a cold shower every morning, or skip showering for a day?	friends_ok	review: ok for friends
+1295	new	597	would		Would you rather learn every language, or play every instrument?	friends_ok	
+1296	new	598	would		Would you rather be the oldest sibling, or the youngest?	friends_ok	
+1297	new	599	would		Would you rather go to every concert free, or eat at every restaurant free?	friends_ok	
+1298	new	600	would		Would you rather live without pepper, or without salt?	friends_ok	
+1299	new	601	would		Would you rather have a robot that cleans, or a robot that cooks?	friends_ok	
+1300	new	602	would		Would you rather be a detective, or a spy?	friends_ok	
+1301	new	603	would		Would you rather have dinner with your hero, or with your great-great-grandparents?	friends_ok	
+1302	new	604	would		Would you rather explore an abandoned castle, or a tropical island?	friends_ok	
+1303	new	605	would		Would you rather control the weather, or control traffic?	friends_ok	
+1304	new	606	would		Would you rather have your life narrated by a movie voice, or have background music always playing?	friends_ok	
+1305	new	607	would		Would you rather know every answer on a quiz show, or win the lottery once?	friends_ok	
+1306	new	608	would		Would you rather always have a full phone battery, or always have a full fuel tank?	friends_ok	
+1307	new	609	would		Would you rather live in the past for a year, or in the future for a year?	friends_ok	
+1308	new	610	would		Would you rather only eat rice forever, or only eat bread forever?	friends_ok	
+1309	new	611	would		Would you rather be able to stop any argument, or start any party?	friends_ok	
+1310	new	612	would		Would you rather be a famous athlete, or a famous scientist?	friends_ok	
+1311	new	613	would		Would you rather wear only one colour forever, or only clashing colours forever?	friends_ok	
+1312	new	614	would		Would you rather hear every thought of your pet, or every thought of your neighbour?	friends_ok	
+1313	new	615	would		Would you rather spend a day at a theme park, or a day at a spa?	friends_ok	
+1314	new	616	would		Would you rather have a car that flies, or a house that moves?	friends_ok	
+1315	new	617	would		Would you rather be an amazing cook, or an amazing driver?	friends_ok	
+1316	new	618	would		Would you rather forget every song you know, or every movie you've seen?	friends_ok	
+1317	new	619	would		Would you rather always smell like your favourite food, or always smell like flowers?	friends_ok	
+1318	new	620	would		Would you rather fall asleep anywhere instantly, or wake up refreshed after four hours?	friends_ok	
+1319	new	621	would		Would you rather write a bestselling book, or direct a hit movie?	friends_ok	
+1320	new	622	would		Would you rather live next door to your best friend, or next door to your family?	friends_ok	
+1321	new	623	would		Would you rather have an extra day every week, or an extra hour every day?	friends_ok	
+1322	new	624	would		Would you rather give up tea and coffee for a week, or dessert for a week?	friends_ok	
+1323	new	625	would		Would you rather speak only in rhymes for a day, or only in questions?	friends_ok	
+1324	new	626	would		Would you rather have a parrot that repeats your secrets, or a goat that eats your homework?	friends_ok	
+1325	new	627	would		Would you rather be the main character in a movie, or the funny best friend?	friends_ok	
+1326	new	628	would		Would you rather do a bungee jump, or swim with sharks in a cage?	friends_ok	
+1327	new	629	would		Would you rather be great at every video game, or every sport?	friends_ok	
+1328	new	630	would		Would you rather spend a weekend camping, or in a five-star hotel?	friends_ok	
+1329	new	631	would		Would you rather never lose an argument, or never lose a game?	friends_ok	
+1330	new	632	would		Would you rather taste with your fingers, or see through walls?	friends_ok	
+1331	new	633	would		Would you rather know how every story ends, or never be spoiled again?	friends_ok	
+1332	new	634	would		Would you rather live without air conditioning, or without a fridge?	friends_ok	
+1333	new	635	would		Would you rather dance in the rain in public, or sing in the shower with an audience?	friends_ok	review: ok for friends
+1334	new	636	would		Would you rather have a famous parent, or be famous yourself?	friends_ok	
+1335	new	637	would		Would you rather have a pool in your house, or a cinema in your house?	friends_ok	
+1336	new	638	would		Would you rather be stuck in a lift with your old headteacher, or with a celebrity you can't stand?	friends_ok	
+1337	new	639	would		Would you rather win a cooking competition, or a dance competition?	friends_ok	
+1338	new	640	would		Would you rather have your dream job with low pay, or a boring job with high pay?	friends_ok	
+1339	new	641	would		Would you rather travel the world alone, or stay home with the people you love?	friends_ok	review: ok for friends
+1340	new	642	would		Would you rather always be overdressed, or always be underdressed?	friends_ok	
+1341	new	643	would		Would you rather have a pet monkey, or a pet penguin?	friends_ok	
+1342	new	644	would		Would you rather eat pepper soup in the heat, or ice cream in the cold?	friends_ok	
+1343	new	645	would		Would you rather remember every dream, or never dream again?	friends_ok	
+1344	new	646	would		Would you rather be a superhero with a silly power, or a villain with an amazing one?	friends_ok	
+1345	new	647	would		Would you rather only send voice notes, or only send text messages?	friends_ok	
+1346	new	648	would		Would you rather ride a horse to work, or a camel?	friends_ok	
+1347	new	649	would		Would you rather have free flights for life, or free food for life?	friends_ok	
+1348	new	650	would		Would you rather live in a castle with no internet, or a tiny flat with fast internet?	friends_ok	
+1349	new	651	would		Would you rather change one decision from your past, or know one thing about your future?	friends_ok	
+1350	new	652	would		Would you rather spend a day as a child again, or as a grandparent?	friends_ok	
+1351	new	653	would		Would you rather have your home always smell of fresh bread, or of fresh rain?	friends_ok	
+1352	new	654	would		Would you rather be known for your laugh, or for your cooking?	friends_ok	
+1353	new	655	would		Would you rather know every celebrity personally, or have a very famous pet?	friends_ok	
+1354	new	656	would		Would you rather visit every country once, or one country you love every year?	friends_ok	review: ok for friends
+1355	new	657	would		Would you rather watch the sunrise every day, or the sunset every day?	friends_ok	
+1356	new	658	would		Would you rather only eat food you cooked yourself, or never cook again?	friends_ok	
+1357	new	659	would		Would you rather be great at giving advice, or great at taking it?	friends_ok	
+1358	new	660	would		Would you rather forget your own birthday, or have everyone else forget it?	friends_ok	
+1359	new	661	would		Would you rather have a secret room in your house, or a secret garden?	friends_ok	
+1360	new	662	would		Would you rather be the best dancer at every party, or the best storyteller?	friends_ok	
+1361	new	663	would		Would you rather take a road trip across Nigeria, or a train trip across Europe?	friends_ok	
+1362	new	664	would		Would you rather pause a conversation to think, or rewind it to fix what you said?	friends_ok	
+1363	new	665	would		Would you rather have chocolate that never makes you full, or fruit that never goes bad?	friends_ok	
+1364	new	666	would		Would you rather live in a world without colour, or without sound?	friends_ok	
+1365	new	667	would		Would you rather have an awful voice but love singing, or a beautiful voice but hate singing?	friends_ok	review: ok for friends
+1366	new	668	would		Would you rather know all the gossip, or be the gossip?	friends_ok	
+1367	new	669	would		Would you rather be lost in a forest, or lost in a huge city?	friends_ok	
+1368	new	670	would		Would you rather work from home forever, or from a beach office forever?	friends_ok	
+1369	new	671	would		Would you rather have a permanent clown nose, or permanent clown shoes?	friends_ok	
+1370	new	672	would		Would you rather be able to talk to plants, or to the weather?	friends_ok	
+1371	new	673	would		Would you rather meet your favourite artist, or get a private concert from them?	friends_ok	
+1372	new	674	would		Would you rather celebrate every birthday at home, or somewhere new?	friends_ok	
+1373	new	675	would		Would you rather only eat cold food, or only eat hot food?	friends_ok	
+1374	new	676	would		Would you rather have no eyebrows, or one giant eyebrow?	friends_ok	
+1375	new	677	would		Would you rather be a great painter, or a great poet?	friends_ok	
+1376	new	678	would		Would you rather live where it's always summer, or always spring?	friends_ok	
+1377	new	679	would		Would you rather see 10 minutes into the future, or 100 years into the past?	friends_ok	
+1378	new	680	would		Would you rather always have to tell the truth, or always have to keep secrets?	friends_ok	
+1379	new	681	would		Would you rather be the first person on Mars, or the person who cures a disease?	friends_ok	
+1380	new	682	would		Would you rather have a personal stylist, or a personal trainer?	friends_ok	
+1381	new	683	would		Would you rather wake up in a different country every week, or never leave your hometown?	friends_ok	
+1382	new	684	would		Would you rather never have a bad hair day, or never have a bad skin day?	friends_ok	
+1383	new	685	would		Would you rather have the perfect playlist for every moment, or the perfect outfit?	friends_ok	
+1384	new	686	would		Would you rather live in a smart home that talks back, or an old house with secret tunnels?	friends_ok	
+1385	new	687	would		Would you rather be an amazing listener, or an amazing speaker?	friends_ok	
+1386	new	688	would		Would you rather plan a surprise party, or be surprised by one?	friends_ok	
+1387	new	689	would		Would you rather be able to un-burn food, or un-break glass?	friends_ok	
+1388	new	690	would		Would you rather always win rock-paper-scissors, or always guess the right number?	friends_ok	
+1389	new	691	would		Would you rather have a house full of plants, or a house full of pets?	friends_ok	
+1390	new	692	would		Would you rather make anyone laugh, or make anyone calm?	friends_ok	
+1391	new	693	would		Would you rather ride the world's biggest rollercoaster, or the world's slowest boat?	friends_ok	
+1392	new	694	would		Would you rather have pockets that never run out of snacks, or a bag that never gets heavy?	friends_ok	
+1393	new	695	would		Would you rather star in a movie musical, or an action movie?	friends_ok	
+1394	new	696	would		Would you rather get a long hug every day, or a long talk every day?	friends_ok	
+1395	new	697	would		Would you rather find your parents' old diary, or your grandparents' old diary?	friends_ok	
+1396	new	698	would		Would you rather build a house with your own hands, or design one on paper?	friends_ok	
+1397	new	699	would		Would you rather be a giant for a day, or as small as an ant for a day?	friends_ok	
+1398	new	700	would		Would you rather always know the right thing to say, or the right thing to do?	friends_ok	
+1399	new	701	would		Would you rather have breakfast in Paris, or dinner in Tokyo?	friends_ok	
+1400	new	702	would		Would you rather learn to surf, or learn to ski?	friends_ok	
+1401	new	703	would		Would you rather never feel embarrassed again, or never feel jealous again?	friends_ok	review: ok for friends
+1402	new	704	would		Would you rather own an island, or own a spaceship?	friends_ok	
+1403	new	705	would		Would you rather have a stranger cook you dinner, or cook dinner for a stranger?	friends_ok	
+1404	new	706	would		Would you rather jump really high, or run really fast?	friends_ok	
+1405	new	707	would		Would you rather have a wardrobe that picks your outfit, or a fridge that picks your meals?	friends_ok	
+1406	new	708	would		Would you rather go on a picnic, or go out dancing all night?	friends_ok	
+1407	new	709	would		Would you rather live in a bubble house under the sea, or a glass house on a cliff?	friends_ok	
+1408	new	710	would		Would you rather forget your phone at home, or forget your wallet?	friends_ok	
+1409	new	711	would		Would you rather have a cartoon voice, or a cartoon walk?	friends_ok	
+1410	new	712	would		Would you rather get free plantain for life, or free puff-puff for life?	friends_ok	
+1411	new	713	would		Would you rather host a talk show, or host a game show?	friends_ok	
+1412	new	714	would		Would you rather smell colours, or hear shapes?	friends_ok	
+1413	new	715	would		Would you rather watch your favourite movie every week, or never watch it again but remember it perfectly?	friends_ok	
+1414	new	716	would		Would you rather have an extra arm, or an extra eye?	friends_ok	
+1415	new	717	would		Would you rather always be early to everything, or never need an alarm?	friends_ok	
+1416	new	718	would		Would you rather spend a day with your favourite cartoon character, or your favourite movie character?	friends_ok	
+1417	new	719	would		Would you rather have a magic carpet, or a time machine that only goes back 24 hours?	friends_ok	
+1418	new	720	would		Would you rather celebrate New Year in a big crowd, or somewhere quiet?	friends_ok	
+1419	new	721	would		Would you rather only drink water forever, or only drink juice forever?	friends_ok	
+1420	new	722	would		Would you rather be a fearless explorer, or a brilliant inventor?	friends_ok	
+1421	new	723	would		Would you rather have a tiny elephant, or a giant hamster?	friends_ok	
+1422	new	724	would		Would you rather give up sweets for a year, or fried food for a year?	friends_ok	
+1423	new	725	would		Would you rather be an expert at fixing things, or at growing things?	friends_ok	
+1424	new	726	would		Would you rather hear the funniest joke ever told, or be the one who tells it?	friends_ok	review: ok for friends
+1425	new	727	would		Would you rather sing every song perfectly, or draw every picture perfectly?	friends_ok	
+1426	new	728	would		Would you rather live in a house in the clouds, or under the ground?	friends_ok	
+1427	new	729	would		Would you rather watch a play live, or a football match live?	friends_ok	
+1428	new	730	would		Would you rather live in a world with magic, or a world with flying cars?	friends_ok	
+1429	new	731	would		Would you rather replay any memory you choose, or erase any memory you choose?	friends_ok	
+1430	new	732	would		Would you rather always be in a good mood, or always be well rested?	friends_ok	
+1431	new	733	would		Would you rather have breakfast with a (very friendly) lion, or lunch with a gorilla?	friends_ok	
+1432	new	734	would		Would you rather go back to secondary school for a week, or start a new job tomorrow?	friends_ok	
+1433	new	735	would		Would you rather have a famous recipe named after you, or a famous street?	friends_ok	
+1434	new	736	would		Would you rather be good at every board game, or every card game?	friends_ok	
+1435	new	737	would		Would you rather have no internet for a week, or no light for a week?	friends_ok	
+1436	new	738	would		Would you rather see every film first, or read every book first?	friends_ok	
+1437	new	739	would		Would you rather go viral for a dance, or for a cooking video?	friends_ok	
+1438	new	740	would		Would you rather spend a whole day in silence, or a whole day without sitting down?	friends_ok	
+1439	new	741	would		Would you rather have your life sound like a podcast, or look like a music video?	friends_ok	
+1440	new	742	would		Would you rather fix every gadget, or cook every dish?	friends_ok	
+1441	new	743	would		Would you rather wear pyjamas everywhere, or a suit everywhere?	friends_ok	
+1442	new	744	would		Would you rather live with a roommate who sings all day, or one who never speaks?	friends_ok	
+1443	new	745	would		Would you rather discover a hidden talent at 50, or lose one you have now?	friends_ok	
+1444	new	746	would		Would you rather have a mini version of yourself, or a giant version of your pet?	friends_ok	
+1445	new	747	would		Would you rather blink and be in bed, or blink and be dressed and ready?	friends_ok	review: ok for friends
+1446	new	748	would		Would you rather ride in a hot-air balloon, or a submarine?	friends_ok	
+1447	new	749	would		Would you rather be unbeatable at hide-and-seek, or at tag?	friends_ok	
+1448	new	750	would		Would you rather watch the World Cup final live, or the Olympics opening ceremony?	friends_ok	
+1449	new	751	would		Would you rather have your favourite meal every birthday, or a surprise meal every birthday?	friends_ok	
+1450	new	752	would		Would you rather make any plant grow instantly, or make any food taste amazing?	friends_ok	
+1451	new	753	would		Would you rather only listen to old songs, or only to new songs?	friends_ok	
+1452	new	754	would		Would you rather have a pet that lives forever, or a garden that never dies?	friends_ok	
+1453	new	755	would		Would you rather always find money on the floor, or always find a parking spot?	friends_ok	
+1454	new	756	would		Would you rather paint your house any colour you like, or have a view you love?	friends_ok	review: ok for friends
+1455	new	757	would		Would you rather meet an alien, or a dinosaur?	friends_ok	
+1456	new	758	would		Would you rather have a slow, calm life, or a busy, exciting one?	friends_ok	
+1457	new	759	would		Would you rather sing one song perfectly every day, or dance one dance perfectly every day?	friends_ok	
+1458	new	760	would		Would you rather be a morning person, or a night owl?	friends_ok	
+1459	new	761	would		Would you rather cook together every night, or eat out every night?	friends_ok	review: ok for friends
+1460	new	762	would		Would you rather plan every weekend, or leave every weekend to chance?	friends_ok	
+1461	new	763	would		Would you rather wear matching outfits for a day, or swap outfits for a day?	friends_ok	
+1462	new	764	would		Would you rather take a dance class together, or a cooking class together?	friends_ok	review: ok for friends
+1463	new	765	would		Would you rather write each other letters for a month, or send each other a song every day?	friends_ok	
+1464	new	766	would		Would you rather watch a movie together in total silence, or talk all the way through it?	friends_ok	review: ok for friends
+1465	new	767	would		Would you rather have a holiday where we do nothing, or one where we do everything?	friends_ok	
+1466	new	768	would		Would you rather always pick the restaurant, or always pick the movie?	friends_ok	
+1467	new	769	would		Would you rather have a big celebration, or a tiny one with only our closest people?	couple_only	review: romantic
+1468	new	770	would		Would you rather build a blanket fort tonight, or go stargazing tonight?	friends_ok	
+1469	new	771	would		Would you rather learn each other's languages, or invent our own secret code?	friends_ok	
+1470	new	772	would		Would you rather be teammates in every game, or opponents?	friends_ok	
+1471	new	773	would		Would you rather spend a rainy day indoors with snacks, or a sunny day outdoors with a picnic?	friends_ok	
+1472	new	774	would		Would you rather relive our favourite memory, or make a brand-new one?	friends_ok	
+1473	new	775	would		Would you rather get breakfast in bed, or plan a surprise for me?	couple_only	kw:bed
+1474	new	776	would		Would you rather redecorate our home every year, or keep it the same forever?	couple_only	kw:our home
+1475	new	777	would		Would you rather take a spontaneous road trip, or a perfectly planned holiday?	friends_ok	
+1476	new	778	would		Would you rather share one dessert, or each get our own?	friends_ok	
+1477	new	779	would		Would you rather have a weekly game night, or a weekly date night?	couple_only	kw:date night
+1478	new	780	would		Would you rather cook a meal from my culture, or have me cook one from yours?	friends_ok	
+1479	new	781	would		Would you rather hear my most embarrassing story, or tell me yours?	friends_ok	
+1480	new	782	would		Would you rather keep a photo album of our best days, or a video of our funniest moments?	friends_ok	
+1481	new	783	would		Would you rather always laugh at my jokes, or always tell better ones?	friends_ok	
+1482	new	784	would		Would you rather plant a tree together, or adopt a pet together?	couple_only	kw:together
+1483	new	785	would		Would you rather have a home by the sea together, or a flat in the city?	couple_only	kw:together
+1484	new	786	would		Would you rather dance badly in public together, or sing badly in public together?	friends_ok	review: ok for friends
+1485	new	787	would		Would you rather spend a whole day with no phones together, or a whole day taking photos?	friends_ok	review: ok for friends
+1486	new	788	would		Would you rather have a song that's ours, or a place that's ours?	friends_ok	
+1487	new	789	would		Would you rather hear every detail of my day, or be surprised by my stories?	friends_ok	
+1488	new	790	would		Would you rather grow old somewhere quiet together, or keep travelling forever?	couple_only	kw:together
+1489	new	791	challenge		Build a blanket fort together in under five minutes, then sit in it until your next turn.	friends_ok	review: ok for friends
+1490	new	792	challenge		Sit back to back, link arms and try to stand up together without using your hands.	friends_ok	review: ok for friends
+1491	new	793	challenge		Draw a portrait of each other in 60 seconds without looking at the paper.	friends_ok	
+1492	new	794	challenge		Mirror each other's movements for one minute. Swap leader every 15 seconds.	friends_ok	
+1493	new	795	challenge		Race to put on three extra layers of clothes and take them off again. Fastest wins.	friends_ok	
+1494	new	796	challenge		Arm wrestle with your weaker arm, best of three.	friends_ok	
+1495	new	797	challenge		Hold hands and tie a shoelace together, using only one hand each.	couple_only	kw:together
+1496	new	798	challenge		Balance a book on your heads and walk to the door and back without dropping it.	friends_ok	
+1497	new	799	challenge		Keep a rolled-up sock in the air for one minute by passing it between you, no hands allowed.	friends_ok	
+1498	new	800	challenge		Write a word on your partner's back with your finger. They get three guesses.	couple_only	kw:partner
+1499	new	801	challenge		Sit back to back. One describes an object nearby without naming it, the other draws it.	friends_ok	
+1500	new	802	challenge		Stack as many coins or bottle caps as you can in 30 seconds each. Tallest tower wins.	friends_ok	
+1501	new	803	challenge		Take turns throwing a paper ball into a cup or bin from across the room. Most baskets in five tries wins.	friends_ok	
+1502	new	804	challenge		Close your eyes while your partner puts three objects in your hands. Name all three by touch.	friends_ok	review: ok for friends
+1503	new	805	challenge		Tie your ankles together with a scarf and do a three-legged walk across the room and back.	friends_ok	review: ok for friends
+1504	new	806	challenge		Teach your partner a dance move in one minute. They have to perform it perfectly.	friends_ok	review: ok for friends
+1505	new	807	challenge		Invent a secret handshake with at least five moves and use it for the rest of the night.	friends_ok	
+1506	new	808	challenge		Recreate a famous painting together and take a photo of it.	friends_ok	review: ok for friends
+1507	new	809	challenge		Make a mini snack together in five minutes using only what's in the kitchen, then rate it out of 10.	friends_ok	review: ok for friends
+1508	new	810	challenge		Slow dance to the next song that plays, whatever song it is.	couple_only	kw:slow dance
+1509	new	811	challenge		Swap shoes or jackets and walk around in them for one minute.	friends_ok	
+1510	new	812	challenge		"Hide a small object in the room. Your partner finds it using only ""hotter"" and ""colder""."	friends_ok	review: ok for friends
+1511	new	813	challenge		Play Simon Says for one minute. Whoever slips up first loses.	friends_ok	
+1512	new	814	challenge		Recreate your first photo together, pose and all.	friends_ok	review: ok for friends
+1513	new	815	challenge		Face each other and take turns giving compliments. First to pause for more than three seconds loses.	friends_ok	
+1514	new	816	challenge		Draw a tiny design on each other's hand with a pen in one minute.	friends_ok	
+1515	new	817	challenge		Wall sit side by side. Whoever stands up first owes the other a small favour.	friends_ok	
+1516	new	818	challenge		Toss a pillow back and forth, naming a country with each throw. Repeat a country or drop it and you lose.	friends_ok	
+1517	new	819	challenge		Stand on one leg facing each other. Last one standing wins.	friends_ok	
+1518	new	820	challenge		Pick a song and hum it together, in harmony, for 20 seconds.	friends_ok	review: ok for friends
+1519	new	821	challenge		Work together to find something in every colour of the rainbow in under two minutes.	friends_ok	review: ok for friends
+1520	new	822	challenge		Guide your blindfolded partner across the room using only your voice.	friends_ok	review: ok for friends
+1521	new	823	challenge		Five-minute tidy-up race. Whoever puts away more things wins.	friends_ok	
+1522	new	824	challenge		Give your partner a 60-second shoulder rub while telling them your favourite memory of the two of you.	couple_only	kw:partner
+1523	new	825	challenge		Without speaking, arrange five objects in order of size together, using only gestures.	friends_ok	review: ok for friends
+1524	new	826	challenge		Each write three random words on paper, swap, and tell a story that uses all six.	friends_ok	
+1525	new	827	challenge		Play the hand-slap game until someone wins three rounds.	friends_ok	
+1526	new	828	challenge		Draw a map of your home from memory together, then check who got more right.	friends_ok	review: ok for friends
+1527	new	829	challenge		Put a coin on the back of your hand, flip it and catch it. First to five catches wins.	friends_ok	
+1528	new	830	challenge		Make the longest line of objects across the floor that you can in one minute.	friends_ok	
+1529	new	831	challenge		Rearrange one corner of the room together in five minutes to make it look better.	friends_ok	review: ok for friends
+1530	new	832	challenge		Dance together for 30 seconds without using your arms.	friends_ok	review: ok for friends
+1531	new	833	challenge		Make each other laugh using only facial expressions. First to laugh loses.	friends_ok	
+1532	new	834	challenge		Take five selfies together: angry, surprised, sleepy, proud and in love.	couple_only	kw:together
+1533	new	835	challenge		Make up an eight-count dance routine together in two minutes, then perform it.	friends_ok	review: ok for friends
+1534	new	836	challenge		Make each other paper crowns. The winner of the next round wears both.	friends_ok	
+1535	new	837	challenge		Teach each other a small skill in three minutes: a knot, a trick, a phrase, anything.	friends_ok	
+1536	new	838	challenge		Write a sweet note on a piece of paper and hide it where your partner will find it this week.	friends_ok	review: ok for friends
+1537	new	839	challenge		Stand facing each other, palms together, and push gently. First to move their feet loses.	friends_ok	review: ok for friends
+1538	new	840	challenge		Roll up a sock and play mini football with a cup as the goal. First to three wins.	friends_ok	
+1539	new	841	challenge		Create your official couple pose and use it in your next photo together.	couple_only	kw:couple
+1540	new	842	challenge		Play freeze dance: whoever moves after the music stops loses.	friends_ok	
+1541	new	843	challenge		Feed each other a snack with your eyes closed.	couple_only	review: romantic
+1542	new	844	challenge		Lie side by side and plan your dream home out loud, room by room, in two minutes.	couple_only	review: romantic
+1543	new	845	challenge		Spin a pen on the table. Whoever it points to tells a story from their childhood.	friends_ok	
+1544	new	846	challenge		Sit facing each other and try to blink at exactly the same time five times in a row.	friends_ok	
+1545	new	847	challenge		Hold hands and try to cross the room walking in perfect step, left foot first.	couple_only	review: romantic
+1546	new	848	challenge		Each hold a glass of water and walk across the room without spilling a drop.	friends_ok	
+1547	new	849	challenge		Close your eyes and find your partner in the room by sound alone while they hum.	friends_ok	review: ok for friends
+1548	new	850	challenge		Pass a coin between you using only your elbows.	friends_ok	
+1549	new	851	challenge		Give each other a new hairstyle in two minutes using only your hands.	friends_ok	
+1550	new	852	challenge		Count to 20 together, one number at a time, no pattern. If you both speak at once, start again.	friends_ok	review: ok for friends
+1551	new	853	challenge		Swap seats, phones off, and do your partner's usual evening routine for two minutes.	friends_ok	review: ok for friends
+1552	new	854	challenge		Act out how you met, playing each other.	friends_ok	
+1553	new	855	challenge		Throw a ball of socks back and forth while saying one thing you love about the other with each catch. Drop it and the round ends.	friends_ok	review: ok for friends
+1554	new	856	challenge		Use only one hand each to fold a paper airplane together.	friends_ok	review: ok for friends
+1555	new	857	challenge		Try to fit both of you into one sweater or big T-shirt.	couple_only	review: romantic
+1556	new	858	challenge		Play noughts and crosses on a piece of paper until someone wins three games.	friends_ok	
+1557	new	859	challenge		Each pick a household object and use it as a microphone for a 20-second duet.	friends_ok	
+1558	new	860	challenge		Sit across the table and play rock, paper, scissors. First to five wins.	friends_ok	
+1559	new	861	challenge		Send each other a photo of the most beautiful thing you can find around you in two minutes.	friends_ok	
+1560	new	862	challenge		In one minute, list as many things as you can that your partner loves. They count, then swap.	friends_ok	review: ok for friends
+1561	new	863	challenge		"Both draw ""us in ten years"" in two minutes, then show each other."	friends_ok	
+1562	new	864	challenge		Without looking, guess what your partner is wearing right now, colours and all.	friends_ok	review: ok for friends
+1563	new	865	challenge		Both write down your partner's usual order at your favourite restaurant, then reveal.	friends_ok	review: ok for friends
+1564	new	866	challenge		Each name your partner's top three songs. You score a point for every one you get right.	friends_ok	review: ok for friends
+1565	new	867	challenge		Take turns asking this-or-that questions for one minute. Count how many answers you matched.	friends_ok	
+1566	new	868	challenge		Make a five-song playlist for each other in three minutes, then swap.	friends_ok	
+1567	new	869	challenge		Write a six-word story about your relationship.	couple_only	kw:relationship
+1568	new	870	challenge		Tell the story of how you met, one emoji at a time, taking turns.	friends_ok	
+1569	new	871	challenge		On three, both say the first word that comes to mind. Keep going until you say the same word.	friends_ok	
+1570	new	872	challenge		Find a song that sums up your relationship and play 15 seconds of it.	couple_only	kw:relationship
+1571	new	873	challenge		Plan a perfect day out together using only places within 30 minutes of where you live.	friends_ok	review: ok for friends
+1572	new	874	challenge		In 60 seconds, name as many places you've been together as you can.	friends_ok	review: ok for friends
+1573	new	875	challenge		Both guess the exact date of your first conversation. Closest wins.	friends_ok	review: ok for friends
+1574	new	876	challenge		Draw your partner from memory in 60 seconds, then show it.	friends_ok	review: ok for friends
+1575	new	877	challenge		"Write a two-line poem for your partner that uses the words ""rice"" and ""forever""."	friends_ok	review: ok for friends
+1576	new	878	challenge		Guess your partner's phone battery percentage. Closest wins.	friends_ok	review: ok for friends
+1577	new	879	challenge		On three, both strike a pose on camera without discussing it. Did you match?	friends_ok	
+1578	new	880	challenge		Teach your partner three words in a Nigerian language they don't speak well, then quiz them.	friends_ok	review: ok for friends
+1579	new	881	challenge		Tell a story together, one sentence each. It must include a goat, a wedding and a power cut.	friends_ok	review: ok for friends
+1580	new	882	challenge		Record a 15-second voice note pretending to be your partner. They rate the accuracy out of 10.	friends_ok	review: ok for friends
+1581	new	883	challenge		Both make up a movie title and tagline about your relationship, then compare.	couple_only	kw:relationship
+1582	new	884	challenge		In one minute, list everything you remember about your first date.	couple_only	kw:first date
+1583	new	885	challenge		Give each other compliments in alphabetical order, A, B, C... How far can you get?	friends_ok	
+1584	new	886	challenge		Find a photo of the two of you from at least a year ago and recreate your faces.	friends_ok	
+1585	new	887	challenge		Both list your top five foods. One point for every match.	friends_ok	
+1586	new	888	challenge		Write down what your partner would save first in a fire, then check if you're right.	friends_ok	review: ok for friends
+1587	new	889	challenge		"Say ""I love you"" in five languages in 30 seconds."	couple_only	kw:love
+1588	new	890	challenge		Design a logo for your relationship in two minutes.	couple_only	kw:relationship
+1589	new	891	challenge		Make a 30-second voice-over trailer for your next date.	couple_only	kw:date
+1590	new	892	challenge		Write down your partner's favourite colour, film, food and song. One point for each correct answer.	friends_ok	review: ok for friends
+1591	new	893	challenge		Each name three things you want to do together this year. Any overlap gets planned for real.	friends_ok	review: ok for friends
+1592	new	894	challenge		Stay on a video call in silence for 60 seconds, just looking at each other. First to laugh loses.	friends_ok	
+1593	new	895	challenge		Describe your partner in three words. They have to guess your three words first.	friends_ok	review: ok for friends
+1594	new	896	challenge		"Write your partner a short job reference for the role of ""my partner""."	couple_only	kw:partner
+1595	new	897	challenge		"On three, both hum the song you think is ""our song"". Did you pick the same one?"	couple_only	kw:our song
+1596	new	898	challenge		On three, both say one thing you're grateful for about the other.	friends_ok	
+1597	new	899	challenge		In two minutes, write the menu for a restaurant named after your partner.	friends_ok	review: ok for friends
+1598	new	900	challenge		Guess what your partner had for breakfast. A wrong guess means you tell a joke.	friends_ok	review: ok for friends
+1599	new	901	challenge		Write a couple's bucket list of 10 things in three minutes.	couple_only	kw:couple
+1600	new	902	challenge		Guess each other's daily screen time, then check. Closest wins.	friends_ok	
+1601	new	903	challenge		Invent an award for your partner and present it in 20 seconds.	friends_ok	review: ok for friends
+1602	new	904	challenge		On three, both say the name you'd give a pet you got together.	friends_ok	review: ok for friends
+1603	new	905	challenge		Describe your partner's laugh without imitating it. They rate your description.	friends_ok	review: ok for friends
+1604	new	906	challenge		Draw the floor plan of your dream home in three minutes, then compare.	friends_ok	
+1605	new	907	challenge		Speak to each other only in rhymes for one minute.	friends_ok	
+1606	new	908	challenge		Write a text your future selves might send you both in 10 years.	friends_ok	
+1607	new	909	challenge		Pick a superpower for each other and explain your choice in 20 seconds.	friends_ok	
+1608	new	910	challenge		"Start a story with ""The day we..."" and keep it going, one line each, for one minute."	friends_ok	
+1609	new	911	challenge		Find three things around you that remind you of your partner and show them.	friends_ok	review: ok for friends
+1610	new	912	challenge		Pick a category and take turns naming things in it. First to repeat or freeze loses.	friends_ok	
+1611	new	913	challenge		Make your partner a certificate for something small they did well this week.	friends_ok	review: ok for friends
+1612	new	914	challenge		On three, both start singing the same song without agreeing on one first.	friends_ok	
+1613	new	915	challenge		Copy each other's texting style for your next three messages.	friends_ok	
+1614	new	916	challenge		Settle it: whose mum makes the better jollof? Each make your case in 30 seconds.	friends_ok	
+1615	new	917	challenge		Give each other a nickname based on your current mood.	friends_ok	
+1616	new	918	challenge		Both draw a house, a tree and a sun in 30 seconds, then compare.	friends_ok	
+1617	new	919	challenge		Count backwards from 100 in sevens while your partner checks your answers.	friends_ok	review: ok for friends
+1618	new	920	challenge		Describe your perfect lazy Sunday together in exactly 20 words.	friends_ok	review: ok for friends
+1619	new	921	challenge		Name 10 things you both love in 45 seconds, working together.	friends_ok	review: ok for friends
+1620	new	922	challenge		Predict three things your partner will say in the next five minutes. Tick them off as they happen.	friends_ok	review: ok for friends
+1621	new	923	challenge		Guess the number your partner is thinking of between 1 and 50 using only five yes-or-no questions.	friends_ok	review: ok for friends
+1622	new	924	challenge		Write your love story as a newspaper headline.	couple_only	kw:love
+1623	new	925	challenge		Pick a random object and invent five new uses for it in a minute. Your partner has to beat your list.	friends_ok	review: ok for friends
+1624	new	926	challenge		Swap roles: speak and act as your partner for one minute.	friends_ok	review: ok for friends
+1625	new	927	challenge		Show each other your most-used emoji and explain why it's yours.	friends_ok	
+1626	new	928	challenge		Think of a place you'd love to visit together. Your partner guesses it in 20 questions.	friends_ok	review: ok for friends
+1627	new	929	challenge		Plan a fun date on a tight budget in two minutes, and account for every naira.	couple_only	kw:date
+1628	new	930	challenge		Give a 30-second sales pitch for a random object near you. Better pitch wins.	friends_ok	
+1629	new	931	challenge		Each pick a famous couple you think you're most like and defend your choice.	couple_only	kw:couple
+1630	new	932	challenge		Both write down the funniest moment you've had together, then reveal.	friends_ok	review: ok for friends
+1631	new	933	challenge		Name your partner's three closest friends and one thing about each of them.	friends_ok	review: ok for friends
+1632	new	934	challenge		Write a four-line rhyme about your partner's best habit.	friends_ok	review: ok for friends
+1633	new	935	challenge		Guess the last thing your partner bought. Closest guess wins.	friends_ok	review: ok for friends
+1634	new	936	challenge		Take turns describing your day in exactly ten words.	friends_ok	
+1635	new	937	challenge		Both write down where you think you'll live in five years, then reveal.	friends_ok	
+1636	new	938	challenge		Send each other a photo of your current view. The other has to describe it like a poet.	friends_ok	
+1637	new	939	challenge		Guess your partner's answer: beach holiday or city trip? Write it down, then reveal.	friends_ok	review: ok for friends
+1638	new	940	challenge		Both write down the first thing you noticed about each other, then reveal.	friends_ok	
+1639	new	941	mixed		What's a small thing I do that you'd miss if I stopped?	friends_ok	
+1640	new	942	mixed		If we were a dish, what would we be and why?	friends_ok	
+1641	new	943	mixed		What surprised you about me once we'd known each other for a month?	friends_ok	
+1642	new	944	mixed		Which of my friends do you think understands me best?	friends_ok	
+1643	new	945	mixed		What smell instantly takes you back to childhood?	friends_ok	
+1644	new	946	mixed		Which of our inside jokes would confuse everyone else the most?	friends_ok	
+1645	new	947	mixed		What's an app on your phone you'd be embarrassed to explain?	friends_ok	
+1646	new	948	mixed		What would your 10-year-old self think of your life now?	friends_ok	
+1647	new	949	mixed		What do you think we'd argue about if we were stranded on a desert island?	friends_ok	
+1648	new	950	mixed		If we opened a shop together, what would we sell?	friends_ok	review: ok for friends
+1649	new	951	mixed		Which word or phrase do we say that we got from each other?	friends_ok	
+1650	new	952	mixed		Which season of the year feels most like us?	friends_ok	
+1651	new	953	mixed		What's something you're quietly proud of that nobody ever asks about?	friends_ok	
+1652	new	954	mixed		"What's the most ""you"" thing you did this week?"	friends_ok	
+1653	new	955	mixed		If our home had a name on the gate, what would it be?	couple_only	kw:our home
+1654	new	956	mixed		What were you scared of as a child that seems funny now?	friends_ok	
+1655	new	957	mixed		What part of your daily routine would you never give up?	friends_ok	
+1656	new	958	mixed		What's one thing you hope we're still doing when we're old?	friends_ok	
+1657	new	959	mixed		What's a rule you grew up with that you'd keep in our home?	couple_only	kw:our home
+1658	new	960	mixed		What made you laugh hardest this month?	friends_ok	
+1659	new	961	mixed		What hobby would you pick up if time and money didn't matter?	friends_ok	
+1660	new	962	mixed		What do you think I was like as a teenager?	friends_ok	
+1661	new	963	mixed		What would our perfect rainy day look like?	friends_ok	
+1662	new	964	mixed		Which food would you happily eat every day for a year?	friends_ok	
+1663	new	965	mixed		Who in your family are you most like?	friends_ok	
+1664	new	966	mixed		Which grandparent or elder in your family do you think would like me most?	couple_only	review: romantic
+1665	new	967	mixed		If we swapped jobs for a week, what would you struggle with most?	friends_ok	
+1666	new	968	mixed		Which street, market or spot from your childhood would you show me first?	friends_ok	
+1667	new	969	mixed		What's the cheapest thing that ever made you really happy?	friends_ok	
+1668	new	970	mixed		What do you think our friends say about us when we're not around?	couple_only	review: romantic
+1669	new	971	mixed		Truth: What's the most embarrassing thing you've ever searched online?	friends_ok	
+1670	new	972	mixed		Truth: Have you ever pretended to like a gift? Which one?	friends_ok	
+1671	new	973	mixed		Truth: Have you ever made up an excuse to get out of plans? What was it?	friends_ok	
+1672	new	974	mixed		Truth: What did you almost say on our first date but didn't?	couple_only	kw:our first
+1673	new	975	mixed		Truth: What's the pettiest reason you've ever stopped liking someone?	friends_ok	
+1674	new	976	mixed		Truth: What's a song you love but would never play in front of other people?	friends_ok	review: ok for friends
+1675	new	977	mixed		Truth: Have you ever cried at a cartoon or an advert?	friends_ok	
+1676	new	978	mixed		Truth: What's one thing you still don't know how to do that you probably should?	friends_ok	
+1677	new	979	mixed		Truth: Which childhood photo of you would you hide from me if you could?	friends_ok	
+1678	new	980	mixed		Truth: Which cartoon character did you have a soft spot for as a kid?	friends_ok	
+1679	new	981	mixed		Truth: What's one food you pretend to like?	friends_ok	
+1680	new	982	mixed		Truth: Have you ever peeked at a present before you were supposed to?	friends_ok	
+1681	new	983	mixed		Truth: What's a TV show you'd be embarrassed to admit you've binged?	friends_ok	
+1682	new	984	mixed		Truth: What's something you once blamed on someone else?	friends_ok	
+1683	new	985	mixed		Truth: What's the last thing that made you a little jealous?	friends_ok	review: ok for friends
+1684	new	986	mixed		Truth: What's one text you regret sending?	friends_ok	
+1685	new	987	mixed		Truth: What word did you always get wrong as a kid?	friends_ok	
+1686	new	988	mixed		Truth: Have you ever practised a conversation in the mirror?	friends_ok	
+1687	new	989	mixed		Truth: What's the most dramatic you've ever been over something small?	friends_ok	
+1688	new	990	mixed		Truth: What did you think I'd be like before you really knew me?	friends_ok	
+1689	new	991	mixed		Truth: Have you ever waved back at someone who wasn't waving at you?	friends_ok	
+1690	new	992	mixed		Truth: What's the biggest thing you got away with as a teenager?	friends_ok	
+1691	new	993	mixed		Truth: What do you secretly think you're better at than me?	friends_ok	
+1692	new	994	mixed		Truth: What's the longest you've worn the same outfit without washing it?	friends_ok	
+1693	new	995	mixed		Truth: Which of my habits annoyed you at first but grew on you?	friends_ok	
+1694	new	996	mixed		Dare: Narrate the next minute of my life like a nature documentary.	friends_ok	
+1695	new	997	mixed		Dare: Send your best friend a voice note saying how much you appreciate them.	friends_ok	
+1696	new	998	mixed		Dare: Do your best impression of me when I'm hungry.	friends_ok	
+1697	new	999	mixed		Dare: Lip-sync a song I choose, with full emotion.	friends_ok	review: ok for friends
+1698	new	1000	mixed		Dare: Talk without moving your lips until your next turn.	friends_ok	review: ok for friends
+1699	new	1001	mixed		Dare: Put on a hat, scarf or sunglasses and keep it on until your next turn.	friends_ok	
+1700	new	1002	mixed		Dare: Find the photo on your phone from closest to exactly one year ago and explain it.	friends_ok	
+1701	new	1003	mixed		Dare: Make up a short song about my favourite food.	friends_ok	
+1702	new	1004	mixed		Dare: Do 15 jumping jacks while saying the months of the year backwards.	friends_ok	
+1703	new	1005	mixed		Dare: Call or text a friend, ask them for a random fact, and share it with me.	friends_ok	
+1704	new	1006	mixed		Dare: Do your best impression of an aunty at a party.	friends_ok	
+1705	new	1007	mixed		Dare: Touch your toes and hold it for 20 seconds.	friends_ok	review: ok for friends
+1706	new	1008	mixed		Dare: Draw a face on your finger and let it do the talking until your next turn.	friends_ok	
+1707	new	1009	mixed		Dare: Text me a four-line poem about my smile.	couple_only	review: romantic
+1708	new	1010	mixed		Dare: Act like a cat for 30 seconds.	friends_ok	
+1709	new	1011	mixed		Dare: Say three nice things about yourself, out loud and with confidence.	friends_ok	
+1710	new	1012	mixed		Dare: Copy everything I say for the next 30 seconds.	friends_ok	
+1711	new	1013	mixed		Dare: Balance a pillow on your head and dance for 20 seconds.	friends_ok	
+1712	new	1014	mixed		Dare: Speak about yourself in the third person until your next turn.	friends_ok	
+1713	new	1015	mixed		Dare: Show me your worst dance move, with pride.	friends_ok	
+1714	new	1016	mixed		Dare: Write my name with your other hand and hold it up like a trophy.	friends_ok	
+1715	new	1017	mixed		Dare: Send me a voice note of your best villain laugh.	friends_ok	
+1716	new	1018	mixed		"Dare: Make a ""welcome home"" sign for me out of anything you can find."	friends_ok	
+1717	new	1019	mixed		Dare: Pretend to be a waiter and take my order for dinner.	friends_ok	
+1718	new	1020	mixed		Dare: Do a dramatic slow-motion fall onto the bed or sofa.	friends_ok	review: ok for friends
+1719	new	1021	mixed		Challenge: Name 10 Nigerian dishes in 20 seconds.	friends_ok	
+1720	new	1022	mixed		Challenge: Guess my favourite song right now in three tries.	friends_ok	
+1721	new	1023	mixed		Challenge: Stay silent for one minute while I try to make you talk.	friends_ok	
+1722	new	1024	mixed		Challenge: Draw a heart with your eyes closed. I rate it out of 10.	friends_ok	
+1723	new	1025	mixed		Challenge: Name five Nollywood films in 15 seconds.	friends_ok	
+1724	new	1026	mixed		Challenge: Say five things you love about me in 10 seconds.	friends_ok	review: ok for friends
+1725	new	1027	mixed		Challenge: Balance on one foot with your eyes closed for 20 seconds.	friends_ok	
+1726	new	1028	mixed		Challenge: Name a country for each letter from A to G in 30 seconds.	friends_ok	
+1727	new	1029	mixed		Challenge: Guess what I'm thinking of with only 10 yes-or-no questions.	friends_ok	
+1728	new	1030	mixed		Challenge: Do 10 push-ups or 20 squats before I count to 30.	friends_ok	
+1729	new	1031	mixed		Challenge: Tell a story in exactly 10 words.	friends_ok	
+1730	new	1032	mixed		Challenge: Keep a straight face while I tell you my worst joke.	friends_ok	
+1731	new	1033	mixed		Challenge: Name every colour you can see around you in 20 seconds.	friends_ok	
+1732	new	1034	mixed		Challenge: Repeat back a list of seven random words I say.	friends_ok	
+1733	new	1035	mixed		Challenge: Make me smile within 15 seconds using only words.	friends_ok	
+1734	new	1036	mixed		Challenge: Spell a long word I choose backwards.	friends_ok	
+1735	new	1037	mixed		Challenge: Guess how many steps it is from here to the door, then count them.	friends_ok	
+1736	new	1038	mixed		Challenge: Name three things we did on our last date, in order.	couple_only	kw:date
+1737	new	1039	mixed		Challenge: Name every member of my family you've met.	friends_ok	
+1738	new	1040	mixed		Challenge: Spin a coin and give me as many compliments as you can before it stops.	friends_ok	

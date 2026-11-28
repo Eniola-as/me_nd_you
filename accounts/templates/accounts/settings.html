@@ -8,6 +8,7 @@
   {% if membership %}
     <section id="settings-game">
       <h2>Game</h2>
+      {% if space.kind != "friends" %}{# A friends space always plays at Sweet. #}
       <h3>How spicy?</h3>
       {% include "game/_comfort_level.html" %}
       <p>Sweet leaves out explicit and sexual prompts. Spicy includes them, and opens Spicy Only.
@@ -23,6 +24,7 @@
         </fieldset>
         <button type="submit" name="action" value="set_comfort" class="secondary">Save my setting</button>
       </form>
+      {% endif %}
       {% if partner %}
         <h3 id="save-answers">Save our answers</h3>
         <p>Keep the cards you both answer and reveal in Questions, with your reactions, so you can look back

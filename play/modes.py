@@ -77,9 +77,11 @@ def _valid(mode):
 
 
 def _unlocked(couple, mode):
-    """Spicy Only needs both partners at Spicy (play.comfort)."""
+    """Spicy Only needs both partners at Spicy (play.comfort), and is never
+    in a friends space."""
     if not comfort.mode_allowed(mode, comfort.couple_level(couple.pk)):
-        raise Invalid(comfort.LOCKED_MODE_MESSAGE)
+        friends = getattr(couple, "kind", None) == "friends"
+        raise Invalid(comfort.FRIENDS_LOCKED_MODE_MESSAGE if friends else comfort.LOCKED_MODE_MESSAGE)
 
 
 def snapshot(couple, viewer):

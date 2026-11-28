@@ -160,6 +160,7 @@
         </svg>
         <span>Challenge Mode</span>
       </button>
+      {% if space.kind != "friends" %}{# Spicy Only is for couple spaces. #}
       <button
         type="button"
         class="mode-card"
@@ -176,6 +177,7 @@
         <span>Spicy Only</span>
         <span class="mode-note" id="spicy-lock-note"{% if mode_state.level == "spicy" %} hidden{% endif %}>{{ locked_mode_message }}</span>
       </button>
+      {% endif %}
       <button type="button" class="mode-card" data-mode="mixed">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
