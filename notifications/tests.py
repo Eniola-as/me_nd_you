@@ -278,10 +278,32 @@ class PushTests(NotificationSetup):
 
     def test_no_push_while_the_person_is_in_the_app(self):
         self.subscribe(self.ben)
-        presence.join(self.ben.pk, "channel-1")
+        presence.join(self.ben.pk, self.couple.pk, "channel-1")
         self.send(self.ann, "Hi")
         self.webpush.assert_not_called()
         self.assertTrue(Notification.objects.filter(user=self.ben).exists())
+
+    def test_being_in_another_space_still_gets_the_alert(self):
+        # Ben has the app open in another space: he doesn't see this one's chat there.
+        self.subscribe(self.ben)
+        presence.join(self.ben.pk, "another-space", "channel-1")
+        self.send(self.ann, "Hi")
+        self.assertEqual(self.webpush.call_count, 1)
+
+    def test_couple_alerts_say_your_partner_and_friends_alerts_say_your_friend(self):
+        self.subscribe(self.ben)
+        self.send(self.ann, "Hi")
+        self.assertEqual(json.loads(self.webpush.call_args.kwargs["data"])["body"], "Your partner sent you a message.")
+        self.couple.kind = "friends"
+        self.couple.save(update_fields=["kind"])
+        services.mark_read(self.ben)
+        self.send(self.ann, "Hi again")
+        payload = json.loads(self.webpush.call_args.kwargs["data"])
+        self.assertEqual(payload["body"], "Your friend sent you a message.")
+        self.assertNotIn("Ann", json.dumps(payload))
+        self.assertEqual(payload["url"], f"/s/{self.couple.pk}/?chat=1")
+        # A newer alert replaces only the same kind from the same space.
+        self.assertEqual(payload["tag"], f"{services.CHAT}-{self.couple.pk}")
 
     def test_gone_devices_are_forgotten(self):
         self.subscribe(self.ben)

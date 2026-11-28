@@ -309,7 +309,8 @@ class NotificationLinkTests(Spaces, TestCase):
     def test_push_links_open_the_space_the_notification_is_about(self):
         with mock.patch("notifications.push.notify_user") as push, self.captureOnCommitCallbacks(execute=True):
             notifications.notify(self.cy.pk, self.f.pk, notifications.ANSWERED, "questions")
-        push.assert_called_once_with(self.cy.pk, notifications.ANSWERED, f"/s/{self.f.pk}/play/?mode=questions")
+        push.assert_called_once_with(self.cy.pk, self.f.pk, notifications.ANSWERED,
+                                     f"/s/{self.f.pk}/play/?mode=questions")
 
 
 @with_chat_key
@@ -474,6 +475,78 @@ class SocketTests(Spaces, TransactionTestCase):
         got = self.run_async(scenario)
         self.assertEqual(got, {"ann_f": ["Only for F"], "cy_f": ["Only for F"],
                                "ann_a": [], "ben_a": [], "cy_b": [], "dee_b": []})
+
+    # Spaces checkpoint 5: presence, the mode banner's notices and "read"
+    # events are per space. Ann is in A (with Ben) and F (with Cy): what she
+    # does in one never shows in the other.
+
+    @staticmethod
+    async def frames(page, timeout=0.7):
+        got = []
+        while not await page.receive_nothing(timeout=timeout):
+            got.append(json.loads((await page.receive_output(timeout=1))["text"]))
+        return got
+
+    def test_presence_is_per_space(self):
+        async def scenario(app):
+            ben = self.page(app, self.ben, f"/ws/s/{self.a.pk}/chat/")
+            cy = self.page(app, self.cy, f"/ws/s/{self.f.pk}/chat/")
+            assert (await ben.connect())[0] and (await cy.connect())[0]
+            await self.frames(ben), await self.frames(cy)
+            ann = self.page(app, self.ann, f"/ws/s/{self.a.pk}/chat/")  # Ann opens A only.
+            assert (await ann.connect())[0]
+            await ann.send_json_to({"type": "presence", "where": "play:spicy"})
+            await ann.send_json_to({"type": "typing"})
+            seen = {"ben": await self.frames(ben), "cy": await self.frames(cy)}
+            again = self.page(app, self.cy, f"/ws/s/{self.f.pk}/chat/")  # Cy opens F afresh.
+            assert (await again.connect())[0]
+            seen["cy_fresh"] = await self.frames(again)
+            for page in (ben, cy, ann, again):
+                await page.disconnect()
+            return seen
+
+        seen = self.run_async(scenario)
+        about_ann = [f["partner"] for f in seen["ben"] if f["type"] == "presence"]
+        self.assertEqual(about_ann[-1]["where"], "play:spicy")
+        self.assertIn({"type": "typing"}, seen["ben"])
+        self.assertEqual([f for f in seen["cy"] if f["type"] in ("presence", "typing")], [])
+        fresh = [f["partner"] for f in seen["cy_fresh"] if f["type"] == "presence"]
+        self.assertTrue(fresh and all(not p["online"] and p["where"] is None for p in fresh), fresh)
+
+    def test_mode_notices_reach_only_that_spaces_pages(self):
+        async def scenario(app):
+            in_a = self.page(app, self.ann, f"/ws/s/{self.a.pk}/chat/")
+            in_f = self.page(app, self.ann, f"/ws/s/{self.f.pk}/chat/")
+            assert (await in_a.connect())[0] and (await in_f.connect())[0]
+            await self.frames(in_a), await self.frames(in_f)
+            await asyncio.get_running_loop().run_in_executor(None, modes.start, self.ben, self.a, "truth")
+            got = {"a": await self.frames(in_a), "f": await self.frames(in_f)}
+            await in_a.disconnect(), await in_f.disconnect()
+            return got
+
+        got = self.run_async(scenario)
+        self.assertIn("truth", [f.get("mode") for f in got["a"] if f["type"] == "mode"])
+        self.assertEqual([f for f in got["f"] if f["type"] == "mode"], [])
+
+    def test_reading_in_one_space_tells_only_that_spaces_devices(self):
+        message = chat.send(self.cy, self.f.pk, "Read me", None)
+
+        async def scenario(app):
+            phone = self.page(app, self.ann, f"/ws/s/{self.f.pk}/chat/")
+            laptop = self.page(app, self.ann, f"/ws/s/{self.f.pk}/chat/")
+            couple = self.page(app, self.ann, f"/ws/s/{self.a.pk}/chat/")
+            for page in (phone, laptop, couple):
+                assert (await page.connect())[0]
+                await self.frames(page)
+            await phone.send_json_to({"type": "read", "upTo": message.pk})
+            got = {"laptop": await self.frames(laptop), "couple": await self.frames(couple)}
+            for page in (phone, laptop, couple):
+                await page.disconnect()
+            return got
+
+        got = self.run_async(scenario)
+        self.assertIn({"type": "read", "upTo": message.pk}, got["laptop"])
+        self.assertEqual([f for f in got["couple"] if f["type"] in ("read", "seen")], [])
 
     # Leaving, closure and account deletion: every open socket of the
     # spaces that close is told and closed at once; nothing more gets

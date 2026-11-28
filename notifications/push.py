@@ -83,21 +83,27 @@ def run(fn):
     threading.Thread(target=target, daemon=True).start()
 
 
-def notify_user(user_id, kind, url):
+def notify_user(user_id, space_id, kind, url):
+    """Alert the person's devices about something in this space."""
     from chat import presence
+    from couples.models import FRIENDS, Couple
 
-    from .services import PUSH_TEXT
+    from .services import PUSH_TEXT, PUSH_TEXT_FRIENDS
 
     if not enabled():
         return
-    # In the app right now: they see it there, so no alert.
-    if presence.status(user_id)["online"]:
+    # In this space right now: they see it there, so no alert. (In another
+    # of their spaces they don't, so they still get one.)
+    if presence.status(user_id, space_id)["online"]:
         return
     subscriptions = list(PushSubscription.objects.filter(user_id=user_id))
     if not subscriptions:
         return
-    payload = json.dumps({"title": "Me & You", "body": PUSH_TEXT.get(kind, "Something new in your space."),
-                          "url": url, "tag": kind})
+    friends = Couple.objects.filter(pk=space_id, kind=FRIENDS).exists()
+    texts = PUSH_TEXT_FRIENDS if friends else PUSH_TEXT
+    # One alert per kind and space: a newer one replaces only its own space's.
+    payload = json.dumps({"title": "Me & You", "body": texts.get(kind, "Something new in your space."),
+                          "url": url, "tag": f"{kind}-{space_id}"})
     run(lambda: _send_all(subscriptions, payload))
 
 

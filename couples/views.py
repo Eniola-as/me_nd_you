@@ -90,7 +90,8 @@ def spaces_hub(request):
         return _spaceless_post(request)
     memberships = list(open_memberships(request.user))
     return render(request, "couples/hub.html", {
-        "spaces": [{"url": space_url(m.couple), "title": _space_title(request.user, m)} for m in memberships],
+        "spaces": [{"url": space_url(m.couple), "title": _space_title(request.user, m),
+                    "unread": notifications.unread_count(request.user, m.couple)} for m in memberships],
         "can_start_couple": not any(m.space_kind == COUPLE for m in memberships),
         "invite": _pending_invite(request),
         "closure_notice": closure_notice_for(request.user),

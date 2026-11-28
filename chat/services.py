@@ -142,7 +142,7 @@ def mark_read(user, couple_id, up_to):
         member.chat_read_up_to = up_to
         member.save(update_fields=["chat_read_up_to"])
         notifications.mark_read(user, kind=notifications.CHAT, couple_id=couple_id)
-        transaction.on_commit(partial(notify_reader, user.pk, {"type": "chat.read", "upTo": up_to}))
+        transaction.on_commit(partial(notify_reader, user.pk, couple_id, {"type": "chat.read", "upTo": up_to}))
         # Read receipts: the partner's messages up to here are now "Seen".
         transaction.on_commit(partial(notify_couple, couple_id, {"type": "chat.seen", "user": user.pk, "upTo": up_to}))
 
@@ -234,7 +234,7 @@ def partner_presence(user, couple_id):
     partner = Membership.objects.active().filter(couple_id=couple_id).exclude(user=user).first()
     if partner is None:
         return {"online": False, "where": None, "lastSeen": None}
-    live = presence.status(partner.user_id)
+    live = presence.status(partner.user_id, couple_id)
     seen = partner.last_seen_at.isoformat() if partner.last_seen_at and not live["online"] else None
     return {**live, "lastSeen": seen}
 
@@ -244,10 +244,10 @@ def mark_seen(user, couple_id):
     Membership.objects.active().filter(user=user, couple_id=couple_id).update(last_seen_at=timezone.now())
 
 
-def notify_reader(user_id, event):
+def notify_reader(user_id, couple_id, event):
     layer = get_channel_layer()
     if layer is not None:
-        async_to_sync(layer.group_send)(chat_reader_group_name(user_id), event)
+        async_to_sync(layer.group_send)(chat_reader_group_name(user_id, couple_id), event)
 
 
 def notify_chat_closed(couple_id):

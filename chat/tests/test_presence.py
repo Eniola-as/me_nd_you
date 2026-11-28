@@ -29,16 +29,26 @@ class RegistryTests(SimpleTestCase):
         presence.reset()
 
     def test_online_while_any_connection_is_open_and_where_is_the_latest(self):
-        self.assertEqual(presence.status(1), {"online": False, "where": None})
-        presence.join(1, "phone")
-        presence.update(1, "phone", "space")
-        presence.join(1, "laptop")
-        presence.update(1, "laptop", "play:truth")
-        self.assertEqual(presence.status(1), {"online": True, "where": "play:truth"})
-        self.assertFalse(presence.leave(1, "laptop"))  # The phone is still open.
-        self.assertEqual(presence.status(1), {"online": True, "where": "space"})
-        self.assertTrue(presence.leave(1, "phone"))  # That was the last one.
-        self.assertEqual(presence.status(1), {"online": False, "where": None})
+        self.assertEqual(presence.status(1, "a"), {"online": False, "where": None})
+        presence.join(1, "a", "phone")
+        presence.update(1, "a", "phone", "space")
+        presence.join(1, "a", "laptop")
+        presence.update(1, "a", "laptop", "play:truth")
+        self.assertEqual(presence.status(1, "a"), {"online": True, "where": "play:truth"})
+        self.assertFalse(presence.leave(1, "a", "laptop"))  # The phone is still open.
+        self.assertEqual(presence.status(1, "a"), {"online": True, "where": "space"})
+        self.assertTrue(presence.leave(1, "a", "phone"))  # That was the last one.
+        self.assertEqual(presence.status(1, "a"), {"online": False, "where": None})
+
+    def test_each_space_is_separate(self):
+        # Online in one space says nothing about another (spaces checkpoint 5).
+        presence.join(1, "a", "phone")
+        presence.update(1, "a", "phone", "play:spicy")
+        self.assertEqual(presence.status(1, "f"), {"online": False, "where": None})
+        presence.join(1, "f", "laptop")
+        self.assertEqual(presence.status(1, "f"), {"online": True, "where": None})
+        self.assertTrue(presence.leave(1, "f", "laptop"))  # The last one in f, though a is still open.
+        self.assertEqual(presence.status(1, "a"), {"online": True, "where": "play:spicy"})
 
     def test_only_known_places_are_accepted(self):
         for where in ["space", "menu", "play:questions", "play:truth", "play:would"]:

@@ -21,9 +21,9 @@ def user_group_name(user_id):
     return f"user.{digest}"
 
 
-def mode_group_name(user_id):
-    """The Channels group that tells one user's member pages about the
-    couple's game mode (joined by the chat connection every member page has)."""
-    payload = json.dumps(["play", "mode", str(user_id), "v1"]).encode()
+def mode_group_name(user_id, couple_id):
+    """The Channels group that tells one user's pages of one space about that
+    space's game mode (joined by the chat connection every member page has)."""
+    payload = json.dumps(["play", "mode", str(user_id), str(couple_id), "v2"]).encode()
     digest = hmac.new(settings.SECRET_KEY.encode(), payload, hashlib.sha256).hexdigest()
     return f"mode.{digest}"

@@ -18,7 +18,7 @@
     <ul class="space-list" id="space-list" style="list-style: none; padding: 0; margin: 0 0 16px">
       {% for item in spaces %}
         <li style="margin: 0 0 10px">
-          <a class="button{% if not forloop.first %} secondary{% endif %}" href="{{ item.url }}">{{ item.title }}</a>
+          <a class="button{% if not forloop.first %} secondary{% endif %}" href="{{ item.url }}">{{ item.title }}{% if item.unread %} · {{ item.unread }} new{% endif %}</a>
         </li>
       {% endfor %}
     </ul>

@@ -231,10 +231,11 @@ def _tell_both(couple, row, event, mode, actor):
             "by_you": actor.pk == user.pk,
             "partner": partner.name_for_partner if partner else "Your partner",
         }
-        transaction.on_commit(partial(notify, user.pk, message))
+        transaction.on_commit(partial(notify, user.pk, couple.pk, message))
 
 
-def notify(user_id, message):
+def notify(user_id, couple_id, message):
+    """Tell one member's pages of this space (never their other spaces')."""
     layer = get_channel_layer()
     if layer is not None:
-        async_to_sync(layer.group_send)(mode_group_name(user_id), {"type": "couple.mode", **message})
+        async_to_sync(layer.group_send)(mode_group_name(user_id, couple_id), {"type": "couple.mode", **message})

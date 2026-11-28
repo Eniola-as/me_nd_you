@@ -36,6 +36,8 @@ PUSH_TEXT = {
     MODE_REQUESTED: "Your partner wants to switch games.",
     MODE_SWITCHED: "Your game changed.",
 }
+# In a friends space the same, about "your friend" (owner, 2026-11-27): never names.
+PUSH_TEXT_FRIENDS = {kind: text.replace("Your partner", "Your friend") for kind, text in PUSH_TEXT.items()}
 
 
 def notify(recipient_id, couple_id, kind, mode=""):
@@ -55,7 +57,7 @@ def notify(recipient_id, couple_id, kind, mode=""):
             return False  # Made by a simultaneous event; one is enough.
     from . import push
 
-    transaction.on_commit(partial(push.notify_user, recipient_id, kind, url_for(kind, mode, couple_id)))
+    transaction.on_commit(partial(push.notify_user, recipient_id, couple_id, kind, url_for(kind, mode, couple_id)))
     return True
 
 

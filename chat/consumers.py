@@ -85,13 +85,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.couple_id, history = opened
         self.group = chat_group_name(self.couple_id)
         self.user_group = user_group_name(self.user.pk)
-        self.reader_group = chat_reader_group_name(self.user.pk)
-        self.mode_group = mode_group_name(self.user.pk)
+        self.reader_group = chat_reader_group_name(self.user.pk, self.couple_id)
+        self.mode_group = mode_group_name(self.user.pk, self.couple_id)
         for group in (self.group, self.user_group, self.reader_group, self.mode_group):
             await self.channel_layer.group_add(group, self.channel_name)
         await self.accept()
         await self.send_json({"type": "history", "initial": True, **history})
-        presence.join(self.user.pk, self.channel_name)
+        presence.join(self.user.pk, self.couple_id, self.channel_name)
         await self.announce()
         await self.send_partner_presence()
 
@@ -103,7 +103,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             from . import services
 
             # Another open connection may still say where they are.
-            if presence.leave(self.user.pk, self.channel_name):
+            if presence.leave(self.user.pk, self.couple_id, self.channel_name):
                 await call(services.mark_seen, self.user, self.couple_id)
             await self.announce()
 
@@ -125,7 +125,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 if not presence.valid_where(message.get("where")):
                     raise services.Invalid("Unknown place.")
                 await call(services.membership, self.user, self.couple_id)
-                presence.update(self.user.pk, self.channel_name, message["where"])
+                presence.update(self.user.pk, self.couple_id, self.channel_name, message["where"])
                 await self.announce()
             elif message["type"] == "typing":
                 await call(services.membership, self.user, self.couple_id)

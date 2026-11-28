@@ -219,7 +219,7 @@ class ReadMarkerTests(ChatServiceTestCase):
         with mock.patch("chat.services.notify_reader") as reader, \
                 mock.patch("chat.services.notify_couple") as couple, self.captureOnCommitCallbacks(execute=True):
             services.mark_read(self.ann, self.couple.pk, last.pk)
-        reader.assert_called_once_with(self.ann.pk, {"type": "chat.read", "upTo": last.pk})
+        reader.assert_called_once_with(self.ann.pk, self.couple.pk, {"type": "chat.read", "upTo": last.pk})
         couple.assert_called_once_with(self.couple.pk, {"type": "chat.seen", "user": self.ann.pk, "upTo": last.pk})
 
     def test_seen_is_stored_so_it_survives_a_refresh(self):

@@ -112,6 +112,14 @@ class HubTests(Setup):
         self.assertNotIn(str(self.b.pk), html)
         self.assertNotIn("Dee", html)
 
+    def test_each_space_says_how_many_notifications_are_new_in_it(self):
+        from notifications import services as notifications
+
+        notifications.notify(self.ann.pk, self.f.pk, notifications.CHAT)
+        html = self.hub()
+        self.assertIn("Friends space with Cy · 1 new", html)
+        self.assertNotIn("Couple space with Ben ·", html)
+
     def test_closed_and_left_spaces_are_not_listed(self):
         couples.close_couple(self.ben, self.a)
         Membership.objects.filter(user=self.ann, couple=self.f).update(left_at=timezone.now())

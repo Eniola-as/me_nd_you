@@ -108,7 +108,7 @@ def _follow(couple, before, level):
         if refitted != room.state:
             services._commit(room, refitted, kind="comfort", actor=None)
     for member in Membership.objects.active().filter(couple=couple):
-        transaction.on_commit(partial(modes.notify, member.user_id, {
+        transaction.on_commit(partial(modes.notify, member.user_id, couple.pk, {
             "event": "level", "level": level, "mode": row.mode if row else None,
         }))
 

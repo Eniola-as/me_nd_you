@@ -42,7 +42,11 @@ class ModeServiceTests(TestCase):
     def setUp(self):
         self.couple, self.ann, self.ben = make_couple()
         self.sent = []
-        patcher = mock.patch("play.modes.notify", side_effect=lambda user_id, event: self.sent.append((user_id, event)))
+        def sent(user_id, couple_id, event):
+            self.assertEqual(couple_id, self.couple.pk)  # Only this space's pages.
+            self.sent.append((user_id, event))
+
+        patcher = mock.patch("play.modes.notify", side_effect=sent)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -257,7 +261,7 @@ class LiveNoticeTests(TransactionTestCase):
             assert (await page.connect())[0]
             while not await page.receive_nothing(timeout=0.3):
                 await page.receive_output(timeout=1)
-            await get_channel_layer().group_send(mode_group_name(ben.pk), {
+            await get_channel_layer().group_send(mode_group_name(ben.pk, couple.pk), {
                 "type": "couple.mode", "event": "requested", "mode": "would", "by_you": False, "partner": "Annie"})
             frames = []
             while not await page.receive_nothing(timeout=0.5):

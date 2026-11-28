@@ -161,9 +161,10 @@ class LoweringTests(ChangeSetup):
     def test_partners_learn_the_level_never_whose_setting_it_is(self):
         self.start("questions")
         self.change(self.ann, SWEET)
-        messages = [call.args for call in self.mode_notify.call_args_list if call.args[1].get("event") == "level"]
-        self.assertEqual(sorted(user_id for user_id, _ in messages), sorted([self.ann.pk, self.ben.pk]))
-        for _, message in messages:
+        messages = [call.args for call in self.mode_notify.call_args_list if call.args[2].get("event") == "level"]
+        self.assertEqual(sorted(user_id for user_id, _, _ in messages), sorted([self.ann.pk, self.ben.pk]))
+        for _, space_id, message in messages:
+            self.assertEqual(space_id, self.couple.pk)  # This space's pages only.
             self.assertEqual(message, {"event": "level", "level": SWEET, "mode": "questions"})
 
     def test_partners_are_told_only_after_the_change_commits(self):
@@ -178,7 +179,7 @@ class LoweringTests(ChangeSetup):
         for callback in callbacks:
             callback()
         self.assertTrue(notify_room.called)
-        self.assertEqual(len([c for c in self.mode_notify.call_args_list if c.args[1]["event"] == "level"]), 2)
+        self.assertEqual(len([c for c in self.mode_notify.call_args_list if c.args[2]["event"] == "level"]), 2)
 
     def test_nothing_changes_while_the_couples_level_stays_the_same(self):
         set_comfort(self.couple, SPICY, SWEET)
@@ -188,7 +189,7 @@ class LoweringTests(ChangeSetup):
         self.assertEqual(self.change(self.ann, SWEET)[0], SWEET)
         room.refresh_from_db()
         self.assertEqual(room.version, version)
-        self.assertFalse([c for c in self.mode_notify.call_args_list if c.args[1].get("event") == "level"])
+        self.assertFalse([c for c in self.mode_notify.call_args_list if c.args[2].get("event") == "level"])
         self.assertEqual(Membership.objects.get(user=self.ann).comfort, SWEET)
 
     def test_bad_requests_change_nothing(self):
