@@ -61,6 +61,21 @@ class EmojiDecoderGame(GuessTogetherGame):
     variants = {emoji.MODE}
     default_style = ps.RACE
     tries = {ps.RACE: emoji.RACE_TRIES, ps.TEAM: emoji.TEAM_TRIES}
+    # "How to play", for each style (owner's wording, 2026-11-28).
+    rules = {
+        ps.RACE: [
+            "You both get the same emoji. Type what it means before time runs out.",
+            "First right gets full points, second right gets half.",
+            '3 tries each. Hints cost points. "So close!" doesn\'t use a try.',
+            "The last puzzle of each round is worth double.",
+        ],
+        ps.TEAM: [
+            "Solve each emoji together before time runs out.",
+            "Either of you can type. You share 5 tries and one hint.",
+            'Hints cost points. "So close!" doesn\'t use a try.',
+            "The last puzzle is worth double. Beat your best round!",
+        ],
+    }
 
     def pick_round(self, cards, number, used, rng):
         return pick_round(cards, number, used, rng)

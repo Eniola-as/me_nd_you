@@ -2,7 +2,9 @@
 // everything (play.games.guess_together, play.games.emoji_decoder): this only
 // turns the state it sends into what the page shows, and works out how long
 // the server's timer has left. The answer arrives only at the reveal; in
-// Race the other player's guesses and hint never arrive at all.
+// Race the other player's guesses and hint never arrive at all. The screens
+// every Race / Team up game shares come from play-style-screens.js; this
+// adds Emoji Decoder's game screen.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
@@ -10,11 +12,10 @@
     root.emojiDecoder = factory();
   }
 })(typeof self !== "undefined" ? self : this, function () {
+  const screens = typeof module === "object" && module.exports
+    ? require("./play-style-screens.js") : self.playStyleScreens;
   const DIFFICULTY = { easy: "Easy", medium: "Medium", hard: "Hard" };
-  const STYLES = {
-    race: { label: "Race", about: "Race each other. First to solve it scores most." },
-    team: { label: "Team up", about: "Solve them together and beat your best round." },
-  };
+  const STYLES = screens.STYLES;
   const RESULT = { correct: "✓", close: "So close!", wrong: "✗" };
 
   function plural(n, one, many) {
@@ -46,7 +47,8 @@
     const partner = names.partner || "Your partner";
     const team = state.style === "team";
     const view = {
-      screen: state.phase, team, notice: "", start: null, bar: "", kind: "", final: "", emoji: "",
+      screen: screens.screenFor(state), team, notice: "", start: null, bar: "", where: "", scores: "", kind: "",
+      final: "", emoji: "",
       guess: null, guesses: [], hint: "", hintButton: "", giveUp: "", partnerStatus: "", streak: "",
       reveal: null, ready: null, end: null,
     };
@@ -54,29 +56,21 @@
       view.notice = `${partner} switched to ${STYLES[state.style_notice.style].label}.`;
     }
     if (state.phase === "choosing") {
-      view.start = {
-        styles: (state.styles || ["race", "team"]).map((value) => ({
-          value, label: STYLES[value].label, about: STYLES[value].about, selected: value === state.style,
-        })),
-      };
+      view.start = screens.choiceView(state, names);
       return view;
     }
-    const where = `Round ${state.round} of ${state.rounds} · ${state.number}/${state.total}`;
-    view.bar = team
-      ? `${where} · Team ${state.team_score}${best ? ` · Best ${best}` : ""}`
-      : `${where} · You ${state.my_score} · ${partner} ${state.partner_score}`;
+    // Where you are (small), and the scores (what matters most) under it.
+    view.where = `Round ${state.round} of ${state.rounds} · ${state.number}/${state.total}`;
+    view.scores = team
+      ? `Team ${state.team_score}${best ? ` · Best ${best}` : ""}`
+      : `You ${state.my_score} · ${partner} ${state.partner_score}`;
+    view.bar = `${view.where} · ${view.scores}`;
     if (state.phase === "ready") {
-      const ready = state.ready || {};
-      view.ready = {
-        previous: state.previous ? `Last one: ${state.previous.emoji} ${state.previous.answer}` : "",
-        mine: Boolean(ready.mine),
-        status: ready.mine ? `Waiting for ${partner}…` : ready.partner ? `${partner} is ready.` : "",
-        confirm: `Start without ${partner}? The timer starts now.`,
-      };
+      view.ready = screens.readyView(state, partner);
       return view;
     }
     if (state.phase === "round_over") {
-      view.end = roundEnd(state, partner, team, best);
+      view.end = screens.endView(state, names, best);
       return view;
     }
     const current = state.current;
@@ -87,7 +81,7 @@
     if (state.final) view.final = "Final puzzle: double points!";
     if (state.on_fire) view.streak = `🔥 ${state.streak} in a row`;
     if (state.phase === "reveal") {
-      view.reveal = reveal(state, partner, team);
+      view.reveal = screens.revealView(state, partner);
       return view;
     }
     view.guesses = guessLines(state.guesses, partner, team);
@@ -119,64 +113,6 @@
     view.partnerStatus = [mine, theirs].filter(Boolean).join(" ");
     if (state.partner_on_fire) view.streak = [view.streak, `${partner} 🔥`].filter(Boolean).join(" · ");
     return view;
-  }
-
-  function reveal(state, partner, team) {
-    const o = state.outcome || {};
-    const lines = [];
-    if (team) {
-      if (o.solved_by) lines.push(`${o.solved_by === "you" ? "You" : partner} got it: team +${o.team_points}`);
-      else lines.push("Not this time.");
-    } else if (o.solved && o.solved.length) {
-      for (const s of o.solved) {
-        const points = s.who === "you" ? o.my_points : o.partner_points;
-        lines.push(`${s.who === "you" ? "You" : partner} got it${s.place === 1 ? " first" : " too"}: +${points}`);
-      }
-    } else {
-      lines.push("Nobody got it.");
-    }
-    const ready = state.ready || {};
-    return {
-      title: o.timed_out ? "Time's up!" : "The answer",
-      answer: o.answer || "",
-      lines,
-      next: ready.mine ? `Waiting for ${partner}…` : "Next",
-    };
-  }
-
-  function roundEnd(state, partner, team, best) {
-    const last = state.round >= state.rounds;
-    const end = {
-      title: `Round ${state.round} of ${state.rounds} done`,
-      results: (state.results || []).map((r) => {
-        if (team) return `${r.emoji} ${r.answer}: ${r.team_points ? `+${r.team_points}` : "–"}`;
-        return `${r.emoji} ${r.answer}: you +${r.my_points} · ${partner} +${r.partner_points}`;
-      }),
-      winner: "", score: "", celebrate: "", game: "",
-      button: last ? { action: "new_game", label: "New game" } : { action: "next_round", label: "Next round" },
-    };
-    if (team) {
-      end.score = `Round score: ${state.team_score}`;
-      end.winner = state.new_best ? "New best!" : best ? `Your best round: ${best}` : "";
-      end.celebrate = state.new_best ? "new_best" : "";
-      if (last) {
-        end.game = `Game total: ${state.team_total}. Well played, together!`;
-        end.celebrate = state.new_best ? "new_best game_done" : "game_done";
-      }
-    } else {
-      end.score = `You ${state.my_score} · ${partner} ${state.partner_score}`;
-      end.winner = state.round_winner === "you" ? `You win round ${state.round}!`
-        : state.round_winner === "partner" ? `${partner} wins round ${state.round}!` : "It's a tie!";
-      end.celebrate = state.round_winner === "you" ? "round_won" : "";
-      if (last) {
-        const totals = state.totals || {};
-        end.game = state.game_winner === "you" ? "You win the game!"
-          : state.game_winner === "partner" ? `${partner} wins the game!` : "It's a tie!";
-        end.game += ` You ${totals.mine} · ${partner} ${totals.partner}`;
-        end.celebrate = state.game_winner === "partner" ? "" : "game_won";
-      }
-    }
-    return end;
   }
 
   // A guess that came back "stale" (the other player acted at the same

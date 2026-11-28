@@ -118,10 +118,20 @@
         letter-spacing: 4px;
         line-height: 1.3;
       }
-      /* Compact, so the emoji, the timer, the scores and the guess box fit on
-         a phone, and stay in view with the keyboard open. */
-      body[data-game="emoji_decoder"] #mode-title {
-        margin-bottom: 8px;
+      /* Emoji Decoder, one screen at a time (owner, 2026-11-28): only its own
+         page hides or moves anything. The mode's name shows in the banner
+         already; Switch Mode and Reset live in its ⋯ menu; the card shows
+         only while a puzzle is being guessed; and the chat button never
+         covers a button. */
+      body[data-game="emoji_decoder"] {
+        padding-bottom: 96px;
+      }
+      body[data-game="emoji_decoder"] #mode-title,
+      body[data-game="emoji_decoder"] .buttons,
+      body[data-game="emoji_decoder"]:not([data-emoji-screen="game"]) #flip-container,
+      body[data-game="emoji_decoder"]:not([data-emoji-screen="game"]) #card-kind,
+      body[data-game="emoji_decoder"]:not([data-emoji-screen="game"]) #emoji-final {
+        display: none;
       }
       body[data-game="emoji_decoder"] .flip-container {
         height: clamp(130px, 40vw, 180px);
@@ -135,7 +145,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         margin: 0 0 8px;
         font-size: 14px;
         color: #ddd;
@@ -145,8 +155,19 @@
         display: none;
       }
       #emoji-bar {
+        flex: 1;
         margin: 0;
         overflow-wrap: anywhere;
+      }
+      #emoji-where {
+        display: block;
+        font-size: 13px;
+        color: #aaa;
+      }
+      #emoji-scores {
+        display: block;
+        font-size: 17px;
+        color: #fff;
       }
       #emoji-timer {
         margin: 0;
@@ -158,7 +179,9 @@
         font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
-      #emojiSoundBtn {
+      #emojiSoundBtn,
+      #emojiHelpBtn,
+      #emojiMenuBtn {
         flex: none;
         min-width: 44px;
         min-height: 44px;
@@ -217,31 +240,93 @@
         border-color: var(--accent);
         color: #fff;
       }
+      /* A screen of its own: what matters in the middle, its one main
+         button low down, in reach of a thumb. */
+      .emoji-screen {
+        display: flex;
+        flex-direction: column;
+        min-height: 60vh;
+      }
+      #emoji-game {
+        min-height: 0;
+      }
+      .emoji-moment {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+      }
+      .emoji-moment h2 {
+        margin: 6px 0;
+      }
+      .emoji-moment-emoji {
+        font-size: 40px;
+        letter-spacing: 4px;
+      }
+      .emoji-actions {
+        margin-top: auto;
+        padding-top: 16px;
+      }
+      /* The main button: the app's filled button (as on the offline page). */
+      .emoji-primary {
+        width: 100%;
+        min-height: 48px;
+        padding: 14px 32px;
+        background: #ff4c61;
+        border: none;
+        border-radius: 12px;
+        color: #fff;
+        font: inherit;
+        font-size: 16px;
+      }
+      #emoji-panel .answer-row .emoji-primary {
+        width: auto;
+        padding: 14px 22px;
+      }
+      .emoji-actions .warning-buttons button,
+      .emoji-actions > .secondary {
+        width: 100%;
+        min-height: 44px;
+        margin-top: 10px;
+      }
+      .emoji-link {
+        display: block;
+        width: fit-content; /* Only as wide as its words: never under the chat button. */
+        margin: 0 auto;
+        padding: 0 12px;
+        min-height: 44px;
+        line-height: 44px;
+        text-align: center;
+        color: var(--accent);
+        font-size: 14px;
+      }
+      /* The two ways to play: the game menu's tiles. */
       #emoji-styles {
         border: none;
         padding: 0;
         margin: 0;
         display: grid;
-        gap: 8px;
-      }
-      #emoji-styles legend {
-        margin-bottom: 8px;
-        color: #ddd;
+        gap: 12px;
       }
       #emoji-panel label.emoji-style {
         display: flex;
-        gap: 10px;
+        gap: 12px;
         align-items: flex-start;
         margin: 0;
-        padding: 12px;
-        border: 1px solid var(--border);
-        border-radius: 12px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
         cursor: pointer;
-        font-size: 15px;
+        font-size: 16px;
+        font-weight: 600;
         color: #fff;
+        text-align: left;
       }
-      label.emoji-style:has(input:checked) {
+      #emoji-panel label.emoji-style:has(input:checked) {
         border-color: var(--accent);
+        background: rgba(255, 76, 97, 0.15);
       }
       label.emoji-style input {
         width: 20px;
@@ -251,33 +336,53 @@
       }
       label.emoji-style small {
         display: block;
-        margin-top: 2px;
+        margin-top: 4px;
         color: #aaa;
-        font-size: 13px;
+        font-size: 14px;
+        font-weight: 400;
+      }
+      #emoji-picked {
+        color: #ddd;
+        font-size: 14px;
       }
       #emoji-reveal h3,
-      #emoji-ready h3,
       #emoji-end h3 {
         margin: 0;
         color: var(--accent);
         font-size: 16px;
       }
-      #emoji-reveal-answer {
-        font-size: 20px;
-        font-weight: 600;
-      }
       #emoji-reveal ul,
-      #emoji-results {
+      #emoji-results,
+      #emoji-end-rounds {
         margin: 8px 0 0;
         padding-left: 20px;
         color: #ddd;
-        font-size: 14px;
+        font-size: 15px;
+        text-align: left;
       }
-      #emoji-panel .answer-box > button,
-      #emoji-end > button,
-      #emoji-start > button {
+      #emoji-reveal ul {
+        list-style: none;
+        padding: 0;
+        text-align: center;
+      }
+      #emoji-end details {
+        margin-top: 12px;
+        text-align: left;
+      }
+      /* The ⋯ menu: the page's dialog, its buttons one under another. */
+      #emoji-menu .warning-buttons {
+        flex-direction: column;
+      }
+      #emoji-menu button {
+        flex: none;
         width: 100%;
-        margin-top: 10px;
+        min-height: 48px;
+      }
+      #emoji-end summary {
+        min-height: 44px;
+        padding: 12px 0;
+        cursor: pointer;
+        color: #ddd;
       }
       .buttons {
         margin-top: 25px;
@@ -357,14 +462,17 @@
         padding: 8px;
         cursor: pointer;
       }
-      #guide-modal {
+      #guide-modal,
+      #emoji-howto {
         text-align: center;
       }
-      #guide-modal h3 {
+      #guide-modal h3,
+      #emoji-howto h3 {
         color: var(--accent);
         margin-bottom: 20px;
       }
-      #guide-modal p {
+      #guide-modal p,
+      #emoji-howto p {
         margin: 10px 0;
       }
       #turn-banner {
@@ -655,9 +763,11 @@
     <p id="turn-banner" role="status" hidden></p>
     <p id="card-kind" hidden></p>
     <div id="emoji-top" hidden>
-      <p id="emoji-bar"></p>
+      <p id="emoji-bar"><span id="emoji-where"></span><strong id="emoji-scores"></strong></p>
       <p id="emoji-timer" aria-label="Seconds left" hidden></p>
+      <button type="button" id="emojiHelpBtn" class="secondary" aria-label="How to play">?</button>
       <button type="button" id="emojiSoundBtn" class="secondary" aria-pressed="true">🔊</button>
+      <button type="button" id="emojiMenuBtn" class="secondary" aria-label="Game menu">⋯</button>
     </div>
     <p id="emoji-final" role="status" hidden></p>
 
@@ -745,65 +855,111 @@
 
     <section id="emoji-panel" aria-label="Emoji Decoder" hidden>
       <p id="emoji-notice" class="answer-box" role="status" hidden></p>
-      <div id="emoji-start" hidden>
+      <section id="emoji-choose" class="emoji-screen" hidden>
+        <h2>How do you want to play?</h2>
+        <p class="help-text">You both see the pick. Either of you can start.</p>
         <fieldset id="emoji-styles">
-          <legend>How do you want to play? You both see the choice.</legend>
+          <legend class="visually-hidden">How do you want to play?</legend>
           <label class="emoji-style"><input type="radio" name="emoji-style" value="race" />
-            <span>Race<small>Race each other. First to solve it scores most.</small></span></label>
+            <span>Race<small>Play against each other. First to solve it scores most.</small></span></label>
           <label class="emoji-style"><input type="radio" name="emoji-style" value="team" />
-            <span>Team up<small>Solve them together and beat your best round.</small></span></label>
+            <span>Team up<small>Play together. Share the tries and beat your best round.</small></span></label>
         </fieldset>
-        <button type="button" id="emojiStartBtn">Start</button>
-      </div>
-      <form id="emoji-form" hidden>
-        <label for="emoji-guess" id="emoji-guess-label" data-race="Your guess. Your {{ mate }} never sees it."
-               data-team="Your guess. Your {{ mate }} sees it: you're a team.">Your guess.</label>
-        <div class="answer-row">
-          <input type="text" id="emoji-guess" maxlength="100" autocomplete="off" autocapitalize="off"
-                 spellcheck="false" enterkeyhint="send" />
-          <button type="submit" id="emojiGuessBtn">Guess</button>
+        <p id="emoji-picked" role="status"></p>
+        <div class="emoji-actions">
+          <button type="button" id="emojiStartBtn" class="emoji-primary">Start</button>
+          <a class="emoji-link" href="{{ space_url }}modes/">Back to games</a>
         </div>
-        <span id="emoji-tries"></span>
-      </form>
-      <ul id="emoji-guesses" aria-label="Guesses"></ul>
-      <p id="emoji-partner" role="status"></p>
-      <p id="emoji-streak"></p>
-      <p id="emoji-hint" class="answer-box" hidden></p>
-      <div class="warning-buttons">
-        <button type="button" id="emojiHintBtn" class="secondary" hidden>Hint</button>
-        <button type="button" id="emojiGiveUpBtn" class="secondary" hidden>Give up</button>
-      </div>
-      <div id="emoji-reveal" class="answer-box" role="status" hidden>
-        <h3 id="emoji-reveal-title"></h3>
-        <p id="emoji-reveal-answer"></p>
-        <ul id="emoji-reveal-lines"></ul>
-        <button type="button" id="emojiNextBtn">Next</button>
-      </div>
-      <div id="emoji-ready" class="answer-box" hidden>
-        <h3>Ready?</h3>
-        <p id="emoji-ready-previous"></p>
-        <p id="emoji-ready-status" role="status"></p>
+      </section>
+      <section id="emoji-game" class="emoji-screen" hidden>
+        <form id="emoji-form">
+          <label for="emoji-guess" id="emoji-guess-label" data-race="Your guess. Your {{ mate }} never sees it."
+                 data-team="Your guess. Your {{ mate }} sees it: you're a team.">Your guess.</label>
+          <div class="answer-row">
+            <input type="text" id="emoji-guess" maxlength="100" autocomplete="off" autocapitalize="off"
+                   spellcheck="false" enterkeyhint="send" />
+            <button type="submit" id="emojiGuessBtn" class="emoji-primary">Guess</button>
+          </div>
+          <span id="emoji-tries"></span>
+        </form>
+        <ul id="emoji-guesses" aria-label="Guesses"></ul>
+        <p id="emoji-partner" role="status"></p>
+        <p id="emoji-streak"></p>
+        <p id="emoji-hint" class="answer-box" hidden></p>
         <div class="warning-buttons">
-          <button type="button" id="emojiReadyBtn">Ready</button>
+          <button type="button" id="emojiHintBtn" class="secondary" hidden>Hint</button>
+          <button type="button" id="emojiGiveUpBtn" class="secondary" hidden>Give up</button>
+        </div>
+      </section>
+      <section id="emoji-reveal" class="emoji-screen" role="status" hidden>
+        <div class="emoji-moment">
+          <p id="emoji-reveal-emoji" class="emoji-moment-emoji"></p>
+          <h3 id="emoji-reveal-title"></h3>
+          <h2 id="emoji-reveal-answer"></h2>
+          <ul id="emoji-reveal-lines"></ul>
+          <p id="emoji-reveal-streak"></p>
+        </div>
+        <div class="emoji-actions">
+          <button type="button" id="emojiNextBtn" class="emoji-primary">Next</button>
+        </div>
+      </section>
+      <section id="emoji-ready" class="emoji-screen" hidden>
+        <div class="emoji-moment">
+          <h2>Ready?</h2>
+          <p>The timer starts when you're both ready.</p>
+          <p id="emoji-ready-previous" class="answer-box"></p>
+          <p id="emoji-ready-status" role="status"></p>
+        </div>
+        <div class="emoji-actions">
+          <button type="button" id="emojiReadyBtn" class="emoji-primary">I'm ready</button>
           <button type="button" id="emojiAloneBtn" class="secondary">Start without them</button>
         </div>
-      </div>
-      <div id="emoji-end" hidden>
-        <h3 id="emoji-end-title"></h3>
-        <p id="emoji-end-winner" role="status"></p>
-        <p id="emoji-end-score"></p>
-        <p id="emoji-end-game"></p>
-        <ol id="emoji-results"></ol>
-        <button type="button" id="emojiEndBtn"></button>
-      </div>
-      <div id="emoji-confirm" class="answer-box" role="alertdialog" aria-labelledby="emoji-confirm-text" hidden>
-        <p id="emoji-confirm-text"></p>
-        <div class="warning-buttons">
-          <button type="button" id="emojiConfirmYes">Yes</button>
-          <button type="button" id="emojiConfirmNo" class="secondary">Cancel</button>
+      </section>
+      <section id="emoji-end" class="emoji-screen" hidden>
+        <div class="emoji-moment">
+          <p id="emoji-end-emoji" class="emoji-moment-emoji">🎉</p>
+          <h3 id="emoji-end-title"></h3>
+          <h2 id="emoji-end-winner" role="status"></h2>
+          <p id="emoji-end-score"></p>
+          <ul id="emoji-end-rounds" class="answer-box"></ul>
+          <details id="emoji-end-details">
+            <summary>See every puzzle</summary>
+            <ol id="emoji-results"></ol>
+          </details>
         </div>
-      </div>
+        <div class="emoji-actions">
+          <button type="button" id="emojiEndBtn" class="emoji-primary"></button>
+          <div id="emoji-end-more"></div>
+        </div>
+      </section>
     </section>
+
+    {% if style_rules %}
+      <dialog id="emoji-howto" aria-labelledby="emoji-howto-title">
+        <h3 id="emoji-howto-title">How to play</h3>
+        {% for style, lines in style_rules.items %}
+          <div data-rules="{{ style }}" hidden>
+            {% for line in lines %}<p>{{ line }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+        <button type="button" id="emojiHowToOk" class="emoji-primary">Got it</button>
+      </dialog>
+      <dialog id="emoji-menu" aria-label="Game menu">
+        <div class="warning-buttons">
+          <button type="button" id="emojiMenuHowTo">How to play</button>
+          <button type="button" id="emojiMenuReset">Start over and change how you play</button>
+          <button type="button" id="emojiMenuGames">Switch game</button>
+          <button type="button" id="emojiMenuClose" class="secondary">Close</button>
+        </div>
+      </dialog>
+    {% endif %}
+    <dialog id="emoji-confirm" aria-labelledby="emoji-confirm-text">
+      <p id="emoji-confirm-text"></p>
+      <div class="warning-buttons">
+        <button type="button" id="emojiConfirmYes" class="emoji-primary">Yes</button>
+        <button type="button" id="emojiConfirmNo" class="secondary">Cancel</button>
+      </div>
+    </dialog>
 
     <div id="next-warning" class="answer-box" role="alertdialog" aria-labelledby="next-warning-text" hidden>
       <p id="next-warning-text"></p>
@@ -893,6 +1049,7 @@
     <script src="{% static 'js/card.js' %}"></script>
     <script src="{% static 'js/prompt-form.js' %}"></script>
     <script src="{% static 'js/turn-answers.js' %}"></script>
+    <script src="{% static 'js/play-style-screens.js' %}"></script>
     <script src="{% static 'js/emoji-decoder.js' %}"></script>
     {% if game == "emoji_decoder" %}
       <script src="{% static 'js/sound/engine.js' %}"></script>
@@ -1160,7 +1317,9 @@
         },
       });
 
-      // Emoji Decoder, in Race or Team up (static/js/emoji-decoder.js). The
+      // Emoji Decoder, in Race or Team up (static/js/emoji-decoder.js), one
+      // screen at a time (static/js/play-style-screens.js): how to play, the
+      // game, the reveal, Ready?, the round's end and the game's end. The
       // server keeps the time and decides everything; the answer arrives only
       // at the reveal, and in Race the other player's guesses and hint never
       // arrive. This page counts the server's timer down and nudges the server
@@ -1173,23 +1332,35 @@
       const emojiGiveUpBtn = document.getElementById("emojiGiveUpBtn");
       const emojiTimer = document.getElementById("emoji-timer");
       const emojiConfirm = document.getElementById("emoji-confirm");
+      const EMOJI_SCREENS = { choose: "emoji-choose", game: "emoji-game", reveal: "emoji-reveal",
+        ready: "emoji-ready", round_end: "emoji-end", game_end: "emoji-end" };
       let emojiState = null;
       let emojiMessage = null;
+      let emojiScreen = null;
       let emojiOffset = 0; // The server's clock minus this page's.
       let emojiNudged = null; // The deadline already nudged about.
       let emojiConfirmed = null; // What "Yes" does in the confirm box,
       let emojiConfirmKind = null; // and which question it is.
+      let emojiStartAfterHowTo = false; // Start once "How to play" is read.
+      let emojiFromChoice = false; // This game was started from the choice screen, seen here.
       let pendingGuess = null; // { id, text, card, stale } until the server answers.
 
       function emojiEl(id) {
         return document.getElementById(id);
       }
 
+      function emojiStorage() {
+        try {
+          return window.localStorage;
+        } catch (e) {
+          return null;
+        }
+      }
+
       // Game sounds (static/js/sound/): Emoji Decoder's own set; on by default,
       // off kept on this device; nothing until the first tap.
       const emojiSound = decoding && window.meYouSound
-        ? window.meYouSound.createSoundEngine({ storage: (() => { try { return window.localStorage; } catch (e) { return null; } })() })
-        : null;
+        ? window.meYouSound.createSoundEngine({ storage: emojiStorage() }) : null;
       const emojiCues = decoding && window.playStyleSound ? window.playStyleSound.createCueTracker()
         : { next: () => [], rebase() {} };
       const emojiMusic = {}; // On-pace's memory, between ticks.
@@ -1217,7 +1388,6 @@
 
       if (decoding) {
         emojiPanel.hidden = false;
-        emojiEl("emoji-top").hidden = false;
         for (const id of ["nextBtn", "addBtn", "remaining-counter"]) emojiEl(id).hidden = true;
         setInterval(emojiTick, 250);
         // With a phone's keyboard open: the puzzle from its top (the timer and
@@ -1230,22 +1400,62 @@
         };
         emojiGuess.addEventListener("focus", () => setTimeout(keepGuessInView, 300));
         if (window.visualViewport) window.visualViewport.addEventListener("resize", keepGuessInView);
+
+        // "How to play": the first time on this device, for the style being
+        // played; "?" or the ⋯ menu opens it again.
+        const showHowTo = (startAfter) => {
+          const style = emojiState ? emojiState.style : "race";
+          for (const rules of document.querySelectorAll("#emoji-howto [data-rules]")) {
+            rules.hidden = rules.dataset.rules !== style;
+          }
+          emojiStartAfterHowTo = startAfter;
+          emojiEl("emoji-howto").showModal();
+        };
+        emojiEl("emojiHowToOk").addEventListener("click", () => {
+          window.playStyleScreens.markHowTo(emojiStorage(), game);
+          emojiEl("emoji-howto").close();
+          if (emojiStartAfterHowTo) room.act("start");
+          emojiStartAfterHowTo = false;
+        });
+        emojiEl("emojiStartBtn").addEventListener("click", () => {
+          if (window.playStyleScreens.seenHowTo(emojiStorage(), game)) room.act("start");
+          else showHowTo(true);
+        });
+        emojiEl("emojiHelpBtn").addEventListener("click", () => showHowTo(false));
+        window.emojiShowHowTo = showHowTo;
+
+        // The ⋯ menu: how to play, start over (back to "How do you want to
+        // play?"), or another game. Nothing of the setup on the game screen.
+        const menu = emojiEl("emoji-menu");
+        emojiEl("emojiMenuBtn").addEventListener("click", () => menu.showModal());
+        emojiEl("emojiMenuClose").addEventListener("click", () => menu.close());
+        emojiEl("emojiMenuHowTo").addEventListener("click", () => {
+          menu.close();
+          showHowTo(false);
+        });
+        emojiEl("emojiMenuReset").addEventListener("click", () => {
+          menu.close();
+          emojiAsk("Start over? You'll both go back to round 1 and can pick Race or Team up again.",
+            () => room.act("reset"));
+        });
+        emojiEl("emojiMenuGames").addEventListener("click", () => {
+          window.location.href = "{{ space_url }}modes/";
+        });
       }
 
       function emojiAsk(text, yes, kind = null) {
         emojiEl("emoji-confirm-text").textContent = text;
         emojiConfirmed = yes;
         emojiConfirmKind = kind;
-        emojiConfirm.hidden = false;
-        emojiEl("emojiConfirmYes").focus();
+        emojiConfirm.showModal();
       }
       emojiEl("emojiConfirmYes").addEventListener("click", () => {
-        emojiConfirm.hidden = true;
+        emojiConfirm.close();
         if (emojiConfirmed) emojiConfirmed();
         emojiConfirmed = emojiConfirmKind = null;
       });
       emojiEl("emojiConfirmNo").addEventListener("click", () => {
-        emojiConfirm.hidden = true;
+        emojiConfirm.close();
         emojiConfirmed = emojiConfirmKind = null;
       });
 
@@ -1264,7 +1474,6 @@
       for (const input of document.querySelectorAll('input[name="emoji-style"]')) {
         input.addEventListener("change", () => room.act("style", { style: input.value }));
       }
-      emojiEl("emojiStartBtn").addEventListener("click", () => room.act("start"));
       emojiHintBtn.addEventListener("click", () => {
         if (emojiState && emojiState.current) room.act("hint", { card: emojiState.current.key });
       });
@@ -1279,6 +1488,13 @@
           "alone");
       });
       emojiEl("emojiEndBtn").addEventListener("click", (e) => room.act(e.currentTarget.dataset.action));
+
+      // The game's end, besides New game: another way to play (back to the
+      // choice; the game is over, so nothing to confirm), or another game.
+      function emojiEndMore(action) {
+        if (action === "change") room.act("reset");
+        else window.location.href = "{{ space_url }}modes/";
+      }
 
       // The timer, from the server's deadline; at 0 the page nudges the
       // server, which settles the puzzle (or the reveal) itself.
@@ -1304,11 +1520,20 @@
         }
       }
 
+      function emojiList(id, lines) {
+        emojiEl(id).replaceChildren(...lines.map((line) => {
+          const item = document.createElement("li");
+          item.textContent = line;
+          return item;
+        }));
+      }
+
       function renderEmoji(message) {
         const state = message.state;
         const names = message.names || {};
         emojiOffset = window.emojiDecoder.clockOffset(message.now, Date.now());
         const previousKey = emojiState && emojiState.current ? emojiState.current.key : null;
+        const previousScreen = emojiScreen;
         emojiState = state;
         emojiMessage = message;
         if (pendingGuess) {
@@ -1325,28 +1550,49 @@
           }
         }
         const view = window.emojiDecoder.panel(state, names, message.best_round);
-        if (emojiSound) for (const cue of emojiCues.next(message)) emojiSound.play(cue.cue, cue);
+        for (const cue of emojiCues.next(message)) {
+          if (emojiSound) emojiSound.play(cue.cue, cue);
+        }
+
+        // One screen at a time.
+        emojiScreen = view.screen;
+        document.body.dataset.emojiScreen = view.screen;
+        for (const id of new Set(Object.values(EMOJI_SCREENS))) emojiEl(id).hidden = id !== EMOJI_SCREENS[view.screen];
+        // The game's bar (round, scores, ?, mute, ⋯) only while it's being played:
+        // the choice, and a round's or the game's end, have their own.
+        emojiEl("emoji-top").hidden = ["choose", "round_end", "game_end"].includes(view.screen);
+        // Someone who hasn't seen "How to play" here: when the game starts
+        // without their tap (the other started it), it opens then.
+        if (previousScreen === "choose" && view.screen === "game" && !emojiEl("emoji-howto").open
+            && !window.playStyleScreens.seenHowTo(emojiStorage(), game)) {
+          window.emojiShowHowTo(false);
+        }
+
         if (state.current && state.current.key !== previousKey) {
           emojiGuess.value = "";
           cardFront.classList.add("emoji-face");
           card.showMessage(view.emoji); // Face up at once: the timer is running.
         } else if (!state.current) {
           cardFront.classList.remove("emoji-face");
-          card.showMessage(state.phase === "ready" ? "Ready?" : state.phase === "round_over" ? "🎉" : "Emoji Decoder");
         }
-        emojiEl("emoji-bar").textContent = view.bar || "Emoji Decoder";
+        emojiEl("emoji-where").textContent = view.where || "Emoji Decoder";
+        emojiEl("emoji-scores").textContent = view.scores;
         cardKind.textContent = view.kind;
         cardKind.hidden = !view.kind;
         emojiEl("emoji-final").textContent = view.final;
         emojiEl("emoji-final").hidden = !view.final;
         emojiEl("emoji-notice").textContent = view.notice;
-        emojiEl("emoji-notice").hidden = !view.notice;
+        // "Ben switched to Team up": only for someone who didn't see the choice
+        // screen (away when the other started over); the rest saw it live there.
+        if (view.screen === "choose") emojiFromChoice = true;
+        else if (previousScreen === null) emojiFromChoice = false;
+        emojiEl("emoji-notice").hidden = !view.notice || view.screen === "choose" || emojiFromChoice;
 
-        emojiEl("emoji-start").hidden = !view.start;
         if (view.start) {
           for (const input of document.querySelectorAll('input[name="emoji-style"]')) {
             input.checked = view.start.styles.some((s) => s.value === input.value && s.selected);
           }
+          emojiEl("emoji-picked").textContent = view.start.live;
         }
 
         const label = emojiEl("emoji-guess-label");
@@ -1368,44 +1614,54 @@
         emojiGiveUpBtn.textContent = view.giveUp;
         emojiGiveUpBtn.hidden = !view.giveUp;
 
-        emojiEl("emoji-reveal").hidden = !view.reveal;
         if (view.reveal) {
+          emojiEl("emoji-reveal-emoji").textContent = view.emoji;
           emojiEl("emoji-reveal-title").textContent = view.reveal.title;
           emojiEl("emoji-reveal-answer").textContent = view.reveal.answer;
-          emojiEl("emoji-reveal-lines").replaceChildren(...view.reveal.lines.map((line) => {
-            const item = document.createElement("li");
-            item.textContent = line;
-            return item;
-          }));
+          emojiList("emoji-reveal-lines", view.reveal.lines);
+          emojiEl("emoji-reveal-streak").textContent = view.streak;
           emojiEl("emojiNextBtn").textContent = view.reveal.next;
           emojiEl("emojiNextBtn").disabled = Boolean(state.ready && state.ready.mine);
         }
         keyMoment("emoji-phase", state.phase, "reveal"); // A pulse at each reveal (phones that can).
 
-        emojiEl("emoji-ready").hidden = !view.ready;
         if (view.ready) {
           emojiEl("emoji-ready-previous").textContent = view.ready.previous;
+          emojiEl("emoji-ready-previous").hidden = !view.ready.previous;
           emojiEl("emoji-ready-status").textContent = view.ready.status;
           emojiEl("emojiReadyBtn").disabled = view.ready.mine;
+          emojiEl("emojiAloneBtn").textContent = `Start without ${names.partner || "them"}`;
         }
 
-        emojiEl("emoji-end").hidden = !view.end;
         if (view.end) {
+          const gameEnd = view.screen === "game_end";
+          emojiEl("emoji-end-emoji").textContent = gameEnd ? "🏆" : "🎉";
           emojiEl("emoji-end-title").textContent = view.end.title;
-          emojiEl("emoji-end-winner").textContent = view.end.winner;
+          emojiEl("emoji-end-winner").textContent = (gameEnd ? view.end.game : view.end.winner) || view.end.score;
           emojiEl("emoji-end-score").textContent = view.end.score;
-          emojiEl("emoji-end-game").textContent = view.end.game;
-          emojiEl("emoji-end-game").hidden = !view.end.game;
-          emojiEl("emoji-results").replaceChildren(...view.end.results.map((line) => {
-            const item = document.createElement("li");
-            item.textContent = line;
-            return item;
-          }));
+          emojiList("emoji-end-rounds", gameEnd ? view.end.rounds : []);
+          emojiEl("emoji-end-rounds").hidden = !gameEnd;
+          emojiList("emoji-results", view.end.results);
+          emojiEl("emoji-end-details").hidden = !view.end.results.length;
           emojiEl("emojiEndBtn").textContent = view.end.button.label;
           emojiEl("emojiEndBtn").dataset.action = view.end.button.action;
+          // The other ways on: links, as "Back to games" on the choice screen.
+          emojiEl("emoji-end-more").replaceChildren(...view.end.more.map((item) => {
+            const link = document.createElement("a");
+            link.className = "emoji-link";
+            link.textContent = item.label;
+            link.href = item.action === "games" ? "{{ space_url }}modes/" : "#";
+            if (item.action !== "games") {
+              link.addEventListener("click", (e) => {
+                e.preventDefault();
+                emojiEndMore(item.action);
+              });
+            }
+            return link;
+          }));
         }
-        if (emojiConfirmKind === "alone" && state.phase !== "ready") {
-          emojiConfirm.hidden = true; // They're both here now, or it started.
+        if (emojiConfirmKind === "alone" && state.phase !== "ready" && emojiConfirm.open) {
+          emojiConfirm.close(); // They're both here now, or it started.
           emojiConfirmed = emojiConfirmKind = null;
         }
         emojiTick();
@@ -1876,6 +2132,7 @@
 
       // Show guide on first visit
       function showGuide() {
+        if (decoding) return; // Emoji Decoder has its own "How to play".
         const hasSeenGuide = localStorage.getItem("hasSeenGuide");
         if (!hasSeenGuide) {
           document.getElementById("guide-modal").showModal();

@@ -126,6 +126,34 @@ class StartTests(SimpleTestCase):
         with self.assertRaises(ActionInvalid):
             GAME.apply(GAME.start(cards, seed=1), "style", 1, cards, payload={"style": "solo"}, now=T0)
 
+    def test_each_player_sees_who_picked_the_style(self):
+        cards = bank()
+        state = GAME.start(cards, seed=1)
+        self.assertIsNone(GAME.view(state, 1)["style_by"])  # The default: nobody has picked yet.
+        state = GAME.apply(state, "style", 2, cards, payload={"style": "team"}, now=T0)
+        self.assertEqual((GAME.view(state, 1)["style_by"], GAME.view(state, 2)["style_by"]), ("partner", "you"))
+        state = GAME.apply(state, "style", 1, cards, payload={"style": "race"}, now=T0)
+        self.assertEqual(GAME.view(state, 2)["style_by"], "partner")
+        state = GAME.apply(state, "reset", 1, cards, now=T0)
+        self.assertIsNone(GAME.view(state, 2)["style_by"])
+
+    def test_the_game_end_has_every_rounds_score(self):
+        play = Play(bank(easy=20, medium=20, hard=20))
+        play.solve(1)
+        play.do(2, "give_up")
+        play.do(1, "next")
+        play.do(2, "next")
+        play.finish_round()
+        play.do(1, "next_round")
+        play.finish_round()
+        self.assertEqual(play.view(2)["rounds_played"], [{"mine": 0, "partner": 2}, {"mine": 0, "partner": 0}])
+        team = Play(bank(easy=20, medium=20, hard=20), style="team")
+        team.solve(2)
+        team.do(1, "next")
+        team.do(2, "next")
+        team.finish_round()
+        self.assertEqual(team.view(1)["rounds_played"], [{"team": 2}])
+
     def test_round_one_is_five_easy_four_medium_one_hard_easiest_first_with_a_timer(self):
         play = Play()
         self.assertEqual(difficulties(play.state, play.cards), ["easy"] * 5 + ["medium"] * 4 + ["hard"])

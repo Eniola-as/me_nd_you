@@ -21,8 +21,14 @@ const team = {
   hint: null, hinted_by: null, gave_up: false, partner_gave_up: false,
 };
 
+test("each state has its own screen", () => {
+  assert.deepEqual(["choosing", "guessing", "reveal", "ready"].map((phase) => panel({ ...race, phase }, names).screen),
+    ["choose", "game", "reveal", "ready"]);
+});
+
 test("the start screen: both styles, the chosen one marked, Race by default", () => {
   const view = panel({ ...race, phase: "choosing", current: null }, names);
+  assert.equal(view.start.live, "Race is picked. Either of you can change it.");
   assert.deepEqual(view.start.styles.map((s) => [s.label, s.selected]), [["Race", true], ["Team up", false]]);
   assert.match(view.start.styles[1].about, /beat your best round/);
   const picked = panel({ ...team, phase: "choosing", current: null }, names);
@@ -36,6 +42,7 @@ test("a Race puzzle: the emoji, the word count, scores, tries and the hint's cos
   assert.equal(view.emoji, "🦁👑");
   assert.equal(view.kind, "Movies · Easy · 2 points · 3 words");
   assert.equal(view.bar, "Round 1 of 3 · 3/10 · You 4 · Ben 2");
+  assert.deepEqual([view.where, view.scores], ["Round 1 of 3 · 3/10", "You 4 · Ben 2"]); // Two lines.
   assert.equal(view.guess.tries, "3 tries left");
   assert.equal(view.hintButton, "Hint (costs 1 point)");
   assert.equal(view.giveUp, "Give up");
@@ -86,6 +93,7 @@ test("a Team up puzzle: shared tries, both players' guesses, one hint, both must
   }, names);
   assert.equal(view.bar, "Round 1 of 3 · 3/10 · Team 7");
   assert.equal(panel(team, names, 24).bar, "Round 1 of 3 · 3/10 · Team 7 · Best 24");
+  assert.equal(panel(team, names, 24).scores, "Team 7 · Best 24");
   assert.equal(view.guess.tries, "4 team tries left");
   assert.deepEqual(view.guesses.map((g) => [g.text, g.mark]), [["You: lion", "✗"], ["Ben: lion kin", "So close!"]]);
   assert.equal(view.hint, "Hint (Ben asked): Disney");
@@ -132,13 +140,14 @@ test("a Race round's end, and the game's", () => {
     ["You win round 1!", "You 9 · Ben 4", "round_won", "Next round"]);
   assert.deepEqual(view.end.results, ["🦁👑 The Lion King: you +2 · Ben +1"]);
   assert.equal(panel({ ...over, round_winner: "tie" }, names).end.winner, "It's a tie!");
+  assert.equal(view.screen, "round_end");
   const last = panel({ ...over, round: 3, game_over: true, game_winner: "tie", totals: { mine: 20, partner: 20 } },
     names);
-  assert.deepEqual([last.end.game, last.end.celebrate, last.end.button],
-    ["It's a tie! You 20 · Ben 20", "game_won", { action: "new_game", label: "New game" }]);
+  assert.deepEqual([last.screen, last.end.game, last.end.score, last.end.celebrate, last.end.button],
+    ["game_end", "It's a tie!", "You 20 · Ben 20", "game_won", { action: "new_game", label: "New game" }]);
   const lost = panel({ ...over, round: 3, game_over: true, game_winner: "partner", totals: { mine: 1, partner: 9 } },
     names);
-  assert.deepEqual([lost.end.game, lost.end.celebrate], ["Ben wins the game! You 1 · Ben 9", ""]);
+  assert.deepEqual([lost.end.game, lost.end.score, lost.end.celebrate], ["Ben wins the game!", "You 1 · Ben 9", ""]);
 });
 
 test("a Team up round's end: a new best, and finishing the game together", () => {
@@ -146,8 +155,9 @@ test("a Team up round's end: a new best, and finishing the game together", () =>
   const view = panel(over, names, 12);
   assert.deepEqual([view.end.score, view.end.winner, view.end.celebrate], ["Round score: 12", "New best!", "new_best"]);
   assert.equal(panel({ ...over, new_best: false }, names, 15).end.winner, "Your best round: 15");
-  const last = panel({ ...over, round: 3, new_best: false, team_total: 30 }, names, 15);
-  assert.deepEqual([last.end.game, last.end.celebrate], ["Game total: 30. Well played, together!", "game_done"]);
+  const last = panel({ ...over, round: 3, game_over: true, new_best: false, team_total: 30 }, names, 15);
+  assert.deepEqual([last.end.game, last.end.score, last.end.celebrate],
+    ["Well played, together!", "Game total: 30", "game_done"]);
 });
 
 test("the timer counts the server's time, whatever this page's clock says", () => {

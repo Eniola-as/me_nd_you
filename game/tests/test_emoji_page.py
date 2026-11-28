@@ -6,10 +6,12 @@ the puzzle is over."""
 import importlib
 import json
 import uuid
+from pathlib import Path
 from unittest import mock
 
 from asgiref.sync import async_to_sync
 from channels.testing import WebsocketCommunicator
+from django.conf import settings
 from django.test import TestCase, TransactionTestCase, override_settings
 
 import me_nd_you.asgi
@@ -29,6 +31,14 @@ class PageTests(TestCase):
         self.space = couple_space(self.ann, self.ben)
         self.client = signed_in(self.ann)
 
+    def questions_page(self):
+        """Questions' play page, in a space of its own (Ann's plays Emoji Decoder)."""
+        cy, dee = make_user("cy@example.com"), make_user("dee@example.com")
+        space = couple_space(cy, dee)
+        response = signed_in(cy).get(f"/s/{space.pk}/play/?mode=questions")
+        self.assertEqual((response.status_code, response.context["game"]), (200, "answer_reveal"))
+        return response.content.decode()
+
     def test_the_menu_has_the_tile_in_couple_and_friends_spaces(self, _):
         self.assertIn('data-mode="emoji"', self.client.get(f"/s/{self.space.pk}/modes/").content.decode())
         friends = couples.create_space(self.ann, FRIENDS)
@@ -39,7 +49,7 @@ class PageTests(TestCase):
         self.assertIn('data-game="emoji_decoder"', html)
         self.assertIn('id="emoji-panel"', html)
         self.assertIn("js/emoji-decoder.js", html)
-        for part in ('id="emoji-start"', 'value="race"', 'value="team"', 'id="emoji-timer"', 'id="emoji-reveal"',
+        for part in ('id="emoji-choose"', 'value="race"', 'value="team"', 'id="emoji-timer"', 'id="emoji-reveal"',
                      'id="emoji-ready"', 'id="emojiAloneBtn"', 'id="emoji-end"', 'id="emoji-confirm"'):
             self.assertIn(part, html)
         self.assertIn('data-team="Your guess. Your partner sees it: you\'re a team."', html)
@@ -54,15 +64,79 @@ class PageTests(TestCase):
                 self.assertNotIn(puzzle.hint, html)
         self.assertEqual(modes.current_mode(self.ann, self.space), "emoji")
 
+    def test_one_screen_for_each_job(self, _):
+        """Owner, 2026-11-28: one main job per screen, with one main button."""
+        from html import unescape
+
+        html = unescape(self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode())
+        choose = html[html.index('id="emoji-choose"'):html.index('id="emoji-game"')]
+        self.assertIn("How do you want to play?", choose)
+        self.assertIn('value="race"', choose)
+        self.assertIn('value="team"', choose)
+        self.assertIn('id="emoji-picked"', choose)  # "Ben picked Team up", live.
+        self.assertIn('id="emojiStartBtn" class="emoji-primary"', choose)
+        self.assertIn(f'href="/s/{self.space.pk}/modes/"', choose)  # Back to games.
+        self.assertNotIn("emoji-guess", choose)  # Nothing of the game on it.
+        for screen in ("emoji-game", "emoji-reveal", "emoji-ready", "emoji-end"):
+            self.assertIn(f'id="{screen}" class="emoji-screen"', html)
+        for button in ("emojiGuessBtn", "emojiNextBtn", "emojiReadyBtn", "emojiEndBtn"):
+            self.assertIn(f'id="{button}" class="emoji-primary"', html)  # One main button each.
+
+    def test_how_to_play_has_the_owners_rules_for_each_style(self, _):
+        from html import unescape
+
+        html = unescape(self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode())
+        how = html[html.index('id="emoji-howto"'):]
+        how = how[:how.index("</dialog>")]
+        for line in ["You both get the same emoji. Type what it means before time runs out.",
+                     "First right gets full points, second right gets half.",
+                     '3 tries each. Hints cost points. "So close!" doesn\'t use a try.',
+                     "The last puzzle of each round is worth double.",
+                     "Solve each emoji together before time runs out.",
+                     "Either of you can type. You share 5 tries and one hint.",
+                     'Hints cost points. "So close!" doesn\'t use a try.',
+                     "The last puzzle is worth double. Beat your best round!"]:
+            self.assertIn(line, how)
+        self.assertIn("Got it", how)
+        self.assertIn("meyou-how-to-play-", (Path(settings.BASE_DIR) / "static" / "js" / "play-style-screens.js")
+                      .read_text(encoding="utf-8"))  # Kept on this device only.
+
+    def test_setup_lives_in_the_menu_not_on_the_game_screen(self, _):
+        html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
+        menu = html[html.index('id="emoji-menu"'):]
+        menu = menu[:menu.index("</dialog>")]
+        for item in ("How to play", "Start over and change how you play", "Switch game"):
+            self.assertIn(item, menu)
+        game = html[html.index('id="emoji-game"'):html.index('id="emoji-reveal"')]
+        for setup in ("Reset", "Switch Mode", "emoji-style"):
+            self.assertNotIn(setup, game)
+        self.assertIn('<dialog id="emoji-confirm"', html)  # Reset asks first, where it can't be missed.
+
+    def test_only_emoji_decoders_page_hides_or_moves_anything(self, _):
+        import re
+
+        html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
+        # Every rule that hides the shared header, title, buttons or card is for this game only.
+        style = "".join(re.findall(r"<style>(.*?)</style>", html, re.S))
+        for rule in re.findall(r"([^{}]+)\{[^{}]*display:\s*none[^{}]*\}", style):
+            for selector in rule.split(","):
+                selector = selector.strip()
+                if any(part in selector for part in ("#mode-title", ".buttons", "#flip-container", "#card-kind")):
+                    self.assertTrue(selector.startswith('body[data-game="emoji_decoder"]'), selector)
+        self.assertRegex(style, r'body\[data-game="emoji_decoder"\] \{\s*padding-bottom: 96px;')  # Room for chat.
+        questions = self.questions_page()
+        for shared in ("Let’s Play!", 'id="mode-title"', 'id="switchBtn"', 'id="resetBtn"', 'id="nextBtn"'):
+            self.assertIn(shared, questions)
+
     def test_game_sounds_only_on_emoji_decoder_with_a_mute_button(self, _):
         html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
         for script in ("js/sound/engine.js", "js/sound/play-style.js", "js/sound/emoji-decoder-set.js"):
             self.assertIn(script, html)
         self.assertIn('id="emojiSoundBtn"', html)
         self.assertIn("emojiCues.rebase()", html)  # A reconnect: nothing plays late.
-        modes.start(self.ann, self.space, "questions")
-        other = self.client.get(f"/s/{self.space.pk}/play/?mode=questions").content.decode()
-        self.assertNotIn("js/sound/", other)  # No other mode gets sound.
+        other = self.questions_page()
+        self.assertNotIn('<script src="/static/js/sound/', other)  # No other mode gets sound.
+        self.assertIn('<script src="/static/js/sound/engine.js"', html)
 
     def test_settings_has_the_game_sounds_switch_for_this_device(self, _):
         html = self.client.get(f"/s/{self.space.pk}/settings/").content.decode()

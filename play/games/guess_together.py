@@ -83,7 +83,7 @@ class GuessTogetherGame:
 
     def _choosing(self, seed, style, used, previous):
         return {
-            "seed": seed, "phase": CHOOSING, "style": style,
+            "seed": seed, "phase": CHOOSING, "style": style, "style_by": None,  # Who picked it (None: the default).
             "previous_style": previous,  # Before a Reset: a change is shown to the other player.
             "style_notice": None, "round": 1, "puzzles": [], "kinds": {}, "index": 0, "used": used,
             "scores": _zeros(), "team": 0, "totals": _zeros(), "team_total": 0, "possible": [],
@@ -142,7 +142,7 @@ class GuessTogetherGame:
             raise ActionInvalid("Pick Race or Team up.")
         previous = state["previous_style"]
         notice = {"by": slot, "style": style} if previous is not None and style != previous else None
-        return dict(state, style=style, style_notice=notice)
+        return dict(state, style=style, style_by=slot, style_notice=notice)
 
     def _round(self, state, cards, number, now, seed, new_game, present=None):
         source = as_source(cards)
@@ -304,6 +304,7 @@ class GuessTogetherGame:
         notice = state["style_notice"]
         view = {
             "style": state["style"], "styles": list(ps.STYLES), "default_style": self.default_style,
+            "style_by": ps.relative(state.get("style_by"), viewer_slot),
             "phase": state["phase"], "round": state["round"], "rounds": ps.ROUNDS_PER_GAME,
             "number": min(state["index"] + 1, len(state["puzzles"])), "total": len(state["puzzles"]),
             "current": state["current"], "seconds": state["seconds"], "deadline": state["deadline"],
@@ -322,6 +323,10 @@ class GuessTogetherGame:
             "game_winner": None,
         }
         who = lambda slot: ps.relative(slot, viewer_slot)  # noqa: E731
+        # Each finished round's score, for the game's end.
+        view["rounds_played"] = [
+            {"team": r["team"]} if team else {"mine": r["scores"][mine], "partner": r["scores"][theirs]}
+            for r in state["round_scores"]]
         if team:
             view.update(
                 team_score=state["team"], team_total=state["team_total"], streak=state["team_streak"],

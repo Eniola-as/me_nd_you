@@ -23,6 +23,7 @@ from couples.models import FRIENDS
 from game.levels import SWEET
 from notifications import services as notifications
 from play import comfort, history, modes
+from play.games import get_game
 from play.services import add_custom_card
 
 from .models import CustomQuestion
@@ -199,8 +200,11 @@ def play_page(request):
     for kind in (notifications.ANSWERED, notifications.REVEALED, *notifications.TURN_KINDS,
                  notifications.MODE_SWITCHED):
         notifications.mark_read(request.user, kind=kind, couple_id=request.space.pk, mode=mode)
+    game = modes.MODE_GAMES[mode]
+    # A Race / Team up game's "How to play", for each style (play.games.play_style).
+    rules = getattr(get_game(game), "rules", None)
     return render(request, "game/play.html", {**modes.page_context(request.user, request.space),
-                                              "game": modes.MODE_GAMES[mode]})
+                                              "game": game, "style_rules": rules})
 
 
 @require_GET
