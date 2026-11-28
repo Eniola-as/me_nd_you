@@ -70,7 +70,7 @@ class SpaceCustomQuestionTests(TestCase):
     def test_non_member_cannot_add(self):
         outsider = Client(enforce_csrf_checks=True)
         outsider.force_login(make_user("solo@example.com"))
-        outsider.get("/space/")
+        outsider.get("/spaces/")  # Sets the CSRF cookie.
         response = outsider.post(add_url(self.couple), {"text": "Mine?", "mode": "questions"},
                                  content_type="application/json", HTTP_X_CSRFTOKEN=outsider.cookies["csrftoken"].value)
         self.assertEqual(response.status_code, 404)  # As if there were no such space.

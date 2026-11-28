@@ -1,0 +1,41 @@
+{% extends "accounts/base.html" %}
+{% block title %}Your spaces{% endblock %}
+{% block content %}
+  {% include "accounts/_verify_banner.html" %}
+  <h1>Your spaces</h1>
+  <p class="links">
+    Signed in as {{ user.display_name|default:user.email }} · <a href="/settings/">Settings</a>
+  </p>
+  {% if not user.display_name %}
+    <p class="messages"><a href="/settings/#settings-account">Choose a name</a> so your partner sees it instead of "Your partner".</p>
+  {% endif %}
+
+  {% include "couples/_closure_notice.html" %}
+
+  {% include "couples/_invite.html" %}
+
+  {% if spaces %}
+    <ul class="space-list" id="space-list" style="list-style: none; padding: 0; margin: 0 0 16px">
+      {% for item in spaces %}
+        <li style="margin: 0 0 10px">
+          <a class="button{% if not forloop.first %} secondary{% endif %}" href="{{ item.url }}">{{ item.title }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if can_start_couple %}
+    <h2>Start your space</h2>
+    <p>Create a private space, then invite your partner with a one-time link.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" name="action" value="create_couple">Start a couple space</button>
+    </form>
+  {% endif %}
+  {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
+
+  <p class="links"><button type="button" class="link-button" id="tour-replay" style="min-height: 44px">How Me &amp; You works</button></p>
+{% endblock %}
+{% block after_card %}
+  {% include "couples/_tour.html" %}
+{% endblock %}

@@ -11,104 +11,47 @@
     </p>
   {% endif %}
   <p class="links">
-    Signed in as {{ user.display_name|default:user.email }} · <a href="{% firstof space_url "/" %}settings/">Settings</a>
+    Signed in as {{ user.display_name|default:user.email }} · <a href="/spaces/">Your spaces</a> ·
+    <a href="{{ space_url }}settings/">Settings</a>
   </p>
   {% if not user.display_name %}
-    <p class="messages"><a href="{% firstof space_url "/" %}settings/#settings-account">Choose a name</a> so your partner sees it instead of "Your partner".</p>
+    <p class="messages"><a href="{{ space_url }}settings/#settings-account">Choose a name</a> so your partner sees it instead of "Your partner".</p>
   {% endif %}
 
-  {% if closure_notice.partner_deleted_account %}
-    <p class="banner" role="status">
-      <span>Your partner deleted their Me &amp; You account, so your couple space has closed.
-        Their messages, reactions, saved answers and the questions they wrote have been permanently deleted.
-        Your own messages and the rest of the space stay until {{ closure_notice.date|date:"j F Y" }}.
-        You can download your data until then.
-        <a href="{% firstof space_url "/" %}settings/#download" style="color: var(--accent)">Download my data</a></span>
-    </p>
-  {% elif closure_notice %}
-    <p class="banner" role="status">
-      <span>Your couple space has closed. If this was a mistake, you and your partner can contact us
-        before {{ closure_notice.date|date:"j F Y" }} to ask for it to be restored. You can download your
-        data from it until {{ closure_notice.date|date:"j F Y" }}.
-        <a href="{% firstof space_url "/" %}settings/#download" style="color: var(--accent)">Download my data</a></span>
-    </p>
-  {% endif %}
+  {% include "couples/_closure_notice.html" %}
 
-  {% if invite.error %}
-    <p class="banner" role="alert"><span>{{ invite.error }} Ask your partner to create a new link.</span></p>
-  {% elif invite.state == "already_member" %}
-    <p class="banner" role="status"><span>You're already in this space with {{ invite.inviter }}. Nothing to do.</span></p>
-    <form method="post">
-      {% csrf_token %}
-      <button type="submit" name="action" value="dismiss_invite" class="secondary">OK</button>
-    </form>
-  {% elif invite %}
-    <h2>{{ invite.inviter }} invited you</h2>
-    {% if invite.state == "switch" %}
-      <p>You're already in a couple space. Joining {{ invite.inviter }}
-        closes your current couple space for both of you: you and your current partner lose access to it, its games,
-        custom questions and chat, straight away.
-        Nothing in it is deleted for 30 days, and you can each download your data from Settings until
-        then; after that it's permanently deleted.</p>
-      <form method="post">
-        {% csrf_token %}
-        <label class="consent-box" style="display: flex; gap: 10px">
-          <input type="checkbox" name="confirm_switch" value="yes" required style="width: auto" />
-          <span>Close my current space and join {{ invite.inviter }}</span>
-        </label>
-        <button type="submit" name="action" value="accept_invite">Close my space and join</button>
-        <button type="submit" name="action" value="dismiss_invite" class="secondary" formnovalidate>Not now</button>
-      </form>
-    {% else %}
-      <p>Join {{ invite.inviter }}'s private couple space?</p>
-      <form method="post">
-        {% csrf_token %}
-        <button type="submit" name="action" value="accept_invite">Accept invitation</button>
-        <button type="submit" name="action" value="dismiss_invite" class="secondary">Not now</button>
-      </form>
+  {% include "couples/_invite.html" %}
+
+  {% if partner %}
+    <p>You and <strong>{{ partner.name_for_partner }}</strong> share this space.
+      {# Filled in by the chat connection: "Online", "Playing Questions", "Last seen 5 min ago". #}
+      <span id="partner-status" class="help-text" style="display: inline"></span></p>
+  {% else %}
+    <h2>Invite your partner</h2>
+    {% if new_invite_url %}
+      <p>Send this link to your partner. It works once and expires in 7 days. It won't be shown again.</p>
+      <p class="invite-url">{{ new_invite_url }}</p>
+    {% elif pending_invitation %}
+      <p>An invitation link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>
     {% endif %}
-  {% endif %}
-
-  {% if not membership %}
-    <h2>Start your space</h2>
-    <p>Create a private space, then invite your partner with a one-time link.</p>
     <form method="post">
       {% csrf_token %}
-      <button type="submit" name="action" value="create_couple">Start a couple space</button>
+      <button type="submit" name="action" value="create_invite">
+        {% if pending_invitation %}Create a new link{% else %}Create an invitation link{% endif %}
+      </button>
+      {% if pending_invitation %}
+        <button type="submit" name="action" value="revoke_invites" class="secondary">Cancel the link</button>
+      {% endif %}
     </form>
     {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
-  {% else %}
-    {% if partner %}
-      <p>You and <strong>{{ partner.name_for_partner }}</strong> share this space.
-        {# Filled in by the chat connection: "Online", "Playing Questions", "Last seen 5 min ago". #}
-        <span id="partner-status" class="help-text" style="display: inline"></span></p>
-    {% else %}
-      <h2>Invite your partner</h2>
-      {% if new_invite_url %}
-        <p>Send this link to your partner. It works once and expires in 7 days. It won't be shown again.</p>
-        <p class="invite-url">{{ new_invite_url }}</p>
-      {% elif pending_invitation %}
-        <p>An invitation link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>
-      {% endif %}
-      <form method="post">
-        {% csrf_token %}
-        <button type="submit" name="action" value="create_invite">
-          {% if pending_invitation %}Create a new link{% else %}Create an invitation link{% endif %}
-        </button>
-        {% if pending_invitation %}
-          <button type="submit" name="action" value="revoke_invites" class="secondary">Cancel the link</button>
-        {% endif %}
-      </form>
-      {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
-    {% endif %}
-    <a class="button" href="{{ space_url }}modes/">Play together</a>
-    {% include "notifications/_panel.html" %}
   {% endif %}
+  <a class="button" href="{{ space_url }}modes/">Play together</a>
+  {% include "notifications/_panel.html" %}
 
-  <p class="links"><a class="button secondary" href="{% firstof space_url "/" %}settings/">Settings</a></p>
+  <p class="links"><a class="button secondary" href="{{ space_url }}settings/">Settings</a></p>
   <p class="links"><button type="button" class="link-button" id="tour-replay" style="min-height: 44px">How Me &amp; You works</button></p>
 {% endblock %}
 {% block after_card %}
-  {% if membership %}{% include "chat/_widget.html" with load_socket=True where="space" %}{% endif %}
+  {% include "chat/_widget.html" with load_socket=True where="space" %}
   {% include "couples/_tour.html" %}
 {% endblock %}

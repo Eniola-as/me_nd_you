@@ -43,7 +43,7 @@ class RegistrationTests(TestCase):
         user = get_user_model().objects.get()
         self.assertEqual(user.email, "new@example.com")
         self.assertTrue(user.check_password(PASSWORD))
-        self.assertEqual(self.client.get("/space/").status_code, 200)
+        self.assertEqual(self.client.get("/space/", follow=True).status_code, 200)
 
     def test_email_already_registered_in_any_case_is_refused(self):
         make_user("new@example.com")
@@ -146,7 +146,7 @@ class InvitationLinkTests(TestCase):
         client = signed_in(self.ben)
         client.post("/invite/", {"token": self.token})
         self.assertIsNone(the_space(self.ben))
-        page = client.get("/space/").content.decode()
+        page = client.get("/space/", follow=True).content.decode()
         self.assertIn("accept_invite", page)
         self.assertNotIn(self.token, page)
 

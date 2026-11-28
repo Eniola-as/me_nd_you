@@ -111,7 +111,7 @@ class DeletionTests(Setup):
         deletion.purge_due(now=timezone.now() + deletion.DELETION_GRACE + datetime.timedelta(minutes=1))
         client = Client()
         client.force_login(self.ben)
-        html = " ".join(client.get("/space/").content.decode().split())  # No space left: the start page.
+        html = " ".join(client.get("/spaces/").content.decode().split())  # No space left: the hub.
         self.assertIn("Their messages, reactions, saved answers and the questions they wrote have been "
                       "permanently deleted.", html)
 

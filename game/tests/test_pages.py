@@ -61,10 +61,10 @@ class GamePageAccessTests(TestCase):
             self.assertEqual(response.status_code, 302, url)
             self.assertTrue(response["Location"].startswith("/accounts/login/"), url)
 
-    def test_people_without_a_couple_are_sent_to_their_space_page(self):
+    def test_people_without_a_couple_are_sent_to_the_spaces_hub(self):
         client = signed_in(make_user("cy@example.com"))
         for url in ["/modes/", "/play/?mode=questions"]:
-            self.assertRedirects(client.get(url), "/space/", fetch_redirect_response=False)
+            self.assertRedirects(client.get(url), "/spaces/", fetch_redirect_response=False)
 
     def test_members_get_all_six_modes(self):
         page = signed_in(self.ann).get("/modes/", follow=True)

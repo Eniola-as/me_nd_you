@@ -124,13 +124,13 @@ def landing_page(request):
 
 def old_space_page(page):
     """An address from before spaces had their own (/modes/, /play/…):
-    on to the same page of the space opened last, or to starting one."""
+    on to the same page of the open space opened last, or the spaces hub."""
 
     @login_required
     def view(request):
         space = landing_space(request.user)
         if space is None:
-            return redirect("/space/")
+            return redirect("/spaces/")
         query = request.META.get("QUERY_STRING", "")
         return redirect(space_url(space, page) + (f"?{query}" if query else ""))
 

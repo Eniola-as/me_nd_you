@@ -208,7 +208,7 @@ class BannerTests(VerificationTestCase):
         self.client.force_login(self.user)
 
     def test_unverified_users_see_it_on_the_space_and_profile_pages(self):
-        for page in ["/space/", "/settings/"]:  # The profile page is part of Settings now.
+        for page in ["/spaces/", "/settings/"]:  # The hub, and Settings (the old profile page).
             with self.subTest(page):
                 response = self.client.get(page)
                 self.assertContains(response, self.BANNER)
@@ -217,7 +217,7 @@ class BannerTests(VerificationTestCase):
 
     def test_verified_users_do_not(self):
         self.verify(emails.verification_token(self.user))
-        for page in ["/space/", "/settings/"]:  # The profile page is part of Settings now.
+        for page in ["/spaces/", "/settings/"]:  # The hub, and Settings (the old profile page).
             self.assertNotContains(self.client.get(page), self.BANNER)
 
     def test_it_is_not_on_other_pages(self):
@@ -228,11 +228,11 @@ class BannerTests(VerificationTestCase):
     def test_dismissing_hides_it_until_the_next_sign_in(self):
         response = self.client.post("/accounts/verify/dismiss/", {"next": "/accounts/profile/"})
         self.assertRedirects(response, "/accounts/profile/", fetch_redirect_response=False)
-        for page in ["/space/", "/settings/"]:  # The profile page is part of Settings now.
+        for page in ["/spaces/", "/settings/"]:  # The hub, and Settings (the old profile page).
             self.assertNotContains(self.client.get(page), self.BANNER)
         self.client.post("/accounts/logout/")
         self.client.post("/accounts/login/", {"username": "ann@example.com", "password": PASSWORD})
-        self.assertContains(self.client.get("/space/"), self.BANNER)
+        self.assertContains(self.client.get("/space/", follow=True), self.BANNER)
 
     def test_dismiss_needs_a_signed_in_post(self):
         self.assertEqual(self.client.get("/accounts/verify/dismiss/").status_code, 405)

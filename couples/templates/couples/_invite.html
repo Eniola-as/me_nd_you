@@ -1,0 +1,38 @@
+{% comment %}
+  An invitation link they opened, waiting for an answer (space page and
+  the spaces hub). Its forms post to the page they're on.
+{% endcomment %}
+{% if invite.error %}
+  <p class="banner" role="alert"><span>{{ invite.error }} Ask your partner to create a new link.</span></p>
+{% elif invite.state == "already_member" %}
+  <p class="banner" role="status"><span>You're already in this space with {{ invite.inviter }}. Nothing to do.</span></p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" name="action" value="dismiss_invite" class="secondary">OK</button>
+  </form>
+{% elif invite %}
+  <h2>{{ invite.inviter }} invited you</h2>
+  {% if invite.state == "switch" %}
+    <p>You're already in a couple space. Joining {{ invite.inviter }}
+      closes your current couple space for both of you: you and your current partner lose access to it, its games,
+      custom questions and chat, straight away.
+      Nothing in it is deleted for 30 days, and you can each download your data from Settings until
+      then; after that it's permanently deleted.</p>
+    <form method="post">
+      {% csrf_token %}
+      <label class="consent-box" style="display: flex; gap: 10px">
+        <input type="checkbox" name="confirm_switch" value="yes" required style="width: auto" />
+        <span>Close my current space and join {{ invite.inviter }}</span>
+      </label>
+      <button type="submit" name="action" value="accept_invite">Close my space and join</button>
+      <button type="submit" name="action" value="dismiss_invite" class="secondary" formnovalidate>Not now</button>
+    </form>
+  {% else %}
+    <p>Join {{ invite.inviter }}'s private couple space?</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" name="action" value="accept_invite">Accept invitation</button>
+      <button type="submit" name="action" value="dismiss_invite" class="secondary">Not now</button>
+    </form>
+  {% endif %}
+{% endif %}

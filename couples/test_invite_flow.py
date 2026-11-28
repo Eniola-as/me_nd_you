@@ -48,7 +48,7 @@ class SeeingTheInvitationTests(InviteSetup):
     def test_the_space_page_says_who_invited_you_before_you_accept(self):
         ben = signed_in(make_user("ben@example.com"))
         self.open_link(ben)
-        page = ben.get("/space/").content.decode()
+        page = ben.get("/space/", follow=True).content.decode()
         self.assertIn("Ann invited you", page)
         self.assertIn('value="accept_invite"', page)
         self.assertIn('value="dismiss_invite"', page)
@@ -60,13 +60,13 @@ class SeeingTheInvitationTests(InviteSetup):
         ben = signed_in(ben_user)
         self.open_link(ben)
         ben.post("/space/", {"action": "dismiss_invite"})
-        self.assertNotIn("Ann invited you", ben.get("/space/").content.decode())
+        self.assertNotIn("Ann invited you", ben.get("/space/", follow=True).content.decode())
         self.assertIsNone(Invitation.objects.get().used_at)
 
     def test_an_invalid_link_says_so_instead_of_offering_to_join(self):
         ben = signed_in(make_user("ben@example.com"))
         self.open_link(ben, "not-a-real-token")
-        page = ben.get("/space/").content.decode()
+        page = ben.get("/space/", follow=True).content.decode()
         self.assertIn("invalid or has expired", page)
         self.assertNotIn('value="accept_invite"', page)
 
@@ -134,12 +134,12 @@ class PastingALinkTests(InviteSetup):
     def test_pasting_the_whole_link_on_the_space_page_opens_the_invitation(self):
         ben = signed_in(make_user("ben@example.com"))
         ben.post("/space/", {"action": "use_invite_link", "invite_link": f"https://me-nd-you.onrender.com/invite/#{self.token}"})
-        self.assertIn("Ann invited you", ben.get("/space/").content.decode())
+        self.assertIn("Ann invited you", ben.get("/space/", follow=True).content.decode())
 
     def test_pasting_just_the_code_works_too(self):
         ben = signed_in(make_user("ben@example.com"))
         ben.post("/space/", {"action": "use_invite_link", "invite_link": f"  {self.token}  "})
-        self.assertIn("Ann invited you", ben.get("/space/").content.decode())
+        self.assertIn("Ann invited you", ben.get("/space/", follow=True).content.decode())
 
     def test_pasting_nonsense_explains_what_to_paste(self):
         ben = signed_in(make_user("ben@example.com"))
@@ -161,7 +161,7 @@ class PastingALinkTests(InviteSetup):
 
     def test_the_space_page_offers_the_paste_box_to_people_without_a_partner(self):
         ben = signed_in(make_user("ben@example.com"))
-        self.assertIn('name="invite_link"', ben.get("/space/").content.decode())
+        self.assertIn('name="invite_link"', ben.get("/space/", follow=True).content.decode())
 
 
 class AlreadyAMemberTests(InviteSetup):

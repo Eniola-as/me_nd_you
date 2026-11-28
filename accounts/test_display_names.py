@@ -98,5 +98,5 @@ class ProfileTests(TestCase):
 
     def test_account_without_a_name_is_prompted_on_the_couple_page(self):
         get_user_model().objects.filter(pk=self.ann.pk).update(display_name="")
-        page = signed_in(self.ann).get("/space/").content.decode()
+        page = signed_in(self.ann).get("/spaces/").content.decode()
         self.assertIn('href="/settings/#settings-account"', page)

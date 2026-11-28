@@ -39,7 +39,7 @@ class DisabledEmailBetaTests(TestCase):
         user = get_user_model().objects.get(email="ann@example.com")
         self.assertIsNone(user.email_verified_at)
         self.assertEqual(mail.outbox, [])
-        self.assertNotContains(self.client.get("/space/"), "Please verify your email")
+        self.assertNotContains(self.client.get("/space/", follow=True), "Please verify your email")
 
     def test_signup_explains_email_and_recovery_limits(self):
         page = Client().get("/accounts/register/")

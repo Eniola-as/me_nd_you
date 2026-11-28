@@ -198,7 +198,7 @@ class ConfirmTests(ResetTestCase):
         for device in [phone, laptop]:
             self.assertRedirects(device.get("/space/"), "/accounts/login/?next=/space/",
                                  fetch_redirect_response=False)
-        self.assertEqual(partner.get("/space/").status_code, 200)
+        self.assertEqual(partner.get("/space/", follow=True).status_code, 200)
         users = [s.get_decoded().get("_auth_user_id") for s in Session.objects.all()]
         self.assertNotIn(str(self.user.pk), users)
 

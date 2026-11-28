@@ -130,7 +130,7 @@ class LeavePageTests(TestCase):
 
     def test_confirmed_leave_closes_the_couple(self):
         response = self.client.post(f"/s/{self.couple.pk}/", {"action": "leave_couple", "confirm": "yes"})
-        self.assertRedirects(response, "/space/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/spaces/", fetch_redirect_response=False)
         self.assertIsNone(the_space(self.ben))
 
     def test_old_urls_and_api_stop_working_for_both(self):
@@ -140,8 +140,8 @@ class LeavePageTests(TestCase):
                              content_type="application/json")
         self.assertEqual(added.status_code, 404)
         self.assertEqual(partner.get(f"/s/{self.couple.pk}/play/?mode=questions").status_code, 404)
-        self.assertRedirects(partner.get("/play/?mode=questions"), "/space/", fetch_redirect_response=False)
-        self.assertNotIn("share this space", partner.get("/space/").content.decode())
+        self.assertRedirects(partner.get("/play/?mode=questions"), "/spaces/", fetch_redirect_response=False)
+        self.assertNotIn("share this space", partner.get("/space/", follow=True).content.decode())
         with self.assertRaises(play.Forbidden):
             play.room_for(self.ben, self.couple, "questions", "questions")
 

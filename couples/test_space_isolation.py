@@ -9,6 +9,7 @@ The spaces: A is Ann and Ben's couple space, B is Cy and Dee's, and F is a
 friends space of Ann and Cy, so Ann and Cy each belong to two spaces and
 share one."""
 
+import asyncio
 import importlib
 import json
 import re
@@ -347,13 +348,12 @@ class OldAddressTests(Spaces, TestCase):
                 self.assertRedirects(self.client.get(old), f"/s/{self.f.pk}/{new}",
                                      fetch_redirect_response=False)
 
-    def test_without_a_space_the_old_pages_lead_to_starting_one(self):
+    def test_without_a_space_the_old_pages_lead_to_the_hub(self):
         loner = signed_in(make_user("lo@example.com"))
-        self.assertEqual(loner.get("/space/").status_code, 200)
-        self.assertNotIn("/s/", loner.get("/space/").content.decode().replace("/static/", ""))
-        for old in ["/modes/", "/play/?mode=truth", "/answers/"]:
+        for old in ["/space/", "/modes/", "/play/?mode=truth", "/answers/"]:
             with self.subTest(old):
-                self.assertRedirects(loner.get(old), "/space/", fetch_redirect_response=False)
+                self.assertRedirects(loner.get(old), "/spaces/", fetch_redirect_response=False)
+        self.assertNotIn("/s/", loner.get("/spaces/").content.decode().replace("/static/", ""))
         self.assertEqual(loner.get("/settings/").status_code, 200)  # Account settings only.
 
 
@@ -474,6 +474,83 @@ class SocketTests(Spaces, TransactionTestCase):
         got = self.run_async(scenario)
         self.assertEqual(got, {"ann_f": ["Only for F"], "cy_f": ["Only for F"],
                                "ann_a": [], "ben_a": [], "cy_b": [], "dee_b": []})
+
+    # Leaving, closure and account deletion: every open socket of the
+    # spaces that close is told and closed at once; nothing more gets
+    # through, and it can't reconnect. Other spaces stay open.
+
+    @staticmethod
+    async def ends(page):
+        """True if the socket closes within 2 seconds (after any final
+        "forbidden" error), False if it stays open. (receive_nothing first:
+        a timed-out receive would cancel a connection that stays open.)"""
+        while not await page.receive_nothing(timeout=2):
+            if (await page.receive_output(timeout=1))["type"] == "websocket.close":
+                return True
+        return False
+
+    def cut_off(self, act, expect_closed):
+        """Open chat and room sockets for Ann and Ben in A, Ann and Cy in F;
+        run `act` (in a thread); return which closed, whether each closed
+        space refuses new connections and messages, and whether a message
+        in a space still open gets through."""
+        sockets = [("ann", self.a), ("ben", self.a), ("ann", self.f), ("cy", self.f)]
+        users = {"ann": self.ann, "ben": self.ben, "cy": self.cy}
+
+        async def scenario(app):
+            pages = {}
+            for who, space in sockets:
+                for kind, path in zip(("chat", "room"), self.sockets(space.pk)):
+                    page = self.page(app, users[who], path)
+                    assert (await page.connect())[0], (who, kind)
+                    pages[who, space.kind, kind] = page
+            for page in pages.values():
+                while not await page.receive_nothing(timeout=0.5):  # Settle first.
+                    await page.receive_output(timeout=1)
+            await asyncio.get_running_loop().run_in_executor(None, act)
+            result = {key: await self.ends(page) for key, page in pages.items()}
+            refused = {}
+            for space in {self.a, self.f}:
+                if space.kind in expect_closed:
+                    for kind, path in zip(("chat", "room"), self.sockets(space.pk)):
+                        again = self.page(app, self.ben if space == self.a else self.cy, path)
+                        refused[space.kind, kind] = not (await self.attempt(again))[0]
+            still = None
+            if "friends" not in expect_closed:
+                await pages["ann", "friends", "chat"].send_json_to(
+                    {"type": "send", "text": "Still open", "requestId": str(uuid.uuid4())})
+                still = await self.messages(pages["cy", "friends", "chat"])
+            for page in pages.values():
+                await page.disconnect()
+            return result, refused, still
+
+        result, refused, still = self.run_async(scenario)
+        for (who, kind_of_space, kind), closed in result.items():
+            with self.subTest(who=who, space=kind_of_space, socket=kind):
+                self.assertEqual(closed, kind_of_space in expect_closed)
+        self.assertTrue(all(refused.values()), refused)
+        for space in (self.a, self.f):
+            if space.kind in expect_closed:
+                with self.assertRaises(chat.Forbidden):  # No more messages, from anyone.
+                    chat.send(self.ben if space == self.a else self.cy, space.pk, "Anyone there?", None)
+        if still is not None:
+            self.assertEqual(still, ["Still open"])
+
+    def test_leaving_cuts_off_that_space_only(self):
+        def leave():
+            response = signed_in(self.ann).post(f"/s/{self.a.pk}/", {"action": "leave_couple", "confirm": "yes"},
+                                                HTTP_HOST="me-nd-you.onrender.com", secure=True)
+            assert response.status_code == 302, response.status_code
+
+        self.cut_off(leave, expect_closed={"couple"})
+
+    def test_a_closure_by_the_partner_cuts_off_both_of_them(self):
+        self.cut_off(lambda: couples.close_couple(self.ben, self.a), expect_closed={"couple"})
+
+    def test_deleting_the_account_cuts_off_every_space_of_it(self):
+        from accounts import deletion
+
+        self.cut_off(lambda: deletion.request_deletion(self.ann), expect_closed={"couple", "friends"})
 
     def test_closing_one_space_leaves_the_other_open(self):
         async def scenario(app):

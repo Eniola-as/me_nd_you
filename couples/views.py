@@ -14,7 +14,8 @@ from game.levels import suggest
 from play import comfort, history, modes
 
 from . import services
-from .access import landing_space, space_member_required, space_url
+from .access import landing_space, open_memberships, space_member_required, space_url
+from .models import COUPLE, FRIENDS
 from .notices import closure_notice_for, send_closure_notices
 
 logger = logging.getLogger(__name__)
@@ -71,22 +72,45 @@ SPACELESS_ACTIONS = {"create_couple", "accept_invite", "use_invite_link", "dismi
 @rate_limited("space_action")
 @require_http_methods(["GET", "POST"])
 def space(request):
-    """/space/: for someone in a space, on to the one opened last; else how
-    to start a couple space or join one."""
+    """/space/ (where sign-in and invitation links lead): on to the open
+    space opened last, else the spaces hub. Its old forms still work."""
     if request.method == "POST":
-        if request.POST.get("action") not in SPACELESS_ACTIONS:
-            messages.error(request, "Open your space to do that.")
-            return redirect("/space/")
-        joined = _handle_action(request, None)
-        return redirect(space_url(joined) if joined else "/space/")
+        return _spaceless_post(request)
     landing = landing_space(request.user)
-    if landing is not None:
-        return redirect(space_url(landing))
-    return render(request, "couples/space.html", {
-        "membership": None,
+    return redirect(space_url(landing) if landing else "/spaces/")
+
+
+@login_required
+@rate_limited("space_action")
+@require_http_methods(["GET", "POST"])
+def spaces_hub(request):
+    """/spaces/: every open space this person is in, each linking to its
+    own address; starting a couple space (if they have none) or joining one."""
+    if request.method == "POST":
+        return _spaceless_post(request)
+    memberships = list(open_memberships(request.user))
+    return render(request, "couples/hub.html", {
+        "spaces": [{"url": space_url(m.couple), "title": _space_title(request.user, m)} for m in memberships],
+        "can_start_couple": not any(m.space_kind == COUPLE for m in memberships),
         "invite": _pending_invite(request),
         "closure_notice": closure_notice_for(request.user),
     })
+
+
+def _space_title(user, membership):
+    partner = services.partner_in(user, membership.couple)
+    if membership.space_kind == FRIENDS:
+        return f"Friends space with {partner.name_for_partner}" if partner else "Friends space"
+    return f"Couple space with {partner.name_for_partner}" if partner else "Couple space (invite your partner)"
+
+
+def _spaceless_post(request):
+    """Starting or joining a space, from the hub (or an old /space/ form)."""
+    if request.POST.get("action") not in SPACELESS_ACTIONS:
+        messages.error(request, "Open your space to do that.")
+        return redirect("/spaces/")
+    joined = _handle_action(request, None)
+    return redirect(space_url(joined) if joined else "/spaces/")
 
 
 @space_member_required
@@ -98,7 +122,7 @@ def space_page(request):
     if request.method == "POST":
         now_in = _handle_action(request, couple)
         if now_in is None:  # Closed: it's gone for both.
-            return redirect("/space/")
+            return redirect("/spaces/")
         settings_page = space_url(couple, "settings/")
         # The same forms on this space's Settings page come back there; nothing else.
         if now_in == couple and request.POST.get("next") == settings_page:

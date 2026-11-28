@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("space/", views.space, name="space"),
+    path("spaces/", views.spaces_hub, name="spaces"),
     path("invite/", views.invitation_page, name="invitation_page"),
 ]
 

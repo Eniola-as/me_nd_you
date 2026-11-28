@@ -106,7 +106,7 @@ class ClosureNoticeTests(TestCase):
         date = deadline(self.couple)
         for who in self.clients:
             with self.subTest(who):
-                html = " ".join(self.clients[who].get("/space/").content.decode().split())
+                html = " ".join(self.clients[who].get("/space/", follow=True).content.decode().split())
                 self.assertIn(
                     "Your couple space has closed. If this was a mistake, you and your partner can contact us "
                     f"before {date} to ask for it to be restored. You can download your data from it until {date}.",
@@ -115,7 +115,8 @@ class ClosureNoticeTests(TestCase):
                 self.assertIn('href="/settings/#download"', html)
                 self.assertNotIn("Annabel" if who == "ben@example.com" else "Benedict", html)
         Couple.objects.filter(pk=self.couple.pk).update(closed_at=timezone.now() - timedelta(days=31))
-        self.assertNotContains(self.clients["ben@example.com"].get("/space/"), "Your couple space has closed.")
+        self.assertNotContains(self.clients["ben@example.com"].get("/space/", follow=True),
+                               "Your couple space has closed.")
 
     def test_the_leave_warning_says_restoring_is_only_possible_for_30_days(self):
         html = " ".join(self.clients["ann@example.com"].get(f"/s/{self.couple.pk}/settings/").content.decode()
@@ -177,7 +178,7 @@ class ClosedByAccountDeletionTests(TestCase):
                          ["Your Me & You account will be deleted"])
 
     def test_while_it_can_be_cancelled_the_app_shows_the_neutral_notice(self):
-        html = " ".join(self.ben_client.get("/space/").content.decode().split())
+        html = " ".join(self.ben_client.get("/space/", follow=True).content.decode().split())
         self.assertIn("Your couple space has closed. If this was a mistake", html)
         self.assertNotIn("deleted their", html)
 
@@ -204,7 +205,7 @@ class ClosedByAccountDeletionTests(TestCase):
 
     def test_when_the_deletion_is_final_the_app_says_so(self):
         self.make_final()
-        html = " ".join(self.ben_client.get("/space/").content.decode().split())
+        html = " ".join(self.ben_client.get("/space/", follow=True).content.decode().split())
         self.assertIn("Your partner deleted their Me &amp; You account, so your couple space has closed.", html)
         self.assertIn("Their messages, reactions, saved answers and the questions they wrote have been "
                       "permanently deleted.", html)
@@ -219,7 +220,7 @@ class ClosedByAccountDeletionTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             purge_due()
         self.assertEqual(mail.outbox, [])
-        html = " ".join(self.ben_client.get("/space/").content.decode().split())
+        html = " ".join(self.ben_client.get("/space/", follow=True).content.decode().split())
         self.assertNotIn("deleted their", html)
         self.assertIn("Your couple space has closed. If this was a mistake", html)
         # Cancelling restores the account, not the space: it stays closed.

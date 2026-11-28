@@ -17,6 +17,7 @@ from functools import wraps
 from django.contrib.auth.decorators import login_required
 from django.db.models import F
 from django.http import Http404
+from django.utils import timezone
 
 from .models import Membership
 
@@ -54,18 +55,27 @@ def space_member_required(view):
     def wrapped(request, space_id, *args, **kwargs):
         membership = space_for(request.user, space_id)
         request.membership, request.space = membership, membership.couple
+        if request.method == "GET":  # Where to land next time (landing_space).
+            Membership.objects.filter(pk=membership.pk).update(last_opened_at=timezone.now())
         return view(request, *args, **kwargs)
 
     return wrapped
 
 
-def landing_space(user):
-    """The space someone opened most recently (else the one they joined
-    first), or None. Only for choosing where to go, never for acting."""
+def open_memberships(user):
+    """The user's active memberships of spaces that are open, the one opened
+    most recently first (then the one joined first)."""
     if not getattr(user, "is_authenticated", False):
-        return None
-    membership = (Membership.objects.active().select_related("couple").filter(user=user)
-                  .order_by(F("last_opened_at").desc(nulls_last=True), "joined_at", "pk").first())
+        return Membership.objects.none()
+    return (Membership.objects.active().select_related("couple").filter(user=user, couple__closed_at__isnull=True)
+            .order_by(F("last_opened_at").desc(nulls_last=True), "joined_at", "pk"))
+
+
+def landing_space(user):
+    """The open space someone opened most recently (else the one they joined
+    first), or None: then the spaces hub. Only for choosing where to go,
+    never for acting."""
+    membership = open_memberships(user).first()
     return membership.couple if membership else None
 
 
