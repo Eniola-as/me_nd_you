@@ -40,6 +40,8 @@ class PageTests(TestCase):
         self.assertIn('id="emoji-panel"', html)
         self.assertIn("js/emoji-race.js", html)
         self.assertIn(f"/ws/s/{self.space.pk}/room/", html)
+        self.assertIn("Your guess. Your partner never sees it.", html)
+        self.assertIn('body[data-game="emoji_race"] .front {', html)  # The emoji fill the card.
         # The page carries no puzzle at all: they come over the socket, answer-free.
         for puzzle in EmojiPuzzle.objects.all():
             with self.subTest(puzzle.emoji):

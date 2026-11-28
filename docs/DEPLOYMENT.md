@@ -171,6 +171,8 @@ data and that system has been removed. The PostgreSQL database starts empty.
 - The site loads over HTTPS, and `/admin/` is not the admin path.
 - Two browsers on the same couple: Next on one shows the question on the
   other (WebSockets work).
+- Emoji Decoder on two phones: the same puzzle on both; a hint shows only
+  on the phone that asked; the first right answer scores and both see it.
 - Spaces: one person in a couple space and a friends space, in two tabs,
   sees each space's own chat, game and "Now playing"; a stranger opening
   either space's address (or a made-up one) gets the same "Not found".
@@ -268,6 +270,9 @@ Limits:
   membership's kind and last-opened time, and the new rules (one active
   couple space each; one membership per space), then drops the old
   one-space rule. Adding only; existing spaces are couple spaces.
+- `game/migrations/0015_emoji_puzzles.py` adds Emoji Decoder's puzzles
+  from `game/data/emoji_puzzles.tsv` and prints `Emoji puzzles: N in the
+  bank, 122 expected.` in the build log. Adding only.
 - `game/migrations/0014_question_audience.py` marks the questions for
   friends from `game/data/friends_audience.tsv` and prints `Audience: N
   questions marked for friends too, 1404 expected.` in the build log. A

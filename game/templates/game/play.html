@@ -112,6 +112,12 @@
         color: #222;
         transform: rotateY(180deg);
       }
+      /* Emoji Decoder: the puzzle is the emoji, so it fills the card. */
+      body[data-game="emoji_race"] .front {
+        font-size: clamp(40px, 11vw, 64px);
+        letter-spacing: 4px;
+        line-height: 1.3;
+      }
       .buttons {
         margin-top: 25px;
         display: flex;
@@ -249,20 +255,23 @@
       /* Questions mode: private answers, revealed when both have answered. */
       #answer-panel,
       #truth-panel,
-      #done-panel {
+      #done-panel,
+      #emoji-panel {
         width: 90%;
         max-width: 400px;
         margin-top: 20px;
       }
       #answer-panel label,
-      #truth-panel label {
+      #truth-panel label,
+      #emoji-panel label {
         display: block;
         font-size: 14px;
         color: #ddd;
         margin-bottom: 6px;
       }
       #answer-text,
-      #truth-text {
+      #truth-text,
+      #emoji-guess {
         width: 100%;
         padding: 10px;
         border-radius: 10px;
@@ -273,6 +282,7 @@
         min-height: 70px;
       }
       /* Text boxes look like the rest of the app's fields, never browser white. */
+      #emoji-guess,
       #truth-text,
       #answer-text,
       #add-modal textarea,
@@ -294,6 +304,7 @@
       }
       #answer-text:focus,
       #truth-text:focus,
+      #emoji-guess:focus,
       #add-modal textarea:focus,
       #new-category:focus {
         outline: none;
@@ -438,6 +449,7 @@
         #truth-panel,
         #done-panel,
         #pick-panel,
+        #emoji-panel,
         #previous-question,
         #next-warning {
           width: 100%;
@@ -564,7 +576,7 @@
     <section id="emoji-panel" aria-label="Emoji Decoder" hidden>
       <p id="emoji-banner" role="status"></p>
       <form id="emoji-form">
-        <label for="emoji-guess">Your guess. {{ mate|capfirst }}s never see your guesses.</label>
+        <label for="emoji-guess">Your guess. Your {{ mate }} never sees it.</label>
         <input type="text" id="emoji-guess" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" />
         <div class="answer-row">
           <span id="emoji-tries"></span>
