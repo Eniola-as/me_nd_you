@@ -25,6 +25,9 @@ STREAK_FIRE = 3  # In a row: the 🔥 shows.
 CLOSE_LIMIT = 3  # "So close!" answers per player per item that cost no try.
 CLOSE_MIN_LENGTH = 5  # Shorter answers are never "close".
 REVEAL_MS = 3_000  # The reveal card, unless both tap Next sooner.
+# An open page nudges the server when its timer reaches 0. Settled later
+# than this, nobody's page was there: the next item waits on "Ready?".
+AWAY_AFTER_MS = 10_000
 SLOTS = ("1", "2")
 
 
@@ -73,6 +76,12 @@ def one_edit(guess, answer):
 def is_close(guess, forms):
     """One edit away from an accepted form of 5 letters or more."""
     return any(len(form) >= CLOSE_MIN_LENGTH and one_edit(guess, form) for form in forms)
+
+
+def is_new_best(score, best):
+    """A Team up round beats the space's best (a round with nothing never
+    counts)."""
+    return score > (best or 0)
 
 
 def leader(scores):

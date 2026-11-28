@@ -7,7 +7,10 @@ see of an item (public). Everything else is here.
 Phases: the start screen ("choosing": either player picks the style, both
 see it live, the last pick before Start wins), then each item: "guessing"
 until it ends, a "reveal" card for 3 seconds (or until both tap Next),
-and "round_over" after the last item. Three rounds make a game.
+and "round_over" after the last item. Three rounds make a game. When an
+item or reveal ran out with nobody online, the next item waits on
+"ready" (owner, 2026-11-28): its timer starts when both tap Ready, or
+when one starts without the other.
 
 Race: each player has their own tries; the first correct gets full
 points and a second correct half; hints and guesses are private; an item
@@ -27,7 +30,7 @@ from . import ActionInvalid, as_source, new_seed
 from . import play_style as ps
 
 MAX_GUESS_CHARS = 100
-CHOOSING, GUESSING, REVEAL, ROUND_OVER = "choosing", "guessing", "reveal", "round_over"
+CHOOSING, GUESSING, REVEAL, READY, ROUND_OVER = "choosing", "guessing", "reveal", "ready", "round_over"
 CORRECT, CLOSE, WRONG = "correct", "close", "wrong"
 SLOTS = ps.SLOTS
 
@@ -82,10 +85,11 @@ class GuessTogetherGame:
             "seed": seed, "phase": CHOOSING, "style": style,
             "previous_style": previous,  # Before a Reset: a change is shown to the other player.
             "style_notice": None, "round": 1, "puzzles": [], "kinds": {}, "index": 0, "used": used,
-            "scores": _zeros(), "team": 0, "totals": _zeros(), "team_total": 0,
+            "scores": _zeros(), "team": 0, "totals": _zeros(), "team_total": 0, "possible": [],
             "streaks": _zeros(), "team_streak": 0, "round_scores": [], "results": [],
             "players": _players(), "guesses": [], "hint": None, "ready": {slot: False for slot in SLOTS},
             "current": None, "seconds": None, "deadline": None, "reveal_until": None, "outcome": None,
+            "away": False,  # Ran out with nobody online: the next item waits on "Ready?".
         }
 
     def apply(self, state, action, actor_slot, cards, payload=None, seed=None, now=None):
@@ -114,9 +118,18 @@ class GuessTogetherGame:
                 ready = dict(state["ready"], **{slot: True})
                 new = dict(state, ready=ready)
                 return self._advance(new, cards, now) if all(ready.values()) else new
+        elif phase == READY:
+            if action == "ready":
+                ready = dict(state["ready"], **{slot: True})
+                if all(ready.values()):
+                    return self._on_puzzle(state, as_source(cards), state["index"], now)
+                return dict(state, ready=ready)
+            if action == "start_alone":  # "Start without them", after a confirm on the page.
+                return self._on_puzzle(state, as_source(cards), state["index"], now)
         elif phase == GUESSING and action in ("guess", "hint", "give_up"):
             return self._play(state, action, slot, cards, payload, now)
-        if action in ("style", "start", "next_round", "new_game", "next", "guess", "hint", "give_up"):
+        if action in ("style", "start", "next_round", "new_game", "next", "ready", "start_alone", "guess", "hint",
+                      "give_up"):
             raise ActionInvalid("Not now.")
         raise ActionInvalid("Unknown action.")
 
@@ -132,16 +145,20 @@ class GuessTogetherGame:
         picks, used = self.pick_round(source, number, list(state["used"]), random.Random(seed))
         new = dict(
             state, round=number, puzzles=picks, kinds={key: self.kind(source.get(key)) for key in picks},
-            used=used, scores=_zeros(), team=0, results=[],
+            possible=self._possible(source, picks), used=used, scores=_zeros(), team=0, results=[],
             style_notice=state["style_notice"] if state["phase"] == CHOOSING else None,
         )
         if new_game:
             new.update(totals=_zeros(), team_total=0, streaks=_zeros(), team_streak=0, round_scores=[])
         return self._on_puzzle(new, source, 0, now)
 
+    def _possible(self, source, keys):
+        """Each item's full value, the final one doubled: for "on pace"."""
+        return [ps.award(self.points(source.get(key)), final=ps.is_final(i, len(keys))) for i, key in enumerate(keys)]
+
     def _on_puzzle(self, state, source, index, now, deadline=None):
         new = dict(state, index=index, players=_players(), guesses=[], hint=None, outcome=None,
-                   ready={slot: False for slot in SLOTS}, reveal_until=None)
+                   ready={slot: False for slot in SLOTS}, reveal_until=None, away=False)
         if index >= len(state["puzzles"]):
             scores = {"scores": state["scores"], "team": state["team"]}
             return dict(new, phase=ROUND_OVER, current=None, seconds=None, deadline=None,
@@ -155,6 +172,15 @@ class GuessTogetherGame:
 
     def _advance(self, state, cards, now):
         return self._on_puzzle(dict(state, style_notice=None), as_source(cards), state["index"] + 1, now)
+
+    def _wait(self, state, cards, now):
+        """The next item, on "Ready?" with no timer (nobody was online)."""
+        index = state["index"] + 1
+        if index >= len(state["puzzles"]):
+            return self._advance(state, cards, now)  # The round is over: nothing to wait for.
+        return dict(state, phase=READY, index=index, players=_players(), guesses=[], hint=None,
+                    ready={slot: False for slot in SLOTS}, current=None, seconds=None, deadline=None,
+                    reveal_until=None, away=False, style_notice=None)
 
     def _final(self, state):
         return ps.is_final(state["index"], len(state["puzzles"]))
@@ -246,8 +272,11 @@ class GuessTogetherGame:
             card = source.get(state["current"]["key"])
             if card is None:
                 return self._on_puzzle(state, source, state["index"] + 1, now)
-            return self._over(state, card, now, timed_out=True)
+            away = now - state["deadline"] > ps.AWAY_AFTER_MS
+            return dict(self._over(state, card, now, timed_out=True), away=away)
         if state["phase"] == REVEAL and now >= state["reveal_until"]:
+            if state["away"] or now - state["reveal_until"] > ps.AWAY_AFTER_MS:
+                return self._wait(state, cards, now)
             return self._advance(state, cards, now)
         return state
 
@@ -270,7 +299,11 @@ class GuessTogetherGame:
             "style_notice": {"style": notice["style"]} if notice and notice["by"] != mine else None,
             "ready": {"mine": state["ready"][mine], "partner": state["ready"][theirs]},
             "close_left": max(0, ps.CLOSE_LIMIT - me["close"]),
-            "outcome": None, "results": None, "round_winner": None,
+            "outcome": None, "results": None, "round_winner": None, "new_best": None,
+            # For "on pace" (Team up's music): what this round's items so far, and all of
+            # them, were worth at full value.
+            "possible_so_far": sum(state["possible"][:len(state["results"])]),
+            "round_possible": sum(state["possible"]),
             "game_over": state["phase"] == ROUND_OVER and state["round"] >= ps.ROUNDS_PER_GAME,
             "game_winner": None,
         }
@@ -312,13 +345,18 @@ class GuessTogetherGame:
                             for slot in sorted((s for s in SLOTS if last["places"][s]),
                                                key=lambda s: last["places"][s])])
             view["outcome"] = outcome
+        if state["phase"] == READY and state["results"]:
+            last = state["results"][-1]
+            view["previous"] = {"emoji": last["emoji"], "answer": last["answer"]}
         if state["phase"] == ROUND_OVER:
             view["results"] = [
                 {"emoji": r["emoji"], "answer": r["answer"],
                  **({"team_points": r["team_points"]} if team else
                     {"my_points": r["points"][mine], "partner_points": r["points"][theirs]})}
                 for r in state["results"]]
-            if not team:
+            if team:
+                view["new_best"] = bool(state["round_scores"] and state["round_scores"][-1].get("new_best"))
+            else:
                 view["round_winner"] = who(ps.leader(state["scores"])) or "tie"
                 if view["game_over"]:
                     view["game_winner"] = who(ps.leader(state["totals"])) or "tie"
@@ -356,7 +394,8 @@ class GuessTogetherGame:
                 kinds[same[0]] = self.kind(source.get(same[0]))
             else:
                 puzzles[position] = None
-        new = dict(state, puzzles=[key for key in puzzles if key is not None], used=used, kinds=kinds)
+        kept = [key for key in puzzles if key is not None]
+        new = dict(state, puzzles=kept, used=used, kinds=kinds, possible=self._possible(source, kept))
         if on_screen and state["current"] and state["current"]["key"] not in allowed:
             return self._on_puzzle(new, source, state["index"], now=None, deadline=state["deadline"])
         return new

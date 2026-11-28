@@ -13,7 +13,9 @@ tries between them, one award, one shared hint, and ending early needs
 both to give up. "So close!" (one letter off an answer of 5+ letters)
 costs no try, 3 times per player per puzzle. The answer is never sent
 before the reveal, guesses never reach the history, and an expired
-puzzle or reveal is settled on the next read or action."""
+puzzle or reveal is settled on the next read or action; if nobody was
+online, the next puzzle waits on "Ready?" until both are ready or one
+starts without the other."""
 
 import json
 import threading
@@ -74,8 +76,8 @@ class Play:
         return next(card for card in self.cards if card["key"] == self.state["current"]["key"])
 
     def do(self, slot, action, **payload):
-        if action in ("guess", "hint", "give_up"):
-            payload.setdefault("card", self.state["current"]["key"])
+        if action in ("guess", "hint", "give_up") and "card" not in payload:
+            payload["card"] = self.state["current"]["key"]
         self.state = GAME.apply(self.state, action, slot, self.cards, payload=payload, seed=2, now=self.now)
         return self.state
 
@@ -225,6 +227,30 @@ class RaceTests(SimpleTestCase):
         play.solve(2)
         play.solve(1)
         self.assertEqual(play.state["scores"], {"1": 4, "2": 8})
+
+    def test_the_owners_worked_examples_in_a_real_round_two(self):
+        # Hard final (4 x 2 = 8), both with the hint (2): first 8 - 2 = 6, second ceil(8 / 2) - 2 = 2.
+        play = Play(bank(easy=20, medium=20, hard=20), round_number=2)
+        for _ in range(9):
+            play.end_puzzle()
+        self.assertEqual((play.view(1)["final"], play.card["difficulty"], play.view(1)["points"]), (True, "hard", 8))
+        play.do(1, "hint")
+        play.do(2, "hint")
+        play.solve(1)
+        play.solve(2)
+        self.assertEqual(play.view(1)["outcome"]["my_points"], 6)
+        self.assertEqual(play.view(1)["outcome"]["partner_points"], 2)
+        # Easy final in round 2 (a bank of easy puzzles only fills it): 2 x 2 = 4, hint 2.
+        # First 4 - 2 = 2; second ceil(4 / 2) - 2 = 0, so 1.
+        easy = Play(bank(easy=30, medium=0, hard=0), round_number=2)
+        for _ in range(9):
+            easy.end_puzzle()
+        self.assertEqual((easy.view(1)["final"], easy.card["difficulty"], easy.view(1)["points"]), (True, "easy", 4))
+        easy.do(1, "hint")
+        easy.do(2, "hint")
+        easy.solve(2)
+        easy.solve(1)
+        self.assertEqual((easy.view(2)["outcome"]["my_points"], easy.view(2)["outcome"]["partner_points"]), (2, 1))
 
     def test_a_hint_costs_its_asker_one_in_round_one_and_two_later_but_never_below_one(self):
         play = Play()
@@ -460,6 +486,86 @@ class TimerTests(SimpleTestCase):
         self.assertEqual((play.state["phase"], play.state["index"]), ("guessing", 2))
         self.assertEqual(play.state["deadline"], play.now + 30_000)  # A full timer from now.
 
+class ReadyTests(SimpleTestCase):
+    """Owner, 2026-11-28: when a puzzle or reveal is settled while nobody was
+    online, the next puzzle's timer waits on a "Ready?" screen. An open page
+    nudges the server the moment its timer reaches 0; a settle more than 10
+    seconds late means no page was there."""
+
+    def test_a_puzzle_settled_late_shows_its_reveal_then_waits_for_both(self):
+        play = Play()
+        answer = play.card["answer"]
+        play.settle(30_000 + 10_001)  # Nobody nudged: settled on the next read.
+        self.assertEqual((play.state["phase"], play.view(1)["outcome"]["answer"]), ("reveal", answer))
+        play.settle(3_000)
+        view = play.view(1)
+        self.assertEqual((view["phase"], view["number"], view["deadline"], view["current"]), ("ready", 2, None, None))
+        self.assertEqual(view["previous"]["answer"], answer)  # The last puzzle, for the Ready screen.
+        self.assertEqual(play.settle(10**9)["phase"], "ready")  # No timer runs while it waits.
+        play.do(1, "ready")
+        self.assertEqual((play.state["phase"], play.view(2)["ready"]), ("ready", {"mine": False, "partner": True}))
+        play.do(2, "ready")
+        self.assertEqual((play.state["phase"], play.state["index"]), ("guessing", 1))
+        self.assertEqual(play.state["deadline"], play.now + 30_000)  # The timer starts now.
+
+    def test_a_reveal_settled_late_goes_straight_to_ready(self):
+        play = Play()
+        for slot in (1, 2):
+            play.do(slot, "give_up")
+        play.settle(3_000 + 10_001)
+        self.assertEqual((play.state["phase"], play.view(2)["number"]), ("ready", 2))
+
+    def test_on_time_is_up_to_ten_seconds_late(self):
+        play = Play()
+        play.settle(30_000 + 10_000)  # A slow connection, but a page was there.
+        play.settle(3_000)
+        self.assertEqual(play.state["phase"], "guessing")
+        self.assertEqual(play.state["deadline"], play.now + 30_000)
+        for slot in (1, 2):
+            play.do(slot, "give_up")
+        play.settle(3_000 + 10_000)  # The reveal too: 10 seconds late is still on time.
+        self.assertEqual(play.state["phase"], "guessing")
+
+    def test_one_can_start_without_the_other(self):
+        play = Play()
+        play.settle(10**7)
+        play.settle(3_000)
+        play.do(2, "start_alone")
+        self.assertEqual((play.state["phase"], play.state["deadline"]), ("guessing", play.now + 30_000))
+
+    def test_both_tapping_next_during_a_late_reveal_means_both_are_here(self):
+        play = Play()
+        play.settle(10**7)
+        play.do(1, "next")
+        play.do(2, "next")
+        self.assertEqual(play.state["phase"], "guessing")
+        for slot in (1, 2):
+            play.do(slot, "give_up")
+        play.settle(3_000)  # This reveal ran out on time: no "Ready?" now.
+        self.assertEqual(play.state["phase"], "guessing")
+
+    def test_after_the_last_puzzle_the_round_simply_ends(self):
+        play = Play()
+        for _ in range(9):
+            play.end_puzzle()
+        play.settle(10**7)
+        play.settle(3_000)
+        self.assertEqual(play.state["phase"], "round_over")
+
+    def test_only_the_right_actions_at_the_right_time(self):
+        play = Play()
+        for action in ("ready", "start_alone"):
+            with self.assertRaises(ActionInvalid):
+                play.do(1, action)  # Not while guessing.
+        play.settle(10**7)
+        play.settle(3_000)
+        with self.assertRaises(ActionInvalid):
+            play.do(1, "guess", card=play.state["puzzles"][1], text="x")
+        with self.assertRaises(ActionInvalid):
+            play.do(1, "next")
+
+
+class TimerEdgeTests(SimpleTestCase):
     def test_nothing_runs_out_on_the_start_screen_or_between_rounds(self):
         cards = bank()
         state = GAME.start(cards, seed=1)
@@ -578,14 +684,32 @@ class ServiceTests(TestCase):
         room.refresh_from_db()
         self.assertEqual(room.state["scores"], {"1": 2, "2": 0})
 
-    def test_an_expired_reveal_starts_the_next_puzzle_with_a_full_timer(self, _):
+    def test_after_an_expired_reveal_the_timer_waits_until_both_are_ready(self, _):
         room = self.room()
         room = self.act(self.ann, room, "give_up")
         room = self.act(self.ben, room, "give_up")
+        self.now.return_value = T0 + 3_600_000  # Both left during the reveal; Ann comes back an hour later.
+        state = services.snapshot(GameRoom.objects.get(pk=room.pk), self.ann)["state"]
+        self.assertEqual((state["phase"], state["number"], state["deadline"]), ("ready", 2, None))
+        room = self.act(self.ann, room, "ready")
+        self.now.return_value = T0 + 7_200_000  # Still waiting for Ben: nothing runs out.
+        self.assertEqual(services.snapshot(GameRoom.objects.get(pk=room.pk), self.ann)["state"]["phase"], "ready")
+        room = self.act(self.ben, room, "ready")
+        self.assertEqual((room.state["phase"], room.state["deadline"]), ("guessing", T0 + 7_200_000 + 30_000))
+
+    def test_both_away_past_the_deadline_then_ann_alone_starts_without_ben(self, _):
+        room = self.room()
         self.now.return_value = T0 + 3_600_000
         state = services.snapshot(GameRoom.objects.get(pk=room.pk), self.ann)["state"]
-        self.assertEqual((state["phase"], state["number"], state["deadline"]),
-                         ("guessing", 2, T0 + 3_600_000 + 30_000))
+        self.assertEqual((state["phase"], state["outcome"]["timed_out"]), ("reveal", True))
+        self.now.return_value += 3_000  # Her page's nudge when the reveal ends.
+        room.refresh_from_db()
+        services.apply_action(self.ann, room.pk, "tick", room.version, str(uuid.uuid4()))
+        room.refresh_from_db()
+        self.assertEqual(room.state["phase"], "ready")
+        room = self.act(self.ann, room, "start_alone")
+        self.assertEqual(room.state["deadline"], T0 + 3_603_000 + 30_000)
+        self.assertEqual(RoomEvent.objects.filter(room=room, kind="settle").count(), 2)
 
     def test_the_pages_nudge_settles_and_a_late_guess_is_refused(self, _):
         room = self.room()

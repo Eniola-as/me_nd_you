@@ -13,6 +13,7 @@ from functools import partial
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from accounts.consents import missing_consents
 from couples.models import Membership
@@ -23,7 +24,8 @@ from notifications import services as notifications
 from . import comfort, games, history
 from .cards import card_for_question, cards_for
 from .groups import room_group_name, user_group_name
-from .models import CoupleMode, GameRoom, RoomEvent
+from .games import play_style
+from .models import CoupleMode, GameRoom, RoomEvent, StyleRecord
 
 
 VALID_MODES = {value for value, _ in PLAY_MODES}
@@ -109,6 +111,9 @@ def _snapshot(room, user):
         snap["names"] = _names(user, room)
     if getattr(game, "uses_clock", False):
         snap["now"] = now_ms()  # So the page can allow for its own clock being off.
+    if getattr(game, "default_style", None):
+        snap["best_round"] = (StyleRecord.objects.filter(space_id=room.couple_id, game=room.game)
+                              .values_list("best_round", flat=True).first())
     return snap
 
 
@@ -130,7 +135,7 @@ def settle(room_id):
             return room
         settled = games.get_game(room.game).settle(room.state, cards_for(room.couple, room.variant), now=now_ms())
         if settled != room.state:
-            _commit(room, settled, kind="settle", actor=None)
+            _commit(room, _record_round(room, room.state, settled), kind="settle", actor=None)
     return room
 
 
@@ -169,10 +174,31 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
             raise Invalid(str(error)) from None
         previous_state = room.state
         new_state = history.on_action(room, action, previous_state, new_state)
+        new_state = _record_round(room, previous_state, new_state)
         _commit(room, new_state, kind=action, actor=user, payload=payload, request_id=request_id)
         _notify_answers(room, user, action, previous_state, new_state)
         _notify_turns(room, user, action, new_state)
     return room
+
+
+def _record_round(room, before, after):
+    """A Team up round just ended: keep the space's best round for this game
+    (owner, 2026-11-28), and mark the round if it beat it. Returns the
+    state to store."""
+    ended = before.get("phase") != "round_over" and after.get("phase") == "round_over"
+    if not ended or after.get("style") != play_style.TEAM:
+        return after
+    record = StyleRecord.objects.select_for_update().filter(space_id=room.couple_id, game=room.game).first()
+    score = after["team"]
+    if not play_style.is_new_best(score, record.best_round if record else None):
+        return after
+    if record is None:
+        StyleRecord.objects.create(space_id=room.couple_id, game=room.game, best_round=score,
+                                   achieved_at=timezone.now())
+    else:
+        StyleRecord.objects.filter(pk=record.pk).update(best_round=score, achieved_at=timezone.now())
+    rounds = [*after["round_scores"][:-1], dict(after["round_scores"][-1], new_best=True)]
+    return dict(after, round_scores=rounds)
 
 
 def _notify_answers(room, user, action, before, after):

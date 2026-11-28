@@ -25,6 +25,14 @@ class AwardTests(SimpleTestCase):
         self.assertEqual(style.award(4, final=True, hint_cost=2), 6)  # 8 - 2.
         self.assertEqual(style.award(3, place=2, final=True, hint_cost=1), 2)  # 6 / 2 - 1.
 
+    def test_the_owners_worked_examples(self):
+        # Hard final (4 x 2 = 8), hint 2: first 8 - 2 = 6; second ceil(8 / 2) - 2 = 2.
+        self.assertEqual(style.award(4, place=1, final=True, hint_cost=2), 6)
+        self.assertEqual(style.award(4, place=2, final=True, hint_cost=2), 2)
+        # Easy final in round 2 (2 x 2 = 4), hint 2: first 4 - 2 = 2; second ceil(4 / 2) - 2 = 0, so 1.
+        self.assertEqual(style.award(2, place=1, final=True, hint_cost=2), 2)
+        self.assertEqual(style.award(2, place=2, final=True, hint_cost=2), 1)
+
     def test_the_last_item_of_a_round_is_the_final_one(self):
         self.assertEqual([style.is_final(index, 10) for index in (0, 8, 9)], [False, False, True])
         self.assertFalse(style.is_final(0, 0))

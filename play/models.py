@@ -121,3 +121,21 @@ class SavedReaction(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["answer", "user"], name="play_one_saved_reaction_each")]
+
+
+class StyleRecord(models.Model):
+    """A space's best Team up round in one game (owner, 2026-11-28): "Your
+    best round: 24". One per space and game. Like everything in a space it
+    stays while a closed space can be reopened, and goes with the space in
+    the purge (accounts.deletion)."""
+
+    space = models.ForeignKey("couples.Couple", on_delete=models.CASCADE, related_name="style_records")
+    game = models.CharField(max_length=30)  # A key in play.games.GAMES.
+    best_round = models.PositiveIntegerField()
+    achieved_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["space", "game"], name="play_one_style_record_per_game")]
+
+    def __str__(self):
+        return f"Best {self.game} round in {self.space}: {self.best_round}"
