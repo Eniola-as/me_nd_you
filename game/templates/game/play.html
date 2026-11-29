@@ -264,6 +264,13 @@
         font-size: 40px;
         letter-spacing: 4px;
       }
+      /* An emoji drawn as its Noto image, the size of the text around it. */
+      img.emoji-img {
+        width: 1.15em;
+        height: 1.15em;
+        margin: 0 0.05em;
+        vertical-align: -0.2em;
+      }
       .emoji-actions {
         margin-top: auto;
         padding-top: 16px;
@@ -1074,6 +1081,7 @@
       <script src="{% static 'js/sound/play-style.js' %}"></script>
       <script src="{% static 'js/sound/emoji-decoder-set.js' %}"></script>
       <script src="{% static 'js/confetti.js' %}"></script>
+      <script src="{% static 'js/emoji-images.js' %}" data-emoji-images="{% static 'emoji/noto/' %}"></script>
     {% endif %}
     <script>
       const params = new URLSearchParams(window.location.search);
@@ -1539,10 +1547,18 @@
         }
       }
 
+      // Emoji drawn with the app's own Noto images (static/js/emoji-images.js),
+      // so every phone shows the same pictures; words stay text.
+      function emojiDraw(el, text) {
+        const script = document.querySelector("script[data-emoji-images]");
+        if (window.emojiImages && script) window.emojiImages.render(el, text, script.dataset.emojiImages);
+        else el.textContent = text;
+      }
+
       function emojiList(id, lines) {
         emojiEl(id).replaceChildren(...lines.map((line) => {
           const item = document.createElement("li");
-          item.textContent = line;
+          emojiDraw(item, line);
           return item;
         }));
       }
@@ -1597,6 +1613,7 @@
           emojiGuess.value = "";
           cardFront.classList.add("emoji-face");
           card.showMessage(view.emoji); // Face up at once: the timer is running.
+          emojiDraw(cardFront, view.emoji);
         } else if (!state.current) {
           cardFront.classList.remove("emoji-face");
         }
@@ -1640,7 +1657,7 @@
         emojiGiveUpBtn.hidden = !view.giveUp;
 
         if (view.reveal) {
-          emojiEl("emoji-reveal-emoji").textContent = view.emoji;
+          emojiDraw(emojiEl("emoji-reveal-emoji"), view.emoji);
           emojiEl("emoji-reveal-title").textContent = view.reveal.title;
           emojiEl("emoji-reveal-answer").textContent = view.reveal.answer;
           emojiList("emoji-reveal-lines", view.reveal.lines);
@@ -1651,7 +1668,7 @@
         keyMoment("emoji-phase", state.phase, "reveal"); // A pulse at each reveal (phones that can).
 
         if (view.ready) {
-          emojiEl("emoji-ready-previous").textContent = view.ready.previous;
+          emojiDraw(emojiEl("emoji-ready-previous"), view.ready.previous);
           emojiEl("emoji-ready-previous").hidden = !view.ready.previous;
           emojiEl("emoji-ready-status").textContent = view.ready.status;
           emojiEl("emojiReadyBtn").disabled = view.ready.mine;
@@ -1660,7 +1677,7 @@
 
         if (view.end) {
           const gameEnd = view.screen === "game_end";
-          emojiEl("emoji-end-emoji").textContent = gameEnd ? "🏆" : "🎉";
+          emojiDraw(emojiEl("emoji-end-emoji"), gameEnd ? "🏆" : "🎉");
           emojiEl("emoji-end-title").textContent = view.end.title;
           emojiEl("emoji-end-winner").textContent = (gameEnd ? view.end.game : view.end.winner) || view.end.score;
           emojiEl("emoji-end-score").textContent = view.end.score;

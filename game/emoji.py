@@ -80,6 +80,63 @@ def emoji_key(text):
     return _TONES_AND_VARIATIONS.sub("", text or "")
 
 
+_REGIONAL = range(0x1F1E6, 0x1F200)  # Two of these make a flag.
+_SKIN_TONES = range(0x1F3FB, 0x1F400)
+_VARIATION, _KEYCAP, _JOINER = 0xFE0F, 0x20E3, 0x200D
+_KEYCAP_BASES = set(map(ord, "0123456789#*"))
+# The older emoji below U+1F000; everything else there ("½", "·", "–") is text.
+_OLD_EMOJI = range(0x2194, 0x2C00)
+_OLD_EMOJI_SINGLES = {0xA9, 0xAE, 0x203C, 0x2049, 0x2122, 0x2139, 0x3030, 0x303D, 0x3297, 0x3299}
+NOTO_RELEASE = "https://raw.githubusercontent.com/googlefonts/noto-emoji/v2.051"
+
+
+def _starts_emoji(points, i):
+    point = points[i]
+    if point in _KEYCAP_BASES:
+        rest = points[i + 1:i + 3]
+        return rest[:1] == [_KEYCAP] or rest == [_VARIATION, _KEYCAP]
+    return (point >= 0x1F000 and point not in _SKIN_TONES) or point in _OLD_EMOJI or point in _OLD_EMOJI_SINGLES
+
+
+def image_keys(text):
+    """The image names for a puzzle's emoji (owner, 2026-11-29: drawn with
+    Noto): one per emoji, its code points in hex joined by "-", variation
+    marks dropped. Flags, skin tones, keycaps and joined emoji stay whole;
+    words, numbers and signs like "½" are text and get none.
+    static/js/emoji-images.js names them the same way."""
+    points = [ord(char) for char in text or ""]
+    keys, i = [], 0
+    while i < len(points):
+        if not _starts_emoji(points, i):
+            i += 1
+            continue
+        emoji = [points[i]]
+        i += 1
+        if emoji[0] in _REGIONAL and i < len(points) and points[i] in _REGIONAL:
+            emoji.append(points[i])
+            i += 1
+        while i < len(points):
+            if points[i] in (_VARIATION, _KEYCAP) or points[i] in _SKIN_TONES:
+                emoji.append(points[i])
+                i += 1
+            elif points[i] == _JOINER and i + 1 < len(points):
+                emoji += points[i:i + 2]
+                i += 2
+            else:
+                break
+        keys.append("-".join(f"{point:x}" for point in emoji if point != _VARIATION))
+    return keys
+
+
+def noto_url(key):
+    """Where Noto's release keeps one image (fetch_emoji_images)."""
+    points = [int(part, 16) for part in key.split("-")]
+    name = "emoji_u" + "_".join(f"{point:04x}" for point in points) + ".svg"
+    if all(point in _REGIONAL for point in points):
+        return f"{NOTO_RELEASE}/third_party/region-flags/waved-svg/{name}"
+    return f"{NOTO_RELEASE}/svg/{name}"
+
+
 def hint_leaks(answer, alternatives, hint):
     """The answer and alternatives found inside the hint, ignoring case,
     accents, punctuation and spaces. A puzzle must have none."""
