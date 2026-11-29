@@ -44,6 +44,17 @@ class PageTests(TestCase):
         friends = couples.create_space(self.ann, FRIENDS)
         self.assertIn('data-mode="emoji"', self.client.get(f"/s/{friends.pk}/modes/").content.decode())
 
+    def test_the_tile_icon_is_a_coral_svg_like_the_others(self, _):
+        """Option B (owner, 2026-11-29): a smiley with a sparkle, drawn like
+        the other tiles' icons, with no emoji characters."""
+        html = self.client.get(f"/s/{self.space.pk}/modes/").content.decode()
+        tile = html[html.index('data-mode="emoji"'):]
+        tile = tile[:tile.index("</button>")]
+        self.assertIn('<svg viewBox="0 0 24 24" aria-hidden="true">', tile)
+        self.assertNotIn("mode-emoji", html)
+        self.assertFalse(any(ord(char) > 0x2000 for char in tile), "the tile still has emoji characters")
+        self.assertIn("Emoji Decoder", tile)
+
     def test_the_play_page_runs_the_race_and_holds_no_answer(self, _):
         html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
         self.assertIn('data-game="emoji_decoder"', html)
