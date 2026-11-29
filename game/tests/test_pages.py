@@ -28,8 +28,10 @@ class LandingPageTests(TestCase):
         self.assertContains(page, "A fresh start for Me &amp; You")
         self.assertContains(page, "Create a new account")
         self.assertContains(page, 'href="/accounts/register/"')
-        self.assertContains(page, 'storageKey = "me-and-you-database-reset-notice-v1"')
-        self.assertContains(page, 'window.localStorage.setItem(storageKey, "dismissed")')
+        # Who sees it, and the dismissed key, are in static/js/reset-notice.js
+        # (tests/js/reset-notice.test.js).
+        self.assertContains(page, "js/reset-notice.js")
+        self.assertContains(page, "notice.shouldShow(")
 
     @override_settings(DATABASE_RESET_NOTICE=False)
     def test_database_reset_notice_can_be_disabled(self):

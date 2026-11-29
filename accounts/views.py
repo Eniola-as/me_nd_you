@@ -10,7 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.views import LoginView, PasswordResetDoneView, PasswordResetView
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.cache import cache
 from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
@@ -259,6 +259,12 @@ class EmailLoginView(LoginView):
         context = super().get_context_data(**kwargs)
         context["email_enabled"] = settings.EMAIL_ENABLED
         return context
+
+    def form_invalid(self, form):
+        # A wrong email or password may be an account from before the beta
+        # database was reset (owner, 2026-11-29).
+        beta_reset_hint = settings.DATABASE_RESET_NOTICE and form.has_error(NON_FIELD_ERRORS, "invalid_login")
+        return self.render_to_response(self.get_context_data(form=form, beta_reset_hint=beta_reset_hint))
 
     def form_valid(self, form):
         response = super().form_valid(form)
