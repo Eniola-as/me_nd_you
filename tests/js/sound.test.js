@@ -4,7 +4,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createSoundEngine, isOn, setOn, nextBeat, KEY } = require("../../static/js/sound/engine.js");
-const { chooseLayers, pitchStep, cuesFor, createCueTracker, countdownRate } =
+const { chooseLayers, pitchStep, cuesFor, createCueTracker, countdownRate, celebrationFor } =
   require("../../static/js/sound/play-style.js");
 const emojiSet = require("../../static/js/sound/emoji-decoder-set.js");
 
@@ -158,6 +158,14 @@ test("the final puzzle is announced when it starts, and the ends are celebrated"
   assert.deepEqual(cuesFor({ ...team, phase: "reveal" }, teamOver), [{ cue: "round_won" }]);
   assert.deepEqual(cuesFor({ ...team, phase: "reveal" }, { ...teamOver, new_best: false, round: 3, game_over: true }),
     [{ cue: "game_won" }]);
+});
+
+test("confetti: a small burst for a round won or a new best, a bigger one for the game", () => {
+  assert.equal(celebrationFor("round_won"), "small");
+  assert.equal(celebrationFor("game_won"), "big");
+  for (const cue of ["correct", "wrong", "close", "partner_got_it", "hint", "times_up", "final"]) {
+    assert.equal(celebrationFor(cue), null, cue);
+  }
 });
 
 test("a cue for one puzzle never fires for the next", () => {

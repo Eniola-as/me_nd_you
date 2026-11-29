@@ -143,5 +143,11 @@
     };
   }
 
-  return { chooseLayers, countdownRate, pitchStep, cuesFor, createCueTracker, onPaceNow };
+  // The confetti a cue calls for: a small burst for a round won (Race) or a
+  // new best (Team up), a bigger one for the game. Same moments as the sound.
+  function celebrationFor(cue) {
+    return cue === "round_won" ? "small" : cue === "game_won" ? "big" : null;
+  }
+
+  return { chooseLayers, countdownRate, pitchStep, cuesFor, createCueTracker, onPaceNow, celebrationFor };
 });

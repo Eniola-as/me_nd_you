@@ -553,6 +553,24 @@
       #emoji-guess {
         min-height: 0; /* One line: a guess is short. */
       }
+      /* A wrong guess: a short shake (static/js/confetti.js). */
+      @keyframes emoji-shake {
+        0%, 100% { transform: translateX(0); }
+        20%, 60% { transform: translateX(-6px); }
+        40%, 80% { transform: translateX(6px); }
+      }
+      #emoji-guess.emoji-shake {
+        animation: emoji-shake 0.4s ease-in-out;
+        border-color: var(--accent);
+      }
+      /* Reduced motion: a short highlight instead of a shake or confetti (the
+         script decides, static/js/confetti.js; the page keeps its one
+         reduced-motion rule, the press effect's). */
+      .emoji-flash {
+        border-color: #ffc857 !important;
+        box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.45);
+        transition: box-shadow 0.2s ease;
+      }
       /* Text boxes look like the rest of the app's fields, never browser white. */
       #emoji-guess,
       #truth-text,
@@ -1055,6 +1073,7 @@
       <script src="{% static 'js/sound/engine.js' %}"></script>
       <script src="{% static 'js/sound/play-style.js' %}"></script>
       <script src="{% static 'js/sound/emoji-decoder-set.js' %}"></script>
+      <script src="{% static 'js/confetti.js' %}"></script>
     {% endif %}
     <script>
       const params = new URLSearchParams(window.location.search);
@@ -1552,6 +1571,12 @@
         const view = window.emojiDecoder.panel(state, names, message.best_round);
         for (const cue of emojiCues.next(message)) {
           if (emojiSound) emojiSound.play(cue.cue, cue);
+          const size = window.playStyleSound.celebrationFor(cue.cue);
+          if (size && window.meYouConfetti) {
+            window.meYouConfetti.burst(size, { highlight: emojiEl("emoji-end") });
+          } else if (cue.cue === "wrong" && window.meYouConfetti) {
+            window.meYouConfetti.wrongGuess(emojiGuess, { pulse: () => window.meYouFeedback && window.meYouFeedback.pulse() });
+          }
         }
 
         // One screen at a time.

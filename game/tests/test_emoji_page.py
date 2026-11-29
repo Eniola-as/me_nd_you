@@ -138,6 +138,21 @@ class PageTests(TestCase):
         self.assertNotIn('<script src="/static/js/sound/', other)  # No other mode gets sound.
         self.assertIn('<script src="/static/js/sound/engine.js"', html)
 
+    def test_confetti_and_the_shake_only_on_emoji_decoder_and_never_with_reduced_motion(self, _):
+        html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
+        self.assertIn("js/confetti.js", html)
+        self.assertIn("@keyframes emoji-shake", html)
+        self.assertIn("#emoji-guess.emoji-shake", html)
+        self.assertIn(".emoji-flash", html)  # The highlight that stands in for both.
+        # Reduced motion: the script flashes instead (tests/js/confetti.test.js); the page keeps
+        # its one reduced-motion rule, the press effect's (game.tests.test_design).
+        self.assertEqual(html.count("prefers-reduced-motion"), 1)
+        self.assertIn("celebrationFor(cue.cue)", html)  # The play-style layer says when.
+        self.assertIn("wrongGuess(emojiGuess", html)
+        other = self.questions_page()
+        self.assertNotIn('<script src="/static/js/confetti.js"', other)
+        self.assertIn('<script src="/static/js/confetti.js"', html)
+
     def test_settings_has_the_game_sounds_switch_for_this_device(self, _):
         html = self.client.get(f"/s/{self.space.pk}/settings/").content.decode()
         self.assertIn('id="sounds-toggle"', html)
