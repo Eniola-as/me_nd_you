@@ -968,9 +968,11 @@ class SimultaneousTests(TransactionTestCase):
             with self.subTest(attempt=attempt):
                 self.assertEqual(sorted(results), ["Stale", "ok"])
                 self.assertEqual(sum(room.state["scores"].values()), 2 * (attempt + 1))  # Five easy ones first.
+            # Only the one who didn't solve it gives up (in Race the solver is done).
             for user in (ann, ben):
                 room.refresh_from_db()
-                if room.state["phase"] == "guessing":
+                slot = str(Membership.objects.get(couple=couple, user=user).slot)
+                if room.state["phase"] == "guessing" and room.state["players"][slot]["place"] is None:
                     services.apply_action(user, room.pk, "give_up", room.version, str(uuid.uuid4()), {"card": key})
             for user in (ann, ben):
                 room.refresh_from_db()
