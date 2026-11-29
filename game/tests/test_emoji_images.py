@@ -1,5 +1,6 @@
-"""Emoji Decoder draws its emoji with Google's Noto images (owner, 2026-11-29),
-served by the app itself, so every phone shows the same pictures."""
+"""Emoji Decoder keeps the device's own emoji; only a device that can't draw
+them (a flag comes out as two letters, as on Windows) gets Google's Noto
+images, served by the app itself (owner, 2026-11-29)."""
 
 import csv
 from pathlib import Path
@@ -79,3 +80,14 @@ class PageTests(TestCase):
         html = signed_in(ann).get(f"/s/{space.pk}/play/?mode=emoji").content.decode()
         self.assertIn("js/emoji-images.js", html)
         self.assertIn('data-emoji-images="/static/emoji/noto/"', html)
+
+    def test_native_emoji_by_default_and_no_image_is_loaded_up_front(self, _):
+        # The owner (2026-11-29): the device's own emoji stay the default; the
+        # script's check decides, and only then are images fetched one by one.
+        ann, ben = make_user("ann@example.com"), make_user("ben@example.com")
+        space = couple_space(ann, ben)
+        html = signed_in(ann).get(f"/s/{space.pk}/play/?mode=emoji").content.decode()
+        self.assertIn("window.emojiImages.draw(", html)
+        self.assertNotIn("window.emojiImages.render(", html)
+        self.assertNotIn("emoji/noto/1", html)  # No <img> or preload of any image.
+        self.assertNotIn('rel="preload" href="/static/emoji', html)

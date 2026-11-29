@@ -1,9 +1,13 @@
-// Emoji Decoder draws its emoji with Google's Noto images (owner,
-// 2026-11-29), served by the app (static/emoji/noto/), so every phone shows
-// the same pictures. Words stay text; each emoji becomes one image named
-// like game/emoji.py's image_keys: its code points in hex joined by "-",
-// variation marks dropped. If an image can't load, the phone's own emoji
-// shows instead; screen readers read each image's alt, the emoji itself.
+// Emoji Decoder keeps the device's own emoji (owner, 2026-11-29): Apple's on
+// iPhone, iPad and Mac, always; Android's and Samsung's too. Only a device
+// that can't draw emoji properly gets Google's Noto images, served by the app
+// (static/emoji/noto/). The test is drawing, not the user agent: the Nigeria
+// flag is drawn on a hidden canvas, and if it comes out the same as its two
+// letters (as on Windows), images are used. Devices that pass never load one.
+// Words stay text; each emoji becomes one image named like game/emoji.py's
+// image_keys: its code points in hex joined by "-", variation marks dropped.
+// If an image can't load, the device's own emoji shows instead; screen
+// readers read each image's alt, the emoji itself.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
@@ -76,10 +80,62 @@
       img.src = `${base}${p.key}.svg`;
       img.alt = p.text; // Read as the emoji, as the character would be.
       img.className = "emoji-img";
+      img.loading = "lazy";
+      img.decoding = "async";
       img.onerror = () => img.replaceWith(doc.createTextNode(p.text));
       return img;
     }));
   }
 
-  return { parts, keyOf, render };
+  // iPhone, iPad (also when it asks for the desktop site) and Mac.
+  function isApple(nav) {
+    const ua = nav.userAgent || "";
+    const platform = (nav.userAgentData && nav.userAgentData.platform) || nav.platform || "";
+    return /iPhone|iPad|iPod|Macintosh|Mac OS X/.test(ua) || /^(Mac|iP|macOS|iOS)/.test(platform);
+  }
+
+  // True when the device draws the flag as a flag. If the check can't run,
+  // assume it can: native emoji stay the default.
+  function drawsFlags(doc) {
+    try {
+      const canvas = doc.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 40;
+      const ctx = canvas.getContext && canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return true;
+      ctx.textBaseline = "top";
+      ctx.font = "32px sans-serif";
+      const pixels = (text) => {
+        ctx.clearRect(0, 0, 64, 40);
+        ctx.fillText(text, 0, 0);
+        return Array.from(ctx.getImageData(0, 0, 64, 40).data);
+      };
+      const flag = pixels("🇳🇬");
+      const letters = pixels("🇳​🇬"); // The same two letters, kept apart.
+      return flag.length !== letters.length || flag.some((v, i) => v !== letters[i]);
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function needsImages(env) {
+    if (isApple(env.navigator || {})) return false; // Apple's own emoji, always.
+    return !drawsFlags(env.document);
+  }
+
+  // Worked out once per page, on the first emoji drawn.
+  let decided = null;
+  function needsImagesHere() {
+    if (decided === null) decided = needsImages({ navigator: self.navigator, document: self.document });
+    return decided;
+  }
+
+  // Fills el with the text: the device's own emoji, or images where needed.
+  function draw(el, text, base, env) {
+    const images = env ? needsImages(env) : needsImagesHere();
+    if (images) render(el, text, base, env && env.document);
+    else el.textContent = text;
+  }
+
+  return { parts, keyOf, render, needsImages, draw };
 });

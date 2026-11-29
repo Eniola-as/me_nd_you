@@ -1547,11 +1547,11 @@
         }
       }
 
-      // Emoji drawn with the app's own Noto images (static/js/emoji-images.js),
-      // so every phone shows the same pictures; words stay text.
+      // The device's own emoji; Noto images only where it can't draw them
+      // (static/js/emoji-images.js decides, never on Apple devices).
       function emojiDraw(el, text) {
         const script = document.querySelector("script[data-emoji-images]");
-        if (window.emojiImages && script) window.emojiImages.render(el, text, script.dataset.emojiImages);
+        if (window.emojiImages && script) window.emojiImages.draw(el, text, script.dataset.emojiImages);
         else el.textContent = text;
       }
 
