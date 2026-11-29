@@ -121,7 +121,7 @@ Deployment to Render is described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 ## Running the Tests
 
 ```bash
-python manage.py test accounts couples game play chat
+python manage.py test accounts couples game play chat notifications
 node --test "tests/js/*.test.js"
 ```
 
