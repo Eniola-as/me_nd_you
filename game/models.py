@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 
 from .audience import AUDIENCES, COUPLE_ONLY
+from .emoji import DIFFICULTIES, LABEL as EMOJI_LABEL, MODE as EMOJI_MODE
 from .levels import LEVELS, SPICY
 from .card_types import MIXED, MIXED_KINDS
 from .truth_or_dare import KINDS, MODE as TRUTH_OR_DARE
@@ -73,3 +74,28 @@ class CustomQuestion(models.Model):
         # Never the text: this label appears across the admin (lists, delete
         # confirmations, its history log), and custom questions can be intimate.
         return f"Custom question #{self.pk} ({self.mode})"
+
+
+# The play modes: the question modes, and Emoji Decoder, which has puzzles
+# instead of questions (game.emoji).
+PLAY_MODES = [*Question.MODES, (EMOJI_MODE, EMOJI_LABEL)]
+
+
+class EmojiPuzzle(models.Model):
+    """One Emoji Decoder puzzle, from the owner's file (game migration 0015).
+    The answer and hint never reach a player before they may see them
+    (play.games.EmojiDecoderGame)."""
+
+    emoji = models.CharField(max_length=64, unique=True)
+    answer = models.CharField(max_length=120)
+    # Other accepted answers, as written; guesses are compared normalised.
+    alternatives = models.JSONField(default=list, blank=True)
+    category = models.CharField(max_length=40)
+    difficulty = models.CharField(max_length=10, choices=DIFFICULTIES)
+    hint = models.CharField(max_length=200)
+    # Like questions: Spicy and couples only unless marked otherwise.
+    level = models.CharField(max_length=10, choices=LEVELS, default=SPICY, db_default=SPICY)
+    audience = models.CharField(max_length=12, choices=AUDIENCES, default=COUPLE_ONLY, db_default=COUPLE_ONLY)
+
+    def __str__(self):
+        return f"Emoji puzzle #{self.pk} ({self.difficulty})"

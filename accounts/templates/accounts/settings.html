@@ -1,4 +1,5 @@
 {% extends "accounts/base.html" %}
+{% load static %}
 {% block title %}Settings{% endblock %}
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
@@ -93,6 +94,29 @@
             "This device can't vibrate (iPhones don't allow it), so you'll only see the press.";
         }
         toggle.addEventListener("change", () => window.meYouFeedback.setOn(toggle.checked));
+      })();
+    </script>
+    <h3>Game sounds</h3>
+    <label style="display: flex; gap: 10px; align-items: center">
+      <input type="checkbox" id="sounds-toggle" checked style="width: auto" />
+      <span>Music and sounds in games that have them, like Emoji Decoder (this device)</span>
+    </label>
+    <p class="help-text">The same as the mute button in the game. On iPhone, the silent switch silences them too.</p>
+    <script src="{% static 'js/sound/engine.js' %}"></script>
+    <script>
+      // Kept on this device only (static/js/sound/engine.js), on by default.
+      (function () {
+        const toggle = document.getElementById("sounds-toggle");
+        const sound = window.meYouSound;
+        if (!sound) return;
+        let storage = null;
+        try {
+          storage = window.localStorage;
+        } catch (e) {
+          // Blocked: the default, and not remembered.
+        }
+        toggle.checked = sound.isOn(storage);
+        toggle.addEventListener("change", () => window.meYouSound.setOn(storage, toggle.checked));
       })();
     </script>
   </section>

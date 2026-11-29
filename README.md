@@ -121,7 +121,7 @@ Deployment to Render is described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 ## Running the Tests
 
 ```bash
-python manage.py test accounts couples game play chat
+python manage.py test accounts couples game play chat notifications
 node --test "tests/js/*.test.js"
 ```
 
@@ -246,6 +246,8 @@ On phones, pages with the chat icon scroll inside the area above the icon, so th
 The app installs as a PWA. Offline, it opens to an offline page: playing and chatting need a connection. The service worker (served from `/service-worker.js`) caches only public static files and the offline page, never a signed-in page, the API or account traffic.
 
 Would You Rather buttons show the two options when the question splits cleanly into "A or B"; otherwise they read "Option A" / "Option B" next to the full question.
+
+Emoji show in each device's own style (Apple, Samsung, Google, Microsoft): no font in the app overrides them. Windows has no flag emoji, so on Windows the 27 Emoji Decoder puzzles with flags show two letters instead (🇳🇬 as "NG"). To fix later with Twemoji flag images, on Windows only.
 
 ## Contributing
 

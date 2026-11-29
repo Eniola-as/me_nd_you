@@ -102,13 +102,36 @@ class LegalPagesTests(TestCase):
             "as soon as you send them, your saved answers (if you both turned saving on), whether you've seen",
             "Chat messages and saved answers are encrypted when stored, but this is not end-to-end encryption: "
             "the server holds the key so it can deliver and show them. Answers in games before they're saved "
-            "(including typed answers to truths), and custom questions, are not encrypted.",
+            "(including typed answers to truths and Emoji Decoder guesses), and custom questions, are not "
+            "encrypted.",
             "deleted when the card moves on or the game is reset unless you both save them,",
             "Saved answers: kept until either of you deletes them, or until the space is deleted. Deleting your "
             "account deletes your own saved answers and reactions.",
         ]:
             self.assertIn(approved, text)
         self.assertNotIn("draft", settings.POLICY_VERSION)
+
+    def test_emoji_decoder_is_described_and_everyone_agrees_again(self):
+        """Emoji Decoder and on-device settings (owner-approved wording,
+        2026-11-29, items 1-5), in one version bump."""
+        text = " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+        for approved in [
+            "In Emoji Decoder: the guesses you type, whether you asked for the hint, how you chose to play (Race "
+            "or Team up) and the scores; in Team up, also your best round in that space.",
+            "In Emoji Decoder they never see your typed guesses or your hint when you Race, only that you guessed "
+            "or used a hint; when you Team up, they see both, because you're playing together. Never your email "
+            "address.",
+            "Answers in games before they're saved (including typed answers to truths and Emoji Decoder guesses), "
+            "and custom questions, are not encrypted.",
+            "Emoji Decoder guesses: kept only while the puzzle is being played, and deleted when it moves on, when "
+            "a new round or game starts, when you reset or switch games, and when the space closes. They're never "
+            "written to the game's history. Your best Team up round is kept until the space is deleted.",
+            "On your device only: whether vibration and game sounds are on, and whether you've seen \"How to "
+            "play\". These stay in your browser and are never sent to us.",
+        ]:
+            with self.subTest(approved[:40]):
+                self.assertIn(approved, text)
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-29-1")
 
     def test_spaces_are_described_and_everyone_agrees_again(self):
         """Spaces (owner-approved wording, 2026-11-28), with the reply line
@@ -135,7 +158,7 @@ class LegalPagesTests(TestCase):
         ]:
             with self.subTest(approved[:40]):
                 self.assertIn(approved, text)
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-28-1")
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-29-1")
 
     def test_the_contact_email_and_policy_version_come_from_settings(self):
         response = Client().get("/privacy/")

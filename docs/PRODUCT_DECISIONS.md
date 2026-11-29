@@ -358,3 +358,30 @@ custom questions) and adds optional private answers:
 - **Words:** "your friend" and "friends space" in a friends space; a couple
   space keeps its wording, including the approved closure notices.
 - **Account deletion** closes every space the account is in.
+
+## 14. Emoji Decoder (decided 2026-11-28)
+
+- **The race:** both players see the same emoji puzzle; the first correct
+  guess scores. Three tries each, and a "Give up" each; the answer shows
+  only when someone solves it or both have given up or run out of tries.
+  Two right answers at the same moment score once (the server takes the
+  first; the page resends a guess that arrived stale).
+- **Points:** easy 2, medium 3, hard 4. A hint costs 1 in round 1 and 2
+  after; a correct answer always scores at least 1; giving up or running
+  out scores 0. A hint is shown only to the player who asked.
+- **Rounds of 10, getting harder:** round 1 is 5 easy, 4 medium, 1 hard;
+  every rematch 5 medium, 5 hard; Reset goes back to round 1. No puzzle
+  repeats until the eligible bank runs out; a difficulty that runs short
+  is filled from the nearest one. The round ends with every puzzle, who
+  got it, the winner and a rematch.
+- **Guesses:** compared without case, accents, punctuation, extra spaces or
+  a leading "a", "an" or "the", against the answer and its listed
+  alternatives; no guessing at typos. Typed guesses are seen only by their
+  writer and go when the puzzle moves on, and are never in the history.
+- **Puzzles:** the owner's 514 (`game/data/emoji_puzzles.tsv`: 184 easy,
+  218 medium, 112 hard; categories include Words, Nollywood, TV and
+  Brands, shown as written). Friends spaces get only those for friends
+  (476: 169 / 203 / 104); "Keep it sweet" leaves out the 2 Spicy ones.
+  The load stops if a hint gives away its own answer or if an emoji is
+  used twice (skin tones and variation marks aside). No notifications
+  during play.

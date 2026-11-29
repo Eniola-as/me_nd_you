@@ -20,7 +20,7 @@ from game.levels import SWEET, lowest
 from game.models import CustomQuestion
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
-from play.models import AnswerRecord, GameRoom
+from play.models import AnswerRecord, GameRoom, StyleRecord
 
 
 def _time(value):
@@ -73,6 +73,9 @@ def _space(user, membership):
         for q in CustomQuestion.objects.filter(space=couple).order_by("created_at", "pk")
         if q.author_id == user.pk or card_allowed(q.level, level)
     ]
+    # Team up's best round, with the game it belongs to (play.models.StyleRecord).
+    best = {r.game: {"best_round": r.best_round, "achieved_at": _time(r.achieved_at)}
+            for r in StyleRecord.objects.filter(space=couple)}
     space["game_rooms"] = [
         {
             "game": room.game,
@@ -83,6 +86,7 @@ def _space(user, membership):
             # Spicy Only below Spicy keeps its progress for later, unshown.
             "state": (get_game(room.game).view(room.state, viewer_slot=membership.slot)
                       if mode_allowed(room.variant, level) else None),
+            **({"team_best": best[room.game]} if room.game in best else {}),
         }
         for room in GameRoom.objects.filter(couple=couple).order_by("created_at", "pk")
     ]

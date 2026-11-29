@@ -1,5 +1,7 @@
+{% load static %}
 {% if database_reset_notice %}
-  <dialog id="database-reset-dialog" class="database-reset-dialog" aria-labelledby="database-reset-title">
+  <dialog id="database-reset-dialog" class="database-reset-dialog" aria-labelledby="database-reset-title"
+          data-old-session="{% if old_beta_session %}1{% else %}0{% endif %}">
     <h1 id="database-reset-title">A fresh start for Me &amp; You</h1>
     <p>
       We replaced the beta database. Accounts and couple or game data from
@@ -9,23 +11,23 @@
     <a class="button" href="/accounts/register/">Create a new account</a>
     <button type="button" class="secondary" id="database-reset-dismiss">I understand</button>
   </dialog>
+  <script src="{% static 'js/reset-notice.js' %}"></script>
   <script>
     (function () {
       const dialog = document.getElementById("database-reset-dialog");
       const dismiss = document.getElementById("database-reset-dismiss");
-      if (!dialog) return;
+      const notice = window.meYouResetNotice;
+      if (!dialog || !notice) return;
 
-      const storageKey = "me-and-you-database-reset-notice-v1";
-      let alreadyDismissed = false;
+      let storage = null;
       try {
-        alreadyDismissed = window.localStorage.getItem(storageKey) === "dismissed";
+        storage = window.localStorage;
       } catch (_) {}
-      if (alreadyDismissed) return;
+      const blocked = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
+      if (!notice.shouldShow(storage || blocked, dialog.dataset.oldSession === "1")) return;
 
       const closeNotice = () => {
-        try {
-          window.localStorage.setItem(storageKey, "dismissed");
-        } catch (_) {}
+        notice.dismiss(storage || blocked);
         if (typeof dialog.close === "function") dialog.close();
         else dialog.removeAttribute("open");
       };

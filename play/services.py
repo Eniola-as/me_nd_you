@@ -6,26 +6,36 @@ id at most once, refuses actions based on an old version, and records the
 change. Clients are told about a change only after it commits.
 """
 
+import time
 import uuid
+from datetime import timedelta
 from functools import partial
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from accounts.consents import missing_consents
 from couples.models import Membership
 from couples.access import membership_in
-from game.models import Question
+from game.models import PLAY_MODES
 from notifications import services as notifications
 
 from . import comfort, games, history
-from .cards import DatabaseCards, card_for_question
+from .cards import card_for_question, cards_for
 from .groups import room_group_name, user_group_name
-from .models import CoupleMode, GameRoom, RoomEvent
+from .games import play_style
+from .models import CoupleMode, GameRoom, RoomEvent, StyleRecord
 
 
-VALID_MODES = {value for value, _ in Question.MODES}
+VALID_MODES = {value for value, _ in PLAY_MODES}
+
+
+def now_ms():
+    """The server's clock, in milliseconds: the only time a timed game
+    (Emoji Decoder) ever uses. The browser's clock only shows it."""
+    return int(time.time() * 1000)
 
 
 class PlayError(Exception):
@@ -75,7 +85,7 @@ def room_for(user, couple, game_key, variant):
     room = _active_room(couple, game_key, variant)
     if room:
         return room
-    state = games.get_game(game_key).start(DatabaseCards(couple, variant), seed=games.new_seed())
+    state = games.get_game(game_key).start(cards_for(couple, variant), seed=games.new_seed())
     try:
         with transaction.atomic():
             return GameRoom.objects.create(couple=couple, game=game_key, variant=variant, state=state)
@@ -85,23 +95,66 @@ def room_for(user, couple, game_key, variant):
 
 def snapshot(room, user):
     """The room as this user may see it. Raises Forbidden for non-members
-    and closed rooms, so a revoked player never gets another update."""
+    and closed rooms, so a revoked player never gets another update. A
+    timed game's expired puzzle or reveal is settled first."""
+    _membership(user, room)
+    if _timed(room):
+        room = settle(room.pk) or room
+    return _snapshot(room, user)
+
+
+def _snapshot(room, user):
     membership = _membership(user, room)
     game = games.get_game(room.game)
     view = game.view(room.state, viewer_slot=membership.slot)
     snap = {"type": "state", "game": room.game, "variant": room.variant, "version": room.version, "state": view}
     if game.shows_names:
         snap["names"] = _names(user, room)
+    if getattr(game, "uses_clock", False):
+        snap["now"] = now_ms()  # So the page can allow for its own clock being off.
+    if getattr(game, "default_style", None):
+        snap["best_round"] = (StyleRecord.objects.filter(space_id=room.couple_id, game=room.game)
+                              .values_list("best_round", flat=True).first())
     return snap
 
 
+def _timed(room):
+    try:
+        return getattr(games.get_game(room.game), "uses_clock", False)
+    except games.ActionInvalid:
+        return False
+
+
+def settle(room_id):
+    """A timed game (owner, 2026-11-28): end a puzzle whose time is up, or
+    a reveal that has run its course, on every read or action, whoever is
+    online. Under the room's lock, so it happens once; a separate change
+    ("settle") in the room's history, with nothing in it."""
+    with transaction.atomic():
+        room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
+        if room is None or room.status != GameRoom.ACTIVE or not _timed(room):
+            return room
+        settled = games.get_game(room.game).settle(room.state, cards_for(room.couple, room.variant), now=now_ms(),
+                                                   present=_present(room))
+        if settled != room.state:
+            _commit(room, _record_round(room, room.state, settled), kind="settle", actor=None)
+    return room
+
+
 def apply_action(user, room_id, action, expected_version, request_id, payload=None):
+    """Apply one player's action. In a timed game, anything expired is
+    settled first, in its own transaction, so an action meant for a puzzle
+    whose time ran out finds it over (Stale). "tick" (the page's timer
+    reaching 0) does only that."""
     request_id = _uuid_or_none(request_id)
+    settle(room_id)
     with transaction.atomic():
         room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
         if room is None:
             raise Forbidden()
         membership = _membership(user, room)
+        if action == "tick" and _timed(room):
+            return room
 
         if request_id and RoomEvent.objects.filter(room=room, request_id=request_id).exists():
             return room  # A retry of a request that was already applied.
@@ -110,22 +163,61 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
             # The couple switched modes (play.modes); this page hasn't followed yet.
             raise Invalid("You're playing another mode now.")
         if expected_version != room.version:
-            raise Stale(snapshot(room, user))
+            raise Stale(_snapshot(room, user))
 
         game = games.get_game(room.game)
+        clock = {"now": now_ms(), "present": _present(room, user)} if getattr(game, "uses_clock", False) else {}
         try:
             new_state = game.apply(
                 room.state, action, actor_slot=membership.slot,
-                cards=DatabaseCards(room.couple, room.variant), payload=payload,
+                cards=cards_for(room.couple, room.variant), payload=payload, **clock,
             )
         except games.ActionInvalid as error:
             raise Invalid(str(error)) from None
         previous_state = room.state
         new_state = history.on_action(room, action, previous_state, new_state)
+        new_state = _record_round(room, previous_state, new_state)
         _commit(room, new_state, kind=action, actor=user, payload=payload, request_id=request_id)
         _notify_answers(room, user, action, previous_state, new_state)
         _notify_turns(room, user, action, new_state)
     return room
+
+
+def _present(room, actor=None):
+    """The slots of the members who are in the space now (chat.presence: an
+    open page), or left it less than PRESENCE_GRACE_MS ago, and whoever is
+    acting. A timed game's next puzzle waits on "Ready?" for anyone else."""
+    from chat import presence
+
+    grace = timezone.now() - timedelta(milliseconds=play_style.PRESENCE_GRACE_MS)
+    slots = set()
+    for member in Membership.objects.active().filter(couple_id=room.couple_id):
+        here = ((actor is not None and member.user_id == actor.pk)
+                or presence.status(member.user_id, room.couple_id)["online"]
+                or (member.last_seen_at is not None and member.last_seen_at >= grace))
+        if here:
+            slots.add(str(member.slot))
+    return slots
+
+
+def _record_round(room, before, after):
+    """A Team up round just ended: keep the space's best round for this game
+    (owner, 2026-11-28), and mark the round if it beat it. Returns the
+    state to store."""
+    ended = before.get("phase") != "round_over" and after.get("phase") == "round_over"
+    if not ended or after.get("style") != play_style.TEAM:
+        return after
+    record = StyleRecord.objects.select_for_update().filter(space_id=room.couple_id, game=room.game).first()
+    score = after["team"]
+    if not play_style.is_new_best(score, record.best_round if record else None):
+        return after
+    if record is None:
+        StyleRecord.objects.create(space_id=room.couple_id, game=room.game, best_round=score,
+                                   achieved_at=timezone.now())
+    else:
+        StyleRecord.objects.filter(pk=record.pk).update(best_round=score, achieved_at=timezone.now())
+    rounds = [*after["round_scores"][:-1], dict(after["round_scores"][-1], new_best=True)]
+    return dict(after, round_scores=rounds)
 
 
 def _notify_answers(room, user, action, before, after):
@@ -220,9 +312,10 @@ def _commit(room, new_state, kind, actor, payload=None, request_id=None):
 
 
 def _event_payload(kind, payload):
-    # Keep answers (a truth's too), Would You Rather picks and reactions out
-    # of the history; the room state holds them until the card moves on.
-    return {} if kind in ("answer", "react", "pick", "respond") else (payload or {})
+    # Keep answers (a truth's too), Would You Rather picks, reactions and
+    # Emoji Decoder guesses out of the history; the room state holds them
+    # until the card moves on.
+    return {} if kind in ("answer", "react", "pick", "respond", "guess") else (payload or {})
 
 
 def _membership(user, room):
