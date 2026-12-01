@@ -321,7 +321,7 @@ Personalisation runs in four layers on the existing Django server, with no outsi
 1. **Opt-in space profile at setup:** relationship type, how long together, long distance or not, and topics they like. Skippable.
 2. **Hard rules, always applied first:** Friends spaces never get romantic content; Spicy content goes to Couples only, enforced on the backend; deeper question levels unlock only after the space has answered enough questions at the level below together; no question repeats in a space within a configurable period.
 3. **Learning what the space enjoys:** every question carries tags (topic and depth). For each space and tag, store two counts: good responses (both answered, longer answers, a reaction) and poor responses (skipped, unanswered, marked "not for us"). Choose the next tag with Thompson sampling: draw from a Beta distribution built from each tag's counts and serve the tag with the highest draw. New spaces start from averages across all spaces. Build this phase only once there is enough answer data.
-4. **Content from the space's own answers:** see Who Knows Who Best (Section 6). Only for players who have opted in (see Section 7).
+4. **Content from the space's own answers:** see Who Knows Who Best (Section 6). Only for players who have opted in (see the consent rule at the start of Section 7).
 
 The 60/25/15 content ratio above remains a testable starting default for layer 3 before enough data exists.
 
@@ -414,7 +414,7 @@ Inspect and report before implementing. Preserve all existing work. Confirm the 
 Per-mode card mechanics: Truth cards accept a typed answer or "said it out loud"; Dare and Challenge cards get a Done button the partner confirms, in every mode.
 
 ### Phase 2 — Saved answer history
-Store revealed answers per space. This is the foundation for Our Story, the Daily Question and personalised Who Knows Who Best questions.
+Extend the existing opt-in saved answer history beyond Questions (Daily Question first), so Our Story, look-backs and personalised Who Knows Who Best questions can use answers from players who opted in. Saving stays off by default.
 
 ### Phase 3 — Daily Question and the return loop
 Daily Question with hidden reveal, turn-based play, web push notifications and the kind streak (Sections 5.1 and 5.5). Add privacy-respecting measurement that never records answer content: the share of spaces where both players answer, return after 7 and 30 days, and invite acceptance.
