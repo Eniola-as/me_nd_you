@@ -43,7 +43,8 @@ def read(name):
 
 PACK2, PACK3 = read("questions_pack2.tsv"), read("questions_pack3_research.tsv")
 DROPPED = {(r["pack"], r["id"]) for r in read("question_packs_dropped.tsv")}
-LOADED = Question.objects.exclude(category="")
+PACK4_CATEGORIES = ("hot_take_dating", "hot_take_friendship", "agree_disagree")  # game 0019, its own tests.
+LOADED = Question.objects.exclude(category="").exclude(category__in=PACK4_CATEGORIES)  # Packs 2 and 3.
 
 
 class FileTests(TestCase):
@@ -129,14 +130,18 @@ class PinnedCountTests(TestCase):
     drop questions without this failing."""
 
     def test_per_mode(self):
+        # Packs 2 and 3 (game 0018).
         self.assertEqual(LOADED.filter(mode="questions").count(), 1053)
         self.assertEqual(LOADED.filter(mode=DAILY).count(), 1053)
         self.assertEqual(LOADED.filter(mode="spicy").count(), 127)
+        # With pack 4 (game 0019): every pack question.
+        packs = Question.objects.exclude(category="")
+        self.assertEqual(Counter(packs.values_list("mode", flat=True)), {"questions": 1179, DAILY: 1179, "spicy": 127})
 
     def test_daily_eligible_under_stage_any(self):
         daily_any = Question.objects.filter(mode=DAILY, stage="any", level=SWEET)
-        self.assertEqual(daily_any.count(), 657)
-        self.assertEqual(Counter(daily_any.values_list("depth", flat=True)), {1: 487, 2: 126, 3: 44})
+        self.assertEqual(daily_any.count(), 657 + 126)  # Packs 2-3, and pack 4.
+        self.assertEqual(Counter(daily_any.values_list("depth", flat=True)), {1: 487 + 126, 2: 126, 3: 44})
 
     def test_friends_only(self):
         # 19 friendship rows in pack 3; the approved review drops 2 (#249, an
