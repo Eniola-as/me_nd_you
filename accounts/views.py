@@ -170,7 +170,10 @@ def _render_profile(request, form=None, space=None, **extra):
     couple = membership.couple if membership else None
     partner = couples.partner_in(user, couple)
     day_zone = days.space_zone(couple) if couple else None
+    from play.daily_push import HOURS
+
     return render(request, "accounts/settings.html", {
+        "daily_push_hours": list(HOURS),
         "time_zones": days.zone_choices(),
         "day_zone": day_zone,
         "day_zone_label": days.zone_label(day_zone) if couple else None,
@@ -465,3 +468,47 @@ def purge_trigger(request):
     logger.info("Purge trigger ran: %s account(s), %s closed couple space(s).",
                 result["accounts"], result["couple_spaces"])
     return JsonResponse(result)
+
+
+class DailyTriggerThrottle(PurgeTriggerThrottle):
+    scope = "daily_trigger"
+
+
+@csrf_exempt  # Called by a scheduled job with a bearer token, never a browser.
+@require_POST
+def daily_trigger(request):
+    """The Daily Question's hourly job (play.daily_push; GitHub Actions at :23,
+    .github/workflows/daily-question.yml), with the purge token. Safe to run
+    late or twice. Answers with counts only, and how late the run is, to
+    measure GitHub's schedule. Anything without the right token is a 404."""
+    from play import daily_push
+
+    if not DailyTriggerThrottle().allow_request(request, None):
+        return JsonResponse({"detail": "Too many attempts."}, status=429)
+    if not _purge_token_matches(request):
+        logger.warning("Daily trigger refused: missing or wrong token.")
+        raise Http404
+    now = timezone.now()
+    result = daily_push.run_hourly(now=now)
+    result["late_minutes"] = daily_push.late_minutes(now)
+    logger.info("Daily trigger ran %s min after its slot: %s", result["late_minutes"], result)
+    return JsonResponse(result)
+
+
+@login_required
+@rate_limited("account_profile")
+@require_POST
+def daily_push_settings(request):
+    """Daily Question pushes on or off, and the reminder hour (Settings)."""
+    from play.daily_push import HOURS
+
+    user = request.user
+    hour = request.POST.get("hour", "")
+    if not hour.isdigit() or int(hour) not in HOURS:
+        messages.error(request, "Choose an hour between 08:00 and 21:00.")
+        return redirect(_next_url(request, default="/settings/"))
+    user.daily_push = request.POST.get("daily_push") == "on"
+    user.daily_push_hour = int(hour)
+    user.save(update_fields=["daily_push", "daily_push_hour"])
+    messages.success(request, "Saved.")
+    return redirect(_next_url(request, default="/settings/"))

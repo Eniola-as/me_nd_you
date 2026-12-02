@@ -53,6 +53,11 @@ class User(AbstractUser):
     # db_default too: the old version still serving during a deploy can
     # still create users.
     time_zone = models.CharField(max_length=64, blank=True, default="", db_default="")
+    # Daily Question pushes (play.daily_push): on unless turned off, and the
+    # hour of the "today's question is ready" reminder in their own zone
+    # (8 to 21, so never in quiet hours; owner, 2026-12-02: default 19:00).
+    daily_push = models.BooleanField(default=True, db_default=True)
+    daily_push_hour = models.PositiveSmallIntegerField(default=19, db_default=19)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

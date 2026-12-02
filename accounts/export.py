@@ -21,7 +21,7 @@ from game.models import CustomQuestion
 from play import daily, history
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
-from play.models import AnswerRecord, GameRoom, StyleRecord
+from play.models import AnswerRecord, DailyPush, GameRoom, StyleRecord
 
 
 def _time(value):
@@ -157,6 +157,9 @@ def export_for(user):
             "email_verified_at": _time(user.email_verified_at),
             # Your time zone, for your notification times; null until known.
             "time_zone": user.time_zone or None,
+            # Your Daily Question notification settings.
+            "daily_question_pushes": user.daily_push,
+            "daily_question_hour": user.daily_push_hour,
         },
         "consents": [
             {"kind": c.kind, "description": c.get_kind_display(), "policy_version": c.policy_version,
@@ -174,5 +177,11 @@ def export_for(user):
         "push_devices": [
             {"push_service": urlsplit(s.endpoint).netloc, "turned_on_at": _time(s.created_at)}
             for s in user.push_subscriptions.order_by("created_at", "pk")
+        ],
+        # Daily Question notifications sent to you (kept a week, for the
+        # limit of two a day): which kind and when, nothing else.
+        "daily_question_pushes": [
+            {"kind": p.kind, "sent_at": _time(p.sent_at)}
+            for p in DailyPush.objects.filter(user=user).order_by("sent_at", "pk")
         ],
     }

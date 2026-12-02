@@ -184,3 +184,34 @@ class DailyReaction(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["answer", "user"], name="play_one_daily_reaction_each")]
+
+
+class DailyPush(models.Model):
+    """One Daily Question push sent to a person (play.daily_push): for the
+    cap of 2 a day across all their spaces, counted on their own date, and
+    so a reminder is never sent twice. Kept a week."""
+
+    READY, YOUR_TURN = "ready", "your_turn"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=10, choices=[(READY, "Today's question is ready"),
+                                                    (YOUR_TURN, "Your turn")])
+    local_date = models.DateField()  # The person's own date when it was sent.
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "local_date"], condition=models.Q(kind="ready"),
+                                               name="play_one_daily_ready_push_a_day")]
+        indexes = [models.Index(fields=["user", "local_date"], name="play_daily_push_cap")]
+
+
+class DailyHeldTurn(models.Model):
+    """A "your turn" push held overnight (22:00-08:00 for the recipient):
+    sent by the hourly job from 08:00, or dropped if they've answered."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    day = models.ForeignKey(DailyDay, on_delete=models.CASCADE, related_name="+")
+    held_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="play_one_held_turn_each")]

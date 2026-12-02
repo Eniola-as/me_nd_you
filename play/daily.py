@@ -331,6 +331,11 @@ def answer(user, couple, date, text, now=None):
             notifications.notify_partner(user, couple.pk, notifications.DAILY_REVEALED)
         else:
             notifications.notify_partner(user, couple.pk, notifications.DAILY_ANSWERED)
+            partner = _partner(user, couple)
+            if partner is not None:  # A push too, within their cap and quiet hours.
+                from . import daily_push
+
+                transaction.on_commit(partial(daily_push.your_turn, partner, day, now))
         transaction.on_commit(partial(_tell_pages, couple, "revealed" if revealed else "answered", date))
     return view(user, couple, day, now, zone)
 

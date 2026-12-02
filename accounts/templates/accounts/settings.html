@@ -83,6 +83,22 @@
   <section id="settings-notifications">
     <h2>Notifications</h2>
     {% include "notifications/_push_settings.html" %}
+    <h3 id="daily-push">Daily Question</h3>
+    <form method="post" action="/accounts/daily-push/">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% firstof space_url "/" %}settings/" />
+      <label style="display: flex; gap: 10px; align-items: center">
+        <input type="checkbox" name="daily_push" value="on"{% if user.daily_push %} checked{% endif %} style="width: auto" />
+        <span>Remind me about the Daily Question</span>
+      </label>
+      <label for="daily-push-hour">At</label>
+      <select id="daily-push-hour" name="hour" style="width: 100%; padding: 14px; margin-top: 6px; border: none; border-radius: 12px; background: #1e1e1e; color: #fff; font: inherit; font-size: 16px">
+        {% for hour in daily_push_hours %}<option value="{{ hour }}"{% if hour == user.daily_push_hour %} selected{% endif %}>{{ hour|stringformat:"02d" }}:00</option>{% endfor %}
+      </select>
+      <p class="help-text">At most two Daily Question notifications a day across all your spaces: the reminder, and
+        "your turn" when someone answers. Never between 22:00 and 08:00 your time; never what anyone wrote.</p>
+      <button type="submit" class="secondary">Save</button>
+    </form>
     <h3>Vibration</h3>
     <label style="display: flex; gap: 10px; align-items: center">
       <input type="checkbox" id="vibration-toggle" checked style="width: auto" />
@@ -170,8 +186,9 @@
     <p class="help-text">The app can't work without these, so to withdraw your consent, delete your account.</p>
 
     <h3 id="download">Download my data</h3>
-    <p class="help-text">A file with your account (email, name, time zone and dates), the consents you gave, your
-      notifications (what happened and when, never what anyone wrote) and the devices you turned them on for. And,
+    <p class="help-text">A file with your account (email, name, time zone, Daily Question reminder settings and dates),
+      the consents you gave, your notifications (what happened and when, never what anyone wrote), the devices you
+      turned them on for, and when Daily Question notifications were sent to you (kept a week). And,
       for each of your spaces: its kind, the time zone its day follows, when you joined, last opened it and were last seen, your settings (comfort
       level and your "Save our answers" choice), how far you've read the chat, its custom questions (the other
       person's only up to the level you play at), your game progress as you see it, your saved answers, your Daily Question answers (the other person's once you've both answered), and your own

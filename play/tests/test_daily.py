@@ -154,7 +154,9 @@ class HiddenUntilBothTests(Setup):
             self.assertNotIn("7c1f", json.dumps([note.kind, note.mode]))
         self.assertFalse(Notification.objects.filter(user=self.ann).exists())
 
-    def test_never_pushed_yet(self):
+    def test_the_in_app_notices_never_push_by_themselves(self):
+        # Daily pushes go through play.daily_push (cap, quiet hours), never
+        # the general notification push.
         with mock.patch("notifications.push.notify_user") as push, self.captureOnCommitCallbacks(execute=True):
             self.answer(self.ben, BEN_SAYS)
         push.assert_not_called()

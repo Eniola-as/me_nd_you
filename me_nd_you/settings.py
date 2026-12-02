@@ -229,6 +229,8 @@ REST_FRAMEWORK = {
         "invite_link": "20/min",
         # The daily purge trigger; one shared bucket until TRUSTED_PROXY_COUNT is set.
         "purge_trigger": "5/min",
+        # The Daily Question's hourly job (same token as the purge).
+        "daily_trigger": "5/min",
     },
     # How many proxies in front of the app append to X-Forwarded-For. Rate
     # limits identify clients by the address the last trusted proxy added;
