@@ -127,6 +127,17 @@ node --test "tests/js/*.test.js"
 
 The JavaScript tests need Node.js 20 or newer and have no dependencies to install.
 
+### Known flaky tests
+
+- `couples.test_space_isolation.SocketTests.test_presence_is_per_space` (and the
+  other live-socket tests that open a `WebsocketCommunicator`): on a heavily
+  loaded machine, `connect()` can time out (`asyncio.CancelledError` in
+  `receive_output`, then `assert (await ann.connect())[0]` fails). Seen once on
+  2 Dec 2026, right after a restart, when the first half of the suite took 59
+  minutes instead of about 4. The file passed on its own straight after, and a
+  full re-run of that half passed in 203 seconds on the same code. If it fails
+  again on a normal-speed run, treat it as a real failure.
+
 ## Running the Development Server
 
 After setup, open your browser and visit:
