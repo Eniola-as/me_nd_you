@@ -489,7 +489,9 @@ def daily_trigger(request):
         logger.warning("Daily trigger refused: missing or wrong token.")
         raise Http404
     now = timezone.now()
-    result = daily_push.run_hourly(now=now)
+    result = daily_push.run_now(now=now)
+    if result is None:  # Started by app traffic a moment ago; it does the same work.
+        return JsonResponse({"skipped": "a run is in progress"})
     result["late_minutes"] = daily_push.late_minutes(now)
     logger.info("Daily trigger ran %s min after its slot: %s", result["late_minutes"], result)
     return JsonResponse(result)

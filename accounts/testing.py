@@ -33,6 +33,11 @@ def _give_current_consents(sender, instance, created, raw=False, **kwargs):
 class ConsentingTestRunner(DiscoverRunner):
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
+        from django.conf import settings
+
+        # No background Daily jobs started by test requests (play.daily_push);
+        # its own tests turn this back on.
+        settings.DAILY_JOB_ON_TRAFFIC = False
         from django.contrib.auth import get_user_model
 
         post_save.connect(_give_current_consents, sender=get_user_model(),

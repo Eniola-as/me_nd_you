@@ -198,6 +198,25 @@ night.
 - GitHub turns off scheduled workflows in public repos after 60 days without
   repository activity; the workflow comment says how to turn it back on.
 
+**Update, 2 Dec 2026 (owner's decisions):**
+
+- **Measured:** the daily purge's scheduled runs started 8.4 to 17.7 hours
+  late (27 Nov to 1 Dec), and the 2 Dec run hadn't started 16.6 hours after
+  its slot. The hourly workflow can only run once it's on `main`, so its own
+  lateness is measured from the first week live.
+- **Backup trigger, option A (built, checkpoint 7b):** the first request to
+  the app after each hour starts the same job in the background (the account
+  purge's pattern), so it never slows the request. One run at a time in the
+  process, whether started by traffic or GitHub; a held "your turn" is
+  claimed before it's sent, so the two can't both send it.
+- **Option B, later:** a Render Cron Job calling `/internal/daily/` hourly
+  ($1 a month minimum per cron service, billed by the second) when the
+  owner moves to paid hosting. No accounts or billing until then.
+- **First week live:** log how many "ready" reminders are sent and how many
+  are skipped as more than 3 hours late (`ready` and `ready_skipped_late` in
+  each run's log line; aggregate counts only), alongside the trigger's
+  `late_minutes`.
+
 ## 6. The kind streak
 
 - **Days connected:** the total number of space days on which both of you

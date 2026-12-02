@@ -203,6 +203,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # this many days both answered at depth 1, depth 3 after this many more at 2.
 DAILY_DEPTH_UNLOCK = (10, 10)
 
+# The Daily Question's hourly job also runs from app traffic, in the
+# background, as a backup to the GitHub trigger (owner, 2026-12-02). The
+# test runner turns it off so tests don't start background jobs; its own
+# tests turn it on.
+DAILY_JOB_ON_TRAFFIC = config("DAILY_JOB_ON_TRAFFIC", default=True, cast=bool)
+
 TRUSTED_PROXY_COUNT = config("TRUSTED_PROXY_COUNT", default=None, cast=lambda v: int(v) if v else None)
 
 # Django REST Framework: JSON only; the browsable HTML API is for development.

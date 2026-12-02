@@ -16,10 +16,12 @@
 run_hourly is the job; /internal/daily/ calls it (GitHub, hourly at :23)."""
 
 import logging
+import threading
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.core.cache import cache
+from django.db import connections, transaction
 from django.utils import timezone
 
 from couples.models import FRIENDS, Membership
@@ -35,6 +37,13 @@ READY_LATE = timedelta(hours=3)
 HOURS = range(8, 22)  # The reminder hours a person may choose.
 KEEP_RECORDS = timedelta(days=7)
 TRIGGER_MINUTE = 23  # The GitHub schedule's minute past each hour.
+
+# The backup trigger (owner, 2026-12-02, option A): the first request after
+# each RUN_INTERVAL starts the job in the background. One run at a time in
+# this process, whoever started it (traffic or the GitHub trigger).
+LAST_RUN_KEY = "daily:last-run"
+RUN_INTERVAL = 60 * 60  # Seconds; counted per process, like the account purge.
+_running = threading.Lock()
 
 YOUR_TURN_TEXT = {"couple": "Your partner answered the Daily Question. Your turn.",
                   "friends": "Your friend answered the Daily Question. Your turn."}
@@ -105,7 +114,10 @@ def _held(now):
         local = _local(user, day.couple, now)
         if quiet(local) and _still_their_turn(user, day, now) and user.daily_push:
             continue  # Still night: keep it.
-        held.delete()
+        # Claim it: only the run that deletes the row sends it, so two runs
+        # in the same hour (traffic and GitHub) can't both.
+        if DailyHeldTurn.objects.filter(pk=held.pk).delete()[0] == 0:
+            continue
         if user.daily_push and _still_their_turn(user, day, now) and _send_turn(user, day, local):
             sent += 1
         else:
@@ -116,7 +128,7 @@ def _held(now):
 def _ready(now):
     from . import daily
 
-    sent = 0
+    sent = skipped_late = 0
     members = (Membership.objects.active().filter(couple__closed_at__isnull=True, user__daily_push=True)
                .select_related("user", "couple").order_by("user_id", "joined_at"))
     by_user = {}
@@ -126,8 +138,12 @@ def _ready(now):
         user = memberships[0].user
         local = _local(user, memberships[0].couple, now)
         due = local.replace(hour=user.daily_push_hour, minute=0, second=0, microsecond=0)
-        if not (due <= local < due + READY_LATE):
-            continue  # Not yet, or too late today.
+        if local < due:
+            continue  # Not yet.
+        late = local >= due + READY_LATE
+        skip_key = f"daily:skipped-late:{user.pk}:{local.date().isoformat()}"
+        if late and cache.get(skip_key):
+            continue  # Already counted today.
         if DailyPush.objects.filter(user=user, local_date=local.date(), kind=DailyPush.READY).exists():
             continue
         waiting = []
@@ -137,13 +153,17 @@ def _ready(now):
                 waiting.append(membership.couple)
         if not waiting:
             continue
+        if late:  # Too late for a reminder today: skipped, and counted once (aggregate only).
+            cache.set(skip_key, True, 2 * 24 * 60 * 60)
+            skipped_late += 1
+            continue
         if len(waiting) == 1:
             body, url = "Today's question is ready.", f"/s/{waiting[0].pk}/daily/"
         else:
             body, url = f"Today's questions are ready in {len(waiting)} spaces.", "/spaces/"
         if _send(user, DailyPush.READY, local, body, url, "daily-ready"):
             sent += 1
-    return sent
+    return sent, skipped_late
 
 
 def run_hourly(now=None):
@@ -154,9 +174,57 @@ def run_hourly(now=None):
     now = now or timezone.now()
     deleted = daily.expire(now=now)
     turns, dropped = _held(now)
-    ready = _ready(now)
+    ready, skipped_late = _ready(now)
     DailyPush.objects.filter(local_date__lt=(now - KEEP_RECORDS).date()).delete()  # Kept a week.
-    return {"ready": ready, "your_turn": turns, "dropped": dropped, "deleted_answers": deleted}
+    return {"ready": ready, "ready_skipped_late": skipped_late, "your_turn": turns, "dropped": dropped,
+            "deleted_answers": deleted}
+
+
+def start_thread(fn):
+    """Run off the request thread (tests replace this)."""
+    threading.Thread(target=fn, daemon=True).start()
+
+
+def _run_and_release():
+    try:
+        result = run_hourly()
+        logger.info("Daily job ran from app traffic: %s", result)
+    except Exception:
+        logger.exception("The Daily job failed; it will run again after the interval or from the trigger.")
+    finally:
+        _running.release()
+        connections.close_all()  # This thread's own database connection.
+
+
+def maybe_run_in_background():
+    """Start the job from app traffic, at most once per RUN_INTERVAL and
+    never while a run is going. Never slows or breaks the request. True if
+    it started."""
+    from django.conf import settings
+
+    if not settings.DAILY_JOB_ON_TRAFFIC:
+        return False
+    if not cache.add(LAST_RUN_KEY, True, RUN_INTERVAL):
+        return False
+    if not _running.acquire(blocking=False):
+        return False
+    try:
+        start_thread(_run_and_release)
+    except Exception:
+        _running.release()
+        logger.exception("Couldn't start the Daily job.")
+        return False
+    return True
+
+
+def run_now(now=None):
+    """For the GitHub trigger: run in this request, unless a run is going."""
+    if not _running.acquire(blocking=False):
+        return None
+    try:
+        return run_hourly(now=now)
+    finally:
+        _running.release()
 
 
 def late_minutes(now):

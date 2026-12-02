@@ -351,6 +351,10 @@ For timers, determine the authoritative server-side timing rules. Browser countd
 
 For Draw & Guess, use compact stroke events where feasible and handle message ordering and reconnection carefully.
 
+### Scheduled jobs (added 2 December 2026)
+
+The daily purge and the Daily Question's hourly job are triggered by GitHub Actions schedules, which on the free setup start hours late (8–18 hours measured) and can be skipped; as a backup, the app also runs them from its own traffic. **When the owner moves to paid hosting, add a Render Cron Job** that calls `/internal/daily/` hourly (and `/internal/purge/` daily) with the same token: $1 a month minimum per cron service, billed by the second. That gives a reliable trigger, and lets the privacy notice state a firm deletion limit for Daily Question answers. No account or billing changes until then.
+
 ## 9. Database, Security and Compatibility
 
 Before making structural changes, inspect the actual data models, migrations and dependencies.
