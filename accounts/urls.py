@@ -9,6 +9,7 @@ urlpatterns = [
     path("profile/", views.profile, name="profile"),
     path("profile/download/", views.download_my_data, name="download_my_data"),
     path("profile/delete/", views.delete_account, name="delete_account"),
+    path("time-zone/", views.time_zone, name="time_zone"),
     path("deleted/", views.account_deleted, name="account_deleted"),
     path("consent/", views.consent, name="consent"),
     path("password/reset/", views.password_reset, name="password_reset"),

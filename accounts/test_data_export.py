@@ -62,9 +62,9 @@ class DataExportTests(TestCase):
     def test_the_settings_page_describes_everything_in_the_file(self):
         # One phrase in the "Download my data" description for each part of the file.
         described = {
-            "account": "your account (email, name and dates)", "consents": "the consents you gave",
+            "account": "your account (email, name, time zone and dates)", "consents": "the consents you gave",
             "notifications": "your notifications", "push_devices": "the devices you turned them on for",
-            "kind": "its kind", "you_joined_at": "when you joined", "you_last_opened_at": "last opened it",
+            "kind": "its kind", "day_time_zone": "the time zone its day follows", "you_joined_at": "when you joined", "you_last_opened_at": "last opened it",
             "you_last_seen_at": "were last seen", "your_comfort_level": "comfort level",
             "your_save_answers_choice": '"Save our answers" choice', "your_chat_read_up_to": "how far you've read",
             "custom_questions": "its custom questions", "game_rooms": "your game progress",

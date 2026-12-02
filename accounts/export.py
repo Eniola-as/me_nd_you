@@ -54,6 +54,8 @@ def _space(user, membership):
         "your_save_answers_choice": membership.save_answers,
         # How far you've read the chat: the id of the last message you've seen.
         "your_chat_read_up_to": membership.chat_read_up_to,
+        # The time zone that sets this space's day; null until known.
+        "day_time_zone": couple.day_zone or None,
     }
     if couple.closed_at:
         space["closed_at"] = _time(couple.closed_at)
@@ -149,6 +151,8 @@ def export_for(user):
             "joined_at": _time(user.date_joined),
             "last_sign_in": _time(user.last_login),
             "email_verified_at": _time(user.email_verified_at),
+            # Your time zone, for your notification times; null until known.
+            "time_zone": user.time_zone or None,
         },
         "consents": [
             {"kind": c.kind, "description": c.get_kind_display(), "policy_version": c.policy_version,

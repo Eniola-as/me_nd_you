@@ -112,6 +112,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.email_delivery",
                 "accounts.context_processors.database_reset_notice",
+                "accounts.context_processors.time_zone_capture",
             ],
         },
     },

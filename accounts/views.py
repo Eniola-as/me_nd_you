@@ -115,6 +115,28 @@ def profile(request):
 
 
 @login_required
+@rate_limited("account_profile")
+@require_POST
+def time_zone(request):
+    """Pages send the browser's time zone here while it isn't known (204);
+    Settings sends a chosen one with set=1 (then back to Settings)."""
+    from . import time_zones
+
+    if request.POST.get("set") != "1":
+        try:
+            time_zones.capture(request.user, request.POST.get("zone"))
+        except time_zones.ZoneError:
+            return HttpResponse(status=400)
+        return HttpResponse(status=204)
+    try:
+        time_zones.set_own(request.user, request.POST.get("zone"))
+        messages.success(request, "Saved.")
+    except time_zones.ZoneError as error:
+        messages.error(request, str(error))
+    return redirect(_next_url(request, default="/settings/"))
+
+
+@login_required
 @require_http_methods(["GET"])
 def settings_page(request):
     """/settings/: the Settings of the space opened last; without a space,
@@ -141,13 +163,17 @@ def _render_profile(request, form=None, space=None, **extra):
     one, only the account's settings show."""
     from couples import services as couples
     from game.levels import suggest
-    from play import comfort, history, modes
+    from play import comfort, days, history, modes
 
     user = request.user
     membership = space
     couple = membership.couple if membership else None
     partner = couples.partner_in(user, couple)
+    day_zone = days.space_zone(couple) if couple else None
     return render(request, "accounts/settings.html", {
+        "time_zones": days.zone_choices(),
+        "day_zone": day_zone,
+        "day_zone_label": days.zone_label(day_zone) if couple else None,
         "form": form or ProfileForm(instance=user),
         "consents": user.consents.order_by("given_at", "pk"),
         "email_enabled": settings.EMAIL_ENABLED,

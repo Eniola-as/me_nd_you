@@ -51,6 +51,12 @@ class Couple(models.Model):
         max_length=20, blank=True, default="", db_default="",
         choices=[(CLOSED_BY_LEAVING, "A member left"), (CLOSED_BY_ACCOUNT_DELETION, "A member deleted their account")],
     )
+    # The time zone that sets this space's day (an IANA name; the day starts
+    # at 04:00 there, play.days). "" until known: it's taken from the
+    # browser of the person who created the space, and either member can
+    # change it in Settings. db_default too, for the old version during a
+    # deploy.
+    day_zone = models.CharField(max_length=64, blank=True, default="", db_default="")
 
     @property
     def other_word(self):

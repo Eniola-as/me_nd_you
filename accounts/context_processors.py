@@ -7,6 +7,14 @@ def email_delivery(request):
     return {"email_enabled": settings.EMAIL_ENABLED}
 
 
+def time_zone_capture(request):
+    """Whether the page should send the browser's time zone (accounts.time_zones).
+    Checked only when a page asks."""
+    from .time_zones import needs_capture
+
+    return {"time_zone_capture": lambda: needs_capture(getattr(request, "user", None))}
+
+
 def database_reset_notice(request):
     if not settings.DATABASE_RESET_NOTICE:
         return {"database_reset_notice": False}

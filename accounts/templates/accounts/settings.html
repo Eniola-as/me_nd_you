@@ -32,6 +32,15 @@
         });
       </script>
       {% endif %}
+      <h3 id="space-day">This space's day</h3>
+      <p>Each day here starts at 4am {{ day_zone_label }} time. Either of you can change it.</p>
+      <form method="post" action="{{ space_url }}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ space_url }}settings/" />
+        <label for="space-day-zone">Time zone</label>
+        <input type="text" id="space-day-zone" name="zone" value="{{ day_zone }}" list="time-zone-list" autocomplete="off" required />
+        <button type="submit" name="action" value="set_day_zone" class="secondary">Save</button>
+      </form>
       {% if partner %}
         <h3 id="save-answers">Save our answers</h3>
         <p>Keep the cards you both answer and reveal in Questions, with your reactions, so you can look back
@@ -131,6 +140,16 @@
       {% for error in form.display_name.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
       <button type="submit">Save</button>
     </form>
+    <form method="post" action="/accounts/time-zone/">
+      {% csrf_token %}
+      <input type="hidden" name="set" value="1" />
+      <input type="hidden" name="next" value="{% firstof space_url "/" %}settings/" />
+      <label for="your-time-zone">Your time zone</label>
+      <input type="text" id="your-time-zone" name="zone" value="{{ user.time_zone }}" list="time-zone-list" autocomplete="off" required />
+      <small class="help-text">Sets when your notifications arrive. Pick a city in the same time zone as you.</small>
+      <button type="submit" class="secondary">Save</button>
+    </form>
+    <datalist id="time-zone-list">{% for zone in time_zones %}<option value="{{ zone }}"></option>{% endfor %}</datalist>
     <form method="post" action="/accounts/logout/">
       {% csrf_token %}
       <button type="submit" class="secondary">Sign out</button>
@@ -151,9 +170,9 @@
     <p class="help-text">The app can't work without these, so to withdraw your consent, delete your account.</p>
 
     <h3 id="download">Download my data</h3>
-    <p class="help-text">A file with your account (email, name and dates), the consents you gave, your
+    <p class="help-text">A file with your account (email, name, time zone and dates), the consents you gave, your
       notifications (what happened and when, never what anyone wrote) and the devices you turned them on for. And,
-      for each of your spaces: its kind, when you joined, last opened it and were last seen, your settings (comfort
+      for each of your spaces: its kind, the time zone its day follows, when you joined, last opened it and were last seen, your settings (comfort
       level and your "Save our answers" choice), how far you've read the chat, its custom questions (the other
       person's only up to the level you play at), your game progress as you see it, your saved answers, and your own
       chat messages and reactions. A space that has closed is included until it's deleted, 30 days after closing.
