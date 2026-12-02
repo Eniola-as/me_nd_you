@@ -3,6 +3,7 @@
 is changed only from Settings."""
 
 from django.contrib.auth import get_user_model
+from django.db import transaction
 
 from couples.models import MEMBER_SLOTS, Couple, Membership
 from play.days import clean_zone
@@ -50,7 +51,14 @@ def set_own(user, zone):
     user.save(update_fields=["time_zone"])
 
 
-def set_space(couple, zone):
-    """From a space's Settings, by either member: the zone of its day."""
-    couple.day_zone = _clean(zone)
-    couple.save(update_fields=["day_zone"])
+def set_space(couple, zone, by):
+    """From a space's Settings, by either member: the zone of its day. The
+    other member gets an in-app notice of a change, never a push."""
+    from notifications import services as notifications
+
+    zone = _clean(zone)
+    with transaction.atomic():
+        changed = Couple.objects.filter(pk=couple.pk).exclude(day_zone=zone).update(day_zone=zone)
+        couple.day_zone = zone
+        if changed:
+            notifications.day_zone_changed(by, couple)

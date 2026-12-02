@@ -21,6 +21,10 @@ DONE_CONFIRMED = "done_confirmed"
 TURN_KINDS = (TRUTH_ANSWERED, DONE_CLAIMED, DONE_NOT_YET, DONE_CONFIRMED)
 MODE_REQUESTED = "mode_requested"
 MODE_SWITCHED = "mode_switched"
+# The other member changed the space's day (its time zone). In-app only,
+# never pushed (owner, 2026-12-02).
+DAY_ZONE_CHANGED = "day_zone_changed"
+IN_APP_ONLY = (DAY_ZONE_CHANGED,)
 
 RECENT = 20
 
@@ -55,10 +59,20 @@ def notify(recipient_id, couple_id, kind, mode=""):
                 Notification.objects.create(user_id=recipient_id, couple_id=couple_id, kind=kind, mode=mode)
         except IntegrityError:
             return False  # Made by a simultaneous event; one is enough.
+    if kind in IN_APP_ONLY:
+        return True
     from . import push
 
     transaction.on_commit(partial(push.notify_user, recipient_id, couple_id, kind, url_for(kind, mode, couple_id)))
     return True
+
+
+def day_zone_changed(actor, couple):
+    """The actor changed this space's day: the other member gets one fresh
+    notice. Earlier ones in this space go, for both: their text names the
+    zone as it is now, so only the latest change can be described."""
+    Notification.objects.filter(couple=couple, kind=DAY_ZONE_CHANGED).delete()
+    notify_partner(actor, couple.pk, DAY_ZONE_CHANGED)
 
 
 def notify_partner(actor, couple_id, kind, mode=""):
@@ -137,6 +151,11 @@ def describe(note, partner_name):
         MODE_REQUESTED: f"{partner_name} wants to switch to {label}",
         MODE_SWITCHED: f"Now playing {label}",
     }
+    if note.kind == DAY_ZONE_CHANGED:
+        from play.days import space_zone, zone_label
+
+        texts[DAY_ZONE_CHANGED] = (f"{partner_name} changed this space's day to start at 4am "
+                                   f"{zone_label(space_zone(_space(note.couple_id)))} time")
     return {"text": texts.get(note.kind, "Something new in your space"),
             "url": url_for(note.kind, note.mode, note.couple_id)}
 
@@ -151,6 +170,8 @@ def url_for(kind, mode="", space_id=None):
         return f"{space}?chat=1"
     if kind == MODE_REQUESTED:
         return f"{space}modes/"
+    if kind == DAY_ZONE_CHANGED:
+        return f"{space}settings/#space-day"
     if kind in (ANSWERED, REVEALED, *TURN_KINDS, MODE_SWITCHED) and mode:
         return f"{space}play/?mode={mode}"
     return space

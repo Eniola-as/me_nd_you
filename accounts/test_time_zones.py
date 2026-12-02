@@ -9,6 +9,7 @@
   zone that's already known is never changed except from Settings."""
 
 import json
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -17,6 +18,7 @@ from accounts.export import export_for
 from chat.tests import make_couple
 from couples import services as couples
 from couples.models import Couple
+from notifications import services as notifications
 
 PASSWORD = "a-long-passphrase-1"
 CAPTURE = "/accounts/time-zone/"
@@ -197,6 +199,65 @@ class SettingsTests(Setup):
         self.assertEqual(response.status_code, 404)
         self.reload()
         self.assertEqual(self.couple.day_zone, "")
+
+
+class SpaceZoneNoticeTests(Setup):
+    """When one member changes the space's day, the other gets an in-app
+    notice, never a push (owner, 2026-12-02)."""
+
+    def change(self, client, zone):
+        with patch("notifications.push.notify_user") as push, self.captureOnCommitCallbacks(execute=True):
+            client.post(self.here, {"action": "set_day_zone", "zone": zone, "next": f"{self.here}settings/"})
+        return push
+
+    def test_the_other_member_sees_who_changed_it_and_to_what(self):
+        push = self.change(self.ben_client, "Europe/London")
+        push.assert_not_called()
+        notes = notifications.recent(self.ann, self.couple)
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0]["text"], "Ben changed this space's day to start at 4am London time")
+        self.assertEqual(notes[0]["url"], f"{self.here}settings/#space-day")
+        self.assertIn("Ben changed this space&#x27;s day to start at 4am London time",
+                      self.ann_client.get(self.here).content.decode())
+        self.assertEqual(notifications.recent(self.ben, self.couple), [])  # Not the one who changed it.
+
+    def test_in_a_friends_space_too(self):
+        cy, dee = (get_user_model().objects.create_user(email=e, password=PASSWORD, display_name=n)
+                   for e, n in (("cy@example.com", "Cy"), ("dee@example.com", "")))
+        friends = couples.create_space(cy, "friends")
+        couples.redeem_invitation(dee, couples.create_invitation(cy, friends))
+        with patch("notifications.push.notify_user") as push, self.captureOnCommitCallbacks(execute=True):
+            client_for(cy).post(f"/s/{friends.pk}/", {"action": "set_day_zone", "zone": "Asia/Tokyo"})
+        self.assertEqual([n["text"] for n in notifications.recent(dee, friends)],
+                         ["Cy changed this space's day to start at 4am Tokyo time"])
+        with patch("notifications.push.notify_user") as push2, self.captureOnCommitCallbacks(execute=True):
+            client_for(dee).post(f"/s/{friends.pk}/", {"action": "set_day_zone", "zone": "Africa/Lagos"})
+        push.assert_not_called()
+        push2.assert_not_called()
+        # Without a name: never the email address.
+        self.assertEqual([n["text"] for n in notifications.recent(cy, friends)],
+                         ["Your friend changed this space's day to start at 4am Lagos time"])
+        # Dee's own change replaces the notice about Cy's, which would now be wrong.
+        self.assertEqual(notifications.recent(dee, friends), [])
+
+    def test_nothing_when_nothing_changed(self):
+        Couple.objects.filter(pk=self.couple.pk).update(day_zone="Europe/London")
+        self.change(self.ben_client, "europe/london")  # The same zone.
+        self.change(self.ben_client, "Nowhere")  # Refused.
+        self.assertEqual(notifications.recent(self.ann, self.couple), [])
+
+    def test_the_browser_filling_it_in_is_not_a_change(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.ann_client.post(CAPTURE, {"zone": "Africa/Lagos"})
+        self.assertEqual(notifications.recent(self.ben, self.couple), [])
+
+    def test_the_notice_shows_the_zone_as_it_is_now(self):
+        self.change(self.ben_client, "Europe/London")
+        notifications.mark_read(self.ann)  # Read, then changed again: still one notice.
+        self.change(self.ben_client, "Asia/Tokyo")
+        notes = notifications.recent(self.ann, self.couple)
+        self.assertEqual([n["text"] for n in notes], ["Ben changed this space's day to start at 4am Tokyo time"])
+        self.assertTrue(notes[0]["unread"])
 
 
 class ExportTests(Setup):

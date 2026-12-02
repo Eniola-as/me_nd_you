@@ -257,7 +257,7 @@ def _handle_action(request, couple):
             from accounts import time_zones
 
             try:
-                time_zones.set_space(couple, request.POST.get("zone"))
+                time_zones.set_space(couple, request.POST.get("zone"), by=user)
                 messages.success(request, "Saved.")
             except time_zones.ZoneError as error:
                 messages.error(request, str(error))
