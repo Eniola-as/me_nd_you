@@ -124,6 +124,33 @@ class BankTests(TestCase):
         self.assertEqual(set(LOADED.filter(level=SPICY).values_list("mode", "audience")), {("spicy", COUPLE_ONLY)})
 
 
+class PinnedCountTests(TestCase):
+    """The loaded counts, pinned (owner, 2026-12-02), so no later change can
+    drop questions without this failing."""
+
+    def test_per_mode(self):
+        self.assertEqual(LOADED.filter(mode="questions").count(), 1053)
+        self.assertEqual(LOADED.filter(mode=DAILY).count(), 1053)
+        self.assertEqual(LOADED.filter(mode="spicy").count(), 127)
+
+    def test_daily_eligible_under_stage_any(self):
+        daily_any = Question.objects.filter(mode=DAILY, stage="any", level=SWEET)
+        self.assertEqual(daily_any.count(), 657)
+        self.assertEqual(Counter(daily_any.values_list("depth", flat=True)), {1: 487, 2: 126, 3: 44})
+
+    def test_friends_only(self):
+        # 19 friendship rows in pack 3; the approved review drops 2 (#249, an
+        # exact copy of a live question; #253, a same-meaning one), so 17 are
+        # loaded, each in Questions and the Daily Question.
+        self.assertEqual(sum(r["category"] == "friendship" for r in PACK3), 19)
+        self.assertEqual({("pack3", "249"), ("pack3", "253")},
+                         {key for key in DROPPED if key[0] == "pack3"
+                          and next(r for r in PACK3 if r["id"] == key[1])["category"] == "friendship"})
+        friends_only = Question.objects.filter(audience=FRIENDS_ONLY)
+        self.assertEqual(friends_only.values("text").distinct().count(), 17)
+        self.assertEqual(Counter(friends_only.values_list("mode", flat=True)), {"questions": 17, DAILY: 17})
+
+
 class GuardTests(TestCase):
     def test_no_spicy_question_can_be_for_friends(self):
         for audience in (FRIENDS_OK, FRIENDS_ONLY):
