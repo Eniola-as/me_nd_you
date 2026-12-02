@@ -251,6 +251,7 @@ def view(user, couple, day, now, zone=None, answers=None):
             "partner_reaction": mine_reactions.get(theirs.author_id),  # Theirs, on mine.
             "disappears_at": gone.isoformat(),
             "disappears_when": _when(gone, zone),
+            "saved": _saved_record(day) is not None,  # In "Save our answers" (/answers/).
         })
     return shown
 
@@ -320,8 +321,12 @@ def answer(user, couple, date, text, now=None):
         DailyAnswer.objects.create(day=day, author=user, body=body)
         revealed = DailyAnswer.objects.filter(day=day).count() >= 2
         if revealed:
+            from .history import saving_on
+
             day.both_answered_at = now
             day.save(update_fields=["both_answered_at"])
+            if saving_on(couple.pk):
+                _save_day(day)
             notifications.mark_read(user, kind=notifications.DAILY_ANSWERED, couple_id=couple.pk)
             notifications.notify_partner(user, couple.pk, notifications.DAILY_REVEALED)
         else:
@@ -350,8 +355,75 @@ def react(user, couple, date, emoji, now=None):
             existing.delete()
         else:
             DailyReaction.objects.update_or_create(answer=theirs, user=user, defaults={"emoji": emoji})
+        _sync_reactions(day)
         transaction.on_commit(partial(_tell_pages, couple, "reacted", date))
     return view(user, couple, day, now, zone)
+
+
+# Saving through "Save our answers" (play.history; plan §4, §4.1).
+
+def card_key(day):
+    """A saved day's key among the saved answers ("q:12" is a Questions card)."""
+    return f"d:{day.pk}"
+
+
+def _saved_record(day):
+    from .models import AnswerRecord
+
+    return AnswerRecord.objects.filter(couple_id=day.couple_id, card=card_key(day)).first()
+
+
+def _save_day(day):
+    """Keep this revealed day in the space's saved answers, once. The
+    answers are copied still encrypted; the question is encrypted too."""
+    from .models import AnswerRecord, SavedAnswer
+
+    record = _saved_record(day)
+    if record is not None:
+        return record
+    answers = list(DailyAnswer.objects.filter(day=day))
+    if day.both_answered_at is None or len(answers) < 2 or day.question is None:
+        return None  # A lone answer is never saved.
+    record = AnswerRecord.objects.create(couple_id=day.couple_id, card=card_key(day),
+                                         question=crypto.encrypt(day.question.text), level=SWEET)
+    SavedAnswer.objects.bulk_create(SavedAnswer(record=record, author_id=a.author_id, body=a.body) for a in answers)
+    _sync_reactions(day, record)
+    return record
+
+
+def _sync_reactions(day, record=None):
+    """Make a saved day's reactions match the live ones. A saved day that was
+    deleted stays deleted."""
+    from .models import SavedAnswer, SavedReaction
+
+    record = record or _saved_record(day)
+    if record is None:
+        return
+    saved = {a.author_id: a for a in SavedAnswer.objects.filter(record=record)}
+    SavedReaction.objects.filter(answer__in=saved.values()).delete()
+    SavedReaction.objects.bulk_create(
+        SavedReaction(answer=saved[r.answer.author_id], user_id=r.user_id, emoji=r.emoji)
+        for r in DailyReaction.objects.filter(answer__day=day).select_related("answer")
+        if r.answer.author_id in saved
+    )
+
+
+def save_showing(couple, now=None):
+    """Saving was just turned on (both now): keep the revealed days still
+    showing, as Questions keeps the card on screen."""
+    from .history import saving_on
+
+    now = now or timezone.now()
+    if not saving_on(couple.pk):
+        return
+    zone = days.space_zone(couple)
+    for day in (DailyDay.objects.filter(couple=couple, both_answered_at__isnull=False, answers__isnull=False)
+                .select_related("question").distinct()):
+        if _visible(zone, day, now):
+            try:
+                _save_day(day)
+            except crypto.ChatKeyMissing:
+                return
 
 
 # Download my data.

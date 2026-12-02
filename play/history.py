@@ -33,6 +33,10 @@ def set_saving(user, couple, on):
     if membership is None:
         return
     Membership.objects.filter(pk=membership.pk).update(save_answers=bool(on))
+    if on:  # Now both? The Daily Question's revealed days still showing are kept.
+        from .daily import save_showing
+
+        save_showing(membership.couple)
 
 
 def choices(user, couple):
@@ -118,6 +122,16 @@ def _save_reactions(record_id, couple_id, reactions):
     )
 
 
+def source(record):
+    """Where a saved card came from: "daily_question" (key "d:<day>",
+    play.daily) or "questions"."""
+    return "daily_question" if record.card.startswith("d:") else "questions"
+
+
+def source_label(record):
+    return "Daily Question" if source(record) == "daily_question" else "Questions"
+
+
 CANT_SHOW_CARD = "This card can't be shown."
 CANT_SHOW_ANSWER = "This answer can't be shown."
 PAGE_SIZE = 20
@@ -149,6 +163,7 @@ def records_for(user, couple):
         answers = sorted(record.answers.all(), key=lambda answer: answer.author_id != user.pk)  # Yours first.
         cards.append({
             "id": record.pk,
+            "source": source_label(record),
             "question": crypto.decrypt(record.question) or CANT_SHOW_CARD,
             "revealed_at": record.revealed_at,
             "answers": [{

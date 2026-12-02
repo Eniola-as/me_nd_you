@@ -18,7 +18,7 @@ from chat.models import ChatMessage, ChatReaction
 from couples.models import CLOSED_SPACE_RETENTION, FRIENDS, Membership
 from game.levels import SWEET, lowest
 from game.models import CustomQuestion
-from play import daily
+from play import daily, history
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
 from play.models import AnswerRecord, GameRoom, StyleRecord
@@ -126,6 +126,7 @@ def _saved_answers(user, couple, level):
             if not answers:
                 continue
         cards.append({
+            "from": history.source(record),  # "questions" or "daily_question".
             "question": crypto.decrypt(record.question) if full else None,
             "level": record.level,
             "saved_at": _time(record.revealed_at),

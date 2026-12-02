@@ -87,7 +87,12 @@
             {% endfor %}
           </form>
         </div>
-        <p class="help-text">These answers disappear on {{ day.disappears_when }} ({{ day_zone_label }} time).</p>
+        {% if day.saved %}
+          <p class="help-text">Saved to your answers. <a href="{{ space_url }}answers/" style="color: var(--accent)">See saved answers</a></p>
+        {% else %}
+          <p class="help-text">These answers disappear on {{ day.disappears_when }} ({{ day_zone_label }} time).
+            <a href="{{ space_url }}settings/#save-answers" style="color: var(--accent)">Turn on Save our answers to keep them.</a></p>
+        {% endif %}
       {% elif day.my_answer %}
         <div class="daily-answer">
           <strong>You</strong>

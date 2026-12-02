@@ -43,12 +43,12 @@
       </form>
       {% if partner %}
         <h3 id="save-answers">Save our answers</h3>
-        <p>Keep the cards you both answer and reveal in Questions, with your reactions, so you can look back
+        <p>Keep the cards you both answer and reveal in Questions and the Daily Question, with your reactions, so you can look back
           at them. They're saved only while both of you have this on, and they're encrypted when stored.
           Turning it off stops saving and keeps what's saved. Either of you can delete a saved card, or all
           of them, for both of you.</p>
         <p>You: {{ save_answers.mine|yesno:"on,off" }} · {{ partner_name }}: {{ save_answers.partner|yesno:"on,off" }}</p>
-        <p>{% if save_answers.mine and save_answers.partner %}Saving: your revealed answers in Questions are kept.{% else %}Not saving yet: you both need to turn it on.{% endif %}</p>
+        <p>{% if save_answers.mine and save_answers.partner %}Saving: your revealed answers in Questions and the Daily Question are kept.{% else %}Not saving yet: you both need to turn it on.{% endif %}</p>
         <form method="post" action="{{ space_url }}">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ space_url }}settings/" />
