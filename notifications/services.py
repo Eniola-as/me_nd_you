@@ -24,7 +24,12 @@ MODE_SWITCHED = "mode_switched"
 # The other member changed the space's day (its time zone). In-app only,
 # never pushed (owner, 2026-12-02).
 DAY_ZONE_CHANGED = "day_zone_changed"
-IN_APP_ONLY = (DAY_ZONE_CHANGED,)
+# The Daily Question (play.daily): the other answered; both answered. In-app
+# only until its pushes (with their daily cap and quiet hours) are built.
+DAILY_ANSWERED = "daily_answered"
+DAILY_REVEALED = "daily_revealed"
+DAILY_KINDS = (DAILY_ANSWERED, DAILY_REVEALED)
+IN_APP_ONLY = (DAY_ZONE_CHANGED, *DAILY_KINDS)
 
 RECENT = 20
 
@@ -150,6 +155,8 @@ def describe(note, partner_name):
         DONE_CONFIRMED: f"{partner_name} confirmed it in {label}",
         MODE_REQUESTED: f"{partner_name} wants to switch to {label}",
         MODE_SWITCHED: f"Now playing {label}",
+        DAILY_ANSWERED: f"{partner_name} answered the Daily Question. Your turn.",
+        DAILY_REVEALED: "Your Daily Question answers are revealed",
     }
     if note.kind == DAY_ZONE_CHANGED:
         from play.days import space_zone, zone_label
@@ -172,6 +179,8 @@ def url_for(kind, mode="", space_id=None):
         return f"{space}modes/"
     if kind == DAY_ZONE_CHANGED:
         return f"{space}settings/#space-day"
+    if kind in DAILY_KINDS:
+        return f"{space}daily/"
     if kind in (ANSWERED, REVEALED, *TURN_KINDS, MODE_SWITCHED) and mode:
         return f"{space}play/?mode={mode}"
     return space

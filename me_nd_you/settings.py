@@ -199,6 +199,10 @@ if TESTING:
 # Default primary key
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Daily Question depth (owner, 2026-12-01; play.daily): depth 2 unlocks after
+# this many days both answered at depth 1, depth 3 after this many more at 2.
+DAILY_DEPTH_UNLOCK = (10, 10)
+
 TRUSTED_PROXY_COUNT = config("TRUSTED_PROXY_COUNT", default=None, cast=lambda v: int(v) if v else None)
 
 # Django REST Framework: JSON only; the browsable HTML API is for development.
@@ -221,6 +225,7 @@ REST_FRAMEWORK = {
         "account_password_reset": "5/min",
         "space_action": "30/min",
         "space_mode": "30/min",
+        "space_daily": "30/min",
         "invite_link": "20/min",
         # The daily purge trigger; one shared bucket until TRUSTED_PROXY_COUNT is set.
         "purge_trigger": "5/min",

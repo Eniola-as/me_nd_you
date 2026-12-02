@@ -18,8 +18,12 @@ space_urlpatterns = [
     path("modes/", views.mode_select_page, name="modes"),
     path("play/", views.play_page, name="play"),
     path("answers/", views.answers_page, name="answers"),
+    path("daily/", views.daily_page, name="daily"),
 ]
 space_api_urlpatterns = [
+    path("daily/", views.space_daily, name="space_daily"),
+    path("daily/answer/", views.space_daily_action, {"action": "answer"}, name="space_daily_answer"),
+    path("daily/react/", views.space_daily_action, {"action": "react"}, name="space_daily_react"),
     path("mode/", views.space_mode, name="space_mode"),
     path("custom-questions/", views.add_space_custom_question, name="space_custom_questions"),
 ]

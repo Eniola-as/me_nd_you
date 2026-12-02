@@ -18,6 +18,7 @@ from chat.models import ChatMessage, ChatReaction
 from couples.models import CLOSED_SPACE_RETENTION, FRIENDS, Membership
 from game.levels import SWEET, lowest
 from game.models import CustomQuestion
+from play import daily
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
 from play.models import AnswerRecord, GameRoom, StyleRecord
@@ -93,6 +94,8 @@ def _space(user, membership):
         for room in GameRoom.objects.filter(couple=couple).order_by("created_at", "pk")
     ]
     space["saved_answers"] = _saved_answers(user, couple, level)
+    # Your Daily Question answers; the other's only for a day both answered.
+    space["daily_question"] = daily.export_for(user, couple)
     space["chat_messages"] = [
         # A reply: only the id of the message it answers (never its text).
         {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at), "reply_to": m.replies_to}

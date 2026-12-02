@@ -68,7 +68,9 @@ class DataExportTests(TestCase):
             "you_last_seen_at": "were last seen", "your_comfort_level": "comfort level",
             "your_save_answers_choice": '"Save our answers" choice', "your_chat_read_up_to": "how far you've read",
             "custom_questions": "its custom questions", "game_rooms": "your game progress",
-            "saved_answers": "your saved answers", "chat_messages": "your own chat messages",
+            "saved_answers": "your saved answers",
+            "daily_question": "your Daily Question answers (the other person's once you've both answered)",
+            "chat_messages": "your own chat messages",
             "chat_reactions": "and reactions", "closed_at": "A space that has closed is included",
         }
         data = self.data()

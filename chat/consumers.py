@@ -228,6 +228,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
         for, answered or cancelled (play.modes)."""
         await self.send_json({"type": "mode", **{k: v for k, v in event.items() if k != "type"}})
 
+    async def daily_update(self, event):
+        """Something happened to the space's Daily Question (play.daily): only
+        what and which day, never anyone's words. Pages fetch what they may see."""
+        await self.send_json({"type": "daily", "event": event["event"], "date": event["date"]})
+
     async def chat_closed(self, event):
         await self.revoke()
 

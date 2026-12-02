@@ -227,3 +227,107 @@ def service_worker(request):
 def offline_page(request):
     """What the service worker shows when a page can't load. Never personal."""
     return render(request, "game/offline.html")
+
+
+# The Daily Question (play.daily).
+
+class SpaceDailyRateThrottle(UserRateThrottle):
+    scope = "space_daily"
+
+
+def _daily_date(value):
+    import datetime
+
+    try:
+        return datetime.date.fromisoformat(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+
+
+def _daily_error(error):
+    return Response({"detail": str(error)}, status=error.status)
+
+
+def _no_store(response):
+    response["Cache-Control"] = "no-store"  # Answers are never kept by the browser.
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+@throttle_classes([SpaceDailyRateThrottle])
+def space_daily(request, space_id):
+    """The Daily Question as this member may see it (not a member: 404)."""
+    from play import daily
+
+    couple = space_for(request.user, space_id).couple
+    try:
+        return _no_store(Response(daily.page_for(request.user, couple)))
+    except daily.DailyError as error:
+        return _daily_error(error)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@throttle_classes([SpaceDailyRateThrottle])
+def space_daily_action(request, space_id, action):
+    """POST {"date", "text"} to answer/, or {"date", "emoji"} to react/."""
+    from chat.crypto import ChatKeyMissing
+    from play import daily
+
+    couple = space_for(request.user, space_id).couple
+    date = _daily_date(request.data.get("date"))
+    if date is None:
+        return Response({"detail": "Send the day's date."}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        if action == "answer":
+            shown = daily.answer(request.user, couple, date, request.data.get("text"))
+        else:
+            shown = daily.react(request.user, couple, date, request.data.get("emoji"))
+    except daily.DailyError as error:
+        return _daily_error(error)
+    except ChatKeyMissing:
+        return Response({"detail": "The Daily Question isn't set up on this server yet."},
+                        status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    return _no_store(Response(shown))
+
+
+@space_member_required
+@require_http_methods(["GET", "POST"])
+def daily_page(request):
+    """The Daily Question page. Its forms answer and react, then come back."""
+    from chat.crypto import ChatKeyMissing
+    from play import daily, days
+
+    couple = request.space
+    if request.method == "POST":
+        if not SpaceActionThrottle().allow_request(request, None):
+            return HttpResponse("Too many attempts. Please wait a minute and try again.", status=429)
+        date, action = _daily_date(request.POST.get("date")), request.POST.get("action")
+        try:
+            if date is None or action not in ("answer", "react"):
+                raise daily.Invalid("Something went wrong. Please try again.")
+            if action == "answer":
+                daily.answer(request.user, couple, date, request.POST.get("text"))
+            else:
+                daily.react(request.user, couple, date, request.POST.get("emoji"))
+        except daily.NotMember:
+            raise Http404() from None
+        except daily.DailyError as error:
+            messages.error(request, str(error))
+        except ChatKeyMissing:
+            messages.error(request, "The Daily Question isn't set up on this server yet.")
+        return redirect(space_url(couple, "daily/"))
+    for kind in notifications.DAILY_KINDS:  # Opening it shows what these said.
+        notifications.mark_read(request.user, kind=kind, couple_id=couple.pk)
+    shown = daily.page_for(request.user, couple)
+    partner = shown["partner"]
+    response = render(request, "game/daily.html", {
+        **shown,
+        # In a sentence: "Ben", or "your partner" / "your friend".
+        "partner_in_sentence": (partner if partner and not partner.startswith("Your ")
+                                else f"your {couple.other_word}"),
+        "reactions": daily.REACTIONS,
+        "day_zone_label": days.zone_label(days.space_zone(couple)),
+    })
+    return _no_store(response)
