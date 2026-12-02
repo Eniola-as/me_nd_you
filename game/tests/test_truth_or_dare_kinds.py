@@ -41,7 +41,10 @@ class BankSplitTests(TestCase):
     def original(self):
         from game.tests.test_new_questions_import import TEXTS as IMPORTED  # Migration 0011.
 
-        return Question.objects.filter(mode="truth").exclude(text__in=APPROVED_NEW_DARES).exclude(text__in=IMPORTED)
+        # Without the owner's question packs (game 0018 on, which have a category
+        # and kinds given in the file, not by this rule).
+        return (Question.objects.filter(mode="truth", category="").exclude(text__in=APPROVED_NEW_DARES)
+                .exclude(text__in=IMPORTED))
 
     def test_the_bank_has_381_truths_and_101_dares(self):
         truth_mode = self.original()
