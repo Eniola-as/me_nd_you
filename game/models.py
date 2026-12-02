@@ -16,9 +16,24 @@ KIND_MATCHES_MODE = (
     | (~models.Q(mode__in=[TRUTH_OR_DARE, MIXED]) & models.Q(kind=""))
 )
 
+# The Daily Question's own set (docs/DAILY_QUESTION_PLAN.md §7): bank
+# questions, but not a play mode, so never in a game, in Mixed or among a
+# custom question's modes. Only they have a depth: 1 to start with, 2 and 3
+# unlock as a space answers more days.
+DAILY = "daily"
+DEPTHS = [(1, "Light"), (2, "Personal"), (3, "Deep")]
+DEPTH_MATCHES_MODE = (
+    # isnull too: a CHECK lets NULL through, and the comparisons are NULL then.
+    # A range, not "IN (1, 2, 3)": Django's SQLite introspection splits a
+    # table's SQL on commas and breaks on an IN list in a constraint.
+    models.Q(mode=DAILY, depth__isnull=False, depth__gte=DEPTHS[0][0], depth__lte=DEPTHS[-1][0])
+    | (~models.Q(mode=DAILY) & models.Q(depth__isnull=True))
+)
+
 
 # Admin-added questions
 class Question(models.Model):
+    # The play modes. DAILY is a question set of its own, not among them.
     MODES = [
         ("questions", "Questions"),
         ("truth", "Truth or Dare"),
@@ -27,8 +42,9 @@ class Question(models.Model):
         ("mixed", "Mixed Mode"),
         ("would", "Would You Rather"),
     ]
+    SETS = [*MODES, (DAILY, "Daily Question")]
     text = models.TextField()
-    mode = models.CharField(max_length=20, choices=MODES)
+    mode = models.CharField(max_length=20, choices=SETS)
     kind = models.CharField(max_length=10, choices=MIXED_KINDS, blank=True, default="")
     # From the owner-approved classification (game migration 0012). A new
     # question is Spicy until someone marks it Sweet, so nothing unreviewed
@@ -37,10 +53,13 @@ class Question(models.Model):
     # From the owner's classification (game migration 0014): friends spaces
     # see only friends_ok questions; a new one is couples only until marked.
     audience = models.CharField(max_length=12, choices=AUDIENCES, default=COUPLE_ONLY, db_default=COUPLE_ONLY)
+    # Daily questions only (DEPTHS); null for every other question.
+    depth = models.PositiveSmallIntegerField(choices=DEPTHS, null=True, blank=True)
 
     class Meta:
         constraints = [
             models.CheckConstraint(condition=KIND_MATCHES_MODE, name="game_question_kind_matches_mode"),
+            models.CheckConstraint(condition=DEPTH_MATCHES_MODE, name="game_question_depth_only_daily"),
         ]
 
     def __str__(self):

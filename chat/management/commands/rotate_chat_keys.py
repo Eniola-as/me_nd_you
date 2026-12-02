@@ -1,5 +1,5 @@
-"""Re-encrypt every chat message, and every saved answer (play.history),
-with the first key in CHAT_ENCRYPTION_KEYS.
+"""Re-encrypt every chat message, every saved answer (play.history) and
+every Daily Question answer with the first key in CHAT_ENCRYPTION_KEYS.
 
 Rotating a key: put the new key first ("new,old"), deploy, run this
 command, then remove the old key. Anything no key can decrypt is counted
@@ -12,7 +12,7 @@ from django.db import transaction
 
 from chat import crypto
 from chat.models import ChatMessage
-from play.models import AnswerRecord, SavedAnswer
+from play.models import AnswerRecord, DailyAnswer, SavedAnswer
 
 
 def _rotate_all(model, field):
@@ -49,4 +49,9 @@ class Command(BaseCommand):
         summary = f"Saved answers: re-encrypted {cards} cards and {answers} answers"
         if cards_unreadable + answers_unreadable:
             summary += f"; {cards_unreadable + answers_unreadable} could not be decrypted and were left as they are"
+        self.stdout.write(summary + ".")
+        daily, daily_unreadable = _rotate_all(DailyAnswer, "body")
+        summary = f"Daily Question: re-encrypted {daily} answers"
+        if daily_unreadable:
+            summary += f"; {daily_unreadable} could not be decrypted and were left as they are"
         self.stdout.write(summary + ".")

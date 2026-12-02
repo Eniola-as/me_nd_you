@@ -70,6 +70,10 @@ class MigrationTests(TransactionTestCase):
         executor.loader.build_graph()
         executor.migrate(target)
 
+    def tearDown(self):
+        # Back to the latest migrations of every app, as the other migration tests do.
+        self.migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
     def test_it_adds_only_and_running_it_twice_changes_nothing(self):
         self.migrate([("game", "0014_question_audience")])
         self.migrate([("game", "0015_emoji_puzzles")])
