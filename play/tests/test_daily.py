@@ -31,7 +31,7 @@ from chat.tests import make_couple, with_chat_key
 from couples import services as couples
 from couples.models import Couple
 from game.audience import COUPLE_ONLY, FRIENDS_OK
-from game.levels import SPICY, SWEET
+from game.levels import SWEET
 from game.models import DAILY, Question
 from notifications import services as notifications
 from notifications.models import Notification
@@ -53,7 +53,7 @@ TODAY = datetime.date(2026, 12, 2)
 
 
 def question(text, audience=FRIENDS_OK, depth=1, level=SWEET):
-    return Question.objects.create(text=text, mode=DAILY, audience=audience, depth=depth, level=level)
+    return Question.objects.create(text=text, mode=DAILY, audience=audience, depth=depth, level=level, stage="any")
 
 
 def client_for(user):
@@ -72,6 +72,8 @@ class Setup(TestCase):
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
         Couple.objects.filter(pk=self.couple.pk).update(day_zone=ZONE)
         self.couple.refresh_from_db()
+        # These tests pick from questions of their own, not the owner's packs.
+        Question.objects.filter(mode=DAILY).delete()
         self.q = question("What made you smile today?")
         self.api = f"/api/s/{self.couple.pk}/daily/"
         self.page = f"/s/{self.couple.pk}/daily/"
@@ -428,13 +430,12 @@ class ContentTests(Setup):
             self.answer(self.ann, "Hi")
         self.assertTrue(DailyDay.objects.filter(pk=day.pk).exists())
 
-    def test_couples_get_both_kinds_and_only_sweet(self):
+    def test_couples_get_both_kinds(self):
+        # Only Sweet: a Spicy Daily question can't even be stored (game 0017;
+        # game.tests.test_question_packs.GuardTests).
         question("Romantic?", audience=COUPLE_ONLY)
-        question("Spicy?", level=SPICY)
         opened = self.open_days(self.couple, 6)
-        texts = {day.question.text for day in opened}
-        self.assertIn("Romantic?", texts)
-        self.assertNotIn("Spicy?", texts)
+        self.assertIn("Romantic?", {day.question.text for day in opened})
 
     def test_no_repeats_until_the_set_runs_out(self):
         question("Two?")

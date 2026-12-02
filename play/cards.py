@@ -5,7 +5,7 @@ plays at Sweet."""
 
 from django.db.models import Q
 
-from game.audience import FRIENDS_OK
+from game.audience import for_space
 from game.levels import SPICY, allowed
 from game.models import DAILY, CustomQuestion, Question
 
@@ -46,9 +46,9 @@ class DatabaseCards:
     def _bank(self):
         # The play modes' questions only: never the Daily Question's set.
         bank = Question.objects.filter(level__in=allowed(self.level)).exclude(mode=DAILY)
-        if _is_friends(self.couple):  # Never anything for couples only.
-            bank = bank.filter(audience=FRIENDS_OK)
-        return bank
+        # A friends space: never anything for couples only; a couple space:
+        # never anything for friends only.
+        return bank.filter(audience__in=for_space(_is_friends(self.couple)))
 
     def _custom(self):
         levels = Q(level__in=allowed(self.level))
@@ -96,9 +96,7 @@ class EmojiCards:
         from game.models import EmojiPuzzle
 
         puzzles = EmojiPuzzle.objects.filter(level__in=allowed(self.level))
-        if _is_friends(self.couple):
-            puzzles = puzzles.filter(audience=FRIENDS_OK)
-        return puzzles
+        return puzzles.filter(audience__in=for_space(_is_friends(self.couple)))
 
     @staticmethod
     def _card(puzzle):

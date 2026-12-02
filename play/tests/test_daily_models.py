@@ -41,9 +41,10 @@ def daily_question(text="What made you smile today?", depth=1, audience=FRIENDS_
 
 
 class QuestionSetTests(TestCase):
-    def test_the_set_starts_empty(self):
-        self.assertFalse(Question.objects.filter(mode=DAILY).exists())
-        self.assertFalse(Question.objects.filter(depth__isnull=False).exists())
+    def test_the_set_holds_only_the_owners_packs(self):
+        # Empty until the owner approved the packs (game 0018, 2026-12-02).
+        self.assertFalse(Question.objects.filter(mode=DAILY, category="").exists())
+        self.assertFalse(Question.objects.exclude(mode=DAILY).filter(depth__isnull=False).exists())
 
     def test_a_daily_question_has_a_depth_from_1_to_3(self):
         for depth in (1, 2, 3):

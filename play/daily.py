@@ -31,9 +31,9 @@ from django.utils import timezone
 from chat import crypto
 from chat.reaction_emoji import QUICK_REACTIONS, is_single_emoji
 from couples.models import FRIENDS, Membership
-from game.audience import FRIENDS_OK
+from game.audience import for_space
 from game.levels import SWEET
-from game.models import DAILY, Question
+from game.models import ANY_STAGE, DAILY, Question
 
 from . import days
 from .groups import mode_group_name
@@ -88,10 +88,11 @@ class NotRevealed(DailyError):
 # What a space may be given.
 
 def _pool(couple):
-    pool = Question.objects.filter(mode=DAILY, level=SWEET)
-    if couple.kind == FRIENDS:  # Never anything for couples only.
-        pool = pool.filter(audience=FRIENDS_OK)
-    return pool
+    # Until Phase 5 knows whether a couple is still talking or together, only
+    # questions for any stage (owner, 2026-12-02). Friends spaces never get
+    # anything for couples only, nor couple spaces anything for friends only.
+    return Question.objects.filter(mode=DAILY, level=SWEET, stage=ANY_STAGE,
+                                   audience__in=for_space(couple.kind == FRIENDS))
 
 
 def _allowed(couple, day):

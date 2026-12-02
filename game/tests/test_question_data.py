@@ -81,14 +81,16 @@ class RepairPlanTests(SimpleTestCase):
 
 class QuestionMigrationTests(TestCase):
     def test_fresh_database_contains_exactly_the_fixture_and_the_approved_dares(self):
-        # Migrations 0009 and 0011 add the owner's approved dares and questions.
+        # Migrations 0009 and 0011 add the owner's approved dares and questions;
+        # the question packs (0018, which have a category) are tested on their own.
         imported_texts = [*APPROVED_NEW_DARES, *IMPORTED_QUESTIONS]
+        bank = Question.objects.filter(category="")
         self.assertEqual(
-            Question.objects.count(),
+            bank.count(),
             len(fixture_rows()) + len(imported_texts),
         )
         self.assertEqual(
-            Question.objects.exclude(text__in=imported_texts).count(),
+            bank.exclude(text__in=imported_texts).count(),
             len(fixture_rows()),
         )
 

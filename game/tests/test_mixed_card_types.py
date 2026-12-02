@@ -68,7 +68,9 @@ class BankTests(TestCase):
                              row["number"])
 
     def test_other_modes_are_unchanged(self):
-        self.assertEqual(Counter(Question.objects.exclude(mode="mixed").values_list("mode", "kind")),
+        # Without the owner's question packs (game 0018: they have a category).
+        self.assertEqual(Counter(Question.objects.filter(category="").exclude(mode="mixed")
+                                 .values_list("mode", "kind")),
                          {("questions", ""): 890, ("truth", "truth"): 479, ("truth", "dare"): 351,
                           ("challenge", ""): 459, ("spicy", ""): 242, ("would", ""): 434})
 
