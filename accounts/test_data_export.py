@@ -72,6 +72,7 @@ class DataExportTests(TestCase):
             "custom_questions": "its custom questions", "game_rooms": "your game progress",
             "saved_answers": "your saved answers",
             "daily_question": "your Daily Question answers (the other person's once you've both answered)",
+            "daily_question_days": "the days you both answered it",
             "chat_messages": "your own chat messages",
             "chat_reactions": "and reactions", "closed_at": "A space that has closed is included",
         }

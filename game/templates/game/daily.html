@@ -32,6 +32,24 @@
       font-size: 16px; /* Or iPhones zoom in. */
       resize: vertical;
     }
+    .rhythm-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+    .rhythm-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .rhythm-dot.on {
+      background: var(--accent);
+    }
+    .rhythm-dot.today {
+      outline: 1px solid rgba(255, 255, 255, 0.4);
+      outline-offset: 2px;
+    }
     .reaction-row {
       display: flex;
       flex-wrap: wrap;
@@ -63,6 +81,15 @@
 
   {% if waiting_for_partner %}
     <p>The Daily Question starts once your {{ mate }} has joined.</p>
+  {% else %}
+    {# The kind streak (play.daily.rhythm): it only goes up, and nothing is ever lost. #}
+    <section class="rhythm" style="text-align: center; margin: 8px 0 4px">
+      <p style="margin: 0"><strong>Days connected: {{ rhythm.days_connected }}</strong></p>
+      <p class="rhythm-dots" role="img" aria-label="{{ rhythm.week_count }} of the last 7 days" style="margin: 8px 0 2px">
+        {% for day in rhythm.week %}<span class="rhythm-dot{% if day.both %} on{% endif %}{% if day.today %} today{% endif %}"></span>{% endfor %}
+      </p>
+      <p class="help-text" style="margin: 0">{{ rhythm.week_count }} of the last 7 days</p>
+    </section>
   {% endif %}
 
   {% for day in days %}

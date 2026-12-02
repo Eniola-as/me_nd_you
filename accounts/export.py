@@ -96,6 +96,8 @@ def _space(user, membership):
     space["saved_answers"] = _saved_answers(user, couple, level)
     # Your Daily Question answers; the other's only for a day both answered.
     space["daily_question"] = daily.export_for(user, couple)
+    # The days you both answered (dates only) and how many.
+    space["daily_question_days"] = daily.days_for_export(couple)
     space["chat_messages"] = [
         # A reply: only the id of the message it answers (never its text).
         {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at), "reply_to": m.replies_to}

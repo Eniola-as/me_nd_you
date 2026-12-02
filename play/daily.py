@@ -276,7 +276,26 @@ def page_for(user, couple, now=None):
         "zone": days.zone_label(zone),
         "partner": partner.name_in(couple) if partner else None,
         "waiting_for_partner": partner is None,
+        "rhythm": rhythm(couple, now),
     }
+
+
+# The kind streak (plan §6).
+
+WEEK = 7
+
+
+def rhythm(couple, now=None):
+    """Days connected (space days both answered: it only ever goes up) and
+    the last 7 space days as dots. Never pushed, never worded as a loss."""
+    now = now or timezone.now()
+    today = days.day_of(days.space_zone(couple), now)
+    both = DailyDay.objects.filter(couple=couple, both_answered_at__isnull=False)
+    recent = set(both.filter(date__gt=today - timedelta(days=WEEK)).values_list("date", flat=True))
+    week = [{"date": (today - timedelta(days=back)).isoformat(),
+             "both": (today - timedelta(days=back)) in recent,
+             "today": back == 0} for back in range(WEEK - 1, -1, -1)]
+    return {"days_connected": both.count(), "week": week, "week_count": sum(d["both"] for d in week)}
 
 
 # Answering and reacting.
@@ -432,6 +451,13 @@ def save_showing(couple, now=None):
 
 
 # Download my data.
+
+def days_for_export(couple):
+    """The days connected and their dates; no questions, no answers."""
+    dates = list(DailyDay.objects.filter(couple=couple, both_answered_at__isnull=False)
+                 .order_by("date").values_list("date", flat=True))
+    return {"days_connected": len(dates), "both_answered": [d.isoformat() for d in dates]}
+
 
 def export_for(user, couple):
     """This member's own answers in this space, oldest first; the other's
