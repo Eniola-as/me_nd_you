@@ -264,6 +264,7 @@ def consent(request):
     return render(request, "accounts/consent.html", {
         "form": form, "next": next_url,
         "is_update": request.user.consents.exists(),
+        "whats_new": settings.POLICY_WHATS_NEW,
     })
 
 

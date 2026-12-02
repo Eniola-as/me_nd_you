@@ -5,6 +5,7 @@
   {% if is_update %}
     <p>We've updated our <a href="/privacy/" target="_blank">beta privacy notice</a>. Please read it and
       confirm below to keep using Me &amp; You.</p>
+    {% if whats_new %}<p>What's new: {{ whats_new }}.</p>{% endif %}
   {% else %}
     <p>Please read our <a href="/privacy/" target="_blank">beta privacy notice</a>, then confirm below to
       keep using Me &amp; You.</p>

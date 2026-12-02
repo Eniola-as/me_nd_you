@@ -96,11 +96,13 @@ class LegalPagesTests(TestCase):
         for approved in [
             "a dare or challenge was marked done. If you both turn on \"Save our answers\", revealed Questions "
             "answers are kept too (see Saved answers).",
-            "Saved answers: only if you both turn on \"Save our answers\": each saved Questions card's text and "
-            "level, both your answers with who wrote each, and the emoji reactions on them. Each of you can see "
-            "whether the other has it on.",
-            "as soon as you send them, your saved answers (if you both turned saving on), whether you've seen",
-            "Chat messages and saved answers are encrypted when stored, but this is not end-to-end encryption: "
+            # These two lines changed again with the Daily Question (2026-12-02, its own test below).
+            "Saved answers: only if you both turn on \"Save our answers\": each saved card's text and level (from "
+            "Questions or the Daily Question), both your answers with who wrote each, and the emoji reactions on "
+            "them. Each of you can see whether the other has it on.",
+            "your saved answers (if you both turned saving on), whether you've seen",
+            "Chat messages, saved answers and Daily Question answers are encrypted when stored, but this is not "
+            "end-to-end encryption: "
             "the server holds the key so it can deliver and show them. Answers in games before they're saved "
             "(including typed answers to truths and Emoji Decoder guesses), and custom questions, are not "
             "encrypted.",
@@ -131,7 +133,7 @@ class LegalPagesTests(TestCase):
         ]:
             with self.subTest(approved[:40]):
                 self.assertIn(approved, text)
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-29-1")
+        self.assertNotIn("draft", settings.POLICY_VERSION)  # Superseded by later versions.
 
     def test_spaces_are_described_and_everyone_agrees_again(self):
         """Spaces (owner-approved wording, 2026-11-28), with the reply line
@@ -158,7 +160,7 @@ class LegalPagesTests(TestCase):
         ]:
             with self.subTest(approved[:40]):
                 self.assertIn(approved, text)
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-11-29-1")
+        self.assertNotIn("draft", settings.POLICY_VERSION)  # Superseded by later versions.
 
     def test_the_contact_email_and_policy_version_come_from_settings(self):
         response = Client().get("/privacy/")
@@ -266,3 +268,65 @@ class ContactEmailSettingTests(SimpleTestCase):
     def test_the_render_blueprint_takes_it_from_the_dashboard(self):
         render_yaml = (Path(settings.BASE_DIR) / "render.yaml").read_text()
         self.assertRegex(render_yaml, r"key: PRIVACY_CONTACT_EMAIL\s+sync: false")
+
+
+@override_settings(PRIVACY_CONTACT_EMAIL="privacy@example.com")
+class DailyQuestionNoticeTests(TestCase):
+    """The Daily Question (owner-approved wording, 2026-12-02, draft revision 2
+    with the owner's changes), in one version bump everyone agrees to."""
+
+    def text(self):
+        return " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+
+    def test_the_approved_lines(self):
+        text = self.text()
+        for approved in [
+            "Daily Question: each space gets one question a day. Your answer, and the emoji reaction you give to "
+            "the other person's answer. Your answer is encrypted when stored. We also keep which days you both "
+            "answered (the date only, never the answers), to show \"Days connected\" and the last 7 days.",
+            "Time zones: your time zone, taken from your browser, sets when your Daily Question notifications "
+            "arrive. Each space also has a time zone, which sets when its day starts (4am there).",
+            "If one of you changes it, the other gets a notice.",
+            "For the Daily Question: whether you want reminders and at what hour, and when a Daily Question "
+            "notification was sent to you (kept a week, so we never send more than two a day).",
+            "your Daily Question answer and reaction (only after you've both answered), the days you both "
+            "answered, the space's time zone,",
+            "Chat messages, saved answers and Daily Question answers are encrypted when stored",
+            "Mozilla for Firefox, Microsoft for Edge on Windows)",
+            "GitHub (Microsoft), USA: scheduled jobs on GitHub's servers call the app about once an hour, to send "
+            "Daily Question reminders and to run cleanups such as deleting expired data. They send only a secret "
+            "trigger, never any personal data, and get back only counts.",
+            "(4am in the space's time zone, two days after it appears)",
+            "Deleting them runs within about an hour while anyone is using the app; when nobody is using the app, "
+            "it runs at the next scheduled cleanup, which on our current free hosting has taken up to 18 hours "
+            "and isn't guaranteed. We'll state a firm limit here once we have a reliable scheduler.",
+            "Daily Question notification records: kept for a week.",
+            "Daily Question reminders: in Settings you can turn them off or choose the hour. At most two Daily "
+            "Question notifications a day across all your spaces, never between 22:00 and 08:00 your time, and "
+            "never what anyone wrote.",
+        ]:
+            with self.subTest(approved[:40]):
+                self.assertIn(approved, text)
+
+    def test_the_account_deletion_line_is_unchanged(self):
+        self.assertIn("Cleanup runs when the app is active, so deletion may take longer if the beta is idle.",
+                      self.text())
+
+    def test_a_new_version_everyone_agrees_to(self):
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-02-1")
+        self.assertEqual(settings.POLICY_WHATS_NEW, "the Daily Question")
+
+    def test_the_consent_screen_says_whats_new_when_the_notice_changed(self):
+        from accounts.consents import CONSENT_KINDS
+        from accounts.models import Consent
+        from accounts.testing import without_auto_consent
+
+        with without_auto_consent():
+            ann = get_user_model().objects.create_user(email="ann@example.com", password=PASSWORD)
+        for kind in CONSENT_KINDS:  # Agreed to the previous version.
+            Consent.objects.create(user=ann, kind=kind, policy_version="beta-2026-11-29-1")
+        client = Client()
+        client.force_login(ann)
+        html = " ".join(client.get("/accounts/consent/").content.decode().split())
+        self.assertIn("We've updated our", html)  # Template text: apostrophes aren't escaped.
+        self.assertIn("What's new: the Daily Question.", html)
