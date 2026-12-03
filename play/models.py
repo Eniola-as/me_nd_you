@@ -131,8 +131,23 @@ class StyleRecord(models.Model):
 
     space = models.ForeignKey("couples.Couple", on_delete=models.CASCADE, related_name="style_records")
     game = models.CharField(max_length=30)  # A key in play.games.GAMES.
-    best_round = models.PositiveIntegerField()
-    achieved_at = models.DateTimeField()
+    # Team up's best round; 0 until there is one (a Race-only space has a
+    # record too). db_default: the old version still serving during a deploy
+    # can still write a record.
+    best_round = models.PositiveIntegerField(default=0, db_default=0)
+    achieved_at = models.DateTimeField(null=True, blank=True)  # When the best round was set.
+    # The scoreboard (owner, 2026-12-03; play.games.play_style). Only ever
+    # goes up: puzzles solved in both styles, badges earned once
+    # ([{"key", "earned_at"}]; null from the old version, read as none), and
+    # Race games won by each member's slot, or tied.
+    solved = models.PositiveIntegerField(default=0, db_default=0)
+    badges = models.JSONField(default=list, null=True, blank=True)
+    race_wins_1 = models.PositiveIntegerField(default=0, db_default=0)
+    race_wins_2 = models.PositiveIntegerField(default=0, db_default=0)
+    race_ties = models.PositiveIntegerField(default=0, db_default=0)
+
+    def badge_list(self):
+        return list(self.badges or [])
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["space", "game"], name="play_one_style_record_per_game")]
