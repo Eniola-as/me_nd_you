@@ -60,6 +60,10 @@ class EmojiDecoderGame(GuessTogetherGame):
     key = "emoji_decoder"
     variants = {emoji.MODE}
     default_style = ps.RACE
+    # The scoreboard (owner, 2026-12-03): titles at play_style.TITLE_MILESTONES
+    # puzzles solved, and the kind of puzzle the "Hard, no hint" badge needs.
+    titles = ("Emoji Rookies", "Code Crackers", "Decoder Legends")
+    hardest_kind = emoji.HARD
     tries = {ps.RACE: emoji.RACE_TRIES, ps.TEAM: emoji.TEAM_TRIES}
     # "How to play", for each style (owner's wording, 2026-11-28).
     rules = {

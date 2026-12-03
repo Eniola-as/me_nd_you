@@ -81,6 +81,66 @@ def is_close(guess, forms):
     return any(len(form) >= CLOSE_MIN_LENGTH and one_edit(guess, form) for form in forms)
 
 
+# The scoreboard (owner, 2026-12-03; me_nd_you_review/SCOREBOARD_PLAN.md).
+# Nothing in it ever goes down or resets, nothing is pushed or announced
+# about it, and nothing is compared with other spaces.
+
+# Stars for a score against the most it could have been (each item solved
+# first, with no hint): any points, half of it, four fifths of it.
+STARS_HALF, STARS_MOST = (1, 2), (4, 5)
+# Titles by puzzles solved in the space, in both styles; each game names them.
+TITLE_MILESTONES = (10, 50, 200)
+# Badges, earned once and kept, in either style, by either player.
+PERFECT_ROUND, HARD_NO_HINT, DOUBLE_FINAL = "perfect_round", "hard_no_hint", "double_final"
+BADGE_NAMES = {PERFECT_ROUND: "Perfect round", HARD_NO_HINT: "Hard, no hint", DOUBLE_FINAL: "Double final"}
+
+
+def stars(score, possible):
+    """0 to 3 stars for a round's (or a game's) score."""
+    if score <= 0 or possible <= 0:
+        return 0
+    if score * STARS_MOST[1] >= possible * STARS_MOST[0]:
+        return 3
+    if score * STARS_HALF[1] >= possible * STARS_HALF[0]:
+        return 2
+    return 1
+
+
+def title_for(solved, names):
+    """The highest title reached, or None before the first milestone."""
+    reached = [name for milestone, name in zip(TITLE_MILESTONES, names) if solved >= milestone]
+    return reached[-1] if reached else None
+
+
+def next_milestone(solved):
+    """Puzzles solved for the next title, or None after the last."""
+    return next((milestone for milestone in TITLE_MILESTONES if solved < milestone), None)
+
+
+def _solvers(result):
+    return [slot for slot, place in result["places"].items() if place]
+
+
+def solved_count(results):
+    """Items solved by either player (once each)."""
+    return sum(1 for result in results if _solvers(result))
+
+
+def badges_earned(results, hardest_kind):
+    """The badges one finished round earns. Results kept before the
+    scoreboard lack kind, final and hinted: they earn only what they prove."""
+    earned = set()
+    if results and all(_solvers(result) for result in results):
+        earned.add(PERFECT_ROUND)
+    if any(result.get("kind") == hardest_kind
+           and any(result.get("hinted", {}).get(slot) is False for slot in _solvers(result))
+           for result in results):
+        earned.add(HARD_NO_HINT)
+    if any(result.get("final") and _solvers(result) for result in results):
+        earned.add(DOUBLE_FINAL)
+    return earned
+
+
 def is_new_best(score, best):
     """A Team up round beats the space's best (a round with nothing never
     counts)."""

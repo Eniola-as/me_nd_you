@@ -265,10 +265,17 @@ class GuessTogetherGame:
     def _over(self, state, card, now, timed_out):
         players = state["players"]
         solved = {slot: players[slot]["place"] is not None for slot in SLOTS}
+        team = state["style"] == ps.TEAM
         result = {"emoji": state["current"]["emoji"], "answer": card["answer"],
                   "points": {slot: players[slot]["points"] for slot in SLOTS},
                   "places": {slot: players[slot]["place"] for slot in SLOTS},
-                  "team_points": sum(players[slot]["points"] for slot in SLOTS)}
+                  "team_points": sum(players[slot]["points"] for slot in SLOTS),
+                  # For the scoreboard's badges (play_style.badges_earned); kept
+                  # in the room's state only, never shown as such. Team up
+                  # shares one hint.
+                  "kind": self.kind(card), "final": self._final(state),
+                  "hinted": {slot: (state["hint"] is not None) if team else (players[slot]["hint"] is not None)
+                             for slot in SLOTS}}
         return dict(
             state, phase=REVEAL, reveal_until=now + ps.REVEAL_MS, ready={slot: False for slot in SLOTS},
             outcome={"answer": card["answer"], "timed_out": timed_out},
