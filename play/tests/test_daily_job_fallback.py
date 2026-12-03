@@ -44,7 +44,11 @@ class Inline:
 
     def __call__(self, fn):
         self.started.append(fn)
-        fn()
+        # The job closes its own thread's connections when it ends; run inline,
+        # that would be the test's connection (PostgreSQL then fails every
+        # later test in the class; SQLite's in-memory test database ignores it).
+        with mock.patch.object(daily_push.connections, "close_all"):
+            fn()
 
 
 def free_the_lock():

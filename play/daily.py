@@ -303,7 +303,9 @@ def rhythm(couple, now=None):
 def _day_for(couple, date, now, lock=False):
     zone = days.space_zone(couple)
     query = DailyDay.objects.filter(couple=couple, date=date).select_related("question")
-    day = (query.select_for_update() if lock else query).first()
+    # of=("self",): PostgreSQL can't lock the nullable side of the question
+    # join (SQLite ignores FOR UPDATE, so only the PostgreSQL gate sees this).
+    day = (query.select_for_update(of=("self",)) if lock else query).first()
     if day is None or not _allowed(couple, day) or now < days.starts_at(zone, date):
         raise NotOpen()
     return day, zone
