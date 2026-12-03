@@ -25,11 +25,26 @@
         <p class="help-text">Hide adult content. If either of you turns this on, you both play sweet.</p>
         <noscript><button type="submit" class="secondary">Save</button></noscript>
       </form>
+      {# Each person's own, private switch (play.comfort): the other never sees it. #}
+      <form method="post" action="{{ space_url }}" id="explicit-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ space_url }}settings/" />
+        <input type="hidden" name="action" value="set_explicit" />
+        <input type="hidden" name="explicit" value="off" />{# Sent when the switch is off. #}
+        <label style="display: flex; gap: 10px; align-items: center">
+          <input type="checkbox" role="switch" id="explicit-switch" name="explicit" value="on"{% if membership.explicit_ok %} checked{% endif %} style="width: auto" />
+          <span>Explicit questions — direct questions about sex, like positions and oral.</span>
+        </label>
+        <p class="help-text">Off by default. They appear only if you both turn this on, and only while neither of you has Keep it sweet on. {{ partner_name|default:"The other person" }} can't see your choice.</p>
+        <noscript><button type="submit" class="secondary">Save</button></noscript>
+      </form>
       <script>
-        // The switch saves as soon as it's flipped.
-        document.getElementById("keep-sweet-switch").addEventListener("change", (event) => {
-          event.target.form.requestSubmit();
-        });
+        // The switches save as soon as they're flipped.
+        for (const id of ["keep-sweet-switch", "explicit-switch"]) {
+          document.getElementById(id).addEventListener("change", (event) => {
+            event.target.form.requestSubmit();
+          });
+        }
       </script>
       {% endif %}
       <h3 id="space-day">This space's day</h3>
@@ -190,7 +205,7 @@
       the consents you gave, your notifications (what happened and when, never what anyone wrote), the devices you
       turned them on for, and when Daily Question notifications were sent to you (kept a week). And,
       for each of your spaces: its kind, the time zone its day follows, when you joined, last opened it and were last seen, your settings (comfort
-      level and your "Save our answers" choice), how far you've read the chat, its custom questions (the other
+      level{% if space.kind != "friends" %}, your explicit questions choice{% endif %} and your "Save our answers" choice), how far you've read the chat, its custom questions (the other
       person's only up to the level you play at), your game progress as you see it, your saved answers, your Daily Question answers (the other person's once you've both answered) and the days you both answered it, and your own
       chat messages and reactions. A space that has closed is included until it's deleted, 30 days after closing.
       Up to 3 downloads an hour.</p>

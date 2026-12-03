@@ -68,6 +68,7 @@ class DataExportTests(TestCase):
             "notifications": "your notifications", "push_devices": "the devices you turned them on for",
             "kind": "its kind", "day_time_zone": "the time zone its day follows", "you_joined_at": "when you joined", "you_last_opened_at": "last opened it",
             "you_last_seen_at": "were last seen", "your_comfort_level": "comfort level",
+            "your_explicit_questions_choice": "your explicit questions choice",
             "your_save_answers_choice": '"Save our answers" choice', "your_chat_read_up_to": "how far you've read",
             "custom_questions": "its custom questions", "game_rooms": "your game progress",
             "saved_answers": "your saved answers",

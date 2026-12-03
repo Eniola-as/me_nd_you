@@ -203,8 +203,12 @@ def play_page(request):
     game = modes.MODE_GAMES[mode]
     # A Race / Team up game's "How to play", for each style (play.games.play_style).
     rules = getattr(get_game(game), "rules", None)
+    # Spicy Only, while explicit questions are off for this couple space: one
+    # neutral line, the same for both, saying only where the setting is.
+    setting_line = (comfort.EXPLICIT_OFF_LINE if mode == "spicy" and request.space.kind != FRIENDS
+                    and not comfort.explicit_on(request.space.pk) else "")
     return render(request, "game/play.html", {**modes.page_context(request.user, request.space),
-                                              "game": game, "style_rules": rules})
+                                              "game": game, "style_rules": rules, "setting_line": setting_line})
 
 
 @require_GET

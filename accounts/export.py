@@ -58,6 +58,9 @@ def _space(user, membership):
         # The time zone that sets this space's day; null until known.
         "day_time_zone": couple.day_zone or None,
     }
+    if couple.kind != FRIENDS:
+        # Your own explicit-questions switch (play.comfort); never the other's.
+        space["your_explicit_questions_choice"] = membership.explicit_ok
     if couple.closed_at:
         space["closed_at"] = _time(couple.closed_at)
         space["deleted_after"] = _time(couple.closed_at + CLOSED_SPACE_RETENTION)

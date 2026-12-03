@@ -264,6 +264,10 @@ def _handle_action(request, couple):
         elif action == "set_comfort":
             level = comfort.set_level(user, couple, request.POST.get("level"))
             messages.success(request, f"Saved. You're playing at {modes.LEVEL_LABELS[level]}.")
+        elif action == "set_explicit":
+            # "Saved." only: never whether the space now gets them.
+            comfort.set_explicit(user, couple, request.POST.get("explicit") == "on")
+            messages.success(request, "Saved.")
         elif action == "leave_couple":
             if request.POST.get("confirm") != "yes":
                 messages.error(request, "Tick the box to confirm that you want to close this space.")

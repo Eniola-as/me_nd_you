@@ -784,6 +784,7 @@
     <div id="mode-title">...loading</div>
     {% include "game/_mode_banner.html" %}
     {% include "game/_comfort_level.html" %}
+    {% if setting_line %}<p class="comfort-line" id="setting-line">{{ setting_line }}</p>{% endif %}
     {% include "notifications/_link.html" %}
     <p id="turn-banner" role="status" hidden></p>
     <p id="card-kind" hidden></p>
