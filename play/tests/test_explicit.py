@@ -172,8 +172,11 @@ class PrivateTests(Setup):
         start = settings_page.index('<section id="settings-game">')
         pages["settings"] = settings_page[start:settings_page.index("</section>", start)]
         room = services.room_for(self.ben, self.couple, "answer_reveal", "spicy")
-        pages["room"] = json.dumps({k: v for k, v in services.snapshot(room, self.ben).items() if k != "version"})
-        pages["mode"] = json.dumps(modes.snapshot(self.couple, self.ben))
+        # Sorted keys: PostgreSQL keeps a stored state's keys in its own order,
+        # which tells nothing (seen in the checkpoint 4 PostgreSQL run).
+        pages["room"] = json.dumps({k: v for k, v in services.snapshot(room, self.ben).items() if k != "version"},
+                                   sort_keys=True)
+        pages["mode"] = json.dumps(modes.snapshot(self.couple, self.ben), sort_keys=True)
         pages["export"] = json.dumps(export_for(self.ben), default=str)
         return pages
 
