@@ -136,10 +136,11 @@ class PinnedCountTests(TestCase):
         self.assertEqual(LOADED.filter(mode="questions").count(), 1053)
         self.assertEqual(LOADED.filter(mode=DAILY).count(), 1053)
         self.assertEqual(LOADED.filter(mode="spicy").count(), 127)
-        # With packs 4 and 5 (game 0019, 0020): every pack question.
+        # With packs 4 and 5 (game 0019, 0020) and pack 5's explicit rows (game
+        # 0021, 60 in Spicy Only and 60 truths): every pack question.
         packs = Question.objects.exclude(category="")
         self.assertEqual(Counter(packs.values_list("mode", flat=True)),
-                         {"questions": 1179 + 40, DAILY: 1179, "spicy": 127 + 81, "truth": 113 + 17})
+                         {"questions": 1179 + 40, DAILY: 1179, "spicy": 127 + 81 + 60, "truth": 113 + 17 + 60})
 
     def test_daily_eligible_under_stage_any(self):
         daily_any = Question.objects.filter(mode=DAILY, stage="any", level=SWEET)

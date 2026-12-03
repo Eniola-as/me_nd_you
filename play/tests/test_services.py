@@ -37,7 +37,9 @@ class RoomSetupTests(TestCase):
     def test_deck_uses_the_mode_and_the_couples_own_questions(self):
         CustomQuestion.objects.create(space=self.couple, text="Ours?", mode="truth", kind="truth")
         room = services.room_for(self.ann, self.couple, "questions", "truth")
-        self.assertEqual(len(room.state["deck"]), Question.objects.filter(mode="truth").count() + 1)
+        # Without explicit questions: this couple hasn't both opted in (play.comfort).
+        bank = Question.objects.filter(mode="truth").exclude(category="explicit")
+        self.assertEqual(len(room.state["deck"]), bank.count() + 1)
 
     def test_snapshot_is_the_same_for_both_partners(self):
         room = services.room_for(self.ann, self.couple, "questions", "questions")

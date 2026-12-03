@@ -26,7 +26,8 @@ from play.cards import DatabaseCards
 LOAD = importlib.import_module("game.migrations.0020_load_question_pack5")
 with (settings.BASE_DIR / "game" / "data" / "questions_pack5_intimacy.tsv").open(encoding="utf-8", newline="") as _f:
     ROWS = list(csv.DictReader(_f, delimiter="\t", quoting=csv.QUOTE_NONE))
-PACK5 = Question.objects.filter(category__in=LOAD.CATEGORIES)
+# What game 0020 loaded: the explicit rows come in game 0021 (test_question_pack5_explicit).
+PACK5 = Question.objects.filter(category__in=LOAD.CATEGORIES - LOAD.HELD_BACK)
 BY_ID = {r["id"]: r for r in ROWS}
 
 
@@ -48,8 +49,8 @@ class BankTests(TestCase):
     def test_dropped_and_held_back_rows_are_not_loaded(self):
         for ident in ("124", "53"):
             self.assertFalse(PACK5.filter(text=BY_ID[ident]["text"]).exists(), ident)
-        self.assertFalse(PACK5.filter(category="explicit").exists())
-        self.assertEqual(sum(r["category"] == "explicit" for r in ROWS), 60)  # Still in the file.
+        self.assertFalse([row for row in LOAD.planned() if row["category"] == "explicit"])  # 0020 skips them.
+        self.assertEqual(sum(r["category"] == "explicit" for r in ROWS), 60)  # Still in the file, for 0021.
 
     def test_the_three_kept_close_pairs(self):
         for ident in ("26", "12", "72"):
