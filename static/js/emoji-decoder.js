@@ -43,11 +43,12 @@
 
   // What the page shows for one state. `names`: {partner}; `best`: the
   // space's best Team up round (or null).
-  function panel(state, names = {}, best = null) {
+  function panel(state, names = {}, best = null, shelf = null) {
     const partner = names.partner || "Your partner";
     const team = state.style === "team";
     const view = {
-      screen: screens.screenFor(state), team, notice: "", start: null, bar: "", where: "", scores: "", kind: "",
+      screen: screens.screenFor(state), team, notice: "", start: null, bar: "", where: "", scores: "", best: "",
+      kind: "",
       final: "", emoji: "",
       guess: null, guesses: [], hint: "", hintButton: "", giveUp: "", partnerStatus: "", streak: "",
       reveal: null, ready: null, end: null,
@@ -57,20 +58,21 @@
     }
     if (state.phase === "choosing") {
       view.start = screens.choiceView(state, names);
+      view.shelf = screens.shelfView(shelf, names); // The trophy shelf (scoreboard).
       return view;
     }
     // Where you are (small), and the scores (what matters most) under it.
     view.where = `Round ${state.round} of ${state.rounds} · ${state.number}/${state.total}`;
-    view.scores = team
-      ? `Team ${state.team_score}${best ? ` · Best ${best}` : ""}`
-      : `You ${state.my_score} · ${partner} ${state.partner_score}`;
-    view.bar = `${view.where} · ${view.scores}`;
+    // Team up: one shared team score, the main thing; the best small beside it.
+    view.scores = team ? `Team ${state.team_score}` : `You ${state.my_score} · ${partner} ${state.partner_score}`;
+    view.best = team && best ? `Best ${best}` : "";
+    view.bar = `${view.where} · ${view.scores}${view.best ? ` · ${view.best}` : ""}`;
     if (state.phase === "ready") {
       view.ready = screens.readyView(state, partner);
       return view;
     }
     if (state.phase === "round_over") {
-      view.end = screens.endView(state, names, best);
+      view.end = screens.endView(state, names, best, shelf);
       return view;
     }
     const current = state.current;

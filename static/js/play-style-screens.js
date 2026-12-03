@@ -71,12 +71,37 @@
     };
   }
 
-  // The round's end (one way on: the next round) or the game's (a new
-  // game, or another way to play, or another game).
-  function endView(state, names = {}, best = null) {
+  // Stars as drawn: the count comes from the server (play_style.stars).
+  function starLine(count) {
+    return count ? "★".repeat(count) + "☆".repeat(3 - count) : "";
+  }
+
+  // The Race record between you (the space's, from this player's side).
+  function recordLine(race, partner) {
+    if (!race) return "";
+    const ties = race.ties ? ` · ${race.ties} ${race.ties === 1 ? "tie" : "ties"}` : "";
+    return `You ${race.you} – ${race.partner} ${partner}${ties}`;
+  }
+
+  // What a round brought: badges and a title, by name.
+  function newsLine(news) {
+    if (!news) return "";
+    const parts = [];
+    if (news.badges && news.badges.length) {
+      parts.push(`New badge${news.badges.length === 1 ? "" : "s"}: ${news.badges.map((b) => `🏅 ${b}`).join(", ")}`);
+    }
+    if (news.title) parts.push(`New title: ${news.title}`);
+    return parts.join(" · ");
+  }
+
+  // The round's end (one way on: the next round) or the game's (play again,
+  // or another way to play, or another game). Scoreboard (owner, 2026-12-03):
+  // stars, "Your best", the Race record and what's new; nothing below the button.
+  function endView(state, names = {}, best = null, shelf = null) {
     const partner = names.partner || "Your partner";
     const team = state.style === "team";
     const last = Boolean(state.game_over);
+    const stars = state.stars || {};
     const end = {
       title: last ? "Game over" : `Round ${state.round} of ${state.rounds} done`,
       results: (state.results || []).map((r) => {
@@ -86,18 +111,25 @@
       rounds: (state.rounds_played || []).map((r, i) => (team ? `Round ${i + 1} · Team ${r.team}`
         : `Round ${i + 1} · You ${r.mine} · ${partner} ${r.partner}`)),
       winner: "", score: "", celebrate: "", game: "",
-      button: last ? { action: "new_game", label: "New game" } : { action: "next_round", label: "Next round" },
+      stars: starLine(last ? stars.game : stars.round), best: "", bestAccent: false, news: newsLine(state.news),
+      button: last ? { action: "new_game", label: "Play again" } : { action: "next_round", label: "Next round" },
       more: last ? [{ action: "change", label: "Change how you play" }, { action: "games", label: "Back to games" }]
         : [],
     };
     if (team) {
-      end.score = `Round score: ${state.team_score}`;
-      end.winner = state.new_best ? "New best!" : best ? `Your best round: ${best}` : "";
+      // The round score big, "Your best" small under it; a new best stays big
+      // (owner, 2026-12-03).
+      end.winner = state.new_best ? "New best!" : `Round score: ${state.team_score}`;
+      end.score = state.new_best ? `Round score: ${state.team_score}` : best ? `Your best: ${best}` : "";
       end.celebrate = state.new_best ? "new_best" : "";
       if (last) {
         end.game = "Well played, together!";
         end.score = `Game total: ${state.team_total}`;
         end.celebrate = state.new_best ? "new_best game_done" : "game_done";
+        const thisGame = Math.max(0, ...(state.rounds_played || []).map((r) => r.team));
+        end.best = state.new_best ? `New best round: ${best}!`
+          : best ? `Best round this game: ${thisGame} · Your best: ${best}` : "";
+        end.bestAccent = Boolean(state.new_best);
       }
     } else {
       end.score = `You ${state.my_score} · ${partner} ${state.partner_score}`;
@@ -110,9 +142,30 @@
           : state.game_winner === "partner" ? `${partner} wins the game!` : "It's a tie!";
         end.score = `You ${totals.mine} · ${partner} ${totals.partner}`;
         end.celebrate = state.game_winner === "partner" ? "" : "game_won";
+        const record = recordLine(shelf && shelf.race, partner);
+        end.best = record ? `Race record: ${record}` : "";
       }
     }
     return end;
+  }
+
+  // The trophy shelf on the start screen: compact, this space only. Nothing
+  // in it ever goes down; one quiet line until there's something on it.
+  function shelfView(shelf, names = {}) {
+    const partner = names.partner || "Your partner";
+    const s = shelf || {};
+    if (!s.solved && !s.best && !(s.badges || []).length && !s.race) {
+      return { empty: true, lines: ["Your shelf fills up as you play."] };
+    }
+    const solved = `${s.solved} ${s.solved === 1 ? "puzzle" : "puzzles"} solved`;
+    const lines = [s.title ? `🏆 ${s.title} · ${solved}` : solved];
+    // The next title, until the top one is reached (owner, 2026-12-03).
+    if (s.next && s.next_title) lines.push(`Next title: ${s.next_title} at ${s.next} (${s.next - s.solved} to go)`);
+    // 🏅 for badges; ★ only for stars.
+    const proud = [...(s.best ? [`Team best: ${s.best}`] : []), ...(s.badges || []).map((b) => `🏅 ${b}`)];
+    if (proud.length) lines.push(proud.join(" · "));
+    if (s.race) lines.push(`Race: ${recordLine(s.race, partner)}`);
+    return { empty: false, lines };
   }
 
   function seenHowTo(storage, game) {
@@ -131,5 +184,5 @@
     }
   }
 
-  return { STYLES, screenFor, choiceView, revealView, readyView, endView, seenHowTo, markHowTo };
+  return { STYLES, screenFor, choiceView, revealView, readyView, endView, shelfView, seenHowTo, markHowTo };
 });

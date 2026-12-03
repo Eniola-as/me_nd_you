@@ -170,7 +170,8 @@ class GuessTogetherGame:
         new = dict(state, index=index, players=_players(), guesses=[], hint=None, outcome=None,
                    ready={slot: False for slot in SLOTS}, reveal_until=None, away=False)
         if index >= len(state["puzzles"]):
-            scores = {"scores": state["scores"], "team": state["team"]}
+            # What the round could have been worth too, for the game's stars.
+            scores = {"scores": state["scores"], "team": state["team"], "possible": sum(state["possible"])}
             return dict(new, phase=ROUND_OVER, current=None, seconds=None, deadline=None,
                         round_scores=[*state["round_scores"], scores])
         card = source.get(state["puzzles"][index])
@@ -328,6 +329,9 @@ class GuessTogetherGame:
             "round_possible": sum(state["possible"]),
             "game_over": state["phase"] == ROUND_OVER and state["round"] >= ps.ROUNDS_PER_GAME,
             "game_winner": None,
+            # A round's end: its stars (and the game's, at its end), and any
+            # badge or title it brought (play_style; marked by play.services).
+            "stars": None, "news": None,
         }
         who = lambda slot: ps.relative(slot, viewer_slot)  # noqa: E731
         # Each finished round's score, for the game's end.
@@ -380,6 +384,17 @@ class GuessTogetherGame:
                  **({"team_points": r["team_points"]} if team else
                     {"my_points": r["points"][mine], "partner_points": r["points"][theirs]})}
                 for r in state["results"]]
+            rounds = state["round_scores"]
+            last = rounds[-1] if rounds else {}
+            mine_or_team = (lambda r: r["team"]) if team else (lambda r: r["scores"][mine])  # noqa: E731
+            game_stars = None
+            if view["game_over"] and rounds and all("possible" in r for r in rounds):
+                game_stars = ps.stars(sum(mine_or_team(r) for r in rounds), sum(r["possible"] for r in rounds))
+            view["stars"] = {"round": ps.stars(mine_or_team(last), last.get("possible", sum(state["possible"])))
+                             if last else 0, "game": game_stars}
+            if last.get("new_badges") or last.get("new_title"):
+                view["news"] = {"badges": [ps.BADGE_NAMES[key] for key in last.get("new_badges", [])],
+                                "title": last.get("new_title")}
             if team:
                 view["new_best"] = bool(state["round_scores"] and state["round_scores"][-1].get("new_best"))
             else:

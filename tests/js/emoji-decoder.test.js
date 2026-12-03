@@ -93,7 +93,8 @@ test("a Team up puzzle: shared tries, both players' guesses, one hint, both must
   }, names);
   assert.equal(view.bar, "Round 1 of 3 · 3/10 · Team 7");
   assert.equal(panel(team, names, 24).bar, "Round 1 of 3 · 3/10 · Team 7 · Best 24");
-  assert.equal(panel(team, names, 24).scores, "Team 7 · Best 24");
+  assert.deepEqual([panel(team, names, 24).scores, panel(team, names, 24).best], ["Team 7", "Best 24"]);
+  assert.equal(panel(team, names).best, ""); // No best yet.
   assert.equal(view.guess.tries, "4 team tries left");
   assert.deepEqual(view.guesses.map((g) => [g.text, g.mark]), [["You: lion", "✗"], ["Ben: lion kin", "So close!"]]);
   assert.equal(view.hint, "Hint (Ben asked): Disney");
@@ -144,7 +145,7 @@ test("a Race round's end, and the game's", () => {
   const last = panel({ ...over, round: 3, game_over: true, game_winner: "tie", totals: { mine: 20, partner: 20 } },
     names);
   assert.deepEqual([last.screen, last.end.game, last.end.score, last.end.celebrate, last.end.button],
-    ["game_end", "It's a tie!", "You 20 · Ben 20", "game_won", { action: "new_game", label: "New game" }]);
+    ["game_end", "It's a tie!", "You 20 · Ben 20", "game_won", { action: "new_game", label: "Play again" }]);
   const lost = panel({ ...over, round: 3, game_over: true, game_winner: "partner", totals: { mine: 1, partner: 9 } },
     names);
   assert.deepEqual([lost.end.game, lost.end.score, lost.end.celebrate], ["Ben wins the game!", "You 1 · Ben 9", ""]);
@@ -154,7 +155,8 @@ test("a Team up round's end: a new best, and finishing the game together", () =>
   const over = { ...team, phase: "round_over", current: null, team_score: 12, new_best: true, results: [] };
   const view = panel(over, names, 12);
   assert.deepEqual([view.end.score, view.end.winner, view.end.celebrate], ["Round score: 12", "New best!", "new_best"]);
-  assert.equal(panel({ ...over, new_best: false }, names, 15).end.winner, "Your best round: 15");
+  assert.deepEqual([panel({ ...over, new_best: false }, names, 15).end.winner,
+    panel({ ...over, new_best: false }, names, 15).end.score], ["Round score: 12", "Your best: 15"]);
   const last = panel({ ...over, round: 3, game_over: true, new_best: false, team_total: 30 }, names, 15);
   assert.deepEqual([last.end.game, last.end.score, last.end.celebrate],
     ["Well played, together!", "Game total: 30", "game_done"]);
@@ -186,4 +188,13 @@ test("a stale guess is sent again only for the same puzzle still being guessed",
   assert.equal(resendStale(pending, { ...race, phase: "reveal" }), false);
   assert.equal(resendStale(pending, { ...race, current: { ...current, key: "e:2" } }), false);
   assert.equal(resendStale(null, race), false);
+});
+
+test("the choice screen carries the trophy shelf (scoreboard)", () => {
+  const choosing = { ...race, phase: "choosing", current: null };
+  const shelf = { title: null, solved: 0, next: 10, next_title: "Emoji Rookies", best: null, badges: [], race: null };
+  assert.deepEqual(panel(choosing, names, null, shelf).shelf,
+    { empty: true, lines: ["Your shelf fills up as you play."] });
+  assert.equal(panel({ ...race, phase: "round_over", current: null, round_winner: "you", results: [] }, names,
+    null, shelf).shelf, undefined); // Only on the choice screen.
 });

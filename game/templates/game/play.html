@@ -165,9 +165,21 @@
         color: #aaa;
       }
       #emoji-scores {
-        display: block;
-        font-size: 17px;
+        font-size: 22px;
         color: #fff;
+        white-space: nowrap;
+      }
+      /* Team up's best, small beside the team score (scoreboard). */
+      #emoji-best {
+        font-size: 13px;
+        color: #aaa;
+        white-space: nowrap;
+      }
+      #emoji-score-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 6px;
       }
       #emoji-timer {
         margin: 0;
@@ -351,6 +363,39 @@
       #emoji-picked {
         color: #ddd;
         font-size: 14px;
+      }
+      /* The scoreboard (owner, 2026-12-03): stars, the best and what's new on
+         a round's end; the compact trophy shelf on the choice screen. */
+      .emoji-stars {
+        margin: 4px 0 0;
+        color: var(--accent);
+        font-size: 26px;
+        letter-spacing: 4px;
+      }
+      #emoji-end-best,
+      #emoji-end-news {
+        margin: 4px 0 0;
+        color: #ddd;
+        font-size: 14px;
+      }
+      #emoji-end-news,
+      #emoji-end-best.is-accent {
+        color: var(--accent);
+      }
+      .emoji-shelf {
+        margin: 8px 0 12px;
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        text-align: center;
+        font-size: 13px;
+        color: #ddd;
+      }
+      .emoji-shelf p {
+        margin: 2px 0;
+      }
+      .emoji-shelf.is-empty {
+        color: #aaa;
       }
       #emoji-reveal h3,
       #emoji-end h3 {
@@ -789,7 +834,7 @@
     <p id="turn-banner" role="status" hidden></p>
     <p id="card-kind" hidden></p>
     <div id="emoji-top" hidden>
-      <p id="emoji-bar"><span id="emoji-where"></span><strong id="emoji-scores"></strong></p>
+      <p id="emoji-bar"><span id="emoji-where"></span><span id="emoji-score-line"><strong id="emoji-scores"></strong><small id="emoji-best" hidden></small></span></p>
       <p id="emoji-timer" aria-label="Seconds left" hidden></p>
       <button type="button" id="emojiHelpBtn" class="secondary" aria-label="How to play">?</button>
       <button type="button" id="emojiSoundBtn" class="secondary" aria-pressed="true">🔊</button>
@@ -884,6 +929,7 @@
       <section id="emoji-choose" class="emoji-screen" hidden>
         <h2>How do you want to play?</h2>
         <p class="help-text">You both see the pick. Either of you can start.</p>
+        <div id="emoji-shelf" class="emoji-shelf" hidden></div>
         <fieldset id="emoji-styles">
           <legend class="visually-hidden">How do you want to play?</legend>
           <label class="emoji-style"><input type="radio" name="emoji-style" value="race" />
@@ -945,8 +991,11 @@
         <div class="emoji-moment">
           <p id="emoji-end-emoji" class="emoji-moment-emoji">🎉</p>
           <h3 id="emoji-end-title"></h3>
+          <p id="emoji-end-stars" class="emoji-stars" hidden></p>
           <h2 id="emoji-end-winner" role="status"></h2>
           <p id="emoji-end-score"></p>
+          <p id="emoji-end-best" hidden></p>
+          <p id="emoji-end-news" hidden></p>
           <ul id="emoji-end-rounds" class="answer-box"></ul>
           <details id="emoji-end-details">
             <summary>See every puzzle</summary>
@@ -1585,7 +1634,7 @@
             emojiGuessBtn.disabled = false;
           }
         }
-        const view = window.emojiDecoder.panel(state, names, message.best_round);
+        const view = window.emojiDecoder.panel(state, names, message.best_round, message.shelf);
         for (const cue of emojiCues.next(message)) {
           if (emojiSound) emojiSound.play(cue.cue, cue);
           const size = window.playStyleSound.celebrationFor(cue.cue);
@@ -1620,6 +1669,8 @@
         }
         emojiEl("emoji-where").textContent = view.where || "Emoji Decoder";
         emojiEl("emoji-scores").textContent = view.scores;
+        emojiEl("emoji-best").textContent = view.best;
+        emojiEl("emoji-best").hidden = !view.best;
         cardKind.textContent = view.kind;
         cardKind.hidden = !view.kind;
         emojiEl("emoji-final").textContent = view.final;
@@ -1636,6 +1687,14 @@
             input.checked = view.start.styles.some((s) => s.value === input.value && s.selected);
           }
           emojiEl("emoji-picked").textContent = view.start.live;
+          const shelfBox = emojiEl("emoji-shelf");
+          shelfBox.replaceChildren(...view.shelf.lines.map((line) => {
+            const p = document.createElement("p");
+            p.textContent = line;
+            return p;
+          }));
+          shelfBox.classList.toggle("is-empty", view.shelf.empty);
+          shelfBox.hidden = false;
         }
 
         const label = emojiEl("emoji-guess-label");
@@ -1682,6 +1741,12 @@
           emojiEl("emoji-end-title").textContent = view.end.title;
           emojiEl("emoji-end-winner").textContent = (gameEnd ? view.end.game : view.end.winner) || view.end.score;
           emojiEl("emoji-end-score").textContent = view.end.score;
+          for (const [id, text] of [["emoji-end-stars", view.end.stars], ["emoji-end-best", view.end.best],
+            ["emoji-end-news", view.end.news]]) {
+            emojiEl(id).textContent = text;
+            emojiEl(id).hidden = !text;
+          }
+          emojiEl("emoji-end-best").classList.toggle("is-accent", view.end.bestAccent); // "New best round: N!"
           emojiList("emoji-end-rounds", gameEnd ? view.end.rounds : []);
           emojiEl("emoji-end-rounds").hidden = !gameEnd;
           emojiList("emoji-results", view.end.results);

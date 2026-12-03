@@ -241,6 +241,8 @@
     },
   };
 
+  stingers.badge = stingers.round_won; // A badge earned: the same sound (owner, 2026-12-03).
+
   return {
     bpm: BPM, layers, countdown, stingers, inKey,
     notesUsed: () => Object.values(N),

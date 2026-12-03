@@ -130,3 +130,55 @@ class ResultFieldTests(SimpleTestCase):
         for slot in (1, 2):
             for shown in play.view(slot)["results"]:
                 self.assertNotIn("hinted", shown)
+
+
+class EndScreenDataTests(SimpleTestCase):
+    """Checkpoint 3: what a round's and a game's end screen get from the
+    server (the stars are worked out here, once, with play_style.stars)."""
+
+    def test_a_round_end_has_its_stars(self):
+        play = Play(style="team")
+        play.solve(1)  # Easy, first: 2 of round 1's 30.
+        play.do(1, "next")
+        play.do(2, "next")
+        play.finish_round()
+        view = play.view(1)
+        self.assertEqual(view["stars"], {"round": ps.stars(2, 30), "game": None})
+
+    def test_each_round_keeps_what_it_could_have_been_worth(self):
+        play = Play(style="race")
+        play.finish_round()
+        self.assertEqual(play.state["round_scores"][-1]["possible"], 30)
+
+    def test_the_game_end_has_the_games_stars_too(self):
+        play = Play(style="race")
+        for number in (1, 2, 3):
+            if number > 1:
+                play.do(1, "next_round")
+            play.solve(1)
+            play.do(2, "give_up")  # Race: Ben is still in.
+            play.do(1, "next")
+            play.do(2, "next")
+            play.finish_round()
+        possible = sum(r["possible"] for r in play.state["round_scores"])
+        for slot in (1, 2):
+            view = play.view(slot)
+            self.assertTrue(view["game_over"])
+            self.assertEqual(view["stars"]["game"], ps.stars(view["totals"]["mine"], possible))
+        self.assertEqual(play.view(2)["stars"], {"round": 0, "game": 0})  # Ben solved nothing.
+
+    def test_the_round_says_whats_new_by_name(self):
+        play = Play(style="team")
+        play.finish_round()
+        play.state["round_scores"][-1].update(new_badges=[ps.PERFECT_ROUND, ps.DOUBLE_FINAL],
+                                              new_title="Emoji Rookies")  # As the service marks it.
+        for slot in (1, 2):
+            self.assertEqual(play.view(slot)["news"],
+                             {"badges": ["Perfect round", "Double final"], "title": "Emoji Rookies"})
+
+    def test_nothing_new_and_no_stars_while_playing(self):
+        play = Play(style="team")
+        self.assertIsNone(play.view(1)["stars"])
+        self.assertIsNone(play.view(1)["news"])
+        play.finish_round()
+        self.assertIsNone(play.view(1)["news"])

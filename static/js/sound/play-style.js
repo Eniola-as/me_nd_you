@@ -113,6 +113,10 @@
       } else if (team ? after.new_best : after.round_winner === "you") {
         cues.push({ cue: "round_won" });
       }
+      // A badge earned: the round-won sound, unless one is already playing; no
+      // confetti (that stays for new bests and wins; owner, 2026-12-03).
+      const celebrating = cues.some((c) => c.cue === "round_won" || c.cue === "game_won");
+      if (!celebrating && after.news && (after.news.badges || []).length) cues.push({ cue: "badge" });
     }
     return cues;
   }

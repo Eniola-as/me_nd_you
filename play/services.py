@@ -113,9 +113,32 @@ def _snapshot(room, user):
     if getattr(game, "uses_clock", False):
         snap["now"] = now_ms()  # So the page can allow for its own clock being off.
     if getattr(game, "default_style", None):
-        snap["best_round"] = (StyleRecord.objects.filter(space_id=room.couple_id, game=room.game)
-                              .values_list("best_round", flat=True).first()) or None  # 0: none yet.
+        record = StyleRecord.objects.filter(space_id=room.couple_id, game=room.game).first()
+        snap["best_round"] = (record.best_round if record else 0) or None  # 0: none yet.
+        snap["shelf"] = _shelf(game, record, membership.slot)
     return snap
+
+
+def _shelf(game, record, slot):
+    """The trophy shelf on the game's start screen (play_style), for this
+    space only, the head-to-head from this player's side."""
+    record = record or StyleRecord()
+    titles = getattr(game, "titles", ())
+    played = record.race_wins_1 + record.race_wins_2 + record.race_ties
+    return {
+        "title": play_style.title_for(record.solved, titles), "solved": record.solved,
+        "next": play_style.next_milestone(record.solved), "next_title": _next_title(record.solved, titles),
+        "best": record.best_round or None,
+        "badges": [play_style.BADGE_NAMES[badge["key"]] for badge in record.badge_list()
+                   if badge["key"] in play_style.BADGE_NAMES],
+        "race": {"you": getattr(record, f"race_wins_{slot}"), "partner": getattr(record, f"race_wins_{3 - slot}"),
+                 "ties": record.race_ties} if played else None,
+    }
+
+
+def _next_title(solved, titles):
+    upcoming = play_style.next_milestone(solved)
+    return titles[play_style.TITLE_MILESTONES.index(upcoming)] if upcoming and titles else None
 
 
 def _timed(room):

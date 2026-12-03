@@ -118,3 +118,46 @@ class RecordingTests(RecordSetup):
             self.assertEqual(board["race_record"], {"you": mine, "the_other_person": theirs, "ties": 0})
             self.assertEqual(board["puzzles_solved"], 3)
             self.assertEqual(board["best_round"], None)
+
+
+@mock.patch("play.modes.notify")
+class ShelfTests(RecordSetup):
+    """The trophy shelf on the game's start screen: the page's snapshot
+    carries it, for this space only, the head-to-head from each side."""
+
+    def shelf(self, user):
+        from play import services
+        from play.models import GameRoom
+
+        return services.snapshot(GameRoom.objects.get(couple=self.couple, game="emoji_decoder"), user)["shelf"]
+
+    def test_empty_before_anything(self, _):
+        self.room("team")
+        self.assertEqual(self.shelf(self.ann), {"title": None, "solved": 0, "next": 10,
+                                                "next_title": "Emoji Rookies", "best": None, "badges": [],
+                                                "race": None})
+
+    def test_filled_in(self, _):
+        StyleRecord.objects.create(space=self.couple, game="emoji_decoder", best_round=24, solved=63,
+                                   race_wins_1=5, race_wins_2=3, race_ties=1,
+                                   badges=[{"key": ps.PERFECT_ROUND, "earned_at": "2026-12-03T10:00:00+00:00"}])
+        self.room("team")
+        self.assertEqual(self.shelf(self.ann), {"title": "Code Crackers", "solved": 63, "next": 200,
+                                                "next_title": "Decoder Legends", "best": 24,
+                                                "badges": ["Perfect round"],
+                                                "race": {"you": 5, "partner": 3, "ties": 1}})
+        self.assertEqual(self.shelf(self.ben)["race"], {"you": 3, "partner": 5, "ties": 1})
+
+    def test_no_next_title_after_the_top_one(self, _):
+        StyleRecord.objects.create(space=self.couple, game="emoji_decoder", solved=250)
+        self.room("team")
+        shelf = self.shelf(self.ann)
+        self.assertEqual((shelf["title"], shelf["next"], shelf["next_title"]), ("Decoder Legends", None, None))
+
+    def test_only_this_spaces(self, _):
+        from chat.tests import make_couple
+
+        other, _users = make_couple("cy@example.com", "dee@example.com")
+        StyleRecord.objects.create(space=other, game="emoji_decoder", best_round=99, solved=500)
+        self.room("team")
+        self.assertEqual((self.shelf(self.ann)["best"], self.shelf(self.ann)["solved"]), (None, 0))
