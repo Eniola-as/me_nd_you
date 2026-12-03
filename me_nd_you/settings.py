@@ -208,6 +208,13 @@ DAILY_DEPTH_UNLOCK = (10, 10)
 # test runner turns it off so tests don't start background jobs; its own
 # tests turn it on.
 DAILY_JOB_ON_TRAFFIC = config("DAILY_JOB_ON_TRAFFIC", default=True, cast=bool)
+# Emergency off switch for explicit questions (owner, 2026-12-04): set
+# EXPLICIT_QUESTIONS_OFF=1 in Render's environment to hide every explicit
+# question everywhere at once, whatever anyone's switch says, without a
+# rollback (play.comfort.explicit_on; games in progress drop theirs the next
+# time they're opened or played). The first thing to use if anything looks
+# wrong. Not set by default.
+EXPLICIT_QUESTIONS_OFF = config("EXPLICIT_QUESTIONS_OFF", default=False, cast=bool)
 
 TRUSTED_PROXY_COUNT = config("TRUSTED_PROXY_COUNT", default=None, cast=lambda v: int(v) if v else None)
 

@@ -40,7 +40,12 @@ def couple_level(couple_id):
 
 def explicit_on(couple_id):
     """Whether both active members of this couple space have explicit
-    questions on. A friends space: never."""
+    questions on. A friends space: never. Never while the emergency off
+    switch (settings.EXPLICIT_QUESTIONS_OFF) is set."""
+    from django.conf import settings
+
+    if settings.EXPLICIT_QUESTIONS_OFF:
+        return False
     if Couple.objects.filter(pk=couple_id, kind=FRIENDS).exists():
         return False
     choices = list(Membership.objects.active().filter(couple_id=couple_id).values_list("explicit_ok", flat=True))

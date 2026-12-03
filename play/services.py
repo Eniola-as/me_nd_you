@@ -6,6 +6,7 @@ id at most once, refuses actions based on an old version, and records the
 change. Clients are told about a change only after it commits.
 """
 
+import json
 import time
 import uuid
 from datetime import timedelta
@@ -19,7 +20,7 @@ from django.utils import timezone
 from accounts.consents import missing_consents
 from couples.models import Membership
 from couples.access import membership_in
-from game.models import PLAY_MODES
+from game.models import EXPLICIT, PLAY_MODES, Question
 from notifications import services as notifications
 
 from . import comfort, games, history
@@ -100,6 +101,7 @@ def snapshot(room, user):
     _membership(user, room)
     if _timed(room):
         room = settle(room.pk) or room
+    room = drop_explicit(room.pk) or room
     return _snapshot(room, user)
 
 
@@ -164,6 +166,30 @@ def settle(room_id):
     return room
 
 
+def drop_explicit(room_id):
+    """While the emergency off switch is set (settings.EXPLICIT_QUESTIONS_OFF),
+    a game holding explicit questions drops them, as when a player turns
+    explicit questions off: they leave the deck and one on screen is
+    replaced. Run whenever a game is opened or played. Returns the room."""
+    from django.conf import settings
+
+    if not settings.EXPLICIT_QUESTIONS_OFF:
+        return None
+    keys = [f'"q:{pk}"' for pk in Question.objects.filter(category=EXPLICIT).values_list("pk", flat=True)]
+    with transaction.atomic():
+        room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
+        if room is None or room.status != GameRoom.ACTIVE:
+            return room
+        state_text = json.dumps(room.state)
+        if not any(key in state_text for key in keys):
+            return room
+        refitted = games.get_game(room.game).refit(room.state, cards_for(room.couple, room.variant),
+                                                   seed=games.new_seed())
+        if refitted != room.state:
+            _commit(room, refitted, kind="comfort", actor=None)
+    return room
+
+
 def apply_action(user, room_id, action, expected_version, request_id, payload=None):
     """Apply one player's action. In a timed game, anything expired is
     settled first, in its own transaction, so an action meant for a puzzle
@@ -171,6 +197,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
     reaching 0) does only that."""
     request_id = _uuid_or_none(request_id)
     settle(room_id)
+    drop_explicit(room_id)  # The page may be behind it: then the action is Stale and it reloads.
     with transaction.atomic():
         room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
         if room is None:

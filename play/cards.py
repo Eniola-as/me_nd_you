@@ -3,6 +3,7 @@ space's own custom questions, at or below its comfort level. A friends
 space gets only the bank questions marked for friends (game.audience), and
 plays at Sweet."""
 
+from django.conf import settings
 from django.db.models import Q
 
 from game.audience import for_space
@@ -48,7 +49,8 @@ class DatabaseCards:
         self.level = level or couple_level(couple.pk)
         # Explicit questions: only while both have them on (play.comfort),
         # unless given (compared the same way when a switch changes).
-        self.explicit = explicit_on(_pk(couple)) if explicit is None else explicit
+        # The emergency off switch wins over everything (settings).
+        self.explicit = (explicit_on(_pk(couple)) if explicit is None else explicit)             and not settings.EXPLICIT_QUESTIONS_OFF
 
     def _bank(self):
         # The play modes' questions only: never the Daily Question's set.

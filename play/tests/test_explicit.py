@@ -314,3 +314,74 @@ class MidGameTests(Setup):
         self.assertNotEqual(current, explicit_key)
         self.assertNotIn(explicit_key, deck)
         self.assertNotIn(MARK, json.dumps(services.snapshot(room, self.ann)))
+
+
+class EmergencyOffSwitchTests(Setup):
+    """EXPLICIT_QUESTIONS_OFF (owner, 2026-12-04): set in Render's environment,
+    it hides every explicit question everywhere at once, whatever anyone's
+    switch says, without a rollback. The first thing to use if anything
+    looks wrong. Not set by default."""
+
+    def both_on_with_one_on_screen(self):
+        self.opt(self.ann, True)
+        self.opt(self.ben, True)
+        with self.captureOnCommitCallbacks(execute=True):
+            modes.start(self.ann, self.couple, "spicy")
+        room = services.room_for(self.ann, self.couple, "answer_reveal", "spicy")
+        explicit_key = f"q:{self.explicit['spicy'].pk}"
+        for _ in range(5):
+            room.refresh_from_db()
+            if (room.state.get("current") or {}).get("key") == explicit_key:
+                return room
+            with self.captureOnCommitCallbacks(execute=True):
+                services.apply_action(self.ann, room.pk, "next", room.version, None)
+        self.fail("no explicit card came up")
+
+    def test_off_by_default(self):
+        self.assertFalse(settings.EXPLICIT_QUESTIONS_OFF)
+
+    def test_hides_them_everywhere_even_when_both_are_on(self):
+        self.opt(self.ann, True)
+        self.opt(self.ben, True)
+        with self.settings(EXPLICIT_QUESTIONS_OFF=True):
+            self.assertFalse(comfort.explicit_on(self.couple.pk))
+            for mode in ("spicy", "truth", "mixed"):
+                self.assertFalse([t for t in self.texts(mode) if MARK in t], mode)
+            for question in self.explicit.values():
+                self.assertIsNone(DatabaseCards(self.couple, question.mode).get(f"q:{question.pk}"))
+
+    def test_a_game_in_progress_drops_them_when_next_opened(self):
+        room = self.both_on_with_one_on_screen()
+        with self.settings(EXPLICIT_QUESTIONS_OFF=True), mock.patch("play.services.notify_room"):
+            for user in (self.ann, self.ben):
+                shown = json.dumps(services.snapshot(room, user))
+                self.assertNotIn(MARK, shown)
+                self.assertNotIn("This question was removed", shown)
+            room.refresh_from_db()
+            self.assertNotIn(f"q:{self.explicit['spicy'].pk}", json.dumps(room.state))
+            for _ in range(4):  # Playing on never brings one back, or a gap, to the deck's end.
+                room.refresh_from_db()
+                try:
+                    with self.captureOnCommitCallbacks(execute=True):
+                        services.apply_action(self.ann, room.pk, "next", room.version, None)
+                except services.Invalid:
+                    break  # This small test bank has run out of cards.
+                shown = json.dumps(services.snapshot(room, self.ann))
+                self.assertNotIn(MARK, shown)
+                self.assertNotIn("This question was removed", shown)
+
+    def test_playing_first_also_drops_them(self):
+        room = self.both_on_with_one_on_screen()
+        with self.settings(EXPLICIT_QUESTIONS_OFF=True), mock.patch("play.services.notify_room"):
+            room.refresh_from_db()
+            with self.assertRaises(services.Stale):  # The game moved under the page: it reloads.
+                services.apply_action(self.ann, room.pk, "next", room.version, None)
+            room.refresh_from_db()
+            self.assertNotIn(f"q:{self.explicit['spicy'].pk}", json.dumps(room.state))
+
+    def test_turning_it_back_off_restores_the_switches(self):
+        self.opt(self.ann, True)
+        self.opt(self.ben, True)
+        with self.settings(EXPLICIT_QUESTIONS_OFF=True):
+            self.assertFalse(comfort.explicit_on(self.couple.pk))
+        self.assertTrue(comfort.explicit_on(self.couple.pk))
