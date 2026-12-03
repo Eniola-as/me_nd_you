@@ -35,7 +35,7 @@
           <input type="checkbox" role="switch" id="explicit-switch" name="explicit" value="on"{% if membership.explicit_ok %} checked{% endif %} style="width: auto" />
           <span>Explicit questions — direct questions about sex, like positions and oral.</span>
         </label>
-        <p class="help-text">Off by default. They appear only if you both turn this on, and only while neither of you has Keep it sweet on. {{ partner_name|default:"The other person" }} can't see your choice.</p>
+        <p class="help-text">Off by default. They appear only if you both turn this on, and only while neither of you has Keep it sweet on. {{ partner_name|default:"The other person" }} isn't told what you choose, but if you both turn it on, explicit questions will start appearing.</p>
         <noscript><button type="submit" class="secondary">Save</button></noscript>
       </form>
       <script>

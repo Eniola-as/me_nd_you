@@ -36,6 +36,9 @@ from .test_comfort_enforcement import make_couple, set_comfort
 
 MARK = "EXPLICIT-MARK"
 LABEL = "Explicit questions — direct questions about sex, like positions and oral."
+HELP = ("Off by default. They appear only if you both turn this on, and only while neither of you has Keep it "
+        "sweet on. {partner} isn't told what you choose, but if you both turn it on, explicit questions will "
+        "start appearing.")  # Owner's wording, 3 Dec 2026.
 
 
 def explicit_bank():
@@ -97,6 +100,7 @@ class SwitchTests(Setup):
     def test_the_switch_in_settings_with_its_label(self):
         page = client_for(self.ann).get(f"{self.space}settings/").content.decode()
         self.assertIn(LABEL, page)
+        self.assertIn(HELP.format(partner="Your partner"), " ".join(page.split()).replace("&#x27;", "'"))
         self.assertIn('id="explicit-switch"', page)
         self.assertNotIn('id="explicit-switch" name="explicit" value="on" checked', page)  # Off by default.
 
