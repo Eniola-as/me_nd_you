@@ -12,8 +12,9 @@ import json
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
+from accounts.consents import CONSENT_KINDS, record_consents
 from accounts.export import export_for
 from chat.tests import make_couple
 from couples import services as couples
@@ -134,6 +135,44 @@ class PagesAskOnlyWhileUnknownTests(Setup):
 
     def test_signed_out_pages_never_ask(self):
         self.assertNotIn('id="time-zone-capture"', Client().get("/accounts/login/").content.decode())
+
+
+class ConsentFirstTests(Setup):
+    """Found in the checkpoint 8 two-phone check: after a new notice, the
+    consent page sent the zone, the server redirected that request to the
+    consent page, nothing was saved, and the page never sent it again in
+    that tab."""
+
+    def setUp(self):
+        super().setUp()
+        new_notice = override_settings(POLICY_VERSION="beta-2099-01-01-1")  # Everyone re-confirms first.
+        new_notice.enable()
+        self.addCleanup(new_notice.disable)
+
+    def test_not_sent_from_the_consent_page(self):
+        html = self.ann_client.get("/accounts/consent/?next=/spaces/").content.decode()
+        self.assertIn("Before you continue", html)
+        self.assertNotIn('id="time-zone-capture"', html)
+
+    def test_nor_from_the_privacy_notice_before_confirming(self):
+        self.assertNotIn('id="time-zone-capture"', self.ann_client.get("/privacy/").content.decode())
+
+    def test_sent_from_the_first_page_after_confirming(self):
+        record_consents(self.ann, CONSENT_KINDS)
+        self.assertIn('id="time-zone-capture"', self.ann_client.get(self.here).content.decode())
+
+    def test_marked_as_sent_only_once_the_server_saved_it(self):
+        script = self.ann_client.get("/privacy/").content.decode()  # Still unconfirmed: no script at all.
+        self.assertNotIn('id="time-zone-capture"', script)
+        record_consents(self.ann, CONSENT_KINDS)
+        script = self.ann_client.get(self.here).content.decode()
+        script = script[script.index('id="time-zone-capture"'):]
+        script = script[:script.index("</script>")]
+        fetch = script.index("fetch(")
+        saved = script.index("response.status === 204")
+        mark = script.index('sessionStorage.setItem("meYouTimeZoneSent"')
+        self.assertLess(fetch, saved)
+        self.assertLess(saved, mark)  # A redirect, an error or no network: it tries again on the next page.
 
 
 class SettingsTests(Setup):

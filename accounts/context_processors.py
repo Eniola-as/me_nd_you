@@ -9,10 +9,17 @@ def email_delivery(request):
 
 def time_zone_capture(request):
     """Whether the page should send the browser's time zone (accounts.time_zones).
-    Checked only when a page asks."""
+    Checked only when a page asks. Not before the person has confirmed the
+    current notice: until then the capture request would only be redirected
+    to the consent page (found in the checkpoint 8 two-phone check)."""
+    from .consents import missing_consents
     from .time_zones import needs_capture
 
-    return {"time_zone_capture": lambda: needs_capture(getattr(request, "user", None))}
+    def capture():
+        user = getattr(request, "user", None)
+        return needs_capture(user) and not missing_consents(user)
+
+    return {"time_zone_capture": capture}
 
 
 def database_reset_notice(request):
