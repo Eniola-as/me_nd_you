@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 /staticfiles
 backup.json
+# PostgreSQL dumps (pg_dump --format=custom): they hold every account; keep them outside the repo
+*.dump
