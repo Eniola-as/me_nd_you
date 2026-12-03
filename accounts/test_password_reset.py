@@ -19,6 +19,7 @@ from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.contrib.sessions.models import Session
 from django.core import mail
 from django.core.cache import cache
+from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 
 import me_nd_you.asgi
@@ -232,13 +233,18 @@ class OpenGameConnectionTests(TransactionTestCase):
             cookies.append(f"sessionid={client.cookies['sessionid'].value}".encode())
 
         def reset_ann():
-            cache.clear()
-            client = Client()
-            client.post("/accounts/password/reset/", {"email": "ann@example.com"})
-            wait_for_emails()
-            client.post("/accounts/password/reset/confirm/", {"token": LINK.search(mail.outbox[-1].body).group(1)})
-            client.post("/accounts/password/reset/confirm/",
-                        {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD})
+            # Runs on an executor thread, which keeps its own database
+            # connection: close it, or PostgreSQL can't drop the test database.
+            try:
+                cache.clear()
+                client = Client()
+                client.post("/accounts/password/reset/", {"email": "ann@example.com"})
+                wait_for_emails()
+                client.post("/accounts/password/reset/confirm/", {"token": LINK.search(mail.outbox[-1].body).group(1)})
+                client.post("/accounts/password/reset/confirm/",
+                            {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD})
+            finally:
+                connections.close_all()
 
         async def scenario():
             app = importlib.reload(me_nd_you.asgi).application
