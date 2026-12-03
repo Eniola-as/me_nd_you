@@ -298,9 +298,10 @@ PURGE_TOKEN = config("PURGE_TOKEN", default="")
 # The version of the privacy notice and terms that sign-up consents refer to.
 # Change it when the policy changes so everyone is asked to agree again. A
 # version containing "draft" marks the pages as under review.
-POLICY_VERSION = "beta-2026-12-02-1"
-# Said on the re-consent screen when the version changes (owner, 2026-12-02).
-POLICY_WHATS_NEW = "the Daily Question"
+POLICY_VERSION = "beta-2026-12-03-1"
+# Said on the re-consent screen when the version changes (owner, 2026-12-03).
+POLICY_WHATS_NEW = ("a scoreboard for your games, and for couples, explicit questions (only if you both turn "
+                    "them on)")
 # Temporary beta notice shown after replacing the PostgreSQL database. Set to
 # false after users have had time to create accounts on the new database.
 DATABASE_RESET_NOTICE = config("DATABASE_RESET_NOTICE", default=True, cast=bool)
