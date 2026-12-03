@@ -7,6 +7,21 @@ def email_delivery(request):
     return {"email_enabled": settings.EMAIL_ENABLED}
 
 
+def time_zone_capture(request):
+    """Whether the page should send the browser's time zone (accounts.time_zones).
+    Checked only when a page asks. Not before the person has confirmed the
+    current notice: until then the capture request would only be redirected
+    to the consent page (found in the checkpoint 8 two-phone check)."""
+    from .consents import missing_consents
+    from .time_zones import needs_capture
+
+    def capture():
+        user = getattr(request, "user", None)
+        return needs_capture(user) and not missing_consents(user)
+
+    return {"time_zone_capture": capture}
+
+
 def database_reset_notice(request):
     if not settings.DATABASE_RESET_NOTICE:
         return {"database_reset_notice": False}

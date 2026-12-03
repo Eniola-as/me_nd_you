@@ -16,7 +16,7 @@ from django.test import TestCase
 from couples import services as couples
 from couples.models import FRIENDS
 from couples.test_space_isolation import make_user, signed_in
-from game.audience import COUPLE_ONLY, FRIENDS_OK
+from game.audience import COUPLE_ONLY, FOR_FRIENDS, FRIENDS_OK
 from game.levels import SPICY, SWEET
 from game.models import CustomQuestion, Question
 from play import comfort, modes
@@ -51,9 +51,11 @@ class ClassificationTests(TestCase):
             self.assertEqual(found, [row["audience"]], row["row"])
 
     def test_the_counts_in_the_database(self):
-        self.assertEqual(Question.objects.filter(audience=FRIENDS_OK).count(), 1404)
-        self.assertFalse(Question.objects.filter(audience=FRIENDS_OK, level=SPICY).exists())
-        self.assertFalse(Question.objects.filter(audience=FRIENDS_OK, mode="spicy").exists())
+        # The classified bank; the owner's packs (game 0018) have a category.
+        self.assertEqual(Question.objects.filter(audience=FRIENDS_OK, category="").count(), 1404)
+        for_friends = Question.objects.filter(audience__in=FOR_FRIENDS)
+        self.assertFalse(for_friends.filter(level=SPICY).exists())
+        self.assertFalse(for_friends.filter(mode="spicy").exists())
 
     def test_a_new_question_is_couples_only(self):
         question = Question.objects.create(text="Brand new?", mode="questions", level=SWEET)
@@ -69,7 +71,9 @@ class FriendsSpaceTests(TestCase):
         self.f.memberships.update(comfort=SPICY)  # Even if both had Spicy set.
         self.a = couples.create_couple(self.ben)
         self.a.memberships.update(comfort=SPICY)
-        self.friends_ok = {f"q:{pk}" for pk in Question.objects.filter(audience=FRIENDS_OK).values_list("pk", flat=True)}
+        # Friends too, or friends only (game 0018): never couples only.
+        self.friends_ok = {f"q:{pk}" for pk in
+                           Question.objects.filter(audience__in=FOR_FRIENDS).values_list("pk", flat=True)}
 
     def test_only_questions_for_friends_in_every_mode(self, _):
         for mode in MODES:

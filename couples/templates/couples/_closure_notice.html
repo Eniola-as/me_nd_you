@@ -4,7 +4,7 @@
 {% if closure_notice.partner_deleted_account %}
   <p class="banner" role="status">
     <span>Your {% if closure_notice.friends %}friend{% else %}partner{% endif %} deleted their Me &amp; You account, so your {% if closure_notice.friends %}friends{% else %}couple{% endif %} space has closed.
-      Their messages, reactions, saved answers and the questions they wrote have been permanently deleted.
+      Their messages, reactions, saved answers, Daily Question answers and the questions they wrote have been permanently deleted.
       Your own messages and the rest of the space stay until {{ closure_notice.date|date:"j F Y" }}.
       You can download your data until then.
       <a href="{% firstof space_url "/" %}settings/#download" style="color: var(--accent)">Download my data</a></span>

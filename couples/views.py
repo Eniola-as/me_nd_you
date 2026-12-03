@@ -253,6 +253,14 @@ def _handle_action(request, couple):
         elif action in ("save_answers_on", "save_answers_off"):
             history.set_saving(user, couple, action == "save_answers_on")
             messages.success(request, "Saved.")
+        elif action == "set_day_zone":
+            from accounts import time_zones
+
+            try:
+                time_zones.set_space(couple, request.POST.get("zone"), by=user)
+                messages.success(request, "Saved.")
+            except time_zones.ZoneError as error:
+                messages.error(request, str(error))
         elif action == "set_comfort":
             level = comfort.set_level(user, couple, request.POST.get("level"))
             messages.success(request, f"Saved. You're playing at {modes.LEVEL_LABELS[level]}.")

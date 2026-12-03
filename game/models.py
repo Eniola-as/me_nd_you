@@ -3,7 +3,7 @@ from django.db import models
 
 from .audience import AUDIENCES, COUPLE_ONLY
 from .emoji import DIFFICULTIES, LABEL as EMOJI_LABEL, MODE as EMOJI_MODE
-from .levels import LEVELS, SPICY
+from .levels import LEVELS, SPICY, SWEET
 from .card_types import MIXED, MIXED_KINDS
 from .truth_or_dare import KINDS, MODE as TRUTH_OR_DARE
 
@@ -16,9 +16,36 @@ KIND_MATCHES_MODE = (
     | (~models.Q(mode__in=[TRUTH_OR_DARE, MIXED]) & models.Q(kind=""))
 )
 
+# The Daily Question's own set (docs/DAILY_QUESTION_PLAN.md §7): bank
+# questions, but not a play mode, so never in a game, in Mixed or among a
+# custom question's modes. Only they have a depth: 1 to start with, 2 and 3
+# unlock as a space answers more days.
+DAILY = "daily"
+DEPTHS = [(1, "Light"), (2, "Personal"), (3, "Deep")]
+DEPTH_MATCHES_MODE = (
+    # isnull too: a CHECK lets NULL through, and the comparisons are NULL then.
+    # A range, not "IN (1, 2, 3)": Django's SQLite introspection splits a
+    # table's SQL on commas and breaks on an IN list in a constraint.
+    models.Q(mode=DAILY, depth__isnull=False, depth__gte=DEPTHS[0][0], depth__lte=DEPTHS[-1][0])
+    | (~models.Q(mode=DAILY) & models.Q(depth__isnull=True))
+)
+
+# Owner, 2026-12-02: a Spicy question (or emoji puzzle) is only ever for
+# couples, and never in the Daily Question. Written without IN lists (see
+# DEPTH_MATCHES_MODE).
+SPICY_ONLY_FOR_COUPLES = ~models.Q(level=SPICY) | models.Q(audience=COUPLE_ONLY)
+DAILY_IS_SWEET = ~models.Q(mode=DAILY) | models.Q(level=SWEET)
+
+# The stage of a relationship a question suits (the owner's question packs,
+# game 0018); "" for questions from before. Phase 5 will know a couple's
+# stage; until then the Daily Question takes only ANY_STAGE ones.
+ANY_STAGE = "any"
+STAGES = [(ANY_STAGE, "Any stage"), ("talking", "Talking stage"), ("together", "Together")]
+
 
 # Admin-added questions
 class Question(models.Model):
+    # The play modes. DAILY is a question set of its own, not among them.
     MODES = [
         ("questions", "Questions"),
         ("truth", "Truth or Dare"),
@@ -27,8 +54,9 @@ class Question(models.Model):
         ("mixed", "Mixed Mode"),
         ("would", "Would You Rather"),
     ]
+    SETS = [*MODES, (DAILY, "Daily Question")]
     text = models.TextField()
-    mode = models.CharField(max_length=20, choices=MODES)
+    mode = models.CharField(max_length=20, choices=SETS)
     kind = models.CharField(max_length=10, choices=MIXED_KINDS, blank=True, default="")
     # From the owner-approved classification (game migration 0012). A new
     # question is Spicy until someone marks it Sweet, so nothing unreviewed
@@ -37,10 +65,21 @@ class Question(models.Model):
     # From the owner's classification (game migration 0014): friends spaces
     # see only friends_ok questions; a new one is couples only until marked.
     audience = models.CharField(max_length=12, choices=AUDIENCES, default=COUPLE_ONLY, db_default=COUPLE_ONLY)
+    # Daily questions only (DEPTHS); null for every other question.
+    depth = models.PositiveSmallIntegerField(choices=DEPTHS, null=True, blank=True)
+    # From the owner's question packs (game 0018); blank for older questions.
+    # Stored now, used from Phase 5 (stage) and by the Daily Question's
+    # repeats (refreshable: answers change over time, so it may come back).
+    category = models.CharField(max_length=40, blank=True, default="", db_default="")
+    stage = models.CharField(max_length=10, choices=STAGES, blank=True, default="", db_default="")
+    refreshable = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         constraints = [
             models.CheckConstraint(condition=KIND_MATCHES_MODE, name="game_question_kind_matches_mode"),
+            models.CheckConstraint(condition=DEPTH_MATCHES_MODE, name="game_question_depth_only_daily"),
+            models.CheckConstraint(condition=SPICY_ONLY_FOR_COUPLES, name="game_question_spicy_only_for_couples"),
+            models.CheckConstraint(condition=DAILY_IS_SWEET, name="game_question_daily_is_sweet"),
         ]
 
     def __str__(self):
@@ -96,6 +135,11 @@ class EmojiPuzzle(models.Model):
     # Like questions: Spicy and couples only unless marked otherwise.
     level = models.CharField(max_length=10, choices=LEVELS, default=SPICY, db_default=SPICY)
     audience = models.CharField(max_length=12, choices=AUDIENCES, default=COUPLE_ONLY, db_default=COUPLE_ONLY)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=SPICY_ONLY_FOR_COUPLES, name="game_emojipuzzle_spicy_only_for_couples"),
+        ]
 
     def __str__(self):
         return f"Emoji puzzle #{self.pk} ({self.difficulty})"

@@ -112,7 +112,7 @@ class DeletionTests(Setup):
         client = Client()
         client.force_login(self.ben)
         html = " ".join(client.get("/spaces/").content.decode().split())  # No space left: the hub.
-        self.assertIn("Their messages, reactions, saved answers and the questions they wrote have been "
+        self.assertIn("Their messages, reactions, saved answers, Daily Question answers and the questions they wrote have been "
                       "permanently deleted.", html)
 
 

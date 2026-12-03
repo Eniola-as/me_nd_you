@@ -18,9 +18,10 @@ from chat.models import ChatMessage, ChatReaction
 from couples.models import CLOSED_SPACE_RETENTION, FRIENDS, Membership
 from game.levels import SWEET, lowest
 from game.models import CustomQuestion
+from play import daily, history
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
-from play.models import AnswerRecord, GameRoom, StyleRecord
+from play.models import AnswerRecord, DailyPush, GameRoom, StyleRecord
 
 
 def _time(value):
@@ -54,6 +55,8 @@ def _space(user, membership):
         "your_save_answers_choice": membership.save_answers,
         # How far you've read the chat: the id of the last message you've seen.
         "your_chat_read_up_to": membership.chat_read_up_to,
+        # The time zone that sets this space's day; null until known.
+        "day_time_zone": couple.day_zone or None,
     }
     if couple.closed_at:
         space["closed_at"] = _time(couple.closed_at)
@@ -91,6 +94,10 @@ def _space(user, membership):
         for room in GameRoom.objects.filter(couple=couple).order_by("created_at", "pk")
     ]
     space["saved_answers"] = _saved_answers(user, couple, level)
+    # Your Daily Question answers; the other's only for a day both answered.
+    space["daily_question"] = daily.export_for(user, couple)
+    # The days you both answered (dates only) and how many.
+    space["daily_question_days"] = daily.days_for_export(couple)
     space["chat_messages"] = [
         # A reply: only the id of the message it answers (never its text).
         {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at), "reply_to": m.replies_to}
@@ -121,6 +128,7 @@ def _saved_answers(user, couple, level):
             if not answers:
                 continue
         cards.append({
+            "from": history.source(record),  # "questions" or "daily_question".
             "question": crypto.decrypt(record.question) if full else None,
             "level": record.level,
             "saved_at": _time(record.revealed_at),
@@ -149,6 +157,11 @@ def export_for(user):
             "joined_at": _time(user.date_joined),
             "last_sign_in": _time(user.last_login),
             "email_verified_at": _time(user.email_verified_at),
+            # Your time zone, for your notification times; null until known.
+            "time_zone": user.time_zone or None,
+            # Your Daily Question notification settings.
+            "daily_question_pushes": user.daily_push,
+            "daily_question_hour": user.daily_push_hour,
         },
         "consents": [
             {"kind": c.kind, "description": c.get_kind_display(), "policy_version": c.policy_version,
@@ -166,5 +179,11 @@ def export_for(user):
         "push_devices": [
             {"push_service": urlsplit(s.endpoint).netloc, "turned_on_at": _time(s.created_at)}
             for s in user.push_subscriptions.order_by("created_at", "pk")
+        ],
+        # Daily Question notifications sent to you (kept a week, for the
+        # limit of two a day): which kind and when, nothing else.
+        "daily_question_pushes": [
+            {"kind": p.kind, "sent_at": _time(p.sent_at)}
+            for p in DailyPush.objects.filter(user=user).order_by("sent_at", "pk")
         ],
     }

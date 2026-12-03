@@ -52,7 +52,8 @@ class BankTests(TestCase):
                 self.assertFalse(Question.objects.filter(text=row["text"]).exists())
 
     def test_the_bank_grew_by_exactly_the_imported_rows(self):
-        self.assertEqual(Question.objects.count(), 2067 + 1038)
+        # Without the owner's later question packs (game 0018: they have a category).
+        self.assertEqual(Question.objects.filter(category="").count(), 2067 + 1038)
         new = Question.objects.filter(text__in=TEXTS)
         self.assertEqual(Counter(new.values_list("mode", flat=True)),
                          {"questions": 340, "truth": 198, "would": 250, "challenge": 150, "mixed": 100})

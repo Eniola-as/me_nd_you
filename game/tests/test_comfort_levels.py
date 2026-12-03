@@ -22,6 +22,7 @@ from django.test import TestCase, TransactionTestCase
 from couples import services as couples
 from couples.models import Membership
 from game import levels
+from game.audience import COUPLE_ONLY
 from game.models import CustomQuestion, Question
 
 DATA = Path(settings.BASE_DIR) / "game" / "data" / "sweet_spicy_classification.tsv"
@@ -85,7 +86,8 @@ class BankLevelTests(TestCase):
             self.assertEqual(question.level, levels.SWEET, row["number"])
 
     def test_the_bank_totals(self):
-        self.assertEqual(Counter(Question.objects.values_list("level", flat=True)),
+        # The bank before the owner's question packs (game 0018: category set).
+        self.assertEqual(Counter(Question.objects.filter(category="").values_list("level", flat=True)),
                          {levels.SWEET: 700 + 1038, levels.SPICY: 1367})
 
     def test_a_new_bank_question_is_spicy_unless_marked(self):
@@ -117,8 +119,12 @@ class MarkSweetTests(TestCase):
     only ever errs towards Spicy: the level belongs to the exact text."""
 
     def setUp(self):
-        Question.objects.update(level=levels.SPICY)
-        # As when 0012 ran: before game 0013 gave Mixed cards their kinds.
+        # The bank as it was when 0012 ran: before the owner's packs (game
+        # 0018), before audiences (game 0014; and a Spicy question can't be
+        # for friends, game 0017), and before game 0013 gave Mixed cards
+        # their kinds.
+        Question.objects.exclude(category="").delete()
+        Question.objects.update(level=levels.SPICY, audience=COUPLE_ONLY)
         Question.objects.filter(mode="mixed").update(kind="")
 
     def run_step(self):

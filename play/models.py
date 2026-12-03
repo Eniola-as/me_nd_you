@@ -139,3 +139,79 @@ class StyleRecord(models.Model):
 
     def __str__(self):
         return f"Best {self.game} round in {self.space}: {self.best_round}"
+
+
+class DailyDay(models.Model):
+    """One space day of the Daily Question (docs/DAILY_QUESTION_PLAN.md; the
+    day itself is play.days). Kept after its answers are deleted, with no
+    answer text: whether and when both answered is the "days connected"
+    count. Goes with the space."""
+
+    couple = models.ForeignKey("couples.Couple", on_delete=models.CASCADE, related_name="daily_days")
+    date = models.DateField()  # The space day, in the space's time zone.
+    # The day's question; kept as None if a question is ever removed.
+    question = models.ForeignKey("game.Question", null=True, on_delete=models.SET_NULL, related_name="+")
+    opened_at = models.DateTimeField(auto_now_add=True)
+    both_answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["couple", "date"], name="play_one_daily_day_per_date")]
+
+    def __str__(self):
+        return f"Daily Question {self.date} in {self.couple}"  # Never the text.
+
+
+class DailyAnswer(models.Model):
+    """One person's answer to a day's question, encrypted with the chat keys
+    (chat.crypto). Shown to the other only once both have answered;
+    deleted with its author's account."""
+
+    day = models.ForeignKey(DailyDay, on_delete=models.CASCADE, related_name="answers")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    body = models.TextField()  # Encrypted.
+    answered_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["day", "author"], name="play_one_daily_answer_each")]
+
+
+class DailyReaction(models.Model):
+    """An emoji on a revealed Daily Question answer: one per person per answer."""
+
+    answer = models.ForeignKey(DailyAnswer, on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    emoji = models.CharField(max_length=32)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["answer", "user"], name="play_one_daily_reaction_each")]
+
+
+class DailyPush(models.Model):
+    """One Daily Question push sent to a person (play.daily_push): for the
+    cap of 2 a day across all their spaces, counted on their own date, and
+    so a reminder is never sent twice. Kept a week."""
+
+    READY, YOUR_TURN = "ready", "your_turn"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=10, choices=[(READY, "Today's question is ready"),
+                                                    (YOUR_TURN, "Your turn")])
+    local_date = models.DateField()  # The person's own date when it was sent.
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "local_date"], condition=models.Q(kind="ready"),
+                                               name="play_one_daily_ready_push_a_day")]
+        indexes = [models.Index(fields=["user", "local_date"], name="play_daily_push_cap")]
+
+
+class DailyHeldTurn(models.Model):
+    """A "your turn" push held overnight (22:00-08:00 for the recipient):
+    sent by the hourly job from 08:00, or dropped if they've answered."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    day = models.ForeignKey(DailyDay, on_delete=models.CASCADE, related_name="+")
+    held_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="play_one_held_turn_each")]

@@ -56,14 +56,17 @@ class SignUpConsentTests(TestCase):
             "I share a space with. "
             "Chat messages are encrypted when stored. Answers in games, including typed answers to truths, "
             "aren't encrypted, but they're deleted as soon as the card moves on or the game is reset. "
-            "If you both turn on \"Save our answers\", the answers you both reveal in Questions are kept, "
-            "encrypted, until either of you deletes them. "
+            # Owner-approved wording, 2026-12-02 (the Daily Question).
+            "Daily Question answers are encrypted, shown only once you've both answered, and usually deleted "
+            "within three days (cleanup can run later when the app is quiet; the privacy notice explains). "
+            "If you both turn on \"Save our answers\", the answers you both reveal in Questions and the Daily "
+            "Question are kept, encrypted, until either of you deletes them. "
             "Custom questions are kept until the space they're in is deleted, or until the person who wrote them "
             "deletes their account.",
-            "I consent to Me & You using Render (web service and PostgreSQL database in Oregon, USA) "
-            "and Brevo (account email delivery). If I turn on notifications, my browser's push service (such "
-            "as Google, Apple or Mozilla) delivers them. Render may process my data outside Nigeria, where "
-            "protections may differ from Nigerian law.",
+            "I consent to Me & You using Render (web service and PostgreSQL database in Oregon, USA), GitHub "
+            "(USA) for scheduled jobs that send no personal data, and Brevo (account email delivery). If I turn "
+            "on notifications, my browser's push service (Google, Apple, Mozilla or Microsoft) delivers them. "
+            "Render may process my data outside Nigeria, where protections may differ from Nigerian law.",
         ])
 
     @override_settings(EMAIL_PROVIDER="")

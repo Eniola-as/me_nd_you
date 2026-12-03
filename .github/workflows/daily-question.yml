@@ -1,0 +1,42 @@
+# The Daily Question's hourly job (docs/DAILY_QUESTION_PLAN.md §5.1).
+# POSTs to the app's /internal/daily/ with the PURGE_TOKEN secret: sends the
+# day's reminders and the "your turn" pushes held overnight, and deletes
+# answers that have run out. Safe to run late or twice. The answer includes
+# how many minutes after :23 the run started, to measure GitHub's schedule
+# (owner, 2026-12-02: a week, then decide). The request also wakes the free
+# Render service, so curl retries. GitHub disables schedules in public
+# repositories after 60 days without repository activity; re-enable it from
+# the Actions tab if so.
+name: Daily Question
+
+on:
+  # Every hour at :23. Off the hour: GitHub delays on-the-hour schedules most.
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+# The job needs nothing from the repository.
+permissions: {}
+
+concurrency:
+  group: daily-question
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Wake the app and run the Daily Question job
+        env:
+          PURGE_TOKEN: ${{ secrets.PURGE_TOKEN }}
+          DAILY_URL: ${{ vars.DAILY_URL || 'https://me-nd-you.onrender.com/internal/daily/' }}
+        run: |
+          if [ -z "$PURGE_TOKEN" ]; then
+            echo "::error::The PURGE_TOKEN repository secret is not set."
+            exit 1
+          fi
+          curl --silent --show-error --fail-with-body \
+            --retry 6 --retry-delay 30 --retry-all-errors --max-time 120 \
+            -X POST -H "Authorization: Bearer $PURGE_TOKEN" "$DAILY_URL"
+          echo

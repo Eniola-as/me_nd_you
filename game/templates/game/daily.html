@@ -1,0 +1,173 @@
+{% extends "accounts/base.html" %}
+{% block title %}Daily Question{% endblock %}
+{% block head_extra %}
+  <style>
+    .daily-day {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 14px 0;
+    }
+    .daily-day h2 {
+      font-size: 18px;
+      margin: 2px 0 10px;
+      color: #fff;
+    }
+    .daily-answer {
+      margin: 0 0 12px;
+    }
+    .daily-answer p {
+      margin: 2px 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    textarea {
+      width: 100%;
+      min-height: 96px;
+      padding: 14px;
+      margin: 6px 0 0;
+      border: none;
+      border-radius: 12px;
+      background: #1e1e1e;
+      color: #fff;
+      font: inherit;
+      font-size: 16px; /* Or iPhones zoom in. */
+      resize: vertical;
+    }
+    .rhythm-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+    .rhythm-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .rhythm-dot.on {
+      background: var(--accent);
+    }
+    .rhythm-dot.today {
+      outline: 1px solid rgba(255, 255, 255, 0.4);
+      outline-offset: 2px;
+    }
+    .reaction-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .reaction-row button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      margin: 0;
+      padding: 0;
+      font-size: 22px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .reaction-row button[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: rgba(255, 76, 97, 0.18);
+    }
+  </style>
+{% endblock %}
+{% block content %}
+  <h1>Daily Question</h1>
+  <p class="links"><a href="{{ space_url }}">Back to your {{ space_noun }}</a></p>
+  <p class="help-text" style="text-align: center">A new question every day. Each day starts at 4am {{ day_zone_label }} time.</p>
+
+  {% if waiting_for_partner %}
+    <p>The Daily Question starts once your {{ mate }} has joined.</p>
+  {% else %}
+    {# The kind streak (play.daily.rhythm): it only goes up, and nothing is ever lost. #}
+    <section class="rhythm" style="text-align: center; margin: 8px 0 4px">
+      <p style="margin: 0"><strong>Days connected: {{ rhythm.days_connected }}</strong></p>
+      <p class="rhythm-dots" role="img" aria-label="{{ rhythm.week_count }} of the last 7 days" style="margin: 8px 0 2px">
+        {% for day in rhythm.week %}<span class="rhythm-dot{% if day.both %} on{% endif %}{% if day.today %} today{% endif %}"></span>{% endfor %}
+      </p>
+      <p class="help-text" style="margin: 0">{{ rhythm.week_count }} of the last 7 days</p>
+    </section>
+  {% endif %}
+
+  {% for day in days %}
+    <section class="daily-day" data-date="{{ day.date }}">
+      <p class="help-text" style="margin: 0">{{ day.label }}</p>
+      <h2>{{ day.question }}</h2>
+      {% if day.revealed %}
+        <div class="daily-answer">
+          <strong>You</strong>
+          <p>{{ day.my_answer }}</p>
+          {% if day.partner_reaction %}<p aria-label="{{ partner }}'s reaction">{{ day.partner_reaction }}</p>{% endif %}
+        </div>
+        <div class="daily-answer">
+          <strong>{{ partner }}</strong>
+          <p>{{ day.partner_answer }}</p>
+          <form method="post" class="reaction-row" aria-label="React to {{ partner }}'s answer">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="react" />
+            <input type="hidden" name="date" value="{{ day.date }}" />
+            {% for emoji in reactions %}
+              <button type="submit" name="emoji" value="{{ emoji }}" aria-pressed="{% if emoji == day.my_reaction %}true{% else %}false{% endif %}">{{ emoji }}</button>
+            {% endfor %}
+          </form>
+        </div>
+        {% if day.saved %}
+          <p class="help-text">Saved to your answers. <a href="{{ space_url }}answers/" style="color: var(--accent)">See saved answers</a></p>
+        {% else %}
+          <p class="help-text">These answers disappear on {{ day.disappears_when }} ({{ day_zone_label }} time).
+            <a href="{{ space_url }}settings/#save-answers" style="color: var(--accent)">Turn on Save our answers to keep them.</a></p>
+        {% endif %}
+      {% elif day.my_answer %}
+        <div class="daily-answer">
+          <strong>You</strong>
+          <p>{{ day.my_answer }}</p>
+        </div>
+        <p>Waiting for {{ partner_in_sentence }}. You'll both see the answers once they've answered.</p>
+      {% elif day.open %}
+        {% if day.partner_answered %}<p>{{ partner }} has answered. Your turn.</p>{% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="answer" />
+          <input type="hidden" name="date" value="{{ day.date }}" />
+          <label for="answer-{{ day.date }}">Your answer</label>
+          <textarea id="answer-{{ day.date }}" name="text" maxlength="1000" required></textarea>
+          <button type="submit">Answer</button>
+        </form>
+        <p class="help-text">Your answer stays hidden until {{ partner_in_sentence }} answers too.</p>
+      {% endif %}
+    </section>
+  {% empty %}
+    {% if not waiting_for_partner %}<p>No question today. Check back tomorrow.</p>{% endif %}
+  {% endfor %}
+
+  <script>
+    // When the other member answers or reacts, show it: the socket says only
+    // what happened (play.daily); the page itself is fetched again. Not while
+    // an answer is being written.
+    (function () {
+      if (!("WebSocket" in window)) return;
+      const scheme = location.protocol === "https:" ? "wss" : "ws";
+      let socket;
+      function connect() {
+        socket = new WebSocket(scheme + "://" + location.host + "{{ space_ws }}chat/");
+        socket.addEventListener("message", function (event) {
+          let data;
+          try {
+            data = JSON.parse(event.data);
+          } catch (e) {
+            return;
+          }
+          if (data.type !== "daily") return;
+          const writing = Array.from(document.querySelectorAll("textarea")).some(function (box) {
+            return box.value.trim() !== "";
+          });
+          if (!writing) location.reload();
+        });
+      }
+      connect();
+    })();
+  </script>
+{% endblock %}

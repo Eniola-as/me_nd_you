@@ -1,0 +1,30 @@
+{# Sends this browser's time zone while the person's, or a space they created, isn't known (accounts.time_zones). Once per tab session, counted only once the server saved it. #}
+<script id="time-zone-capture" data-url="/accounts/time-zone/" data-csrf="{{ csrf_token }}">
+  (function () {
+    const tag = document.getElementById("time-zone-capture");
+    let zone = "";
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch (e) {
+      return;
+    }
+    if (!zone) return;
+    try {
+      if (sessionStorage.getItem("meYouTimeZoneSent") === zone) return;
+    } catch (e) {
+      // Storage blocked: send it on each page until it's known.
+    }
+    const body = new URLSearchParams({ zone: zone });
+    fetch(tag.dataset.url, {
+      method: "POST",
+      body: body,
+      credentials: "same-origin",
+      headers: { "X-CSRFToken": tag.dataset.csrf },
+    })
+      .then(function (response) {
+        // Only once it's saved: after a redirect, an error or no network, the next page tries again.
+        if (response.status === 204) sessionStorage.setItem("meYouTimeZoneSent", zone);
+      })
+      .catch(function () {});
+  })();
+</script>

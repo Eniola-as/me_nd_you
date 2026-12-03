@@ -47,6 +47,7 @@
     {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
   {% endif %}
   <a class="button" href="{{ space_url }}modes/">Play together</a>
+  {% if partner %}<a class="button secondary" href="{{ space_url }}daily/">Daily Question</a>{% endif %}
   {% include "notifications/_panel.html" %}
 
   <p class="links"><a class="button secondary" href="{{ space_url }}settings/">Settings</a></p>

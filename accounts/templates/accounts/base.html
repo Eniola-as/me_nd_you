@@ -353,6 +353,7 @@
     {# Outside the card: its backdrop-filter would pin "fixed" elements to it. #}
     {% block after_card %}{% endblock %}
     <script src="{% static 'js/password-toggle.js' %}" defer></script>
+    {% if user.is_authenticated and time_zone_capture %}{% include "accounts/_time_zone_capture.html" %}{% endif %}
     {% include "accounts/_pwa.html" %}
   </body>
 </html>

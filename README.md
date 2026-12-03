@@ -127,6 +127,17 @@ node --test "tests/js/*.test.js"
 
 The JavaScript tests need Node.js 20 or newer and have no dependencies to install.
 
+### Known flaky tests
+
+- `couples.test_space_isolation.SocketTests.test_presence_is_per_space` (and the
+  other live-socket tests that open a `WebsocketCommunicator`): on a heavily
+  loaded machine, `connect()` can time out (`asyncio.CancelledError` in
+  `receive_output`, then `assert (await ann.connect())[0]` fails). Seen once on
+  2 Dec 2026, right after a restart, when the first half of the suite took 59
+  minutes instead of about 4. The file passed on its own straight after, and a
+  full re-run of that half passed in 203 seconds on the same code. If it fails
+  again on a normal-speed run, treat it as a real failure.
+
 ## Running the Development Server
 
 After setup, open your browser and visit:
@@ -225,7 +236,9 @@ In this order, each with its own plan and approval first:
 
 > ## Live Beta Notice
 
-The live version is a small beta on Render's free hosting tier. The app supports real-time multiplayer while its single server process is running. The service can sleep, restart or redeploy; those events disconnect live sessions, which reconnect when possible. The first request after sleep may be slow.
+The live version is a small beta on Render's free hosting tier. The app supports real-time multiplayer while its single server process is running.
+
+The live database is Render's Free PostgreSQL: it has no backups, expires 30 days after it was created and is deleted after a 14-day grace period, taking every account, space and saved answer with it. It is a demo database; move to a paid database with backups before real users or any promotion (see docs/DEPLOYMENT.md). The service can sleep, restart or redeploy; those events disconnect live sessions, which reconnect when possible. The first request after sleep may be slow.
 
 Live updates between partners use Channels' in-memory layer, which works within one server process. Running several processes would need a shared layer such as Redis.
 
@@ -247,7 +260,7 @@ The app installs as a PWA. Offline, it opens to an offline page: playing and cha
 
 Would You Rather buttons show the two options when the question splits cleanly into "A or B"; otherwise they read "Option A" / "Option B" next to the full question.
 
-Emoji show in each device's own style (Apple, Samsung, Google, Microsoft): no font in the app overrides them. Windows has no flag emoji, so on Windows the 27 Emoji Decoder puzzles with flags show two letters instead (🇳🇬 as "NG"). To fix later with Twemoji flag images, on Windows only.
+Emoji show in each device's own style (Apple, Samsung, Google, Microsoft): no font in the app overrides them. Only in Emoji Decoder, a device that can't draw a flag (Windows shows 🇳🇬 as "NG") gets Google's Noto images instead (static/emoji/noto/); Apple devices never do. Elsewhere in the app, Windows still shows flags as two letters.
 
 ## Contributing
 

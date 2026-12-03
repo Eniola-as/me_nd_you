@@ -62,13 +62,18 @@ class DataExportTests(TestCase):
     def test_the_settings_page_describes_everything_in_the_file(self):
         # One phrase in the "Download my data" description for each part of the file.
         described = {
-            "account": "your account (email, name and dates)", "consents": "the consents you gave",
+            "account": "your account (email, name, time zone, Daily Question reminder settings and dates)",
+            "consents": "the consents you gave",
+            "daily_question_pushes": "when Daily Question notifications were sent to you (kept a week)",
             "notifications": "your notifications", "push_devices": "the devices you turned them on for",
-            "kind": "its kind", "you_joined_at": "when you joined", "you_last_opened_at": "last opened it",
+            "kind": "its kind", "day_time_zone": "the time zone its day follows", "you_joined_at": "when you joined", "you_last_opened_at": "last opened it",
             "you_last_seen_at": "were last seen", "your_comfort_level": "comfort level",
             "your_save_answers_choice": '"Save our answers" choice', "your_chat_read_up_to": "how far you've read",
             "custom_questions": "its custom questions", "game_rooms": "your game progress",
-            "saved_answers": "your saved answers", "chat_messages": "your own chat messages",
+            "saved_answers": "your saved answers",
+            "daily_question": "your Daily Question answers (the other person's once you've both answered)",
+            "daily_question_days": "the days you both answered it",
+            "chat_messages": "your own chat messages",
             "chat_reactions": "and reactions", "closed_at": "A space that has closed is included",
         }
         data = self.data()

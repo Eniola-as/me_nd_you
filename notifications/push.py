@@ -96,15 +96,24 @@ def notify_user(user_id, space_id, kind, url):
     # of their spaces they don't, so they still get one.)
     if presence.status(user_id, space_id)["online"]:
         return
-    subscriptions = list(PushSubscription.objects.filter(user_id=user_id))
-    if not subscriptions:
-        return
     friends = Couple.objects.filter(pk=space_id, kind=FRIENDS).exists()
     texts = PUSH_TEXT_FRIENDS if friends else PUSH_TEXT
     # One alert per kind and space: a newer one replaces only its own space's.
-    payload = json.dumps({"title": "Me & You", "body": texts.get(kind, "Something new in your space."),
-                          "url": url, "tag": f"{kind}-{space_id}"})
+    send_text(user_id, texts.get(kind, "Something new in your space."), url, f"{kind}-{space_id}")
+
+
+def send_text(user_id, body, url, tag):
+    """Alert all of a person's devices. True if it went to at least one (push
+    is set up and they have a device with notifications on). The body must
+    hold no names or content."""
+    if not enabled():
+        return False
+    subscriptions = list(PushSubscription.objects.filter(user_id=user_id))
+    if not subscriptions:
+        return False
+    payload = json.dumps({"title": "Me & You", "body": body, "url": url, "tag": tag})
     run(lambda: _send_all(subscriptions, payload))
+    return True
 
 
 def _send_all(subscriptions, payload):

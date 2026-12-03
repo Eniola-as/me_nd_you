@@ -65,7 +65,7 @@ class SettingScreenTests(Setup):
         self.assertIn("Ann: on", self.space(self.ben))
         self.assertIn("Not saving yet: you both need to turn it on.", self.space(self.ben))
         client_for(self.ben).post(f"/s/{self.couple.pk}/", {"action": "save_answers_on"})
-        self.assertIn("Saving: your revealed answers in Questions are kept.", self.space(self.ann))
+        self.assertIn("Saving: your revealed answers in Questions and the Daily Question are kept.", self.space(self.ann))
         client_for(self.ann).post(f"/s/{self.couple.pk}/", {"action": "save_answers_off"})
         self.assertFalse(history.saving_on(self.couple.pk))
         self.assertIn('value="save_answers_on"', self.space(self.ann))
