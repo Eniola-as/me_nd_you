@@ -26,7 +26,7 @@ from play.cards import DatabaseCards
 LOAD = importlib.import_module("game.migrations.0020_load_question_pack5")
 with (settings.BASE_DIR / "game" / "data" / "questions_pack5_intimacy.tsv").open(encoding="utf-8", newline="") as _f:
     ROWS = list(csv.DictReader(_f, delimiter="\t", quoting=csv.QUOTE_NONE))
-# What game 0020 loaded: the explicit rows come in game 0021 (test_question_pack5_explicit).
+# What game 0020 loaded: the explicit rows come in game 0022 (test_question_pack5_explicit).
 PACK5 = Question.objects.filter(category__in=LOAD.CATEGORIES - LOAD.HELD_BACK)
 BY_ID = {r["id"]: r for r in ROWS}
 

@@ -9,14 +9,14 @@
 - The guard (owner's condition, 2026-12-03): an explicit row that would go
   anywhere but Spicy Only or a truth, or that isn't Spicy and couples only,
   stops the load; and the database refuses such a question at any time
-  (game_question_explicit_only_spicy_or_truths), so Saved answers, which
-  keep only Questions cards, can never hold one.
+  (game_question_explicit_only_spicy_or_truths, game 0021), so Saved
+  answers, which keep only Questions cards, can never hold one.
 - The same checks as pack 5 (game 0020) for everything else.
 
 ROLLBACK WARNING: once this has run, a code-only rollback is NOT safe: the
 older code has no explicit filter, so these questions would reach every
-couple at Spicy. Reverse this migration first (it removes exactly these
-rows), then roll the code back.
+couple at Spicy. Reverse it first ("migrate game 0020" removes exactly
+these rows, then the rule), then roll the code back.
 
 No existing question is edited. Running it again adds nothing; reversing
 removes only these rows."""
@@ -24,7 +24,7 @@ removes only these rows."""
 import importlib
 from collections import Counter
 
-from django.db import migrations, models
+from django.db import migrations
 
 _pack5 = importlib.import_module("game.migrations.0020_load_question_pack5")
 EXPLICIT = "explicit"
@@ -80,23 +80,15 @@ def remove(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    # The rule (check constraint) is game 0021, in its own migration: on
+    # PostgreSQL, deleting these rows and changing the table in one
+    # transaction fails ("pending trigger events"), so undoing both together
+    # couldn't work. Found in the PostgreSQL run, 2026-12-03.
 
     dependencies = [
-        ("game", "0020_load_question_pack5"),
-        ("couples", "0013_membership_explicit_ok"),  # The opt-in switch these questions need.
+        ("game", "0021_explicit_question_rule"),
     ]
 
     operations = [
-        migrations.AddConstraint(
-            model_name="question",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(("category", "explicit"), _negated=True),
-                    models.Q(("level", "spicy"), ("audience", "couple_only"),
-                             models.Q(models.Q(("kind", ""), ("mode", "spicy")),
-                                      models.Q(("kind", "truth"), ("mode", "truth")), _connector="OR")),
-                    _connector="OR"),
-                name="game_question_explicit_only_spicy_or_truths"),
-        ),
         migrations.RunPython(load, remove),
     ]

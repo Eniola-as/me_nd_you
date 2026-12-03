@@ -1,4 +1,4 @@
-"""The 60 explicit rows of the owner's pack 5 (game migration 0021, owner,
+"""The 60 explicit rows of the owner's pack 5 (game migrations 0021, the rule, and 0022, the rows; owner,
 2026-12-03), loaded now that the both-partner opt-in exists (play.comfort).
 
 - Each row goes to Spicy Only and to Truth or Dare as a truth: 120 cards,
@@ -27,7 +27,7 @@ from game.levels import SPICY, SWEET
 from game.models import Question
 from play.cards import DatabaseCards
 
-LOAD = importlib.import_module("game.migrations.0021_explicit_questions")
+LOAD = importlib.import_module("game.migrations.0022_explicit_questions")
 EXPLICIT = Question.objects.filter(category="explicit")
 
 
@@ -117,11 +117,11 @@ class LoadMigrationTests(TransactionTestCase):
                 for q in apps.get_model("game", "Question").objects.all()}
 
     def test_reversing_removes_exactly_these_and_nothing_else(self):
-        after = self.rows(self.migrate([("game", "0021_explicit_questions")]))
+        after = self.rows(self.migrate([("game", "0022_explicit_questions")]))
         before = self.rows(self.migrate([("game", "0020_load_question_pack5")]))
         self.assertEqual({pk: row for pk, row in after.items() if row[5] != "explicit"}, before)
         self.assertEqual(len(after) - len(before), 120)
-        again = self.rows(self.migrate([("game", "0021_explicit_questions")]))
+        again = self.rows(self.migrate([("game", "0022_explicit_questions")]))
         self.assertEqual(Counter(row[1] for row in again.values() if row[5] == "explicit"), {"spicy": 60, "truth": 60})
 
     def test_running_it_twice_adds_nothing(self):
