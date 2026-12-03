@@ -166,14 +166,16 @@ def settle(room_id):
     return room
 
 
-def drop_explicit(room_id):
+def drop_explicit(room_id, force=False):
     """While the emergency off switch is set (settings.EXPLICIT_QUESTIONS_OFF),
     a game holding explicit questions drops them, as when a player turns
     explicit questions off: they leave the deck and one on screen is
-    replaced. Run whenever a game is opened or played. Returns the room."""
+    replaced. Run whenever a game is opened or played; with force, whatever
+    the switch says (manage.py drop_explicit_from_games). Returns the room,
+    or None if there was nothing to look at."""
     from django.conf import settings
 
-    if not settings.EXPLICIT_QUESTIONS_OFF:
+    if not (force or settings.EXPLICIT_QUESTIONS_OFF):
         return None
     keys = [f'"q:{pk}"' for pk in Question.objects.filter(category=EXPLICIT).values_list("pk", flat=True)]
     with transaction.atomic():
@@ -183,7 +185,7 @@ def drop_explicit(room_id):
         state_text = json.dumps(room.state)
         if not any(key in state_text for key in keys):
             return room
-        refitted = games.get_game(room.game).refit(room.state, cards_for(room.couple, room.variant),
+        refitted = games.get_game(room.game).refit(room.state, cards_for(room.couple, room.variant, explicit=False),
                                                    seed=games.new_seed())
         if refitted != room.state:
             _commit(room, refitted, kind="comfort", actor=None)

@@ -385,3 +385,29 @@ class EmergencyOffSwitchTests(Setup):
         with self.settings(EXPLICIT_QUESTIONS_OFF=True):
             self.assertFalse(comfort.explicit_on(self.couple.pk))
         self.assertTrue(comfort.explicit_on(self.couple.pk))
+
+
+class DropFromGamesCommandTests(EmergencyOffSwitchTests.__base__):
+    """manage.py drop_explicit_from_games (owner, 2026-12-04): the first step
+    of the emergency rollback, run from the owner's PC before undoing game
+    0022. A game keeps the text of the card on screen, so undoing the rows
+    alone would leave an explicit card showing (and gaps in the deck) after
+    the code rollback. Works whether or not the off switch is set."""
+
+    def test_every_open_game_drops_them_without_the_off_switch(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        room = EmergencyOffSwitchTests.both_on_with_one_on_screen(self)
+        out = StringIO()
+        with mock.patch("play.services.notify_room"):
+            call_command("drop_explicit_from_games", stdout=out)
+        room.refresh_from_db()
+        self.assertNotIn(MARK, json.dumps(room.state))
+        for question in self.explicit.values():
+            self.assertNotIn(f"q:{question.pk}", json.dumps(room.state))
+        self.assertIn("Explicit questions dropped from 1 game(s)", out.getvalue())
+        out = StringIO()
+        call_command("drop_explicit_from_games", stdout=out)  # Again: nothing left to do.
+        self.assertIn("from 0 game(s)", out.getvalue())
