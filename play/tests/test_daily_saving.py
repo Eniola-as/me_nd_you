@@ -13,6 +13,7 @@ docs/DAILY_QUESTION_PLAN.md §4, §4.1).
 
 import datetime
 import json
+from unittest import mock
 
 from django.test import Client, TestCase
 
@@ -111,6 +112,15 @@ class SavingTests(Setup):
 
 
 class TurningOnLaterTests(Setup):
+    def setUp(self):
+        super().setUp()
+        # Turning saving on looks at the real clock (history.set_saving): keep
+        # it on this test's day, or the test stops working once 2 Dec 2026's
+        # question has really closed (it did, on 4 Dec).
+        clock = mock.patch("django.utils.timezone.now", return_value=NOON)
+        clock.start()
+        self.addCleanup(clock.stop)
+
     def test_turning_on_while_the_day_shows_saves_it_with_its_reactions(self):
         self.reveal()
         daily.react(self.ann, self.couple, TODAY, "😂", now=NOON)
