@@ -47,5 +47,9 @@ class UsageCountingMiddleware:
             counting.bump(today, "page_views:signed_in" if signed_in else "page_views:signed_out")
         if request.method == "GET" and ok and not path.startswith(NOT_PAGES) and sources.VISIT_PARAM in request.GET:
             counting.bump(today, f"visits_from:{sources.normalize(request.GET[sources.VISIT_PARAM])}")
+        if request.method == "GET" and ok and not path.startswith(NOT_PAGES) and request.GET.get("src") == "pwa":
+            # The installed app's start address (static/manifest.json): an
+            # open from the home screen. Nothing about who.
+            counting.bump(today, "opens:home_screen")
         if signed_in and ok and request.session.get(CONSENT_SESSION_KEY) == settings.POLICY_VERSION:
             counting.mark_active(request, today)

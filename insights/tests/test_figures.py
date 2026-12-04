@@ -11,12 +11,9 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.utils import timezone
 
-from chat.models import ChatMessage
 from couples.models import Couple
-from game.models import CustomQuestion
 from insights import figures, jobs
 from insights.models import ActivityDay, Counter
-from insights.templatetags.insights_charts import bar_chart
 from notifications.models import PushSubscription
 from play.tests.test_services import make_couple
 
@@ -93,16 +90,23 @@ class FigureTests(TestCase):
         self.assertEqual((week["invitations_created"], week["invitations_accepted"]), (4, 3))
         self.assertEqual(data["acceptance_rate"], 75)
 
-    def test_rounds_per_game_and_mode(self):
-        put(ago(1), "rounds:questions:questions", 3)
-        put(ago(2), "rounds:questions:questions", 2)
-        put(ago(2), "rounds:truth_or_dare:spicy", 4)
+    def test_rounds_per_mode_under_the_names_players_see(self):
+        put(ago(1), "rounds:answer_reveal:questions", 3)
+        put(ago(2), "rounds:answer_reveal:questions", 2)
+        put(ago(2), "rounds:truth_or_dare:truth", 4)
+        put(ago(2), "rounds:emoji_decoder:emoji", 1)
         data = figures.build()
         self.assertEqual(data["rounds_by_mode"], [
-            {"game": "questions", "mode": "questions", "rounds": 5},
-            {"game": "truth_or_dare", "mode": "spicy", "rounds": 4},
+            {"mode": "Questions", "rounds": 5},
+            {"mode": "Truth or Dare", "rounds": 4},
+            {"mode": "Emoji Decoder", "rounds": 1},
         ])
-        self.assertEqual(sum(p["value"] for p in data["rounds"]), 9)
+        self.assertEqual(sum(p["value"] for p in data["rounds"]), 10)
+
+    def test_two_rooms_of_one_mode_add_up_under_its_name(self):
+        put(ago(1), "rounds:answer_reveal:spicy", 3)  # Spicy's private-answers deck.
+        put(ago(1), "rounds:questions:spicy", 2)  # A couple's earlier shared Spicy deck.
+        self.assertEqual(figures.build()["rounds_by_mode"], [{"mode": "Spicy Only", "rounds": 5}])
 
     def test_daily_question_rates(self):
         put(ago(1), "daily_opened", 10)
@@ -141,87 +145,4 @@ class FigureTests(TestCase):
         self.assertEqual(data["backfilled_until"], ago(5))
 
 
-class ChartTests(TestCase):
-    def test_one_bar_per_day_with_its_value_as_a_title(self):
-        points = [{"date": ago(2), "value": 3, "backfilled": False}, {"date": ago(1), "value": 0, "backfilled": True}]
-        svg = bar_chart(points, "New users")
-        self.assertTrue(svg.startswith("<svg"))
-        self.assertIn('role="img"', svg)
-        self.assertIn('aria-label="New users"', svg)
-        self.assertEqual(svg.count("<rect"), 2)
-        self.assertIn(f"<title>{ago(2).isoformat()}: 3</title>", svg)
-        self.assertIn('class="backfilled"', svg)
-
-    def test_the_latest_value_is_labelled_on_the_chart(self):
-        points = [{"date": ago(2), "value": 3, "backfilled": False}, {"date": ago(1), "value": 7, "backfilled": False}]
-        svg = bar_chart(points, "New users")
-        self.assertRegex(svg, r'<text class="latest"[^>]*>7</text>')
-
-    def test_a_folded_table_gives_every_value_for_phones(self):
-        points = [{"date": ago(2), "value": 3, "backfilled": True}, {"date": ago(1), "value": 0, "backfilled": False}]
-        html = " ".join(bar_chart(points, "New users").split())
-        self.assertIn("<details><summary>See numbers</summary>", html)
-        self.assertIn("<tr><th>Date</th><th>Value</th></tr>", html)
-        self.assertIn(f"<tr><td>{ago(2).isoformat()} (may undercount)</td><td>3</td></tr>", html)
-        self.assertIn(f"<tr><td>{ago(1).isoformat()}</td><td>0</td></tr>", html)
-        self.assertNotIn("<details open", html)
-
-    def test_an_empty_chart_still_draws(self):
-        svg = bar_chart([{"date": ago(1), "value": 0, "backfilled": False}], "Rounds")
-        self.assertIn("<svg", svg)
-
-    def test_labels_are_escaped(self):
-        self.assertNotIn("<b>", bar_chart([{"date": ago(1), "value": 1, "backfilled": False}], "<b>"))
-
-
-class PageTests(TestCase):
-    def setUp(self):
-        cache.clear()
-        self.operator = get_user_model().objects.create_user(
-            email="operator-secret@example.com", password="x-long-passphrase-1", display_name="OperatorName",
-            is_superuser=True)
-        self.client.force_login(self.operator)
-
-    def page(self):
-        response = self.client.get("/insights/")
-        self.assertEqual(response.status_code, 200)
-        return response.content.decode()
-
-    def test_an_empty_page_renders(self):
-        html = self.page()
-        for heading in ("Right now", "Users", "Visits", "Where visitors came from", "Spaces", "Invitations", "Games",
-                        "Daily Question", "Returning", "Push"):
-            with self.subTest(heading=heading):
-                self.assertIn(f">{heading}</h2>", html)
-        self.assertIn("Not enough data yet", html)
-
-    def test_it_shows_nothing_personal(self):
-        couple, (ann, ben) = make_couple("ann-private@example.com", "ben-private@example.com")
-        get_user_model().objects.filter(pk=ann.pk).update(display_name="AnnPrivateName")
-        CustomQuestion.objects.create(space=couple, text="A custom secret question?", mode="truth", kind="truth")
-        ChatMessage.objects.create(couple=couple, author=ann, body="ciphertext-xyz")
-        ActivityDay.objects.create(user=ann, date=ago(1))
-        jobs.run_due()
-        html = self.page()
-        for private in ("ann-private", "ben-private", "AnnPrivateName", "A custom secret question", "ciphertext-xyz",
-                        str(couple.pk), "operator-secret", "OperatorName"):
-            with self.subTest(private=private):
-                self.assertNotIn(private, html)
-
-    def test_charts_are_inline_svg_without_scripts_or_libraries(self):
-        put(ago(1), "users_new", 2)
-        html = self.page()
-        self.assertIn("<svg", html)
-        main = html[html.index("<h1>Insights</h1>"):html.index("</main>")]  # The base page's own scripts follow.
-        self.assertNotIn("<script", main)
-        self.assertEqual(main.count("<svg"), 4)
-        self.assertEqual(main.count("<summary>See numbers</summary>"), 4)  # One per chart.
-
-    def test_the_sources_table_and_the_backfill_note(self):
-        put(ago(3), "visits_from:whatsapp", 6)
-        put(ago(3), "signups_from:whatsapp", 3)
-        put(ago(4), jobs.BACKFILLED, 1)
-        html = " ".join(self.page().split())
-        self.assertIn("<td>whatsapp</td><td>6</td><td>3</td><td>50%</td>", html.replace("> <", "><"))
-        self.assertIn(f"may undercount", html)
-        self.assertIn(ago(4).isoformat(), html)
+# The CP4 chart and page tests were replaced by the redesign's (test_redesign.py).

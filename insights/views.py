@@ -5,6 +5,9 @@ from django.views.decorators.csrf import csrf_exempt
 
 from . import figures
 
+# The four Insights pages (docs/INSIGHTS_PLAN.md §6b): address part, title.
+PAGES = {"": "Overview", "people": "People", "growth": "Growth", "play": "Play"}
+
 
 def _operator_only(request):
     """Anyone but a signed-in superuser gets the plain 404 of an unknown
@@ -14,20 +17,30 @@ def _operator_only(request):
         raise Http404
 
 
+def _address(page):
+    return f"/insights/{page}/" if page else "/insights/"
+
+
 @csrf_exempt  # Read-only; and a CSRF 403 would tell outsiders the page exists.
 @never_cache
-def insights_page(request):
-    """The private Insights page (docs/INSIGHTS_PLAN.md): totals only."""
+def insights_page(request, page=""):
+    """A private Insights page: totals only."""
     _operator_only(request)
     if request.method not in ("GET", "HEAD"):
         return HttpResponseNotAllowed(["GET", "HEAD"])
-    response = render(request, "insights/insights.html", {"f": figures.build()})
+    days = figures.range_from(request.GET.get("range"))
+    tabs = [{"title": title, "href": _address(key), "current": key == page} for key, title in PAGES.items()]
+    response = render(request, f"insights/{page or 'overview'}.html", {
+        "f": figures.build(days=days), "days": days, "tabs": tabs, "here": _address(page),
+        "title": PAGES[page], "ranges": figures.RANGES,
+    })
     response["X-Robots-Tag"] = "noindex, nofollow"
     return response
 
 
 @csrf_exempt
-def insights_no_slash(request):
-    """/insights without the slash: a 404 too, unless it's the operator."""
+def insights_no_slash(request, page=""):
+    """An Insights address without the slash: a 404 too, unless it's the
+    operator (Django's own slash redirect would show outsiders it exists)."""
     _operator_only(request)
-    return redirect("/insights/", permanent=True)
+    return redirect(_address(page), permanent=True)

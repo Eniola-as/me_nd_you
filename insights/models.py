@@ -31,3 +31,13 @@ class ActivityDay(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "date"], name="insights_one_activity_per_day")]
         indexes = [models.Index(fields=["date"], name="insights_activity_date")]
+
+
+class Milestone(models.Model):
+    """When a kind of counting began, so the page can say "Counted from".
+    Written once by a migration, which runs at deploy (insights 0002)."""
+
+    HOME_SCREEN_AND_STYLES = "home_screen_and_styles"  # Home-screen opens; Emoji Decoder rounds by style.
+
+    key = models.CharField(max_length=40, unique=True)
+    date = models.DateField()

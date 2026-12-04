@@ -50,7 +50,10 @@ class ServiceWorkerTests(TestCase):
         import json
 
         manifest = json.loads((Path(settings.BASE_DIR) / "static" / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual((manifest["start_url"], manifest["scope"], manifest["display"]), ("/", "/", "standalone"))
+        # ?src=pwa counts an open from the home screen (insights); the id
+        # keeps installs made before it the same app.
+        self.assertEqual((manifest["id"], manifest["start_url"], manifest["scope"], manifest["display"]),
+                         ("/", "/?src=pwa", "/", "standalone"))
 
 
 class IconTests(TestCase):
@@ -116,7 +119,8 @@ class IconTests(TestCase):
 
     def test_installed_apps_pick_up_the_new_icons(self):
         source = (Path(settings.BASE_DIR) / "static" / "service-worker.js").read_text(encoding="utf-8")
-        self.assertIn('const CACHE_NAME = "me-and-you-v8";', source)
+        # v9: the cached manifest's new start address (?src=pwa, insights).
+        self.assertIn('const CACHE_NAME = "me-and-you-v9";', source)
 
     def test_the_app_icons_have_new_names_so_phones_fetch_them_again(self):
         """Versioned names (owner, 2026-11-27): a phone that cached an old

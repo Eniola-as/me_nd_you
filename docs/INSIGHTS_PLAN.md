@@ -114,6 +114,36 @@ source, so sign-ups by source can undercount. Shown as "Where visitors came
 from". The §6 notice doesn't name link sources; a wording change is
 proposed to the owner before CP5.
 
+## 6b. Redesign, 4 Dec 2026 (owner's spec and answers)
+
+Four pages, each superuser-only with the same plain 404 for everyone else:
+`/insights/` (Overview), `/insights/people/`, `/insights/growth/`,
+`/insights/play/`. A 7/30-day switch (`?range=7|30`, anything else 30) that
+the tabs keep. No scripts; bars are CSS, each chart with "Highest / Latest"
+and a folded "See numbers" table. Every CP1–CP4 figure kept.
+
+New figures, as approved:
+- **From visit to playing.** Signed-out page views shown on their own line
+  (page loads, not people: no % from them). The funnel itself: Signed up
+  (accounts made in the range, still here) → Joined a space with someone
+  (in a space that has had a second member) → Played a first game (in such
+  a space where a round was played or an Emoji Decoder puzzle solved), each
+  with "% of previous". Computed live; no new data.
+- **Time to pair.** People who signed up 7 to 7 + range days ago: the share
+  first in a space with someone within 7 days, and the median wait. From
+  sign-up times and membership join times; no new timestamp. Spaces purged
+  after closing undercount it.
+- **Opens from the home screen.** The manifest starts the installed app at
+  `/?src=pwa` (`"id": "/"` unchanged, service worker cache v9); each such
+  open adds 1 to the dated counter `opens:home_screen`. No share card (there
+  is no honest denominator). iPhone installs made before the deploy aren't
+  counted until re-added; the page says so.
+- **Emoji Decoder by style.** Dated counter
+  `rounds_style:emoji_decoder:<race|team>`, added when a puzzle round ends.
+  Starts at zero, no backfill.
+- The deploy date for both new counters is recorded once by migration
+  insights 0002 (`Milestone`), and the pages show "Counted from <date>".
+
 ## 7. Build order (after Phase 3)
 
 1. Counter and activity-day models, middleware, purge of old rows; tests

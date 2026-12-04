@@ -1,0 +1,7 @@
+{% if rows %}
+<div class="ranked">
+  {% for r in rows %}<div class="row"><div class="fill" style="width:{{ r.w }}%"></div><div class="text"><span>{{ r.name }}</span><span class="value">{{ r.value }} <span class="note">{{ r.note }}</span></span></div></div>{% endfor %}
+</div>
+{% else %}
+<p class="card muted">Not enough data yet.</p>
+{% endif %}

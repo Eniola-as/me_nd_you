@@ -16,7 +16,7 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -49,6 +49,8 @@ urlpatterns = [
     path("internal/daily/", daily_trigger, name="daily_trigger"),
     path("insights/", insights_page, name="insights"),
     path("insights", insights_no_slash),
+    re_path(r"^insights/(?P<page>people|growth|play)/$", insights_page),
+    re_path(r"^insights/(?P<page>people|growth|play)$", insights_no_slash),
     path("s/<uuid:space_id>/", include(space_urlpatterns)),
     path("api/s/<uuid:space_id>/", include(space_api_urlpatterns)),
     path("", include("couples.urls")),

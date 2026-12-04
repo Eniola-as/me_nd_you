@@ -4,6 +4,8 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
 
+from play.games.play_style import STYLES
+
 from . import sources
 from .models import ActivityDay, Counter
 
@@ -48,7 +50,11 @@ def count_round(room, action, before, after):
     """A committed game change: one round under its game and mode, if it
     played one."""
     if is_round(room.game, action, before, after):
-        bump(timezone.now().date(), f"rounds:{room.game}:{room.variant}")
+        today = timezone.now().date()
+        bump(today, f"rounds:{room.game}:{room.variant}")
+        # Emoji Decoder's style, Race or Team up (counted from insights 0002).
+        if after.get("style") in STYLES:
+            bump(today, f"rounds_style:{room.game}:{after['style']}")
 
 
 def count_reaction(now):

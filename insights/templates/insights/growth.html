@@ -1,0 +1,51 @@
+{% extends "insights/base.html" %}
+{% block content %}
+  <h2>From visit to playing</h2>
+  <p class="muted intro">People who signed up in the {{ f.range_label }}, and how many of them have reached each step since.</p>
+  <div class="card lines">
+    <div><span>Page views from signed-out visitors</span><span>{{ f.funnel.signed_out_views }}</span></div>
+  </div>
+  <p class="muted intro">Page loads, not people, so no step is compared with them.</p>
+  {% include "insights/_ranked.html" with rows=f.funnel.steps %}
+  <div class="card progress">
+    {% include "insights/_progress.html" with label="Paired within 7 days of signing up" rate=f.pairing.rate %}
+    <p class="muted">{% if f.pairing.people %}Of the {{ f.pairing.people }} who signed up 7 to {{ days|add:7 }} days ago.{% else %}Not enough data yet: nobody signed up 7 to {{ days|add:7 }} days ago.{% endif %} Median time to pair: {{ f.pairing.median|default:"—" }}.</p>
+  </div>
+
+  <h2>Where visitors came from</h2>
+  <p class="muted intro">From links tagged ?ref=. Visits, then sign-ups and sign-up rate.</p>
+  {% include "insights/_ranked.html" with rows=f.sources_ranked %}
+
+  <h2>Invitations</h2>
+  <div class="stats">
+    <div class="card stat"><p class="muted">Sent</p><p class="num">{{ f.invitations.sent }}</p></div>
+    <div class="card stat"><p class="muted">Accepted</p><p class="num">{{ f.invitations.accepted }}</p></div>
+    <div class="card stat"><p class="muted">Acceptance</p><p class="num">{% if f.invitations.rate is None %}—{% else %}{{ f.invitations.rate }}%{% endif %}</p></div>
+  </div>
+  <div class="card stack">
+    <div class="head"><p>Sent vs accepted per week</p><p class="muted">last 12 weeks</p></div>
+    <div class="legend"><span><span class="key grey-bar" aria-hidden="true"></span>Sent</span><span><span class="key pink-bar" aria-hidden="true"></span>Accepted</span></div>
+    <div class="bars tall weekly" role="img" aria-label="Invitations sent and accepted per week, last 12 weeks">
+      {% for w in f.weeks %}<div class="pair"><div class="grey-bar" style="height:{{ w.h_sent }}%"></div><div class="pink-bar" style="height:{{ w.h_accepted }}%"></div></div>{% endfor %}
+    </div>
+    <details><summary>See numbers</summary><table><tbody>
+      {% for w in f.weeks %}<tr><td>Week of {{ w.label }}</td><td>{{ w.invitations_created }} sent · {{ w.invitations_accepted }} accepted</td></tr>{% endfor %}
+    </tbody></table></details>
+  </div>
+
+  <h2>Spaces</h2>
+  <div class="stats two">
+    <div class="card stat"><p class="muted">Open couple spaces</p><p class="num">{{ f.now.open_couple_spaces }}</p></div>
+    <div class="card stat"><p class="muted">Open friends spaces</p><p class="num">{{ f.now.open_friends_spaces }}</p></div>
+  </div>
+  <div class="card stack">
+    <div class="head"><p>Made and closed per week</p><p class="muted">last 12 weeks</p></div>
+    <div class="legend"><span><span class="key pink-bar" aria-hidden="true"></span>Made</span><span><span class="key grey-bar" aria-hidden="true"></span>Closed</span></div>
+    <div class="bars weekly" role="img" aria-label="Spaces made and closed per week, last 12 weeks">
+      {% for w in f.weeks %}<div class="pair"><div class="pink-bar" style="height:{{ w.h_made }}%"></div><div class="grey-bar" style="height:{{ w.h_closed }}%"></div></div>{% endfor %}
+    </div>
+    <details><summary>See numbers</summary><table><tbody>
+      {% for w in f.weeks %}<tr><td>Week of {{ w.label }}</td><td>{{ w.created_couple }} couple + {{ w.created_friends }} friends made · {{ w.closed }} closed</td></tr>{% endfor %}
+    </tbody></table></details>
+  </div>
+{% endblock %}

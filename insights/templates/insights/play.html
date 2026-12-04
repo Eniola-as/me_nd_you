@@ -1,0 +1,21 @@
+{% extends "insights/base.html" %}
+{% block content %}
+  <h2>Games</h2>
+  {% include "insights/_chart.html" with chart=f.charts.rounds name="Rounds played per day" %}
+  <div class="head"><h2 class="small">Rounds by game</h2><p class="muted">{{ f.range_label }}</p></div>
+  {% include "insights/_ranked.html" with rows=f.rounds_ranked %}
+  <div class="head"><h2 class="small">Emoji Decoder, by style</h2><p class="muted">{{ f.range_label }}</p></div>
+  {% include "insights/_ranked.html" with rows=f.styles %}
+  {% if f.counted_from %}<p class="muted intro">Counted from {{ f.counted_from|date:"j M Y" }}.</p>{% endif %}
+
+  <h2>Daily Question</h2>
+  <div class="stats">
+    <div class="card stat"><p class="muted">Days opened</p><p class="num">{{ f.daily.opened }}</p></div>
+    <div class="card stat"><p class="muted">Both answered</p><p class="num">{% if f.daily.both_answered_rate is None %}—{% else %}{{ f.daily.both_answered_rate }}%{% endif %}</p></div>
+    <div class="card stat"><p class="muted">Reactions per day</p><p class="num">{{ f.daily.reactions_per_revealed_day|default_if_none:"—" }}</p></div>
+  </div>
+  <div class="card progress">
+    {% include "insights/_progress.html" with label="Days both answered" rate=f.daily.both_answered_rate %}
+    <p class="muted">Reactions are counted per revealed day. Answers are never counted or read.</p>
+  </div>
+{% endblock %}
