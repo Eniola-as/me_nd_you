@@ -23,6 +23,7 @@ from django.conf.urls.static import static
 import couples.urls
 import game.urls
 import notifications.urls
+from insights.views import insights_no_slash, insights_page
 from accounts.views import daily_trigger, privacy_notice, purge_trigger, settings_page, space_settings_page
 
 # Everything that acts on a space names it: /s/<id>/… pages and
@@ -46,6 +47,8 @@ urlpatterns = [
     path("settings/", settings_page, name="settings"),
     path("internal/purge/", purge_trigger, name="purge_trigger"),
     path("internal/daily/", daily_trigger, name="daily_trigger"),
+    path("insights/", insights_page, name="insights"),
+    path("insights", insights_no_slash),
     path("s/<uuid:space_id>/", include(space_urlpatterns)),
     path("api/s/<uuid:space_id>/", include(space_api_urlpatterns)),
     path("", include("couples.urls")),
