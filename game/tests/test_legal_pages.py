@@ -370,6 +370,6 @@ class ExplicitScoreboardNoticeTests(TestCase):
         self.assertNotIn("in Team up, also your best round in that space", text)  # Replaced.
 
     def test_one_new_version_everyone_agrees_to(self):
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-03-1")  # The day it ships (owner).
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-04-1")  # The day it ships (owner).
         self.assertEqual(settings.POLICY_WHATS_NEW, "a scoreboard for your games, and for couples, explicit "
                                                     "questions (only if you both turn them on)")

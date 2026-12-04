@@ -305,7 +305,7 @@ PURGE_TOKEN = config("PURGE_TOKEN", default="")
 # The version of the privacy notice and terms that sign-up consents refer to.
 # Change it when the policy changes so everyone is asked to agree again. A
 # version containing "draft" marks the pages as under review.
-POLICY_VERSION = "beta-2026-12-03-1"
+POLICY_VERSION = "beta-2026-12-04-1"
 # Said on the re-consent screen when the version changes (owner, 2026-12-03).
 POLICY_WHATS_NEW = ("a scoreboard for your games, and for couples, explicit questions (only if you both turn "
                     "them on)")
