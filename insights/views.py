@@ -3,6 +3,8 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 
+from . import figures
+
 
 def _operator_only(request):
     """Anyone but a signed-in superuser gets the plain 404 of an unknown
@@ -19,7 +21,7 @@ def insights_page(request):
     _operator_only(request)
     if request.method not in ("GET", "HEAD"):
         return HttpResponseNotAllowed(["GET", "HEAD"])
-    response = render(request, "insights/insights.html", {})
+    response = render(request, "insights/insights.html", {"f": figures.build()})
     response["X-Robots-Tag"] = "noindex, nofollow"
     return response
 

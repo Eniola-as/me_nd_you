@@ -1,7 +1,97 @@
 {% extends "accounts/base.html" %}
+{% load insights_charts %}
 {% block title %}Insights{% endblock %}
-{% block head_extra %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex, nofollow">
+<style>
+  .chart { width: 100%; height: auto; margin: 6px 0 14px; }
+  .chart rect { fill: var(--accent); }
+  .chart rect.backfilled { fill: #ff4c61; opacity: 0.4; }
+  .chart text { fill: #aaa; font-size: 9px; font-family: inherit; }
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
+  .figure { background: #1e1e1e; border-radius: 12px; padding: 10px 12px; }
+  .figure strong { display: block; font-size: 22px; color: #fff; }
+  .figure span { font-size: 12px; color: #aaa; }
+</style>{% endblock %}
+{% block card_class %} wide{% endblock %}
 {% block content %}
   <h1>Insights</h1>
-  <p class="help-text" style="text-align: center">Totals only, by UTC day. Small numbers can point to a person: this page is for the operator alone.</p>
+  <p class="help-text" style="text-align: center">Totals only, by UTC day: {{ f.first_day|date:"Y-m-d" }} to {{ f.last_day|date:"Y-m-d" }} unless marked.
+    Small numbers can point to a person: this page is for the operator alone.</p>
+  {% if f.backfilled_until %}
+    <p class="draft-note">Days up to {{ f.backfilled_until|date:"Y-m-d" }} were filled in from the data still kept and may undercount (drawn fainter).</p>
+  {% endif %}
+
+  <h2>Right now</h2>
+  <div class="figures">
+    <div class="figure"><strong>{{ f.now.users }}</strong><span>accounts</span></div>
+    <div class="figure"><strong>{{ f.now.active_today }}</strong><span>active today (so far)</span></div>
+    <div class="figure"><strong>{{ f.now.page_views_today }}</strong><span>page views today (so far)</span></div>
+  </div>
+
+  <h2>Users</h2>
+  <div class="figures">
+    <div class="figure"><strong>{{ f.now.active_7d }}</strong><span>active, last 7 days</span></div>
+    <div class="figure"><strong>{{ f.now.active_30d }}</strong><span>active, last 30 days</span></div>
+  </div>
+  <h3>New per day</h3>
+  {% bar_chart f.users_new "New users per day" %}
+  <h3>Active per day</h3>
+  {% bar_chart f.active "Active users per day" %}
+
+  <h2>Visits</h2>
+  <h3>Page views per day</h3>
+  {% bar_chart f.page_views "Page views per day" %}
+  <p class="help-text">Signed-in and signed-out page loads added together. Each bar shows its value on hover.</p>
+
+  <h2>Where visitors came from</h2>
+  <p class="help-text">Pages opened with a <code>?ref=</code> link, last 30 days. Sign-ups count only when they happen in the same visit, so they can undercount.</p>
+  <div class="table-scroll"><table>
+    <tr><th>Source</th><th>Visits</th><th>Sign-ups</th><th>Sign-up rate</th></tr>
+    {% for s in f.sources %}<tr><td>{{ s.source }}</td><td>{{ s.visits }}</td><td>{{ s.signups }}</td><td>{% if s.signup_rate is None %}—{% else %}{{ s.signup_rate }}%{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+
+  <h2>Spaces</h2>
+  <div class="figures">
+    <div class="figure"><strong>{{ f.now.open_couple_spaces }}</strong><span>open Couple spaces</span></div>
+    <div class="figure"><strong>{{ f.now.open_friends_spaces }}</strong><span>open Friends spaces</span></div>
+  </div>
+
+  <h2>Invitations</h2>
+  <p class="help-text">Acceptance rate, last 12 weeks: {% if f.acceptance_rate is None %}Not enough data yet{% else %}{{ f.acceptance_rate }}%{% endif %}</p>
+  <div class="table-scroll"><table>
+    <tr><th>Week from</th><th>Couple spaces made</th><th>Friends spaces made</th><th>Spaces closed</th><th>Invitations</th><th>Accepted</th></tr>
+    {% for w in f.weeks %}<tr><td>{{ w.start|date:"Y-m-d" }}</td><td>{{ w.created_couple }}</td><td>{{ w.created_friends }}</td><td>{{ w.closed }}</td><td>{{ w.invitations_created }}</td><td>{{ w.invitations_accepted }}</td></tr>
+    {% endfor %}
+  </table></div>
+
+  <h2>Games</h2>
+  <h3>Rounds per day</h3>
+  {% bar_chart f.rounds "Rounds played per day" %}
+  {% if f.rounds_by_mode %}
+    <div class="table-scroll"><table>
+      <tr><th>Game</th><th>Mode</th><th>Rounds, last 30 days</th></tr>
+      {% for r in f.rounds_by_mode %}<tr><td>{{ r.game }}</td><td>{{ r.mode }}</td><td>{{ r.rounds }}</td></tr>
+      {% endfor %}
+    </table></div>
+  {% else %}<p class="help-text">Not enough data yet</p>{% endif %}
+
+  <h2>Daily Question</h2>
+  <div class="figures">
+    <div class="figure"><strong>{{ f.daily.opened }}</strong><span>days opened, last 30 days</span></div>
+    <div class="figure"><strong>{% if f.daily.both_answered_rate is None %}—{% else %}{{ f.daily.both_answered_rate }}%{% endif %}</strong><span>both answered</span></div>
+    <div class="figure"><strong>{% if f.daily.reactions_per_revealed_day is None %}—{% else %}{{ f.daily.reactions_per_revealed_day }}{% endif %}</strong><span>reactions per revealed day</span></div>
+  </div>
+
+  <h2>Returning</h2>
+  <div class="figures">
+    <div class="figure"><strong>{% if f.returning.rate_7d is None %}Not enough data yet{% else %}{{ f.returning.rate_7d }}%{% endif %}</strong><span>came back within 7 days</span></div>
+    <div class="figure"><strong>{% if f.returning.rate_30d is None %}Not enough data yet{% else %}{{ f.returning.rate_30d }}%{% endif %}</strong><span>came back within 30 days</span></div>
+  </div>
+
+  <h2>Push</h2>
+  <div class="figures">
+    <div class="figure"><strong>{{ f.now.push_devices }}</strong><span>devices with notifications on</span></div>
+    <div class="figure"><strong>{{ f.now.daily_push_people }}</strong><span>people with Daily pushes on</span></div>
+  </div>
 {% endblock %}
