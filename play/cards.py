@@ -3,13 +3,14 @@ space's own custom questions, at or below its comfort level. A friends
 space gets only the bank questions marked for friends (game.audience), and
 plays at Sweet."""
 
+from django.conf import settings
 from django.db.models import Q
 
 from game.audience import for_space
 from game.levels import SPICY, allowed
 from game.models import DAILY, CustomQuestion, Question
 
-from .comfort import couple_level
+from .comfort import EXPLICIT, couple_level, explicit_on
 
 
 def card_for_question(question):
@@ -21,6 +22,10 @@ def card_for_question(question):
         "kind": question.kind,  # "truth" or "dare" in Truth or Dare, else "".
         "custom": custom,
     }
+
+
+def _pk(couple):
+    return getattr(couple, "pk", couple)
 
 
 def _is_friends(couple):
@@ -37,15 +42,21 @@ class DatabaseCards:
     or below the couple's level exist here, for building a deck and for
     showing one card: this is where every mode's level is enforced."""
 
-    def __init__(self, couple, mode, level=None):
+    def __init__(self, couple, mode, level=None, explicit=None):
         self.couple, self.mode = couple, mode
         # The couple's level now, unless a level is given (play.comfort
         # compares the cards of two levels when it changes).
         self.level = level or couple_level(couple.pk)
+        # Explicit questions: only while both have them on (play.comfort),
+        # unless given (compared the same way when a switch changes).
+        # The emergency off switch wins over everything (settings).
+        self.explicit = (explicit_on(_pk(couple)) if explicit is None else explicit)             and not settings.EXPLICIT_QUESTIONS_OFF
 
     def _bank(self):
         # The play modes' questions only: never the Daily Question's set.
         bank = Question.objects.filter(level__in=allowed(self.level)).exclude(mode=DAILY)
+        if not self.explicit:
+            bank = bank.exclude(category=EXPLICIT)
         # A friends space: never anything for couples only; a couple space:
         # never anything for friends only.
         return bank.filter(audience__in=for_space(_is_friends(self.couple)))
@@ -88,7 +99,7 @@ class EmojiCards:
     A card carries the answer and the hint: it stays on the server
     (play.games.guess_together decides what a player may see)."""
 
-    def __init__(self, couple, mode=None, level=None):
+    def __init__(self, couple, mode=None, level=None, explicit=None):
         self.couple = couple
         self.level = level or couple_level(couple.pk)
 
@@ -115,8 +126,8 @@ class EmojiCards:
         return self._card(puzzle) if puzzle else None
 
 
-def cards_for(couple, mode, level=None):
+def cards_for(couple, mode, level=None, explicit=None):
     """The card source of a room of this mode."""
     from game.emoji import MODE as EMOJI
 
-    return (EmojiCards if mode == EMOJI else DatabaseCards)(couple, mode, level=level)
+    return (EmojiCards if mode == EMOJI else DatabaseCards)(couple, mode, level=level, explicit=explicit)

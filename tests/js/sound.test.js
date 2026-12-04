@@ -162,6 +162,7 @@ test("the final puzzle is announced when it starts, and the ends are celebrated"
 
 test("confetti: a small burst for a round won or a new best, a bigger one for the game", () => {
   assert.equal(celebrationFor("round_won"), "small");
+  assert.equal(celebrationFor("badge"), null); // A badge: the sound only, no confetti (owner, 3 Dec 2026).
   assert.equal(celebrationFor("game_won"), "big");
   for (const cue of ["correct", "wrong", "close", "partner_got_it", "hint", "times_up", "final"]) {
     assert.equal(celebrationFor(cue), null, cue);
@@ -364,4 +365,21 @@ test("every layer and every stinger plays only notes of the key (a note outside 
     for (const step of [0, 5]) assert.doesNotThrow(() => emojiSet.stingers[cue](ctx, out, 0, { step }), cue);
   }
   assert.doesNotThrow(() => emojiSet.countdown(ctx, out, 0, 4));
+});
+
+test("a badge earned at a round's end plays the round-won sound, once, never with confetti", () => {
+  const news = { badges: ["Double final"], title: null };
+  const teamOver = { ...team, phase: "round_over", current: null, new_best: false, game_over: false, news };
+  assert.deepEqual(cuesFor({ ...team, phase: "reveal" }, teamOver), [{ cue: "badge" }]);
+  // Already celebrating (a new best, a win): no second sound.
+  assert.deepEqual(cuesFor({ ...team, phase: "reveal" }, { ...teamOver, new_best: true }), [{ cue: "round_won" }]);
+  const raceLost = { ...race, phase: "round_over", current: null, round_winner: "partner", game_over: false, news };
+  assert.deepEqual(cuesFor({ ...race, phase: "reveal" }, raceLost), [{ cue: "badge" }]);
+  assert.deepEqual(cuesFor({ ...team, phase: "reveal" }, { ...teamOver, news: null }), []);
+  assert.deepEqual(cuesFor({ ...team, phase: "reveal" }, { ...teamOver, news: { badges: [], title: "Emoji Rookies" } }),
+    []); // A title alone: no sound.
+});
+
+test("the badge sound is the round-won sound", () => {
+  assert.equal(emojiSet.stingers.badge, emojiSet.stingers.round_won);
 });

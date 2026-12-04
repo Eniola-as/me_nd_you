@@ -35,8 +35,9 @@ class NewBestTests(SimpleTestCase):
         self.assertFalse(style.is_new_best(0, None))  # A round with nothing isn't a best.
 
 
-@mock.patch("play.modes.notify")
-class RecordTests(TestCase):
+class RecordSetup(TestCase):
+    """A couple space with Emoji Decoder, both present, and helpers to play it."""
+
     def setUp(self):
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
         self.clock = mock.patch("play.services.now_ms", return_value=T0)
@@ -81,6 +82,9 @@ class RecordTests(TestCase):
     def state(self, room, user=None):
         return services.snapshot(GameRoom.objects.get(pk=room.pk), user or self.ann)
 
+
+@mock.patch("play.modes.notify")
+class RecordTests(RecordSetup):
     def test_the_first_team_round_with_points_is_the_best_and_is_celebrated(self, _):
         room = self.play_round(self.room(), solve={0, 1})  # Two easy ones: 4 points.
         snap = self.state(room)
@@ -128,15 +132,18 @@ class RecordTests(TestCase):
         self.assertEqual((snap["state"]["phase"], snap["state"]["new_best"], snap["best_round"]),
                          ("round_over", True, 2))
 
-    def test_race_and_empty_rounds_never_make_a_record(self, _):
+    def test_race_and_empty_rounds_never_set_a_best_round(self, _):
+        # The scoreboard (3 Dec 2026) keeps a record for Race too (puzzles
+        # solved, the head-to-head), but only Team up sets a best round.
         room = self.play_round(self.room("race"), solve={0})
-        self.assertFalse(StyleRecord.objects.exists())
+        self.assertEqual(StyleRecord.objects.get().best_round, 0)
         self.assertIsNone(self.state(room)["best_round"])
         room = self.act(self.ann, room, "reset")
         room = self.act(self.ben, room, "style", style="team")
         room = self.act(self.ann, room, "start")
         self.play_round(room)
-        self.assertFalse(StyleRecord.objects.exists())
+        self.assertEqual(StyleRecord.objects.get().best_round, 0)
+        self.assertIsNone(self.state(room)["best_round"])
 
     def test_one_record_per_space_and_game(self, _):
         StyleRecord.objects.create(space=self.couple, game="emoji_decoder", best_round=3, achieved_at=timezone.now())
@@ -177,7 +184,7 @@ class RecordTests(TestCase):
         data = json.loads(json.dumps(export_for(self.ann), default=str))
         space = next(s for s in data["spaces"] if s["kind"] == "couple")
         room = next(r for r in space["game_rooms"] if r["game"] == "emoji_decoder")
-        self.assertEqual(room["team_best"]["best_round"], 2)
+        self.assertEqual(room["scoreboard"]["best_round"], 2)
         self.assertNotIn("best_rounds", space)
 
 

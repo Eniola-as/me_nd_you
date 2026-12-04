@@ -8,6 +8,8 @@ class MembershipInline(admin.TabularInline):
     model = Membership
     extra = 0
     readonly_fields = ["user", "slot", "joined_at", "left_at"]
+    # Private to each person (play.comfort): not shown to the admin either.
+    exclude = ["explicit_ok"]
     can_delete = False
 
 

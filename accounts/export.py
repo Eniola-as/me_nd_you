@@ -58,6 +58,9 @@ def _space(user, membership):
         # The time zone that sets this space's day; null until known.
         "day_time_zone": couple.day_zone or None,
     }
+    if couple.kind != FRIENDS:
+        # Your own explicit-questions switch (play.comfort); never the other's.
+        space["your_explicit_questions_choice"] = membership.explicit_ok
     if couple.closed_at:
         space["closed_at"] = _time(couple.closed_at)
         space["deleted_after"] = _time(couple.closed_at + CLOSED_SPACE_RETENTION)
@@ -76,9 +79,17 @@ def _space(user, membership):
         for q in CustomQuestion.objects.filter(space=couple).order_by("created_at", "pk")
         if q.author_id == user.pk or card_allowed(q.level, level)
     ]
-    # Team up's best round, with the game it belongs to (play.models.StyleRecord).
-    best = {r.game: {"best_round": r.best_round, "achieved_at": _time(r.achieved_at)}
-            for r in StyleRecord.objects.filter(space=couple)}
+    # The space's record per Race / Team up game (play.models.StyleRecord):
+    # Team up's best round, puzzles solved, badges, and the Race head-to-head
+    # from your side.
+    mine = membership.slot
+    best = {r.game: {
+        "best_round": r.best_round or None, "achieved_at": _time(r.achieved_at) if r.achieved_at else None,
+        "puzzles_solved": r.solved,
+        "badges": [{"badge": b["key"], "earned_at": b["earned_at"]} for b in r.badge_list()],
+        "race_record": {"you": getattr(r, f"race_wins_{mine}"),
+                        "the_other_person": getattr(r, f"race_wins_{3 - mine}"), "ties": r.race_ties},
+    } for r in StyleRecord.objects.filter(space=couple)}
     space["game_rooms"] = [
         {
             "game": room.game,
@@ -89,7 +100,7 @@ def _space(user, membership):
             # Spicy Only below Spicy keeps its progress for later, unshown.
             "state": (get_game(room.game).view(room.state, viewer_slot=membership.slot)
                       if mode_allowed(room.variant, level) else None),
-            **({"team_best": best[room.game]} if room.game in best else {}),
+            **({"scoreboard": best[room.game]} if room.game in best else {}),
         }
         for room in GameRoom.objects.filter(couple=couple).order_by("created_at", "pk")
     ]

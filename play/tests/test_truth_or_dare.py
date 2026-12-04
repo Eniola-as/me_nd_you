@@ -193,7 +193,9 @@ class RoomTests(TestCase):
 
     def test_the_room_uses_the_banks_truths_and_dares(self):
         state = self.room.state
-        self.assertEqual(len(state["truths"]), Question.objects.filter(mode="truth", kind="truth").count())
+        # Without explicit questions: this couple hasn't both opted in (play.comfort).
+        truths = Question.objects.filter(mode="truth", kind="truth").exclude(category="explicit")
+        self.assertEqual(len(state["truths"]), truths.count())
         self.assertEqual(len(state["dares"]), Question.objects.filter(mode="truth", kind="dare").count())
 
     def test_truth_or_dare_only_plays_the_truth_or_dare_mode(self):

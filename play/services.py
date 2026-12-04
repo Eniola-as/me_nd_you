@@ -6,6 +6,7 @@ id at most once, refuses actions based on an old version, and records the
 change. Clients are told about a change only after it commits.
 """
 
+import json
 import time
 import uuid
 from datetime import timedelta
@@ -19,7 +20,7 @@ from django.utils import timezone
 from accounts.consents import missing_consents
 from couples.models import Membership
 from couples.access import membership_in
-from game.models import PLAY_MODES
+from game.models import EXPLICIT, PLAY_MODES, Question
 from notifications import services as notifications
 
 from . import comfort, games, history
@@ -100,6 +101,7 @@ def snapshot(room, user):
     _membership(user, room)
     if _timed(room):
         room = settle(room.pk) or room
+    room = drop_explicit(room.pk) or room
     return _snapshot(room, user)
 
 
@@ -113,9 +115,32 @@ def _snapshot(room, user):
     if getattr(game, "uses_clock", False):
         snap["now"] = now_ms()  # So the page can allow for its own clock being off.
     if getattr(game, "default_style", None):
-        snap["best_round"] = (StyleRecord.objects.filter(space_id=room.couple_id, game=room.game)
-                              .values_list("best_round", flat=True).first())
+        record = StyleRecord.objects.filter(space_id=room.couple_id, game=room.game).first()
+        snap["best_round"] = (record.best_round if record else 0) or None  # 0: none yet.
+        snap["shelf"] = _shelf(game, record, membership.slot)
     return snap
+
+
+def _shelf(game, record, slot):
+    """The trophy shelf on the game's start screen (play_style), for this
+    space only, the head-to-head from this player's side."""
+    record = record or StyleRecord()
+    titles = getattr(game, "titles", ())
+    played = record.race_wins_1 + record.race_wins_2 + record.race_ties
+    return {
+        "title": play_style.title_for(record.solved, titles), "solved": record.solved,
+        "next": play_style.next_milestone(record.solved), "next_title": _next_title(record.solved, titles),
+        "best": record.best_round or None,
+        "badges": [play_style.BADGE_NAMES[badge["key"]] for badge in record.badge_list()
+                   if badge["key"] in play_style.BADGE_NAMES],
+        "race": {"you": getattr(record, f"race_wins_{slot}"), "partner": getattr(record, f"race_wins_{3 - slot}"),
+                 "ties": record.race_ties} if played else None,
+    }
+
+
+def _next_title(solved, titles):
+    upcoming = play_style.next_milestone(solved)
+    return titles[play_style.TITLE_MILESTONES.index(upcoming)] if upcoming and titles else None
 
 
 def _timed(room):
@@ -141,6 +166,32 @@ def settle(room_id):
     return room
 
 
+def drop_explicit(room_id, force=False):
+    """While the emergency off switch is set (settings.EXPLICIT_QUESTIONS_OFF),
+    a game holding explicit questions drops them, as when a player turns
+    explicit questions off: they leave the deck and one on screen is
+    replaced. Run whenever a game is opened or played; with force, whatever
+    the switch says (manage.py drop_explicit_from_games). Returns the room,
+    or None if there was nothing to look at."""
+    from django.conf import settings
+
+    if not (force or settings.EXPLICIT_QUESTIONS_OFF):
+        return None
+    keys = [f'"q:{pk}"' for pk in Question.objects.filter(category=EXPLICIT).values_list("pk", flat=True)]
+    with transaction.atomic():
+        room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
+        if room is None or room.status != GameRoom.ACTIVE:
+            return room
+        state_text = json.dumps(room.state)
+        if not any(key in state_text for key in keys):
+            return room
+        refitted = games.get_game(room.game).refit(room.state, cards_for(room.couple, room.variant, explicit=False),
+                                                   seed=games.new_seed())
+        if refitted != room.state:
+            _commit(room, refitted, kind="comfort", actor=None)
+    return room
+
+
 def apply_action(user, room_id, action, expected_version, request_id, payload=None):
     """Apply one player's action. In a timed game, anything expired is
     settled first, in its own transaction, so an action meant for a puzzle
@@ -148,6 +199,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
     reaching 0) does only that."""
     request_id = _uuid_or_none(request_id)
     settle(room_id)
+    drop_explicit(room_id)  # The page may be behind it: then the action is Stale and it reloads.
     with transaction.atomic():
         room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
         if room is None:
@@ -201,22 +253,45 @@ def _present(room, actor=None):
 
 
 def _record_round(room, before, after):
-    """A Team up round just ended: keep the space's best round for this game
-    (owner, 2026-11-28), and mark the round if it beat it. Returns the
-    state to store."""
+    """A Race / Team up round just ended: add it to the space's record for
+    this game (play.models.StyleRecord): its solved puzzles and any new
+    badge, Team up's best round (owner, 2026-11-28), and, when a Race game
+    is over, who won it. The round is marked with what's new, for its end
+    screen. Only ever adds; nobody is told. Returns the state to store."""
     ended = before.get("phase") != "round_over" and after.get("phase") == "round_over"
-    if not ended or after.get("style") != play_style.TEAM:
+    if not ended or after.get("style") not in play_style.STYLES:
         return after
+    game = games.get_game(room.game)
     record = StyleRecord.objects.select_for_update().filter(space_id=room.couple_id, game=room.game).first()
-    score = after["team"]
-    if not play_style.is_new_best(score, record.best_round if record else None):
-        return after
     if record is None:
-        StyleRecord.objects.create(space_id=room.couple_id, game=room.game, best_round=score,
-                                   achieved_at=timezone.now())
-    else:
-        StyleRecord.objects.filter(pk=record.pk).update(best_round=score, achieved_at=timezone.now())
-    rounds = [*after["round_scores"][:-1], dict(after["round_scores"][-1], new_best=True)]
+        record = StyleRecord(space_id=room.couple_id, game=room.game)
+    now = timezone.now()
+    results = after.get("results") or []
+    titles = getattr(game, "titles", ())
+    title_before = play_style.title_for(record.solved, titles)
+    record.solved += play_style.solved_count(results)
+    have = {badge["key"] for badge in record.badge_list()}
+    new_badges = sorted(play_style.badges_earned(results, getattr(game, "hardest_kind", None)) - have)
+    record.badges = [*record.badge_list(), *({"key": key, "earned_at": now.isoformat()} for key in new_badges)]
+    marks = {}
+    if after["style"] == play_style.TEAM and play_style.is_new_best(after["team"], record.best_round):
+        record.best_round, record.achieved_at = after["team"], now
+        marks["new_best"] = True
+    if after["style"] == play_style.RACE and after.get("round", 0) >= play_style.ROUNDS_PER_GAME:
+        winner = play_style.leader(after["totals"])
+        if winner is None:
+            record.race_ties += 1
+        else:
+            setattr(record, f"race_wins_{winner}", getattr(record, f"race_wins_{winner}") + 1)
+    title = play_style.title_for(record.solved, titles)
+    if new_badges:
+        marks["new_badges"] = new_badges
+    if title != title_before:
+        marks["new_title"] = title
+    record.save()
+    if not marks:
+        return after
+    rounds = [*after["round_scores"][:-1], dict(after["round_scores"][-1], **marks)]
     return dict(after, round_scores=rounds)
 
 

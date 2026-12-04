@@ -35,6 +35,15 @@ DEPTH_MATCHES_MODE = (
 # DEPTH_MATCHES_MODE).
 SPICY_ONLY_FOR_COUPLES = ~models.Q(level=SPICY) | models.Q(audience=COUPLE_ONLY)
 DAILY_IS_SWEET = ~models.Q(mode=DAILY) | models.Q(level=SWEET)
+# Owner, 2026-12-03: an explicit question (pack 5's "explicit" rows, game
+# 0021) is only ever Spicy, for couples, in Spicy Only or a truth in Truth or
+# Dare: never in Questions (whose answers can be saved), a dare, Mixed or the
+# Daily Question. play.cards shows them only when both members opted in.
+EXPLICIT = "explicit"
+EXPLICIT_ONLY_SPICY_ONLY_OR_TRUTHS = ~models.Q(category=EXPLICIT) | (
+    models.Q(level=SPICY) & models.Q(audience=COUPLE_ONLY)
+    & (models.Q(mode="spicy", kind="") | models.Q(mode="truth", kind="truth"))
+)
 
 # The stage of a relationship a question suits (the owner's question packs,
 # game 0018); "" for questions from before. Phase 5 will know a couple's
@@ -80,6 +89,8 @@ class Question(models.Model):
             models.CheckConstraint(condition=DEPTH_MATCHES_MODE, name="game_question_depth_only_daily"),
             models.CheckConstraint(condition=SPICY_ONLY_FOR_COUPLES, name="game_question_spicy_only_for_couples"),
             models.CheckConstraint(condition=DAILY_IS_SWEET, name="game_question_daily_is_sweet"),
+            models.CheckConstraint(condition=EXPLICIT_ONLY_SPICY_ONLY_OR_TRUTHS,
+                                   name="game_question_explicit_only_spicy_or_truths"),
         ]
 
     def __str__(self):

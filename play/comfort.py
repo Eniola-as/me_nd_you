@@ -20,6 +20,15 @@ FRIENDS_LEVEL_MESSAGE = "Friends spaces always play at Sweet."
 # 2026-11-26): Questions; the locked mode keeps its progress for later.
 FALLBACK_MODE = "questions"
 
+# Explicit questions (owner, 2026-12-03): bank questions of this category
+# appear only while both members of a couple space have explicit_ok on, and
+# only at Spicy (they're Spicy, so the level filter covers that). Each
+# person's switch is private: nothing ever tells the other, and nothing in
+# the app nudges anyone to turn it on. Spicy Only shows this one line while
+# it's off for the space, the same for both, saying only where the setting is.
+EXPLICIT = "explicit"
+EXPLICIT_OFF_LINE = "Explicit questions are off. They appear only if you both turn them on in Settings."
+
 
 def couple_level(couple_id):
     """The level the couple plays at: the lower of its active members'. A
@@ -27,6 +36,70 @@ def couple_level(couple_id):
     if Couple.objects.filter(pk=couple_id, kind=FRIENDS).exists():
         return SWEET
     return lowest(Membership.objects.active().filter(couple_id=couple_id).values_list("comfort", flat=True))
+
+
+def explicit_on(couple_id):
+    """Whether both active members of this couple space have explicit
+    questions on. A friends space: never. Never while the emergency off
+    switch (settings.EXPLICIT_QUESTIONS_OFF) is set."""
+    from django.conf import settings
+
+    if settings.EXPLICIT_QUESTIONS_OFF:
+        return False
+    if Couple.objects.filter(pk=couple_id, kind=FRIENDS).exists():
+        return False
+    choices = list(Membership.objects.active().filter(couple_id=couple_id).values_list("explicit_ok", flat=True))
+    return len(choices) == 2 and all(choices)
+
+
+def set_explicit(user, couple, on):
+    """Turn this member's own explicit-questions switch on or off. If that
+    changes whether the space gets them, open games follow at once, as for a
+    level change (explicit cards leave decks and one on screen is replaced,
+    or they're mixed into the unplayed part). Nobody is told anything."""
+    from django.db import transaction
+
+    from couples.access import membership_in
+
+    membership = membership_in(user, couple)
+    if membership is None:
+        raise LevelError("Join a couple first.")
+    couple = membership.couple
+    if couple.kind == FRIENDS:
+        raise LevelError(FRIENDS_LEVEL_MESSAGE)
+    with transaction.atomic():
+        # Lock order everywhere: memberships, the couple's mode, then rooms.
+        members = list(Membership.objects.active().select_for_update().filter(couple=couple).order_by("slot"))
+        before = len(members) == 2 and all(member.explicit_ok for member in members)
+        mine = next(member for member in members if member.user_id == user.pk)
+        if mine.explicit_ok != bool(on):
+            mine.explicit_ok = bool(on)
+            mine.save(update_fields=["explicit_ok"])
+        after = len(members) == 2 and all(member.explicit_ok for member in members)
+        if after != before:
+            _refit_rooms(couple, before={"explicit": before}, after={"explicit": after})
+
+
+def _refit_rooms(couple, before, after):
+    """Every open game of the space follows a change in which cards it may
+    use: `before` and `after` are the card source's arguments (level or explicit)."""
+    from . import games, services
+    from .cards import cards_for
+    from .models import GameRoom
+
+    level = couple_level(couple.pk)
+    for room_id in GameRoom.objects.filter(couple=couple, status=GameRoom.ACTIVE).order_by("pk").values_list(
+            "pk", flat=True):
+        room = GameRoom.objects.select_for_update().get(pk=room_id)
+        if not mode_allowed(room.variant, level):
+            continue  # Locked (Spicy Only): its progress waits as it is.
+        game = games.get_game(room.game)
+        cards = cards_for(couple, room.variant, **after)
+        allowed_before = {card["key"] for card in cards_for(couple, room.variant, **before).all()}
+        added = [card for card in cards.all() if card["key"] not in allowed_before]
+        refitted = game.refit(room.state, cards, seed=games.new_seed(), added=added)
+        if refitted != room.state:
+            services._commit(room, refitted, kind="comfort", actor=None)
 
 
 def mode_allowed(mode, level):
@@ -84,9 +157,8 @@ def _follow(couple, before, level):
 
     from notifications import services as notifications
 
-    from . import games, modes, services
-    from .cards import cards_for
-    from .models import CoupleMode, GameRoom
+    from . import modes
+    from .models import CoupleMode
 
     row = CoupleMode.objects.select_for_update().filter(couple=couple).first()
     if row is not None:
@@ -102,18 +174,7 @@ def _follow(couple, before, level):
             changed = True
         if changed:
             modes._save(row)
-    for room_id in GameRoom.objects.filter(couple=couple, status=GameRoom.ACTIVE).order_by("pk").values_list(
-            "pk", flat=True):
-        room = GameRoom.objects.select_for_update().get(pk=room_id)
-        if not mode_allowed(room.variant, level):
-            continue  # Locked (Spicy Only): its progress waits as it is.
-        game = games.get_game(room.game)
-        cards = cards_for(couple, room.variant, level=level)
-        allowed_before = {card["key"] for card in cards_for(couple, room.variant, level=before).all()}
-        added = [card for card in cards.all() if card["key"] not in allowed_before]
-        refitted = game.refit(room.state, cards, seed=games.new_seed(), added=added)
-        if refitted != room.state:
-            services._commit(room, refitted, kind="comfort", actor=None)
+    _refit_rooms(couple, before={"level": before}, after={"level": level})
     for member in Membership.objects.active().filter(couple=couple):
         transaction.on_commit(partial(modes.notify, member.user_id, couple.pk, {
             "event": "level", "level": level, "mode": row.mode if row else None,

@@ -101,6 +101,10 @@ class Membership(models.Model):
     # "Save our answers": Questions answers are kept only while both members
     # have it on (play.history). Off by default; the partner sees it.
     save_answers = models.BooleanField(default=False, db_default=False)
+    # Explicit questions (owner, 2026-12-03): shown only while both members of
+    # a couple space have this on and it plays at Spicy (play.comfort). Off
+    # by default. Private: the partner never sees it, nor does the admin.
+    explicit_ok = models.BooleanField(default=False, db_default=False)
     # The space's type, copied when joining (a space never changes type), so
     # the database can allow only one active Couple space per person.
     space_kind = models.CharField(max_length=10, choices=SPACE_KINDS, default=COUPLE, db_default=COUPLE)

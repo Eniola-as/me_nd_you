@@ -118,16 +118,19 @@ class LegalPagesTests(TestCase):
         2026-11-29, items 1-5), in one version bump."""
         text = " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
         for approved in [
+            # The best round's wording moved into the scoreboard (owner-approved, 2026-12-03).
             "In Emoji Decoder: the guesses you type, whether you asked for the hint, how you chose to play (Race "
-            "or Team up) and the scores; in Team up, also your best round in that space.",
+            "or Team up) and the scores.",
+            # The scoreboard sentences (2026-12-03) now come between these two.
             "In Emoji Decoder they never see your typed guesses or your hint when you Race, only that you guessed "
-            "or used a hint; when you Team up, they see both, because you're playing together. Never your email "
-            "address.",
+            "or used a hint; when you Team up, they see both, because you're playing together.",
+            "Your explicit questions choice is never shown to them, though they can tell once you've both turned "
+            "it on. Never your email address.",
             "Answers in games before they're saved (including typed answers to truths and Emoji Decoder guesses), "
             "and custom questions, are not encrypted.",
             "Emoji Decoder guesses: kept only while the puzzle is being played, and deleted when it moves on, when "
             "a new round or game starts, when you reset or switch games, and when the space closes. They're never "
-            "written to the game's history. Your best Team up round is kept until the space is deleted.",
+            "written to the game's history.",
             "On your device only: whether vibration and game sounds are on, and whether you've seen \"How to "
             "play\". These stay in your browser and are never sent to us.",
         ]:
@@ -313,8 +316,8 @@ class DailyQuestionNoticeTests(TestCase):
                       self.text())
 
     def test_a_new_version_everyone_agrees_to(self):
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-02-1")
-        self.assertEqual(settings.POLICY_WHATS_NEW, "the Daily Question")
+        # Superseded by the explicit opt-in and scoreboard version (ExplicitScoreboardNoticeTests).
+        self.assertNotEqual(settings.POLICY_VERSION, "beta-2026-12-02-1")
 
     def test_the_consent_screen_says_whats_new_when_the_notice_changed(self):
         from accounts.consents import CONSENT_KINDS
@@ -329,4 +332,44 @@ class DailyQuestionNoticeTests(TestCase):
         client.force_login(ann)
         html = " ".join(client.get("/accounts/consent/").content.decode().split())
         self.assertIn("We've updated our", html)  # Template text: apostrophes aren't escaped.
-        self.assertIn("What's new: the Daily Question.", html)
+        self.assertIn("What's new: a scoreboard for your games, and for couples, explicit questions (only if you "
+                      "both turn them on).", html)
+
+
+class ExplicitScoreboardNoticeTests(TestCase):
+    """The explicit opt-in and the scoreboard (owner-approved wording,
+    2026-12-03, me_nd_you_review/PRIVACY_DRAFT_EXPLICIT_SCOREBOARD.md), in
+    one version bump and one re-consent."""
+
+    def text(self):
+        return " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+
+    def test_the_approved_wording(self):
+        text = self.text()
+        for approved in [
+            "Friends spaces always play at Sweet. In a couple space, also whether you've turned on explicit "
+            "questions. The other person isn't told your choice: explicit questions appear only if you both turn "
+            "them on, so they can only tell once you both have.",
+            "In Emoji Decoder: the guesses you type, whether you asked for the hint, how you chose to play (Race "
+            "or Team up) and the scores. For each space, we also keep a scoreboard: your best Team up round, how "
+            "many puzzles you've solved there (in either style), the badges you've earned, and your Race record "
+            "(how many games each of you has won, and ties). Your title (such as \"Code Crackers\") comes from the "
+            "number of puzzles solved; it isn't stored separately. Nothing on the scoreboard is ever compared "
+            "with other spaces, and we never send notifications about it.",
+            "when you Team up, they see both, because you're playing together. You both see the same scoreboard "
+            "for your space. Your explicit questions choice is never shown to them, though they can tell once "
+            "you've both turned it on.",
+            "the admin pages show account emails, names and dates. They don't show custom questions, chat, "
+            "answers or your explicit questions choice.",
+            "Your space's scoreboard (best Team up round, puzzles solved, badges and Race record) is kept until "
+            "the space is deleted. It only ever adds up: nothing on it resets or expires.",
+            "Your explicit questions choice: until you change it, or the space is deleted.",
+        ]:
+            with self.subTest(approved[:40]):
+                self.assertIn(approved, text)
+        self.assertNotIn("in Team up, also your best round in that space", text)  # Replaced.
+
+    def test_one_new_version_everyone_agrees_to(self):
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-04-1")  # The day it ships (owner).
+        self.assertEqual(settings.POLICY_WHATS_NEW, "a scoreboard for your games, and for couples, explicit "
+                                                    "questions (only if you both turn them on)")
