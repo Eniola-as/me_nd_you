@@ -79,6 +79,34 @@ no new dependency.
 > ever counted or read for this, and we use no third-party analytics or
 > advertising trackers.
 
+## 6a. Owner decisions, 4 Dec 2026 (checkpoint plan approved)
+
+1. History is kept as plain daily totals saved by the nightly job (new
+   users, spaces created/closed, invitations created/accepted, rounds per
+   game and mode, Daily days opened/both answered). Live tables are read
+   only for "right now" figures (total users, open spaces, push).
+2. Daily Question reactions are counted when added: a dated counter, no
+   user stored.
+3. Retention bullet for "How long we keep it", approved wording:
+   > **Usage counts:** the days you used the app are kept for 35 days, and
+   > deleted when you delete your account. The totals contain nothing about
+   > you and are kept for 2 years. Cleanup runs when the app is in use, so
+   > deletion may run up to a day later when nobody is using the app.
+4. Activity days are included in "Download my data", and the Settings
+   description says so.
+5. Past totals are backfilled from kept data on the first run, marked
+   "may undercount".
+
+**Visit sources (added 4 Dec).** A page opened with `?ref=<value>` counts a
+visit under `visits_from:<source>`: `tiktok`, `instagram`, `whatsapp`, `x`,
+anything else `other`. With no cookie or session: the landing, sign-in and
+sign-up pages carry the source on in their links and a hidden sign-up field
+as `?from=<source>` (not counted again), and a successful sign-up adds one
+to `signups_from:<source>`. A visitor who wanders off those pages loses the
+source, so sign-ups by source can undercount. Shown as "Where visitors came
+from". The §6 notice doesn't name link sources; a wording change is
+proposed to the owner before CP5.
+
 ## 7. Build order (after Phase 3)
 
 1. Counter and activity-day models, middleware, purge of old rows; tests

@@ -258,8 +258,8 @@
         <h1>Me & You <span class="beta-label">Beta</span></h1>
 
         <p class="tagline">A private game for the two of you.</p>
-        <a class="button" href="/accounts/login/">Sign in</a>
-        <a class="button secondary" href="/accounts/register/">Create account</a>
+        <a class="button" href="/accounts/login/{% if request.visit_source %}?from={{ request.visit_source }}{% endif %}">Sign in</a>
+        <a class="button secondary" href="/accounts/register/{% if request.visit_source %}?from={{ request.visit_source }}{% endif %}">Create account</a>
       </div>
       <div class="pwa-actions">
         {% include "accounts/_install_guide.html" %}

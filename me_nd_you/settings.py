@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "play",
     "chat",
     "notifications",
+    "insights",
     "rest_framework",
     "channels",
     "anymail",
@@ -83,6 +84,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "accounts.middleware.ConsentRequiredMiddleware",
     "accounts.middleware.HourlyPurgeMiddleware",
+    "insights.middleware.UsageCountingMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
