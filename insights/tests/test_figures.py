@@ -152,6 +152,20 @@ class ChartTests(TestCase):
         self.assertIn(f"<title>{ago(2).isoformat()}: 3</title>", svg)
         self.assertIn('class="backfilled"', svg)
 
+    def test_the_latest_value_is_labelled_on_the_chart(self):
+        points = [{"date": ago(2), "value": 3, "backfilled": False}, {"date": ago(1), "value": 7, "backfilled": False}]
+        svg = bar_chart(points, "New users")
+        self.assertRegex(svg, r'<text class="latest"[^>]*>7</text>')
+
+    def test_a_folded_table_gives_every_value_for_phones(self):
+        points = [{"date": ago(2), "value": 3, "backfilled": True}, {"date": ago(1), "value": 0, "backfilled": False}]
+        html = " ".join(bar_chart(points, "New users").split())
+        self.assertIn("<details><summary>See numbers</summary>", html)
+        self.assertIn("<tr><th>Date</th><th>Value</th></tr>", html)
+        self.assertIn(f"<tr><td>{ago(2).isoformat()} (may undercount)</td><td>3</td></tr>", html)
+        self.assertIn(f"<tr><td>{ago(1).isoformat()}</td><td>0</td></tr>", html)
+        self.assertNotIn("<details open", html)
+
     def test_an_empty_chart_still_draws(self):
         svg = bar_chart([{"date": ago(1), "value": 0, "backfilled": False}], "Rounds")
         self.assertIn("<svg", svg)
@@ -200,6 +214,8 @@ class PageTests(TestCase):
         self.assertIn("<svg", html)
         main = html[html.index("<h1>Insights</h1>"):html.index("</main>")]  # The base page's own scripts follow.
         self.assertNotIn("<script", main)
+        self.assertEqual(main.count("<svg"), 4)
+        self.assertEqual(main.count("<summary>See numbers</summary>"), 4)  # One per chart.
 
     def test_the_sources_table_and_the_backfill_note(self):
         put(ago(3), "visits_from:whatsapp", 6)

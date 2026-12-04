@@ -7,6 +7,8 @@
   .chart rect { fill: var(--accent); }
   .chart rect.backfilled { fill: #ff4c61; opacity: 0.4; }
   .chart text { fill: #aaa; font-size: 9px; font-family: inherit; }
+  .chart text.latest { fill: #fff; font-weight: 600; }
+  details { margin: -6px 0 12px; font-size: 14px; color: #ddd; }
   .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
   .figure { background: #1e1e1e; border-radius: 12px; padding: 10px 12px; }
   .figure strong { display: block; font-size: 22px; color: #fff; }
@@ -41,7 +43,7 @@
   <h2>Visits</h2>
   <h3>Page views per day</h3>
   {% bar_chart f.page_views "Page views per day" %}
-  <p class="help-text">Signed-in and signed-out page loads added together. Each bar shows its value on hover.</p>
+  <p class="help-text">Signed-in and signed-out page loads added together.</p>
 
   <h2>Where visitors came from</h2>
   <p class="help-text">Pages opened with a <code>?ref=</code> link, last 30 days. Sign-ups count only when they happen in the same visit, so they can undercount.</p>
