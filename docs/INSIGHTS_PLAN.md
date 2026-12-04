@@ -97,6 +97,13 @@ no new dependency.
 5. Past totals are backfilled from kept data on the first run, marked
    "may undercount".
 
+**Built in CP2:** game rounds are counted as they happen, like reactions
+(`rounds:<game>:<mode>`): a card game's round is its card moving on
+(`next`, Truth or Dare `choose`, Challenges `draw`); an Emoji Decoder round
+when it ends. The game history can't show when a puzzle round ends, and a
+live count survives purges. The backfill reads card games' past rounds
+from the history; past puzzle rounds aren't backfilled.
+
 **Visit sources (added 4 Dec).** A page opened with `?ref=<value>` counts a
 visit under `visits_from:<source>`: `tiktok`, `instagram`, `whatsapp`, `x`,
 anything else `other`. With no cookie or session: the landing, sign-in and

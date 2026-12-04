@@ -18,6 +18,7 @@ from chat.models import ChatMessage, ChatReaction
 from couples.models import CLOSED_SPACE_RETENTION, FRIENDS, Membership
 from game.levels import SWEET, lowest
 from game.models import CustomQuestion
+from insights.models import ActivityDay
 from play import daily, history
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
@@ -196,5 +197,9 @@ def export_for(user):
         "daily_question_pushes": [
             {"kind": p.kind, "sent_at": _time(p.sent_at)}
             for p in DailyPush.objects.filter(user=user).order_by("sent_at", "pk")
+        ],
+        # The days you used the app (kept 35 days), for usage counting.
+        "activity_days": [
+            d.isoformat() for d in ActivityDay.objects.filter(user=user).order_by("date").values_list("date", flat=True)
         ],
     }

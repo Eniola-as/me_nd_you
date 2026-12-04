@@ -65,6 +65,7 @@ class DataExportTests(TestCase):
             "account": "your account (email, name, time zone, Daily Question reminder settings and dates)",
             "consents": "the consents you gave",
             "daily_question_pushes": "when Daily Question notifications were sent to you (kept a week)",
+            "activity_days": "the days you used the app (kept 35 days)",
             "notifications": "your notifications", "push_devices": "the devices you turned them on for",
             "kind": "its kind", "day_time_zone": "the time zone its day follows", "you_joined_at": "when you joined", "you_last_opened_at": "last opened it",
             "you_last_seen_at": "were last seen", "your_comfort_level": "comfort level",

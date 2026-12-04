@@ -1,3 +1,5 @@
+import datetime
+
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
@@ -26,6 +28,32 @@ def mark_active(request, today):
         return
     ActivityDay.objects.get_or_create(user=request.user, date=today)
     request.session[ACTIVE_SESSION_KEY] = today.isoformat()
+
+
+# A round of a card game: the card moving on, by each game's own action.
+# Puzzle games (Emoji Decoder) count a round when it ends.
+ROUND_ACTIONS = {
+    "questions": "next", "answer_reveal": "next", "pick_reveal": "next", "truth_or_dare": "choose",
+    "challenge_turns": "draw", "mixed_turns": "next",
+}
+
+
+def is_round(game, action, before, after):
+    if game in ROUND_ACTIONS:
+        return action == ROUND_ACTIONS[game]
+    return before.get("phase") != "round_over" and after.get("phase") == "round_over"
+
+
+def count_round(room, action, before, after):
+    """A committed game change: one round under its game and mode, if it
+    played one."""
+    if is_round(room.game, action, before, after):
+        bump(timezone.now().date(), f"rounds:{room.game}:{room.variant}")
+
+
+def count_reaction(now):
+    """A new Daily Question reaction, on its UTC day. Nobody is stored."""
+    bump(now.astimezone(datetime.timezone.utc).date(), "daily_reactions")
 
 
 def count_signup(value):

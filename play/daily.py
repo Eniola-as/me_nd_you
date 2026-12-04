@@ -34,6 +34,7 @@ from couples.models import FRIENDS, Membership
 from game.audience import for_space
 from game.levels import SWEET
 from game.models import ANY_STAGE, DAILY, Question
+from insights import counting as insight_counting
 
 from . import days
 from .groups import mode_group_name
@@ -381,6 +382,8 @@ def react(user, couple, date, emoji, now=None):
             existing.delete()
         else:
             DailyReaction.objects.update_or_create(answer=theirs, user=user, defaults={"emoji": emoji})
+            if existing is None:
+                insight_counting.count_reaction(now)
         _sync_reactions(day)
         transaction.on_commit(partial(_tell_pages, couple, "reacted", date))
     return view(user, couple, day, now, zone)

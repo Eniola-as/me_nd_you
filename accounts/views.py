@@ -473,6 +473,7 @@ def purge_trigger(request):
     except Exception:
         cache.delete(PURGE_TRIGGER_LAST_RUN)  # Let the job's retry run it again.
         raise
+    deletion.run_insights_job()
     logger.info("Purge trigger ran: %s account(s), %s closed couple space(s).",
                 result["accounts"], result["couple_spaces"])
     return JsonResponse(result)
