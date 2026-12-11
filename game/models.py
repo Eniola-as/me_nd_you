@@ -6,6 +6,7 @@ from .emoji import DIFFICULTIES, LABEL as EMOJI_LABEL, MODE as EMOJI_MODE
 from .levels import LEVELS, SPICY, SWEET
 from .card_types import MIXED, MIXED_KINDS
 from .truth_or_dare import KINDS, MODE as TRUTH_OR_DARE
+from .who_knows import ROUNDS as WHO_KNOWS_ROUNDS
 
 # Truth or Dare questions are truths or dares. A Mixed card may be a truth,
 # dare or challenge, or have no kind (a plain question; game.card_types).
@@ -154,3 +155,29 @@ class EmojiPuzzle(models.Model):
 
     def __str__(self):
         return f"Emoji puzzle #{self.pk} ({self.difficulty})"
+
+
+class WhoKnowsQuestion(models.Model):
+    """One Who Knows Who Best question (docs/WHO_KNOWS_PLAN.md §5), loaded
+    from the reviewer's file by game.who_knows.load. Players tap one of its
+    options (About me, Predict My Answer) or put all four in order (Rank It)."""
+
+    ref = models.CharField(max_length=12, unique=True)  # "WK-A-001": never reused or renumbered.
+    round = models.CharField(max_length=10, choices=WHO_KNOWS_ROUNDS)
+    audience = models.CharField(max_length=12, choices=AUDIENCES)
+    difficulty = models.CharField(max_length=10, choices=DIFFICULTIES)
+    category = models.CharField(max_length=40)
+    text = models.CharField(max_length=200)
+    options = models.JSONField()  # The options as written, in the file's order.
+    # Sweet only in v1 (owner, 2026-12-11); a Spicy pack can come later.
+    level = models.CharField(max_length=10, choices=LEVELS, default=SWEET, db_default=SWEET)
+    active = models.BooleanField(default=True, db_default=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=SPICY_ONLY_FOR_COUPLES,
+                                   name="game_whoknowsquestion_spicy_only_for_couples"),
+        ]
+
+    def __str__(self):
+        return f"Who Knows question {self.ref} ({self.round}, {self.difficulty})"  # Never the text.
