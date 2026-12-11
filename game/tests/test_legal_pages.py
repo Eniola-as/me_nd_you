@@ -332,8 +332,8 @@ class DailyQuestionNoticeTests(TestCase):
         client.force_login(ann)
         html = " ".join(client.get("/accounts/consent/").content.decode().split())
         self.assertIn("We've updated our", html)  # Template text: apostrophes aren't escaped.
-        self.assertIn("What's new: a scoreboard for your games, and for couples, explicit questions (only if you "
-                      "both turn them on).", html)
+        self.assertIn("What's new: we now count how the app is used, as totals only, with no third-party "
+                      "trackers.", html)
 
 
 class ExplicitScoreboardNoticeTests(TestCase):
@@ -370,6 +370,45 @@ class ExplicitScoreboardNoticeTests(TestCase):
         self.assertNotIn("in Team up, also your best round in that space", text)  # Replaced.
 
     def test_one_new_version_everyone_agrees_to(self):
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-04-1")  # The day it ships (owner).
-        self.assertEqual(settings.POLICY_WHATS_NEW, "a scoreboard for your games, and for couples, explicit "
-                                                    "questions (only if you both turn them on)")
+        # Superseded by the usage counts version (UsageCountsNoticeTests).
+        self.assertNotEqual(settings.POLICY_VERSION, "beta-2026-12-04-1")
+
+
+@override_settings(PRIVACY_CONTACT_EMAIL="privacy@example.com")
+class UsageCountsNoticeTests(TestCase):
+    """Usage counts for the private Insights pages (owner-approved wording,
+    2026-12-11, Documents/insights-cp5-privacy-draft.md changes 1 to 4), in
+    one version bump and one re-consent."""
+
+    def text(self):
+        return " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+
+    def test_what_we_collect_says_usage_is_counted_in_totals(self):
+        self.assertIn(
+            "Usage counts: We count how Me & You is used in total, for example how many people use it each day, "
+            "how many pages are opened, how often the app is opened from the home screen, how often each game is "
+            "played, and how many people who sign up go on to play with someone (and how soon), so we can keep "
+            "it running and improve it. These are totals, not a record of what you do: we don't record which "
+            "pages you open or your IP address for this. To count active and returning users we note the days "
+            "you used the app and keep that for 35 days. We also count which kind of link brought visitors here "
+            "(for example a link shared on TikTok or WhatsApp) and how many of them sign up. Nothing you write is "
+            "ever counted or read for this, and we use no third-party analytics or advertising trackers.",
+            self.text())
+
+    def test_no_third_party_analytics_rather_than_no_analytics(self):
+        text = self.text()
+        self.assertIn("We don't show ads, sell your data, or use third-party analytics or tracking tools. Fonts "
+                      "are served by the app itself, so no third party sees your visit.", text)
+        self.assertNotIn("or use analytics or tracking tools", text)  # Replaced: we count usage now.
+
+    def test_how_long_usage_counts_are_kept(self):
+        self.assertIn(
+            "Usage counts: the days you used the app are kept for 35 days, and deleted when you delete your "
+            "account. The totals contain nothing about you and are kept for 2 years. Cleanup runs when the app "
+            "is in use, so deletion may run up to a day later when nobody is using the app.",
+            self.text())
+
+    def test_one_new_version_everyone_agrees_to(self):
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-11-1")  # The day it ships (owner): re-date if later.
+        self.assertEqual(settings.POLICY_WHATS_NEW,
+                         "we now count how the app is used, as totals only, with no third-party trackers")

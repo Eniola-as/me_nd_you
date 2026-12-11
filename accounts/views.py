@@ -23,6 +23,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 from rest_framework.throttling import UserRateThrottle
 
 from game.views import ClientRateThrottle
+from insights import counting as insight_counting
+from insights import sources as insight_sources
 
 from couples.access import space_member_required
 from couples.notices import send_closure_notices
@@ -84,10 +86,15 @@ def register(request):
     if request.user.is_authenticated:
         return redirect("/space/")
     form = RegistrationForm(request.POST or None)
+    if request.method == "POST":
+        # A source carried from a ?ref= visit (insights.sources): in the
+        # form only, never stored with the account.
+        request.visit_source = insight_sources.normalize(request.POST["from"]) if "from" in request.POST else None
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             user = form.save()
             record_consents(user, ticked_consents(form))
+        insight_counting.count_signup(request.visit_source)
         login(request, user)  # Starts a fresh session (new session key).
         emails.send_verification_email(request, user)  # A failure doesn't stop sign-up.
         return redirect(_next_url(request))
@@ -466,6 +473,7 @@ def purge_trigger(request):
     except Exception:
         cache.delete(PURGE_TRIGGER_LAST_RUN)  # Let the job's retry run it again.
         raise
+    deletion.run_insights_job()
     logger.info("Purge trigger ran: %s account(s), %s closed couple space(s).",
                 result["accounts"], result["couple_spaces"])
     return JsonResponse(result)

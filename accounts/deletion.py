@@ -23,6 +23,7 @@ from django.utils import timezone
 from couples import services as couples
 from couples.models import CLOSED_SPACE_RETENTION, Couple
 from game.models import CustomQuestion
+from insights.models import ActivityDay
 
 from .sessions import sign_out_everywhere
 
@@ -49,6 +50,7 @@ def request_deletion(user):
         user.is_active = False
         user.deletion_requested_at = timezone.now()
         user.save(update_fields=["is_active", "deletion_requested_at"])
+        ActivityDay.objects.filter(user=user).delete()  # Usage counting's days go now (insights).
         sign_out_everywhere(user)
     return closed
 
@@ -107,3 +109,15 @@ def maybe_purge():
         purge_due()
     except Exception:
         logger.exception("The scheduled purge failed; it will retry after the interval or on a manual run.")
+    run_insights_job()
+
+
+def run_insights_job():
+    """The Insights totals and their retention (insights.jobs); never lets
+    a failure stop the purge or a request."""
+    from insights import jobs
+
+    try:
+        jobs.run_due()
+    except Exception:
+        logger.exception("The Insights job failed; it will retry on the next purge.")

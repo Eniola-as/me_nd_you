@@ -1,0 +1,10 @@
+<div class="card stack">
+  <div class="head"><p>{{ name }}</p><p class="muted">{{ f.range_label }}</p></div>
+  <div class="bars" role="img" aria-label="{{ name }}, {{ f.range_label }}: highest {{ chart.highest }}, latest {{ chart.latest }}">
+    {% for p in chart.points %}<div class="bar{% if p.backfilled %} backfilled{% endif %}" style="height:{{ p.h }}%"></div>{% endfor %}
+  </div>
+  <div class="minmax"><span>Highest {{ chart.highest }}</span><span>Latest {{ chart.latest }}</span></div>
+  <details><summary>See numbers</summary><table><tbody>
+    {% for p in chart.points %}<tr><td>{{ p.label }}{% if p.backfilled %} (may undercount){% endif %}</td><td>{{ p.value }}</td></tr>{% endfor %}
+  </tbody></table></details>
+</div>

@@ -35,6 +35,7 @@
     {% for error in form.password2.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
     {% include "accounts/_consent_boxes.html" %}
     <input type="hidden" name="next" value="{{ next }}" />
+    {% if request.visit_source %}<input type="hidden" name="from" value="{{ request.visit_source }}" />{% endif %}
     <button type="submit">Create account</button>
   </form>
   <p class="links">Already have an account? <a href="/accounts/login/">Sign in</a>

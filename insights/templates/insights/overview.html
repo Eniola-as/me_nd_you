@@ -1,0 +1,31 @@
+{% extends "insights/base.html" %}
+{% block content %}
+  <h2>Right now</h2>
+  <div class="stats">
+    <div class="card stat"><p class="muted">Accounts</p><p class="num">{{ f.now.users }}</p></div>
+    <div class="card stat"><p class="muted">Active today</p><p class="num">{{ f.now.active_today }}</p></div>
+    <div class="card stat"><p class="muted">Views today</p><p class="num">{{ f.now.page_views_today }}</p></div>
+  </div>
+
+  <h2>At a glance</h2>
+  <div class="glance">
+    {% for card in f.glance %}
+    <div class="card">
+      <p class="muted">{{ card.0 }}</p><p class="num">{{ card.1 }}</p><p class="pink">{{ f.range_label }}</p>
+      <svg viewBox="0 0 100 28" width="100%" height="28" aria-hidden="true" preserveAspectRatio="none"><polyline fill="none" stroke="#ff4d6d" stroke-width="2" vector-effect="non-scaling-stroke" points="{{ card.2 }}"></polyline></svg>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2>Highlights</h2>
+  <div class="card lines">
+    <div><span>Top source</span><span>{% if f.highlights.top_source %}{{ f.highlights.top_source.0 }} · {{ f.highlights.top_source.1 }} visits{% else %}—{% endif %}</span></div>
+    <div><span>Most played</span><span>{% if f.highlights.most_played %}{{ f.highlights.most_played.0 }} · {{ f.highlights.most_played.1 }} rounds{% else %}—{% endif %}</span></div>
+    <div><span>Daily Question, both answered</span><span>{% if f.highlights.both_answered_rate is None %}—{% else %}{{ f.highlights.both_answered_rate }}%{% endif %}</span></div>
+    <div><span>Came back within 7 days</span><span>{% if f.highlights.rate_7d is None %}—{% else %}{{ f.highlights.rate_7d }}%{% endif %}</span></div>
+  </div>
+
+  <div class="links">
+    {% for tab in tabs %}{% if not tab.current %}<a class="card" href="{{ tab.href }}?range={{ days }}">{{ tab.title }} →</a>{% endif %}{% endfor %}
+  </div>
+{% endblock %}

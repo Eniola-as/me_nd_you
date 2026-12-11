@@ -1,0 +1,42 @@
+{% extends "insights/base.html" %}
+{% block content %}
+  <h2>People</h2>
+  <div class="stats">
+    <div class="card stat"><p class="muted">Active 7 days</p><p class="num">{{ f.now.active_7d }}</p></div>
+    <div class="card stat"><p class="muted">Active 30 days</p><p class="num">{{ f.now.active_30d }}</p></div>
+    <div class="card stat"><p class="muted">Total accounts</p><p class="num">{{ f.now.users }}</p></div>
+  </div>
+  {% include "insights/_chart.html" with chart=f.charts.users_new name="New sign-ups per day" %}
+  {% include "insights/_chart.html" with chart=f.charts.active name="Active people per day" %}
+
+  <h2>Coming back</h2>
+  <div class="card progress">
+    {% include "insights/_progress.html" with label="Within 7 days" rate=f.returning.rate_7d %}
+    {% include "insights/_progress.html" with label="Within 30 days" rate=f.returning.rate_30d %}
+    <p class="muted">Of people active on a day, the share who came back later.</p>
+  </div>
+
+  <h2>Visits</h2>
+  <div class="card stack">
+    <div class="head"><p>Page views per day</p><p class="muted">{{ f.range_label }}</p></div>
+    <div class="legend"><span><span class="key pink-bar" aria-hidden="true"></span>Signed in</span><span><span class="key grey-bar" aria-hidden="true"></span>Signed out</span></div>
+    <div class="bars tall" role="img" aria-label="Page views per day, {{ f.range_label }}: highest {{ f.charts.page_views.highest }}, latest {{ f.charts.page_views.latest }}">
+      {% for p in f.page_views %}<div class="stacked{% if p.backfilled %} backfilled{% endif %}" style="height:{{ p.h }}%"><div class="out" style="height:{{ p.h_out }}%"></div><div class="in" style="height:{{ p.h_in }}%"></div></div>{% endfor %}
+    </div>
+    <div class="minmax"><span>Highest {{ f.charts.page_views.highest }}</span><span>Latest {{ f.charts.page_views.latest }}</span></div>
+    <details><summary>See numbers</summary><table><tbody>
+      {% for p in f.page_views %}<tr><td>{{ p.label }}{% if p.backfilled %} (may undercount){% endif %}</td><td>{{ p.signed_in }} in · {{ p.signed_out }} out</td></tr>{% endfor %}
+    </tbody></table></details>
+  </div>
+
+  <h2>Installed app</h2>
+  <div class="card stat"><p class="muted">Opens from the home screen, {{ f.range_label }}</p><p class="num">{{ f.installed.total }}</p></div>
+  {% include "insights/_chart.html" with chart=f.charts.installed name="Opens from the home screen per day" %}
+  {% if f.counted_from %}<p class="muted intro">Counted from {{ f.counted_from|date:"j M Y" }}. iPhone installs made before {{ f.counted_from|date:"j M Y" }} aren't counted until re-added.</p>{% endif %}
+
+  <h2>Notifications</h2>
+  <div class="card lines">
+    <div><span>Devices with notifications on</span><span>{{ f.now.push_devices }}</span></div>
+    <div><span>People with Daily reminders on</span><span>{{ f.now.daily_push_people }}</span></div>
+  </div>
+{% endblock %}

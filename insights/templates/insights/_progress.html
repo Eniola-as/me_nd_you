@@ -1,0 +1,1 @@
+<div><div class="label"><span>{{ label }}</span><span>{% if rate is None %}—{% else %}{{ rate }}%{% endif %}</span></div><div class="track"><div style="width:{{ rate|default_if_none:0 }}%"></div></div></div>

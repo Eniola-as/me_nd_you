@@ -79,6 +79,71 @@ no new dependency.
 > ever counted or read for this, and we use no third-party analytics or
 > advertising trackers.
 
+## 6a. Owner decisions, 4 Dec 2026 (checkpoint plan approved)
+
+1. History is kept as plain daily totals saved by the nightly job (new
+   users, spaces created/closed, invitations created/accepted, rounds per
+   game and mode, Daily days opened/both answered). Live tables are read
+   only for "right now" figures (total users, open spaces, push).
+2. Daily Question reactions are counted when added: a dated counter, no
+   user stored.
+3. Retention bullet for "How long we keep it", approved wording:
+   > **Usage counts:** the days you used the app are kept for 35 days, and
+   > deleted when you delete your account. The totals contain nothing about
+   > you and are kept for 2 years. Cleanup runs when the app is in use, so
+   > deletion may run up to a day later when nobody is using the app.
+4. Activity days are included in "Download my data", and the Settings
+   description says so.
+5. Past totals are backfilled from kept data on the first run, marked
+   "may undercount".
+
+**Built in CP2:** game rounds are counted as they happen, like reactions
+(`rounds:<game>:<mode>`): a card game's round is its card moving on
+(`next`, Truth or Dare `choose`, Challenges `draw`); an Emoji Decoder round
+when it ends. The game history can't show when a puzzle round ends, and a
+live count survives purges. The backfill reads card games' past rounds
+from the history; past puzzle rounds aren't backfilled.
+
+**Visit sources (added 4 Dec).** A page opened with `?ref=<value>` counts a
+visit under `visits_from:<source>`: `tiktok`, `instagram`, `whatsapp`, `x`,
+anything else `other`. With no cookie or session: the landing, sign-in and
+sign-up pages carry the source on in their links and a hidden sign-up field
+as `?from=<source>` (not counted again), and a successful sign-up adds one
+to `signups_from:<source>`. A visitor who wanders off those pages loses the
+source, so sign-ups by source can undercount. Shown as "Where visitors came
+from". The §6 notice doesn't name link sources; a wording change is
+proposed to the owner before CP5.
+
+## 6b. Redesign, 4 Dec 2026 (owner's spec and answers)
+
+Four pages, each superuser-only with the same plain 404 for everyone else:
+`/insights/` (Overview), `/insights/people/`, `/insights/growth/`,
+`/insights/play/`. A 7/30-day switch (`?range=7|30`, anything else 30) that
+the tabs keep. No scripts; bars are CSS, each chart with "Highest / Latest"
+and a folded "See numbers" table. Every CP1–CP4 figure kept.
+
+New figures, as approved:
+- **From visit to playing.** Signed-out page views shown on their own line
+  (page loads, not people: no % from them). The funnel itself: Signed up
+  (accounts made in the range, still here) → Joined a space with someone
+  (in a space that has had a second member) → Played a first game (in such
+  a space where a round was played or an Emoji Decoder puzzle solved), each
+  with "% of previous". Computed live; no new data.
+- **Time to pair.** People who signed up 7 to 7 + range days ago: the share
+  first in a space with someone within 7 days, and the median wait. From
+  sign-up times and membership join times; no new timestamp. Spaces purged
+  after closing undercount it.
+- **Opens from the home screen.** The manifest starts the installed app at
+  `/?src=pwa` (`"id": "/"` unchanged, service worker cache v9); each such
+  open adds 1 to the dated counter `opens:home_screen`. No share card (there
+  is no honest denominator). iPhone installs made before the deploy aren't
+  counted until re-added; the page says so.
+- **Emoji Decoder by style.** Dated counter
+  `rounds_style:emoji_decoder:<race|team>`, added when a puzzle round ends.
+  Starts at zero, no backfill.
+- The deploy date for both new counters is recorded once by migration
+  insights 0002 (`Milestone`), and the pages show "Counted from <date>".
+
 ## 7. Build order (after Phase 3)
 
 1. Counter and activity-day models, middleware, purge of old rows; tests

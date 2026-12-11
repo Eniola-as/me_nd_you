@@ -27,6 +27,8 @@ from . import comfort, games, history
 from .cards import card_for_question, cards_for
 from .groups import room_group_name, user_group_name
 from .games import play_style
+from insights import counting as insight_counting
+
 from .models import CoupleMode, GameRoom, RoomEvent, StyleRecord
 
 
@@ -162,7 +164,9 @@ def settle(room_id):
         settled = games.get_game(room.game).settle(room.state, cards_for(room.couple, room.variant), now=now_ms(),
                                                    present=_present(room))
         if settled != room.state:
+            before = room.state
             _commit(room, _record_round(room, room.state, settled), kind="settle", actor=None)
+            insight_counting.count_round(room, "settle", before, room.state)
     return room
 
 
@@ -230,6 +234,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
         new_state = history.on_action(room, action, previous_state, new_state)
         new_state = _record_round(room, previous_state, new_state)
         _commit(room, new_state, kind=action, actor=user, payload=payload, request_id=request_id)
+        insight_counting.count_round(room, action, previous_state, new_state)
         _notify_answers(room, user, action, previous_state, new_state)
         _notify_turns(room, user, action, new_state)
     return room
