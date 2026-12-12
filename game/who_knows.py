@@ -5,6 +5,7 @@ every problem with its line number, and `load` adds it to the bank only
 when nothing is wrong. Pure functions, apart from `load`."""
 
 import re
+import unicodedata
 from collections import Counter
 
 from .audience import COUPLE_ONLY, FRIENDS_OK, FRIENDS_ONLY
@@ -97,6 +98,11 @@ def _row_problems(row, first_line_of_ref):
     return problems
 
 
+def _visible(text):
+    """The text without spaces or invisible characters (zero-width ones)."""
+    return "".join(c for c in text if not c.isspace() and unicodedata.category(c) != "Cf")
+
+
 def _option_problems(round_, options):
     if round_ not in OPTIONS_ALLOWED:
         return []
@@ -106,12 +112,14 @@ def _option_problems(round_, options):
         return [f"{round_} needs {wanted} options, not {len(options)}"]
     problems, seen = [], {}
     for number, option in enumerate(options, start=1):
-        if not option:
+        if not _visible(option):
             problems.append(f"option {number} is empty")
         elif len(option) > MAX_OPTION:
             problems.append(f"option {number} is {len(option)} characters, at most {MAX_OPTION}")
         else:
-            key = normalise(option)
+            # Emoji-only options (WK-A-080) have no letters or numbers to
+            # compare, so they're compared as written (owner, 2026-12-12).
+            key = normalise(option) or ("as written", _visible(option))
             if key in seen:
                 problems.append(f"options {seen[key]} and {number} are the same")
             else:

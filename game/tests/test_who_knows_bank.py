@@ -131,6 +131,16 @@ class CheckTests(SimpleTestCase):
                          ["line 2: options 1 and 2 are the same"])
         self.assertEqual(errors_for(row(options="Zobo |  | Water")), ["line 2: option 2 is empty"])
 
+    def test_options_with_no_letters_or_numbers_are_compared_as_written(self):
+        # WK-A-080 in the reviewer's bank (owner, 2026-12-12): four different emoji.
+        self.assertEqual(errors_for(row(options="😂 | 💀 | 😭 | 🙌")), [])
+        self.assertEqual(errors_for(row(options="😂 | Zobo | 😂")), ["line 2: options 1 and 3 are the same"])
+        self.assertEqual(errors_for(row(options="?! | Zobo | !?")), [])
+
+    def test_an_option_with_nothing_visible_is_empty(self):
+        self.assertEqual(errors_for(row(options="Zobo | ​ | Water")), ["line 2: option 2 is empty"])
+        self.assertEqual(errors_for(row(options="Zobo |   | Water")), ["line 2: option 2 is empty"])
+
     def test_a_question_that_repeats_another_is_refused(self):
         self.assertEqual(errors_for(row(), row(ref="WK-A-010", text="favourite  DRINK")),
                          ["line 3: repeats line 2 (WK-A-009)"])
