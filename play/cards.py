@@ -126,8 +126,41 @@ class EmojiCards:
         return self._card(puzzle) if puzzle else None
 
 
+class WhoKnowsCards:
+    """Who Knows Who Best's questions for one space (game.models.WhoKnowsQuestion):
+    active ones, at or below its comfort level (the bank is Sweet only), for
+    its kind of space: a friends space never gets couple_only ones."""
+
+    def __init__(self, couple, mode=None, level=None, explicit=None):
+        self.couple = couple
+        self.level = level or couple_level(couple.pk)
+
+    def _questions(self):
+        from game.models import WhoKnowsQuestion
+
+        questions = WhoKnowsQuestion.objects.filter(active=True, level__in=allowed(self.level))
+        return questions.filter(audience__in=for_space(_is_friends(self.couple)))
+
+    @staticmethod
+    def _card(question):
+        return {"key": f"w:{question.pk}", "round": question.round, "difficulty": question.difficulty,
+                "category": question.category, "text": question.text, "options": question.options}
+
+    def all(self):
+        return [self._card(question) for question in self._questions().order_by("pk")]
+
+    def get(self, key):
+        kind, _, pk = (key or "").partition(":")
+        if kind != "w" or not pk.isdigit():
+            return None
+        question = self._questions().filter(pk=pk).first()
+        return self._card(question) if question else None
+
+
 def cards_for(couple, mode, level=None, explicit=None):
     """The card source of a room of this mode."""
     from game.emoji import MODE as EMOJI
+    from game.who_knows import MODE as WHO_KNOWS
 
-    return (EmojiCards if mode == EMOJI else DatabaseCards)(couple, mode, level=level, explicit=explicit)
+    source = {EMOJI: EmojiCards, WHO_KNOWS: WhoKnowsCards}.get(mode, DatabaseCards)
+    return source(couple, mode, level=level, explicit=explicit)

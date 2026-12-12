@@ -95,6 +95,10 @@ class WhoKnowsGame:
     uses_clock = False
     default_style = ps.TEAM
     titles = wk.TITLES
+    # The scoreboard's rules (play.services records each finished round).
+    badge_names = wk.BADGE_NAMES
+    solved_count = staticmethod(wk.solved_count)
+    badges_earned = staticmethod(wk.badges_earned)
     # "How to play", for each style. A draft, for the owner's wording at CP4.
     rules = {
         ps.TEAM: [

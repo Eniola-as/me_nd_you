@@ -43,6 +43,7 @@ MODE_GAMES = {
     "spicy": "answer_reveal",
     "mixed": "mixed_turns",
     "emoji": "emoji_decoder",  # Emoji Decoder (owner, 2026-11-28).
+    "who_knows": "who_knows",  # Who Knows Who Best (docs/WHO_KNOWS_PLAN.md).
 }
 
 

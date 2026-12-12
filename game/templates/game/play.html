@@ -139,6 +139,34 @@
       body[data-game="emoji_decoder"] #emoji-panel {
         margin-top: 10px;
       }
+      /* Who Knows Who Best: the same one-screen-at-a-time page, with the
+         question on the card while it's being answered. */
+      body[data-game="who_knows"] {
+        padding-bottom: 96px;
+      }
+      body[data-game="who_knows"] #mode-title,
+      body[data-game="who_knows"] .buttons,
+      body[data-game="who_knows"] #emoji-final,
+      body[data-game="who_knows"]:not([data-emoji-screen="game"]) #flip-container,
+      body[data-game="who_knows"]:not([data-emoji-screen="game"]) #card-kind {
+        display: none;
+      }
+      body[data-game="who_knows"] .flip-container {
+        height: clamp(130px, 40vw, 180px);
+      }
+      body[data-game="who_knows"] #emoji-panel {
+        margin-top: 10px;
+      }
+      #wk-spotlight {
+        margin: 8px 0 0;
+        text-align: center;
+      }
+      #wk-game .pick-hint {
+        margin: 14px 0 6px;
+      }
+      #wk-previous {
+        margin-top: 12px;
+      }
       #emoji-top {
         width: 90%;
         max-width: 400px;
@@ -924,7 +952,7 @@
       </div>
     </section>
 
-    <section id="emoji-panel" aria-label="Emoji Decoder" hidden>
+    <section id="emoji-panel" aria-label="{% if game == "who_knows" %}Who Knows Who Best{% else %}Emoji Decoder{% endif %}" hidden>
       <p id="emoji-notice" class="answer-box" role="status" hidden></p>
       <section id="emoji-choose" class="emoji-screen" hidden>
         <h2>How do you want to play?</h2>
@@ -963,6 +991,15 @@
           <button type="button" id="emojiGiveUpBtn" class="secondary" hidden>Give up</button>
         </div>
       </section>
+      <section id="wk-game" class="emoji-screen" hidden>
+        <h3 id="wk-spotlight" hidden></h3>
+        <div id="wk-steps"></div>
+        <div class="emoji-actions">
+          <button type="button" id="wkSendBtn" class="emoji-primary" disabled>Send</button>
+        </div>
+        <p id="wk-waiting" role="status"></p>
+        <p id="wk-previous" class="answer-box" hidden></p>
+      </section>
       <section id="emoji-reveal" class="emoji-screen" role="status" hidden>
         <div class="emoji-moment">
           <p id="emoji-reveal-emoji" class="emoji-moment-emoji"></p>
@@ -998,7 +1035,7 @@
           <p id="emoji-end-news" hidden></p>
           <ul id="emoji-end-rounds" class="answer-box"></ul>
           <details id="emoji-end-details">
-            <summary>See every puzzle</summary>
+            <summary>See every {% if game == "who_knows" %}question{% else %}puzzle{% endif %}</summary>
             <ol id="emoji-results"></ol>
           </details>
         </div>
@@ -1126,6 +1163,7 @@
     <script src="{% static 'js/turn-answers.js' %}"></script>
     <script src="{% static 'js/play-style-screens.js' %}"></script>
     <script src="{% static 'js/emoji-decoder.js' %}"></script>
+    <script src="{% static 'js/who-knows.js' %}"></script>
     {% if game == "emoji_decoder" %}
       <script src="{% static 'js/sound/engine.js' %}"></script>
       <script src="{% static 'js/sound/play-style.js' %}"></script>
@@ -1149,6 +1187,9 @@
       const mixed = game === "mixed_turns";
       // Emoji Decoder: Race or Team up on the same puzzle (static/js/emoji-decoder.js).
       const decoding = game === "emoji_decoder";
+      // Who Knows Who Best: on the same screens (static/js/who-knows.js).
+      const knowing = game === "who_knows";
+      const styled = decoding || knowing; // A Race / Team up game.
 
       function csrfToken() {
         const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
@@ -1260,7 +1301,7 @@
         document.getElementById("new-kind-choice").hidden = !promptForm.promptControls(mode, newCategory.value).showKind;
       });
       document.getElementById("resetBtn").addEventListener("click", () => {
-        if (decoding) {
+        if (styled) {
           // Back to round 1 and the start screen, where the style can change.
           emojiAsk("Start over? You'll both go back to round 1 and can pick Race or Team up again.",
             () => room.act("reset"));
@@ -1331,11 +1372,19 @@
       const room = createRoomClient({
         url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}{{ space_ws }}room/${game}/${encodeURIComponent(mode)}/`,
         onState: turnBased ? renderTurns : answering ? renderAnswers : picking ? renderPicks
-          : mixed ? renderMixed : decoding ? renderEmoji : renderRoomState,
+          : mixed ? renderMixed : decoding ? renderEmoji : knowing ? renderWhoKnows : renderRoomState,
         onOpen() {
           if (decoding) emojiCues.rebase(); // Nothing that happened meanwhile plays late.
         },
         onError(error) {
+          if (pendingWk && error.requestId === pendingWk.id) {
+            if (error.reason === "stale") {
+              pendingWk.stale = true; // Sent again on the next state if it's the same question.
+              return;
+            }
+            pendingWk = null;
+            if (wkState) wkDrawSteps(wkView());
+          }
           if (pendingGuess && error.requestId === pendingGuess.id) {
             if (error.reason === "stale") {
               pendingGuess.stale = true; // Resent on the next state if it's the same puzzle.
@@ -1477,11 +1526,17 @@
         };
         emojiGuess.addEventListener("focus", () => setTimeout(keepGuessInView, 300));
         if (window.visualViewport) window.visualViewport.addEventListener("resize", keepGuessInView);
-
+      }
+      if (knowing) {
+        emojiPanel.hidden = false;
+        for (const id of ["nextBtn", "addBtn", "remaining-counter"]) emojiEl(id).hidden = true;
+      }
+      if (styled) {
         // "How to play": the first time on this device, for the style being
         // played; "?" or the ⋯ menu opens it again.
         const showHowTo = (startAfter) => {
-          const style = emojiState ? emojiState.style : "race";
+          const playing = decoding ? emojiState : wkState;
+          const style = playing ? playing.style : "race";
           for (const rules of document.querySelectorAll("#emoji-howto [data-rules]")) {
             rules.hidden = rules.dataset.rules !== style;
           }
@@ -1735,44 +1790,189 @@
           emojiEl("emojiAloneBtn").textContent = `Start without ${names.partner || "them"}`;
         }
 
-        if (view.end) {
-          const gameEnd = view.screen === "game_end";
-          emojiDraw(emojiEl("emoji-end-emoji"), gameEnd ? "🏆" : "🎉");
-          emojiEl("emoji-end-title").textContent = view.end.title;
-          emojiEl("emoji-end-winner").textContent = (gameEnd ? view.end.game : view.end.winner) || view.end.score;
-          emojiEl("emoji-end-score").textContent = view.end.score;
-          for (const [id, text] of [["emoji-end-stars", view.end.stars], ["emoji-end-best", view.end.best],
-            ["emoji-end-news", view.end.news]]) {
-            emojiEl(id).textContent = text;
-            emojiEl(id).hidden = !text;
-          }
-          emojiEl("emoji-end-best").classList.toggle("is-accent", view.end.bestAccent); // "New best round: N!"
-          emojiList("emoji-end-rounds", gameEnd ? view.end.rounds : []);
-          emojiEl("emoji-end-rounds").hidden = !gameEnd;
-          emojiList("emoji-results", view.end.results);
-          emojiEl("emoji-end-details").hidden = !view.end.results.length;
-          emojiEl("emojiEndBtn").textContent = view.end.button.label;
-          emojiEl("emojiEndBtn").dataset.action = view.end.button.action;
-          // The other ways on: links, as "Back to games" on the choice screen.
-          emojiEl("emoji-end-more").replaceChildren(...view.end.more.map((item) => {
-            const link = document.createElement("a");
-            link.className = "emoji-link";
-            link.textContent = item.label;
-            link.href = item.action === "games" ? "{{ space_url }}modes/" : "#";
-            if (item.action !== "games") {
-              link.addEventListener("click", (e) => {
-                e.preventDefault();
-                emojiEndMore(item.action);
-              });
-            }
-            return link;
-          }));
-        }
+        if (view.end) drawEnd(view);
         if (emojiConfirmKind === "alone" && state.phase !== "ready" && emojiConfirm.open) {
           emojiConfirm.close(); // They're both here now, or it started.
           emojiConfirmed = emojiConfirmKind = null;
         }
         emojiTick();
+      }
+
+      // A round's or the game's end, for either game on these screens.
+      function drawEnd(view) {
+        const gameEnd = view.screen === "game_end";
+        emojiDraw(emojiEl("emoji-end-emoji"), gameEnd ? "🏆" : "🎉");
+        emojiEl("emoji-end-title").textContent = view.end.title;
+        emojiEl("emoji-end-winner").textContent = (gameEnd ? view.end.game : view.end.winner) || view.end.score;
+        emojiEl("emoji-end-score").textContent = view.end.score;
+        for (const [id, text] of [["emoji-end-stars", view.end.stars], ["emoji-end-best", view.end.best],
+          ["emoji-end-news", view.end.news]]) {
+          emojiEl(id).textContent = text;
+          emojiEl(id).hidden = !text;
+        }
+        emojiEl("emoji-end-best").classList.toggle("is-accent", view.end.bestAccent); // "New best round: N!"
+        emojiList("emoji-end-rounds", gameEnd ? view.end.rounds : []);
+        emojiEl("emoji-end-rounds").hidden = !gameEnd;
+        emojiList("emoji-results", view.end.results);
+        emojiEl("emoji-end-details").hidden = !view.end.results.length;
+        emojiEl("emojiEndBtn").textContent = view.end.button.label;
+        emojiEl("emojiEndBtn").dataset.action = view.end.button.action;
+        // The other ways on: links, as "Back to games" on the choice screen.
+        emojiEl("emoji-end-more").replaceChildren(...view.end.more.map((item) => {
+          const link = document.createElement("a");
+          link.className = "emoji-link";
+          link.textContent = item.label;
+          link.href = item.action === "games" ? "{{ space_url }}modes/" : "#";
+          if (item.action !== "games") {
+            link.addEventListener("click", (e) => {
+              e.preventDefault();
+              emojiEndMore(item.action);
+            });
+          }
+          return link;
+        }));
+      }
+
+      // Who Knows Who Best (static/js/who-knows.js), on Emoji Decoder's screens:
+      // the choice, the reveal and the round's or game's end, and its own
+      // question screen. Taps stay on this page until Send; the server keeps
+      // them from the other player until the question's reveal.
+      const WK_SCREENS = { choose: "emoji-choose", game: "wk-game", reveal: "emoji-reveal", round_end: "emoji-end",
+        game_end: "emoji-end" };
+      const WK_ALL = ["emoji-choose", "emoji-game", "emoji-reveal", "emoji-ready", "emoji-end", "wk-game"];
+      let wkState = null;
+      let wkMessage = null;
+      let wkScreen = null;
+      let wkKey = null; // The question the taps below are for.
+      let wkPicks = {}; // This page's taps, until Send.
+      let wkFromChoice = false;
+      let pendingWk = null; // { id, card, payload, stale } until the server answers.
+
+      function wkView() {
+        return window.whoKnows.panel(wkState, wkMessage.names || {}, wkMessage.best_round, wkMessage.shelf);
+      }
+
+      function wkDrawSteps(view) {
+        const picks = view.sent ? view.picks : wkPicks;
+        const locked = view.sent || Boolean(pendingWk);
+        emojiEl("wk-steps").replaceChildren(...view.steps.map((step) => {
+          const box = document.createElement("div");
+          const hint = document.createElement("p");
+          hint.className = "pick-hint";
+          hint.textContent = step.label;
+          const row = document.createElement("div");
+          row.className = "pick-options";
+          for (const option of step.options) {
+            const button = document.createElement("button");
+            button.type = "button";
+            const pick = picks[step.name];
+            const place = view.rank && Array.isArray(pick) ? pick.indexOf(option.id) : -1;
+            button.textContent = place >= 0 ? `${place + 1}. ${option.text}` : option.text;
+            button.setAttribute("aria-pressed", String(view.rank ? place >= 0 : pick === option.id));
+            button.disabled = locked;
+            button.addEventListener("click", () => {
+              wkPicks[step.name] = view.rank ? window.whoKnows.rankTap(wkPicks[step.name] || [], option.id) : option.id;
+              wkDrawSteps(wkView());
+            });
+            row.append(button);
+          }
+          box.append(hint, row);
+          return box;
+        }));
+        const count = view.steps.length ? view.steps[0].options.length : 0;
+        const ready = window.whoKnows.payloadFor(view.steps, wkPicks, view.rank, count);
+        emojiEl("wkSendBtn").hidden = view.sent;
+        emojiEl("wkSendBtn").disabled = !ready || locked;
+      }
+
+      function wkSend(payload, key) {
+        pendingWk = { id: room.act("submit", { card: key, ...payload }), card: key, payload, stale: false };
+        if (wkState) wkDrawSteps(wkView());
+      }
+
+      emojiEl("wkSendBtn").addEventListener("click", () => {
+        if (!wkState || !wkState.current || pendingWk) return;
+        const view = wkView();
+        const payload = window.whoKnows.payloadFor(view.steps, wkPicks, view.rank, view.steps[0].options.length);
+        if (payload) wkSend(payload, wkState.current.key);
+      });
+
+      function renderWhoKnows(message) {
+        const state = message.state;
+        const previousScreen = wkScreen;
+        wkState = state;
+        wkMessage = message;
+        if (pendingWk) {
+          const same = state.phase === "answering" && state.current && state.current.key === pendingWk.card;
+          const resend = pendingWk.stale && same && !state.mine ? pendingWk : null;
+          pendingWk = null;
+          if (resend) wkSend(resend.payload, resend.card); // The other player acted at the same moment.
+        }
+        const key = state.current ? state.current.key : null;
+        if (key !== wkKey) {
+          wkKey = key;
+          wkPicks = {};
+          if (key) card.showMessage(state.current.text); // Face up: there's nothing to flip.
+        }
+        const view = wkView();
+
+        // One screen at a time.
+        wkScreen = view.screen;
+        document.body.dataset.emojiScreen = view.screen;
+        for (const id of WK_ALL) emojiEl(id).hidden = id !== WK_SCREENS[view.screen];
+        emojiEl("emoji-top").hidden = ["choose", "round_end", "game_end"].includes(view.screen);
+        if (previousScreen === "choose" && view.screen === "game" && !emojiEl("emoji-howto").open
+            && !window.playStyleScreens.seenHowTo(emojiStorage(), game)) {
+          window.emojiShowHowTo(false);
+        }
+        emojiEl("emoji-where").textContent = view.where || "Who Knows Who Best";
+        emojiEl("emoji-scores").textContent = view.scores;
+        emojiEl("emoji-best").textContent = view.best;
+        emojiEl("emoji-best").hidden = !view.best;
+        cardKind.textContent = view.question ? view.question.kind : "";
+        cardKind.hidden = !view.question;
+        emojiEl("emoji-notice").textContent = view.notice;
+        if (view.screen === "choose") wkFromChoice = true;
+        else if (previousScreen === null) wkFromChoice = false;
+        emojiEl("emoji-notice").hidden = !view.notice || view.screen === "choose" || wkFromChoice;
+
+        if (view.start) {
+          for (const input of document.querySelectorAll('input[name="emoji-style"]')) {
+            const style = view.start.styles.find((s) => s.value === input.value);
+            input.checked = Boolean(style && style.selected);
+            if (style) input.closest("label").querySelector("small").textContent = style.about;
+          }
+          emojiEl("emoji-picked").textContent = view.start.live;
+          const shelfBox = emojiEl("emoji-shelf");
+          shelfBox.replaceChildren(...view.shelf.lines.map((line) => {
+            const p = document.createElement("p");
+            p.textContent = line;
+            return p;
+          }));
+          shelfBox.classList.toggle("is-empty", view.shelf.empty);
+          shelfBox.hidden = false;
+        }
+
+        if (view.screen === "game") {
+          emojiEl("wk-spotlight").textContent = view.spotlight;
+          emojiEl("wk-spotlight").hidden = !view.spotlight;
+          wkDrawSteps(view);
+          emojiEl("wk-waiting").textContent = view.waiting;
+          emojiEl("wk-previous").textContent = view.previous;
+          emojiEl("wk-previous").hidden = !view.previous;
+        }
+
+        if (view.reveal) {
+          emojiEl("emoji-reveal-emoji").hidden = true;
+          emojiEl("emoji-reveal-title").textContent = view.spotlight || "The answers";
+          emojiEl("emoji-reveal-answer").textContent = view.reveal.title;
+          emojiList("emoji-reveal-lines", view.reveal.lines);
+          emojiEl("emoji-reveal-streak").textContent = "";
+          emojiEl("emojiNextBtn").textContent = view.reveal.next;
+          emojiEl("emojiNextBtn").disabled = false;
+        }
+        keyMoment("emoji-phase", state.phase, "reveal"); // A pulse at each reveal (phones that can).
+        if (view.end) drawEnd(view);
       }
 
       function renderRoomState({ state }) {
@@ -2232,6 +2432,7 @@
         mixed: "Mixed Mode",
         would: "Would You Rather",
         emoji: "Emoji Decoder",
+        who_knows: "Who Knows Who Best",
       };
 
       cardBack.textContent = modeMap[mode] || "Game Mode";
@@ -2240,7 +2441,7 @@
 
       // Show guide on first visit
       function showGuide() {
-        if (decoding) return; // Emoji Decoder has its own "How to play".
+        if (styled) return; // Race / Team up games have their own "How to play".
         const hasSeenGuide = localStorage.getItem("hasSeenGuide");
         if (!hasSeenGuide) {
           document.getElementById("guide-modal").showModal();

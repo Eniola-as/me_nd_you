@@ -127,13 +127,15 @@ class PageTests(TestCase):
         import re
 
         html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
-        # Every rule that hides the shared header, title, buttons or card is for this game only.
+        # Every rule that hides the shared header, title, buttons or card is for a Race / Team up
+        # game's page only: Emoji Decoder's, or Who Knows Who Best's (2026-12-12), never a shared one.
         style = "".join(re.findall(r"<style>(.*?)</style>", html, re.S))
         for rule in re.findall(r"([^{}]+)\{[^{}]*display:\s*none[^{}]*\}", style):
             for selector in rule.split(","):
                 selector = selector.strip()
                 if any(part in selector for part in ("#mode-title", ".buttons", "#flip-container", "#card-kind")):
-                    self.assertTrue(selector.startswith('body[data-game="emoji_decoder"]'), selector)
+                    self.assertTrue(selector.startswith(('body[data-game="emoji_decoder"]',
+                                                         'body[data-game="who_knows"]')), selector)
         self.assertRegex(style, r'body\[data-game="emoji_decoder"\] \{\s*padding-bottom: 96px;')  # Room for chat.
         questions = self.questions_page()
         for shared in ("Let’s Play!", 'id="mode-title"', 'id="switchBtn"', 'id="resetBtn"', 'id="nextBtn"'):

@@ -133,8 +133,8 @@ def _shelf(game, record, slot):
         "title": play_style.title_for(record.solved, titles), "solved": record.solved,
         "next": play_style.next_milestone(record.solved), "next_title": _next_title(record.solved, titles),
         "best": record.best_round or None,
-        "badges": [play_style.BADGE_NAMES[badge["key"]] for badge in record.badge_list()
-                   if badge["key"] in play_style.BADGE_NAMES],
+        "badges": [game.badge_names[badge["key"]] for badge in record.badge_list()
+                   if badge["key"] in game.badge_names],
         "race": {"you": getattr(record, f"race_wins_{slot}"), "partner": getattr(record, f"race_wins_{3 - slot}"),
                  "ties": record.race_ties} if played else None,
     }
@@ -274,9 +274,10 @@ def _record_round(room, before, after):
     results = after.get("results") or []
     titles = getattr(game, "titles", ())
     title_before = play_style.title_for(record.solved, titles)
-    record.solved += play_style.solved_count(results)
+    # Each game's own rules for what's solved and what earns a badge.
+    record.solved += game.solved_count(results)
     have = {badge["key"] for badge in record.badge_list()}
-    new_badges = sorted(play_style.badges_earned(results, getattr(game, "hardest_kind", None)) - have)
+    new_badges = sorted(game.badges_earned(results) - have)
     record.badges = [*record.badge_list(), *({"key": key, "earned_at": now.isoformat()} for key in new_badges)]
     marks = {}
     if after["style"] == play_style.TEAM and play_style.is_new_best(after["team"], record.best_round):

@@ -169,6 +169,14 @@ questions) were turned down.
   still sees it, and every question is in the round summary.
 - **"How to play" text** is a draft in the game module, for your wording at
   CP4.
+- **Screens (CP4):** the game plays on Emoji Decoder's screens (the style
+  choice with its shelf, the top bar, How to play, the ⋯ menu, the reveal
+  and the round's and game's end), with one new screen for the question:
+  the question on the card, "This one's about …" for spotlight questions,
+  the options as Would You Rather's buttons, and Send. Rank It is four taps
+  in order (a second tap takes one out). No sounds or confetti in v1. The
+  game picker tile reads "Who Knows Who Best · How well do you know each
+  other?". All wording on these screens is a draft for your approval.
 
 ## 4. Scoreboard
 

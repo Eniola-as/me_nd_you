@@ -1,0 +1,149 @@
+// Who Knows Who Best (docs/WHO_KNOWS_PLAN.md), in Race or Team up. The server
+// decides everything (play.games.who_knows): this only turns the state it
+// sends into what the page shows, and builds a submission from taps. The
+// other player's picks arrive only at a question's reveal. The screens every
+// Race / Team up game shares come from play-style-screens.js; this adds the
+// question screen, the reveal and this game's words.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.whoKnows = factory();
+  }
+})(typeof self !== "undefined" ? self : this, function () {
+  const screens = typeof module === "object" && module.exports
+    ? require("./play-style-screens.js") : self.playStyleScreens;
+  const DIFFICULTY = { easy: "Easy", medium: "Medium", hard: "Hard" };
+  const STYLES = screens.STYLES;
+  // The start screen's cards, in this game's words.
+  const ABOUT = {
+    race: "Play against each other. A right guess scores for whoever guessed.",
+    team: "Play together. Every right guess adds up. Beat your best round.",
+  };
+  const NOUN = ["question", "questions"];
+
+  function plural(n, one, many) {
+    return `${n} ${n === 1 ? one : many}`;
+  }
+
+  function label(options, id) {
+    const option = (options || []).find((o) => o.id === id);
+    return option ? option.text : "";
+  }
+
+  function orderLine(options, order) {
+    return (order || []).map((id, i) => `${i + 1}. ${label(options, id)}`).join(" ");
+  }
+
+  function pointsLine(o, partner, team) {
+    return team ? `Team +${o.team_points}` : `You +${o.my_points} · ${partner} +${o.partner_points}`;
+  }
+
+  // What to tap on the question screen: one step for a spotlight question,
+  // two (yours, then your guess of theirs) when you both answer.
+  function stepsFor(state, partner) {
+    const c = state.current;
+    const options = c.options;
+    if (state.round_type === "about") {
+      return c.role === "subject" ? [{ name: "answer", label: `Your answer. ${partner} guesses it.`, options }]
+        : [{ name: "guess", label: `What would ${partner} pick?`, options }];
+    }
+    if (state.round_type === "rank") {
+      return [{ name: "order", label: "Your order: tap them 1st to 4th", options },
+        { name: "prediction", label: `${partner}'s order, as you think: tap them 1st to 4th`, options }];
+    }
+    return [{ name: "answer", label: "Your answer", options },
+      { name: "prediction", label: `What would ${partner} pick?`, options }];
+  }
+
+  function revealLines(o, partner, team) {
+    const options = o.options;
+    if (o.round === "about") {
+      const subject = o.subject === "you" ? "You" : partner;
+      const guesser = o.subject === "you" ? partner : "You";
+      const scored = o.subject === "you" ? o.partner_points : o.my_points;
+      return [`${subject}: ${label(options, o.answer)}`, `${guesser} guessed: ${label(options, o.guess)}`,
+        o.right ? `${guesser} got it: ${team ? "team " : ""}+${scored}` : "Not this time."];
+    }
+    if (o.round === "rank") {
+      return [
+        `You: ${orderLine(options, o.my_order)}`,
+        `${partner}: ${orderLine(options, o.partner_order)}`,
+        `You guessed ${partner}: ${orderLine(options, o.my_prediction)}${o.my_exact ? " · Spot on!" : ""}`,
+        `${partner} guessed you: ${orderLine(options, o.partner_prediction)}${o.partner_exact ? " · Spot on!" : ""}`,
+        pointsLine(o, partner, team),
+      ];
+    }
+    return [
+      `You: ${label(options, o.my_answer)} · ${partner} guessed: ${label(options, o.partner_prediction)}`,
+      `${partner}: ${label(options, o.partner_answer)} · You guessed: ${label(options, o.my_prediction)}`,
+      pointsLine(o, partner, team),
+    ];
+  }
+
+  // What the page shows for one state. `names`: {partner}; `best`: the
+  // space's best Team up round (or null); `shelf`: the start screen's shelf.
+  function panel(state, names = {}, best = null, shelf = null) {
+    const partner = names.partner || "Your partner";
+    const team = state.style === "team";
+    const view = {
+      screen: screens.screenFor(state), team, notice: "", start: null, shelf: null, where: "", scores: "",
+      best: "", bar: "", question: null, spotlight: "", steps: [], rank: false, sent: false, picks: null,
+      waiting: "", previous: "", reveal: null, end: null,
+    };
+    if (state.style_notice) view.notice = `${partner} switched to ${STYLES[state.style_notice.style].label}.`;
+    if (state.phase === "choosing") {
+      view.start = screens.choiceView(state, names, ABOUT);
+      view.shelf = screens.shelfView(shelf, names, NOUN);
+      return view;
+    }
+    view.where = `Round ${state.round} of ${state.rounds} · ${state.round_name} · ${state.number}/${state.total}`;
+    view.scores = team ? `Team ${state.team_score}` : `You ${state.my_score} · ${partner} ${state.partner_score}`;
+    view.best = team && best ? `Best ${best}` : "";
+    view.bar = `${view.where} · ${view.scores}${view.best ? ` · ${view.best}` : ""}`;
+    if (state.phase === "round_over") {
+      view.end = screens.endView(state, names, best, shelf);
+      view.end.results = (state.results || []).map((r) => (team ? `${r.text} ${r.team_points ? `+${r.team_points}` : "–"}`
+        : `${r.text} you +${r.my_points} · ${partner} +${r.partner_points}`));
+      return view;
+    }
+    const c = state.current;
+    if (!c) return view;
+    view.question = { text: c.text,
+      kind: [c.category, DIFFICULTY[c.difficulty] || c.difficulty, plural(c.points, "point", "points")].join(" · ") };
+    if (c.subject) view.spotlight = c.subject === "you" ? "This one's about you" : `This one's about ${partner}`;
+    if (state.phase === "reveal") {
+      const o = state.outcome || {};
+      view.reveal = { title: o.text || c.text, lines: revealLines(o, partner, team), next: "Next" };
+      return view;
+    }
+    view.steps = stepsFor(state, partner);
+    view.rank = state.round_type === "rank";
+    view.sent = Boolean(state.mine);
+    view.picks = state.mine ? { ...state.mine } : null;
+    view.waiting = state.mine ? `Sent. Waiting for ${partner}…` : state.partner_done ? `${partner} has answered.` : "";
+    const p = state.previous;
+    if (p) view.previous = `Last one: ${p.text} · ${pointsLine(p, partner, team)}`;
+    return view;
+  }
+
+  // Rank It: each tap adds an item to the end of the order; tapping one
+  // already in it takes it out.
+  function rankTap(order, id) {
+    return order.includes(id) ? order.filter((x) => x !== id) : [...order, id];
+  }
+
+  // The submission, once every step has its pick (all `count` items ranked
+  // in Rank It); otherwise null and nothing is sent.
+  function payloadFor(steps, picks, rank, count = 4) {
+    const payload = {};
+    for (const step of steps) {
+      const pick = picks[step.name];
+      if (rank ? !(Array.isArray(pick) && pick.length === count) : typeof pick !== "number") return null;
+      payload[step.name] = rank ? [...pick] : pick;
+    }
+    return payload;
+  }
+
+  return { panel, rankTap, payloadFor, STYLES };
+});

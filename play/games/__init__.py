@@ -818,9 +818,11 @@ class MixedGame(DoneFlow, QuestionsGame):
 
 
 from .emoji_decoder import EmojiDecoderGame  # noqa: E402 (it uses the helpers above)
+from .who_knows import WhoKnowsGame  # noqa: E402
 
 GAMES = {game.key: game for game in (QuestionsGame(), AnswerRevealGame(), PickRevealGame(), TruthOrDareGame(),
-                                     ChallengeTurnsGame(), MixedGame(), EmojiDecoderGame())}
+                                     ChallengeTurnsGame(), MixedGame(), EmojiDecoderGame(),
+                                     WhoKnowsGame())}
 
 
 def get_game(key):

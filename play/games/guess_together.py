@@ -51,6 +51,15 @@ class GuessTogetherGame:
     default_style = ps.RACE
     tries = {ps.RACE: 3, ps.TEAM: 5}
 
+    # The scoreboard's rules (play.services records each finished round).
+    badge_names = ps.BADGE_NAMES
+
+    def solved_count(self, results):
+        return ps.solved_count(results)
+
+    def badges_earned(self, results):
+        return ps.badges_earned(results, getattr(self, "hardest_kind", None))
+
     # What each game supplies.
     def pick_round(self, cards, number, used, rng):
         """(this round's item keys in play order, the updated "used" list)."""

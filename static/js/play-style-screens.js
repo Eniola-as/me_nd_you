@@ -151,13 +151,14 @@
 
   // The trophy shelf on the start screen: compact, this space only. Nothing
   // in it ever goes down; one quiet line until there's something on it.
-  function shelfView(shelf, names = {}) {
+  // `noun`: what the game calls what's solved (Emoji Decoder: puzzles).
+  function shelfView(shelf, names = {}, noun = ["puzzle", "puzzles"]) {
     const partner = names.partner || "Your partner";
     const s = shelf || {};
     if (!s.solved && !s.best && !(s.badges || []).length && !s.race) {
       return { empty: true, lines: ["Your shelf fills up as you play."] };
     }
-    const solved = `${s.solved} ${s.solved === 1 ? "puzzle" : "puzzles"} solved`;
+    const solved = `${s.solved} ${s.solved === 1 ? noun[0] : noun[1]} solved`;
     const lines = [s.title ? `🏆 ${s.title} · ${solved}` : solved];
     // The next title, until the top one is reached (owner, 2026-12-03).
     if (s.next && s.next_title) lines.push(`Next title: ${s.next_title} at ${s.next} (${s.next - s.solved} to go)`);

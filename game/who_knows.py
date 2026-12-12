@@ -11,6 +11,9 @@ from collections import Counter
 from .audience import COUPLE_ONLY, FRIENDS_OK, FRIENDS_ONLY
 from .emoji import EASY, HARD, MEDIUM, normalise
 
+MODE = "who_knows"  # A play mode of its own: no custom prompts.
+LABEL = "Who Knows Who Best"
+
 ABOUT, PREDICT, RANK = "about", "predict", "rank"
 ROUNDS = [(ABOUT, "About me"), (PREDICT, "Predict My Answer"), (RANK, "Rank It")]  # Played in this order.
 ROUND_KEYS = [key for key, _ in ROUNDS]
