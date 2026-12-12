@@ -54,6 +54,7 @@
   <p class="links"><button type="button" class="link-button" id="tour-replay" style="min-height: 44px">How Me &amp; You works</button></p>
 {% endblock %}
 {% block after_card %}
+  {% include "accounts/_install_nudge.html" %}
   {% include "chat/_widget.html" with load_socket=True where="space" %}
   {% include "couples/_tour.html" %}
 {% endblock %}

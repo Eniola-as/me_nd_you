@@ -32,7 +32,10 @@
         width: 100%;
         min-width: 0;
         min-height: 100vh;
-        padding: 24px 12px;
+        min-height: 100dvh;
+        /* Clear of the notch and home bar when installed (viewport-fit=cover). */
+        padding: calc(24px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px))
+          calc(24px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
         font-family: "Outfit", sans-serif;
         background: #0d0d0d;
         color: #fff;
@@ -101,9 +104,11 @@
         border-radius: 12px;
         cursor: pointer;
       }
-      button:hover,
-      .button:hover {
-        background: var(--accent-hover);
+      @media (hover: hover) and (pointer: fine) {
+        button:hover,
+        .button:hover {
+          background: var(--accent-hover);
+        }
       }
       .secondary {
         background: rgba(255, 255, 255, 0.05);
@@ -175,9 +180,11 @@
         font-size: 13px;
         text-decoration: underline;
       }
-      .link-button:hover {
-        background: none;
-        color: var(--accent-hover);
+      @media (hover: hover) and (pointer: fine) {
+        .link-button:hover {
+          background: none;
+          color: var(--accent-hover);
+        }
       }
       /* Small-looking controls still get a finger-sized (44px) tap area. */
       .banner .link-button {
@@ -301,9 +308,11 @@
         background: none;
         color: #aaa;
       }
-      .password-field .password-toggle:hover {
-        background: rgba(255, 255, 255, 0.06);
-        color: #fff;
+      @media (hover: hover) and (pointer: fine) {
+        .password-field .password-toggle:hover {
+          background: rgba(255, 255, 255, 0.06);
+          color: #fff;
+        }
       }
       .password-field .password-toggle:focus-visible {
         outline: 2px solid var(--accent);

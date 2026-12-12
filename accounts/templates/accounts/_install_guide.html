@@ -1,9 +1,11 @@
 {% load static %}
 {% comment %}
   How to add Me & You to the home screen: on the landing, sign-in and
-  sign-up pages. Hidden once the app is opened from the home screen (CSS
-  display-mode, and static/js/install-guide.js for iOS Safari). Where the
-  browser offers its own install prompt, the "Install App" button shows it.
+  sign-up pages. static/js/install-guide.js shows only the steps for the
+  visitor's device (all of them if scripts are off), and hides the guide
+  once the app is opened from the home screen (CSS display-mode covers the
+  rest). Inside TikTok, Instagram and other apps' browsers nothing can
+  install, so the guide asks people to open the page in Chrome or Safari.
 {% endcomment %}
 <style>
   .install-guide {
@@ -50,6 +52,33 @@
   .install-guide .nowrap {
     white-space: nowrap;
   }
+  .install-guide [hidden] {
+    display: none !important;
+  }
+  .install-guide .install-steps.is-pointed {
+    border-radius: 10px;
+    outline: 2px solid #ff4c61;
+    outline-offset: 6px;
+  }
+  .install-guide .install-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .install-guide .install-actions a {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    background: #ff4c61;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+  }
   .install-guide #installBtn {
     display: none;
     margin-top: 14px;
@@ -69,14 +98,32 @@
 </style>
 <aside class="install-guide" aria-labelledby="install-guide-title">
   <h2 id="install-guide-title">Add Me &amp; You to your home screen</h2>
-  <p>Optional: install it for quicker access, like an app.</p>
+
+  <div data-for="inapp-android inapp-ios" hidden>
+    <p>You're in <span data-app-name>this app</span>'s browser, and apps can't be installed from here.
+      Open Me &amp; You in your phone's browser first.</p>
+    <div class="install-actions">
+      <a data-for="inapp-android" data-open-chrome href="#" hidden>Open in Chrome</a>
+      <button type="button" class="secondary" data-copy-link>Copy link</button>
+    </div>
+    <ol class="install-steps" data-for="inapp-ios" hidden>
+      <li>Tap <strong>•••</strong> or the <strong>Share</strong> button at the top or bottom of the screen.</li>
+      <li>Choose <strong>Open in browser</strong> or <strong>Open in Safari</strong>.
+        No such option? Tap <strong>Copy link</strong> and paste it into Safari.</li>
+      <li>Then add it to your home screen from Safari.</li>
+    </ol>
+  </div>
+
+  <p data-for="ios android other">Optional: install it for quicker access, like an app. It opens full screen, with no browser bars.</p>
   <ol>
-    <li><strong>iPhone or iPad:</strong> In Safari, tap the Share
+    <li class="install-steps" data-for="ios"><strong>iPhone or iPad:</strong> In Safari, tap the Share
       <span class="nowrap">button <svg class="share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5V3M8 7l4-4 4 4" /><path d="M8.5 10H6.5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2" /></svg>,</span>
-      then <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
-    <li><strong>Android:</strong> in Chrome, tap <strong>⋮</strong> (the three-dot menu), choose
+      then <strong>Add to Home Screen</strong>, then <strong>Add</strong>. In Chrome on iPhone, the Share button
+      is next to the address bar.</li>
+    <li class="install-steps" data-for="android"><strong>Android:</strong> tap <strong>Install App</strong> below.
+      If nothing opens, tap <strong>⋮</strong> (the three-dot menu) in Chrome, choose
       <strong>Install app</strong> or <strong>Add to Home screen</strong>, then confirm.</li>
-    <li><strong>Computer:</strong> use your browser's <strong>Install</strong> icon or menu option, if available.</li>
+    <li class="install-steps" data-for="other"><strong>Computer:</strong> use your browser's <strong>Install</strong> icon or menu option, if available.</li>
   </ol>
   <button id="installBtn" type="button">Install App</button>
 </aside>

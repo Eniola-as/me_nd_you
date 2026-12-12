@@ -30,9 +30,11 @@
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
     cursor: pointer;
   }
-  #chat-fab:hover {
-    background: #ff6e7c;
-    color: #fff;
+  @media (hover: hover) and (pointer: fine) {
+    #chat-fab:hover {
+      background: #ff6e7c;
+      color: #fff;
+    }
   }
   #chat-fab:focus-visible {
     outline: 3px solid #fff;
@@ -138,9 +140,11 @@
     font-size: 13px;
     cursor: pointer;
   }
-  #chat-panel button:hover {
-    background: rgba(255, 255, 255, 0.14);
-    color: #fff;
+  @media (hover: hover) and (pointer: fine) {
+    #chat-panel button:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
   }
   #chat-panel #chat-close {
     min-width: 44px;
@@ -153,6 +157,7 @@
   #chat-list {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain; /* reaching the end doesn't scroll the page behind */
     padding: 10px 12px;
   }
   #chat-older {
@@ -268,7 +273,7 @@
     min-height: 24px;
     padding: 0 4px;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     #chat-messages li:hover .reply-arrow {
       visibility: visible;
     }

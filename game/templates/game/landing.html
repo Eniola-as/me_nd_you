@@ -48,7 +48,8 @@
         min-height: 100vh;
         min-height: 100dvh;
         margin: 0;
-        padding: 0;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
       }
 
       body {
@@ -116,9 +117,11 @@
         box-sizing: border-box;
       }
 
-      button:hover,
-      .button:hover {
-        background: #ff6e7c;
+      @media (hover: hover) and (pointer: fine) {
+        button:hover,
+        .button:hover {
+          background: #ff6e7c;
+        }
       }
 
       .button {
@@ -142,8 +145,10 @@
         color: #ff4c61;
       }
 
-      .button.secondary:hover {
-        background: rgba(255, 76, 97, 0.12);
+      @media (hover: hover) and (pointer: fine) {
+        .button.secondary:hover {
+          background: rgba(255, 76, 97, 0.12);
+        }
       }
 
       .tagline {

@@ -34,6 +34,8 @@
         setFlipped(true);
         if (status) status.textContent = "New question ready. Tap the card to reveal it.";
       }, 300);
+      // Counts towards the "add to home screen" card (install-guide.js).
+      if (root && typeof root.dispatchEvent === "function") root.dispatchEvent(new root.Event("meyou:card"));
     }
 
     function showMessage(text) {

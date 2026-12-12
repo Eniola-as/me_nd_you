@@ -1,0 +1,95 @@
+{% load static %}
+{% comment %}
+  A small "add to your home screen" card on the play and space pages
+  (owner, 2026-12-12). static/js/install-guide.js shows it after 5 cards or
+  one finished round (play.html and card.js send meyou:card and
+  meyou:round-end), never once installed, again a week after "Not now", and
+  never after the third "Not now". It sits above the chat button.
+{% endcomment %}
+<style>
+  .install-nudge {
+    position: fixed;
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    z-index: 999;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 14px 14px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    background: rgba(30, 30, 30, 0.96);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    color: #ddd;
+    font-family: "Outfit", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: left;
+  }
+  .install-nudge[hidden],
+  .install-nudge [hidden] {
+    display: none !important;
+  }
+  .install-nudge strong {
+    color: #fff;
+  }
+  .install-nudge p {
+    margin: 0;
+  }
+  .install-nudge .share-icon {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    vertical-align: -0.25em;
+    color: #ff4c61;
+  }
+  .install-nudge .nudge-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .install-nudge .nudge-actions > * {
+    flex: 1 1 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #ff4c61;
+    border-radius: 12px;
+    background: #ff4c61;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .install-nudge .nudge-actions [data-not-now] {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: transparent;
+    color: #ccc;
+    font-weight: 500;
+  }
+  @media (display-mode: standalone) {
+    .install-nudge { display: none !important; }
+  }
+</style>
+<aside class="install-nudge" role="region" aria-label="Add Me &amp; You to your home screen" hidden>
+  <p data-for="android other"><strong>Keep Me &amp; You on your home screen.</strong> It opens full screen, like an app, so
+    your next game is one tap away.</p>
+  <p data-for="android" data-no-prompt hidden>No Install button? Tap <strong>⋮</strong> in Chrome, then <strong>Install app</strong>.</p>
+  <p data-for="ios" hidden><strong>Keep Me &amp; You on your home screen.</strong> Tap the Share
+    button <svg class="share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5V3M8 7l4-4 4 4" /><path d="M8.5 10H6.5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2" /></svg>,
+    then <strong>Add to Home Screen</strong>.</p>
+  <p data-for="inapp-android inapp-ios" hidden><strong>Want Me &amp; You on your home screen?</strong> Open it in
+    your phone's browser first: <span data-app-name>this app</span>'s browser can't install apps.</p>
+  <div class="nudge-actions">
+    <button type="button" data-install hidden>Install</button>
+    <a data-for="inapp-android" data-open-chrome href="#" hidden>Open in Chrome</a>
+    <button type="button" data-for="inapp-ios" data-copy-link hidden>Copy link</button>
+    <button type="button" data-not-now>Not now</button>
+  </div>
+</aside>
+<script src="{% static 'js/install-guide.js' %}" defer></script>

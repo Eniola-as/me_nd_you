@@ -3,7 +3,7 @@
   <head>
     {% load static %}
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Me & You - Game Modes</title>
@@ -37,7 +37,8 @@
         margin: 0;
         width: 100%;
         min-width: 0;
-        padding: 40px 20px;
+        padding: calc(40px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px))
+          calc(40px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px));
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -74,7 +75,7 @@
       }
 
       /* Hover only with a mouse: on touch screens it sticks after a tap. */
-      @media (hover: hover) {
+      @media (hover: hover) and (pointer: fine) {
         .mode-card:hover {
           transform: translateY(-4px);
           background: rgba(255, 76, 97, 0.15);
@@ -113,7 +114,8 @@
 
       @media (max-width: 480px) {
         body {
-          padding: 28px 16px;
+          padding: calc(28px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+            calc(28px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
         }
         h2 {
           margin-bottom: 24px;

@@ -28,6 +28,40 @@
       transform: none;
     }
   }
+  /* Mobile-native baseline (2026-12-12). No grey flash on any tap; no
+     font inflation in landscape; taps fire at once (no double-tap-zoom
+     wait); holding a button doesn't select its label or pop the copy
+     menu; and on touch screens no text box is under 16px, which is what
+     makes iPhones zoom into a field. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  button,
+  a,
+  label,
+  summary,
+  [role="button"],
+  .mode-card,
+  .flip-container {
+    touch-action: manipulation;
+  }
+  button,
+  .button,
+  [role="button"],
+  .mode-card {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    select {
+      font-size: max(16px, 1em);
+    }
+  }
 </style>
 {# Not deferred: page scripts use window.meYouFeedback as they run. #}
 <script src="{% static 'js/feedback.js' %}"></script>

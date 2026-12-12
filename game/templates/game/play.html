@@ -4,7 +4,7 @@
     {% load static %}
     <meta charset="UTF-8" />
     <title>Let's Play – 3D Flip Card Edition</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
@@ -37,11 +37,13 @@
         margin: 0;
         width: 100%;
         min-width: 0;
-        padding: 20px;
+        padding: calc(20px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px))
+          calc(20px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px));
         font-family: "Outfit", sans-serif;
         background: var(--bg);
         color: white;
         min-height: 100vh;
+        min-height: 100dvh;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -573,7 +575,7 @@
       /* Only with a mouse: on touch screens :hover sticks after a tap, so
          a tapped button would stay pink and look picked. Never the flip
          card: it keeps its own look. */
-      @media (hover: hover) {
+      @media (hover: hover) and (pointer: fine) {
         button:not(:disabled):not(.flip-container):hover {
           background: var(--accent-hover);
           color: #222;
@@ -1896,6 +1898,7 @@
 
       // A round's or the game's end, for either game on these screens.
       function drawEnd(view) {
+        window.dispatchEvent(new Event("meyou:round-end")); // For the home-screen card.
         const gameEnd = view.screen === "game_end";
         emojiDraw(emojiEl("emoji-end-emoji"), gameEnd ? "🏆" : "🎉");
         emojiEl("emoji-end-title").textContent = view.end.title;
@@ -2641,6 +2644,7 @@
       });
     </script>
     {% include "accounts/_pwa.html" %}
+    {% include "accounts/_install_nudge.html" %}
     {% include "chat/_widget.html" with where="play" %}
   </body>
 </html>
