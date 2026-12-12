@@ -293,6 +293,29 @@ More rules:
   showed until that game ends, and then it goes.
 - Nothing from one space ever appears in another.
 
+**As built (CP6, 12 Dec).**
+- The switch is `Membership.daily_in_quiz` (couples 0014), set from the
+  space's Settings under "Save our answers", and shown only while saving is
+  on for both. Settings text (a draft for your wording): "Who Knows Who Best
+  can ask <name> about your own saved Daily Question answers: only in this
+  space, and only answers you've both already seen. Short answers only (3
+  to 60 characters), used exactly as you wrote them. Turning it off takes
+  them out of the game at once." "Download my data" has your choice.
+- Eligibility is checked again when each question's turn comes
+  (`play.who_knows_daily`), so a deleted answer, or saving or the switch
+  turned off, is skipped even in a round already picked. Only Sweet Daily
+  Question cards are used: never Questions cards, never explicit ones.
+- The question shows "Daily Question · 3 Nov · 2 points" above the card.
+  The guesser types (at most 100 characters); the person it's about sees
+  "<name> is guessing what you answered." A guess that matches after
+  normalising is settled at once. Otherwise both see the answer and the
+  guess, the person it's about is asked "Did <name> get it?" (Got it /
+  Not quite), and the other sees "Waiting for <name> to say if you got
+  it…". No Next until it's settled.
+- The copy of the answer is in the game only while its question is played
+  and its round's results are shown; switching games drops it (and an
+  unsettled guess), and it's read again on return.
+
 ## 7. Checkpoints, migrations, notice, tests
 
 Each checkpoint follows the usual rules: TDD, the full gate, one commit, a

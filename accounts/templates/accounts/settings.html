@@ -74,6 +74,22 @@
           {% endif %}
         </form>
         <a class="button" href="{{ space_url }}answers/">See saved answers</a>
+        {% if daily_in_quiz %}
+          <h3 id="daily-in-quiz">Use my saved Daily answers in Who Knows Who Best</h3>
+          <p>Who Knows Who Best can ask {{ partner_name }} about your own saved Daily Question answers: only in this
+            space, and only answers you've both already seen. Short answers only (3 to 60 characters), used exactly as
+            you wrote them. Turning it off takes them out of the game at once.</p>
+          <p>You: {{ daily_in_quiz.mine|yesno:"on,off" }} · {{ partner_name }}: {{ daily_in_quiz.partner|yesno:"on,off" }}</p>
+          <form method="post" action="{{ space_url }}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ space_url }}settings/" />
+            {% if daily_in_quiz.mine %}
+              <button type="submit" name="action" value="daily_in_quiz_off" class="secondary">Turn off</button>
+            {% else %}
+              <button type="submit" name="action" value="daily_in_quiz_on" class="secondary">Turn on</button>
+            {% endif %}
+          </form>
+        {% endif %}
       {% endif %}
       {% if review_questions %}
         <h3 id="review">Review your custom questions</h3>
@@ -205,7 +221,7 @@
       the consents you gave, your notifications (what happened and when, never what anyone wrote), the devices you
       turned them on for, when Daily Question notifications were sent to you (kept a week), and the days you used the app (kept 35 days). And,
       for each of your spaces: its kind, the time zone its day follows, when you joined, last opened it and were last seen, your settings (comfort
-      level{% if space.kind != "friends" %}, your explicit questions choice{% endif %} and your "Save our answers" choice), how far you've read the chat, its custom questions (the other
+      level{% if space.kind != "friends" %}, your explicit questions choice{% endif %}, your "Save our answers" choice and your "Use my saved Daily answers in Who Knows Who Best" choice), how far you've read the chat, its custom questions (the other
       person's only up to the level you play at), your game progress as you see it, your saved answers, your Daily Question answers (the other person's once you've both answered) and the days you both answered it, and your own
       chat messages and reactions. A space that has closed is included until it's deleted, 30 days after closing.
       Up to 3 downloads an hour.</p>

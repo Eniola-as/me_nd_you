@@ -129,7 +129,9 @@ class EmojiCards:
 class WhoKnowsCards:
     """Who Knows Who Best's questions for one space (game.models.WhoKnowsQuestion):
     active ones, at or below its comfort level (the bank is Sweet only), for
-    its kind of space: a friends space never gets couple_only ones."""
+    its kind of space: a friends space never gets couple_only ones. Plus
+    the saved Daily answers that may be questions about their authors
+    (play.who_knows_daily), checked again each time."""
 
     def __init__(self, couple, mode=None, level=None, explicit=None):
         self.couple = couple
@@ -147,10 +149,17 @@ class WhoKnowsCards:
                 "category": question.category, "text": question.text, "options": question.options}
 
     def all(self):
-        return [self._card(question) for question in self._questions().order_by("pk")]
+        from . import who_knows_daily
+
+        return [*(self._card(question) for question in self._questions().order_by("pk")),
+                *who_knows_daily.cards(self.couple)]
 
     def get(self, key):
+        from . import who_knows_daily
+
         kind, _, pk = (key or "").partition(":")
+        if kind == who_knows_daily.KEY:
+            return who_knows_daily.card(self.couple, key)
         if kind != "w" or not pk.isdigit():
             return None
         question = self._questions().filter(pk=pk).first()

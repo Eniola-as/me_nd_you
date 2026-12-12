@@ -40,6 +40,9 @@
   function stepsFor(state, partner) {
     const c = state.current;
     const options = c.options;
+    if (c.daily) { // A saved Daily answer: the other types a guess; the person it's about waits.
+      return c.role === "subject" ? [] : [{ name: "text", kind: "text", label: `What did ${partner} answer?`, options: [] }];
+    }
     if (state.round_type === "about") {
       return c.role === "subject" ? [{ name: "answer", label: `Your answer. ${partner} guesses it.`, options }]
         : [{ name: "guess", label: `What would ${partner} pick?`, options }];
@@ -50,6 +53,14 @@
     }
     return [{ name: "answer", label: "Your answer", options },
       { name: "prediction", label: `What would ${partner} pick?`, options }];
+  }
+
+  // A Daily-answer question's card: the saved answer, then the typed guess
+  // in quotes. `right` is null while the person it's about hasn't said.
+  function typedCard(subject, answer, guess, right, partner) {
+    const you = subject === "you";
+    return { heading: `${you ? "Your" : `${partner}'s`} answer`, rows: [{ text: answer || "" }],
+      note: `${you ? `${partner} guessed` : "You guessed"} “${guess || ""}”`, right };
   }
 
   // The reveal as cards, one per person: whose answer (or order) it is,
@@ -63,6 +74,7 @@
       heading: `${whose(subject)} answer`, rows: [{ text: label(options, answer) }],
       note: `${guessed(subject)} ${label(options, guess)}`, right: Boolean(right),
     });
+    if (o.daily) return [typedCard(o.subject, o.answer_text, o.guess_text, Boolean(o.right), partner)];
     if (o.round === "about") return [pick(o.subject, o.answer, o.guess, o.right)];
     if (o.round === "predict") {
       return [pick("partner", o.partner_answer, o.my_prediction, o.my_right),
@@ -91,7 +103,7 @@
     const view = {
       screen: screens.screenFor(state), team, notice: "", start: null, shelf: null, where: "", scores: "",
       best: "", bar: "", question: null, spotlight: "", steps: [], rank: false, sent: false, picks: null,
-      waiting: "", previous: "", reveal: null, end: null,
+      waiting: "", previous: "", reveal: null, end: null, judge: null,
     };
     if (state.style_notice) view.notice = `${partner} switched to ${STYLES[state.style_notice.style].label}.`;
     if (state.phase === "choosing") {
@@ -112,8 +124,17 @@
     const c = state.current;
     if (!c) return view;
     view.question = { text: c.text,
-      kind: [c.category, DIFFICULTY[c.difficulty] || c.difficulty, plural(c.points, "point", "points")].join(" · ") };
+      kind: [c.category, c.daily ? c.date : DIFFICULTY[c.difficulty] || c.difficulty,
+        plural(c.points, "point", "points")].join(" · ") };
     if (c.subject) view.spotlight = c.subject === "you" ? "This one's about you" : `This one's about ${partner}`;
+    if (state.phase === "judging") { // Shown as the reveal, waiting for Got it or Not quite.
+      const j = state.judging || {};
+      view.screen = "reveal";
+      view.reveal = { title: c.text, cards: [typedCard(c.subject, j.answer_text, j.guess_text, null, partner)],
+        total: "", next: null, waiting: j.can_judge ? "" : `Waiting for ${partner} to say if you got it…` };
+      if (j.can_judge) view.judge = { ask: `Did ${partner} get it?`, yes: "Got it", no: "Not quite" };
+      return view;
+    }
     if (state.phase === "reveal") {
       const o = state.outcome || {};
       view.reveal = { title: o.text || c.text, cards: revealCards(o, partner), total: pointsLine(o, partner, team),
@@ -125,6 +146,7 @@
     view.sent = Boolean(state.mine);
     view.picks = state.mine ? { ...state.mine } : null;
     view.waiting = state.mine ? `Sent. Waiting for ${partner}…` : state.partner_done ? `${partner} has answered.` : "";
+    if (c.daily && c.role === "subject") view.waiting = `${partner} is guessing what you answered.`;
     const p = state.previous;
     if (p) view.previous = `Last one: ${p.text} · ${pointsLine(p, partner, team)}`;
     return view;
@@ -142,6 +164,11 @@
     const payload = {};
     for (const step of steps) {
       const pick = picks[step.name];
+      if (step.kind === "text") {
+        if (typeof pick !== "string" || !pick.trim()) return null;
+        payload[step.name] = pick.trim();
+        continue;
+      }
       if (rank ? !(Array.isArray(pick) && pick.length === count) : typeof pick !== "number") return null;
       payload[step.name] = rank ? [...pick] : pick;
     }

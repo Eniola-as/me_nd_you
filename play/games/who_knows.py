@@ -20,7 +20,18 @@ Nothing a player sends is in what the other is sent until the question's
 reveal, and a question is scored once, when its last submission comes in:
 a second submission from the same player is refused, not counted. Answers
 and guesses are kept in the state only until the game moves past them
-(the next round, a reset, a switch, the space closing: forget_answers)."""
+(the next round, a reset, a switch, the space closing: forget_answers).
+
+Questions from saved Daily answers (§6; which answers may be used is
+play.who_knows_daily's): cards of round "daily", each with its author.
+In Round 1 they come in pairs, one about each of you, at most two pairs,
+each in place of a medium question about its author, and none unless both
+of you have one. Only the other guesses, by typing. A guess that matches
+the answer after normalising is settled at once; otherwise both see the
+answer and the guess ("judging") and only the person it's about taps Got
+it or Not quite, once. The question stays open until they do. The
+answer's copy is in the state only while its question is played and its
+round's results are kept."""
 
 import random
 
@@ -31,7 +42,10 @@ from . import play_style as ps
 from . import who_knows_scoring as wk
 from .emoji_decoder import _nearest
 
-CHOOSING, ANSWERING, REVEAL, ROUND_OVER = "choosing", "answering", "reveal", "round_over"
+CHOOSING, ANSWERING, JUDGING, REVEAL, ROUND_OVER = "choosing", "answering", "judging", "reveal", "round_over"
+DAILY = "daily"  # A card from a saved Daily answer (play.who_knows_daily).
+DAILY_PAIRS = 2
+GUESS_MOST = 100  # Characters in a typed guess.
 SLOTS = ps.SLOTS
 ORDER = ["easy", "medium", "hard"]  # Easiest first.
 ROUND_NAMES = dict(ROUNDS)
@@ -72,6 +86,33 @@ def pick_round(cards, round_type, used, rng):
     rank = {key: ORDER.index(d) for d, keys in by_difficulty.items() for key in keys}
     picks.sort(key=lambda key: rank[key])  # Easiest first; random within a difficulty.
     return picks, others + here + picks
+
+
+def place_daily(source, picks, subjects, used, rng):
+    """Round 1's picks with up to DAILY_PAIRS pairs of Daily-answer
+    questions, each in place of a medium question about its author; unused
+    ones first. None unless both have one. Returns (picks, used)."""
+    cards = {card["key"]: card for card in source.all()}
+    by_author = {slot: [] for slot in SLOTS}
+    for key, card in sorted(cards.items()):
+        if card["round"] == DAILY and card.get("author") in by_author:
+            by_author[card["author"]].append(key)
+    medium = {slot: [i for i, (key, subject) in enumerate(zip(picks, subjects))
+                     if subject == slot and cards.get(key, {}).get("difficulty") == wk.DAILY_DIFFICULTY]
+              for slot in SLOTS}
+    pairs = min(DAILY_PAIRS, *(len(keys) for keys in by_author.values()), *(len(i) for i in medium.values()))
+    if pairs <= 0:
+        return picks, used
+    picks, removed, chosen = list(picks), [], []
+    for slot in SLOTS:
+        keys = by_author[slot]
+        rng.shuffle(keys)
+        keys.sort(key=lambda key: key in used)  # Unused first.
+        for index, key in zip(sorted(rng.sample(medium[slot], pairs)), keys[:pairs]):
+            removed.append(picks[index])
+            picks[index] = key
+            chosen.append(key)
+    return picks, [key for key in used if key not in removed and key not in chosen] + chosen
 
 
 def _option_id(value, count):
@@ -144,7 +185,9 @@ class WhoKnowsGame:
             if action == "start":
                 return self._round(state, cards, 1, seed, new_game=True)
         elif phase == ANSWERING and action == "submit":
-            return self._submit(state, slot, payload)
+            return self._submit(state, slot, payload, as_source(cards))
+        elif phase == JUDGING and action == "judge":
+            return self._judge(state, slot, payload)
         elif phase == REVEAL and action == "next":
             return self._on_question(dict(state, style_notice=None), as_source(cards), state["index"] + 1)
         elif phase == ROUND_OVER:
@@ -156,7 +199,7 @@ class WhoKnowsGame:
                 if state["round"] < ps.ROUNDS_PER_GAME:
                     raise ActionInvalid("Finish this game first.")
                 return self._round(state, cards, 1, seed, new_game=True)
-        if action in ("style", "start", "submit", "next", "next_round", "new_game"):
+        if action in ("style", "start", "submit", "judge", "next", "next_round", "new_game"):
             raise ActionInvalid("Not now.")
         raise ActionInvalid("Unknown action.")
 
@@ -167,6 +210,8 @@ class WhoKnowsGame:
         round_type = ROUND_KEYS[number - 1]
         picks, used = pick_round(source, round_type, list(state["used"]), rng)
         subjects = wk.spotlight_subjects(rng.choice(SLOTS), len(picks)) if round_type == ABOUT else None
+        if round_type == ABOUT:
+            picks, used = place_daily(source, picks, subjects, used, rng)
         shuffles = {}
         if round_type == RANK:
             for key in picks:
@@ -194,8 +239,16 @@ class WhoKnowsGame:
             return dict(new, phase=ROUND_OVER, current=None, round_scores=[*state["round_scores"], summary])
         key = state["questions"][index]
         card = source.get(key)
-        if card is None:  # Taken out of the bank since the round was picked: skip it.
+        subject = state["subjects"][index] if state["subjects"] else None
+        if card is None or (card["round"] == DAILY and card.get("author") != subject):
+            # Taken out of the bank, or a Daily answer no longer to be used, since the round was picked.
             return self._on_question(state, source, index + 1)
+        if card["round"] == DAILY:
+            current = {"key": key, "round": ABOUT, "daily": True, "difficulty": wk.DAILY_DIFFICULTY,
+                       "category": card["category"], "text": card["text"], "date": card.get("date"),
+                       "options": [], "points": wk.points(wk.DAILY_DIFFICULTY), "subject": subject,
+                       "answer": card["answer"]}
+            return dict(new, phase=ANSWERING, current=current)
         current = {"key": key, "round": card["round"], "difficulty": card["difficulty"],
                    "category": card["category"], "text": card["text"], "options": list(card["options"]),
                    "points": wk.points(card["difficulty"]),
@@ -204,20 +257,26 @@ class WhoKnowsGame:
 
     # Submitting.
     def _needs(self, current, slot):
+        if current.get("daily"):
+            if slot == current["subject"]:
+                raise ActionInvalid("This one's about you: the other guesses it.")
+            return ("text",)
         if current["round"] == ABOUT:
             return ("answer",) if slot == current["subject"] else ("guess",)
         return NEEDS[current["round"]]
 
-    def _submit(self, state, slot, payload):
+    def _submit(self, state, slot, payload, source):
         current = state["current"]
         if payload.get("card") != current["key"]:
             raise ActionInvalid("That question is over.")
         if slot in state["submissions"]:
             raise ActionInvalid("You've already answered this one.")
         needs = self._needs(current, slot)
-        given = {name for name in ("answer", "guess", "prediction", "order") if name in payload}
+        given = {name for name in ("answer", "guess", "prediction", "order", "text") if name in payload}
         if given != set(needs):
             raise ActionInvalid("Answer this one first.")
+        if current.get("daily"):
+            return self._daily_guess(state, slot, payload["text"], source)
         count = len(current["options"])
         check = (lambda value: _order(value, count)) if current["round"] == RANK else (
             lambda value: _option_id(value, count))
@@ -225,6 +284,36 @@ class WhoKnowsGame:
         submissions = dict(state["submissions"], **{slot: submission})
         new = dict(state, submissions=submissions)
         return self._reveal(new) if set(submissions) == set(SLOTS) else new
+
+    def _daily_guess(self, state, slot, text, source):
+        if not isinstance(text, str) or not text.strip() or len(text.strip()) > GUESS_MOST:
+            raise ActionInvalid(f"Type a guess (at most {GUESS_MOST} characters).")
+        text, current = text.strip(), state["current"]
+        if "answer" not in current:  # Forgotten (a switch) since it was shown: read it again.
+            card = source.get(current["key"])
+            if card is None or card.get("author") != current["subject"]:
+                return self._on_question(state, source, state["index"] + 1)
+            current = dict(current, answer=card["answer"])
+            state = dict(state, current=current)
+        if wk.daily_matches(text, current["answer"]):
+            return self._daily_result(state, text, got_it=True, matched=True)
+        return dict(state, phase=JUDGING, submissions={slot: {"text": text}})
+
+    def _judge(self, state, slot, payload):
+        if slot != state["current"]["subject"]:
+            raise ActionInvalid("Only the person it's about can say.")
+        got_it = payload.get("got_it")
+        if not isinstance(got_it, bool):
+            raise ActionInvalid("Got it, or not quite?")
+        text = state["submissions"][wk.other(slot)]["text"]
+        return self._daily_result(state, text, got_it=got_it, matched=False)
+
+    def _daily_result(self, state, text, got_it, matched):
+        current = state["current"]
+        result = {**wk.score_daily(current["subject"], got_it), "key": current["key"], "text": current["text"],
+                  "options": [], "shown": None, "matched": matched, "date": current.get("date"),
+                  "picks": {"answer_text": current["answer"], "guess_text": text}}
+        return self._scored(state, result)
 
     def _reveal(self, state):
         current, sent = state["current"], state["submissions"]
@@ -246,6 +335,10 @@ class WhoKnowsGame:
             picks = {"orders": orders, "predictions": predictions}
         result = {**result, "key": current["key"], "text": current["text"], "options": current["options"],
                   "shown": state["shuffles"].get(current["key"]), "picks": picks}
+        return self._scored(state, result)
+
+    @staticmethod
+    def _scored(state, result):
         scores = {slot: state["scores"][slot] + result["points"][slot] for slot in SLOTS}
         totals = {slot: state["totals"][slot] + result["points"][slot] for slot in SLOTS}
         gained = wk.team_score(result["points"])
@@ -259,13 +352,16 @@ class WhoKnowsGame:
             return None
         ids = state["shuffles"].get(current["key"]) or list(range(len(current["options"])))
         subject = current["subject"]
-        return {
+        view = {
             "key": current["key"], "text": current["text"], "category": current["category"],
             "difficulty": current["difficulty"], "points": current["points"],
             "options": [{"id": i, "text": current["options"][i]} for i in ids],
             "subject": ps.relative(subject, int(mine)) if subject else None,
             "role": "both" if subject is None else ("subject" if subject == mine else "guesser"),
         }
+        if current.get("daily"):  # Never the answer: that's shown once it's guessed.
+            view.update(daily=True, date=current.get("date"))
+        return view
 
     @staticmethod
     def _outcome(result, mine):
@@ -280,6 +376,9 @@ class WhoKnowsGame:
         if result["round"] == ABOUT:
             outcome.update(subject=ps.relative(result["subject"], int(mine)), answer=picks.get("answer"),
                            guess=picks.get("guess"), right=result["right"][wk.other(result["subject"])])
+            if result.get("daily"):
+                outcome.update(daily=True, date=result.get("date"), matched=result.get("matched"),
+                               answer_text=picks.get("answer_text"), guess_text=picks.get("guess_text"))
         else:
             own, predicted = ("orders", "predictions") if result["round"] == RANK else ("answers", "predictions")
             mine_key = "my_order" if result["round"] == RANK else "my_answer"
@@ -306,8 +405,8 @@ class WhoKnowsGame:
             "round_type": state["round_type"], "round_name": ROUND_NAMES[state["round_type"]],
             "number": min(state["index"] + 1, len(state["questions"])), "total": len(state["questions"]),
             "rules": self.rules[state["style"]],
-            "current": self._current_view(state, mine) if phase in (ANSWERING, REVEAL) else None,
-            "mine": None, "partner_done": False, "outcome": None, "previous": None, "results": None,
+            "current": self._current_view(state, mine) if phase in (ANSWERING, JUDGING, REVEAL) else None,
+            "mine": None, "partner_done": False, "outcome": None, "judging": None, "previous": None, "results": None,
             "game_over": phase == ROUND_OVER and state["round"] >= ps.ROUNDS_PER_GAME,
             "stars": None, "news": None, "round_winner": None, "game_winner": None, "new_best": None,
             "rounds_played": [{"team": r["team"]} if team else {"mine": r["scores"][mine], "partner": r["scores"][theirs]}
@@ -321,6 +420,13 @@ class WhoKnowsGame:
         if phase == ANSWERING:
             own = state["submissions"].get(mine)
             view.update(mine=dict(own) if own else None, partner_done=theirs in state["submissions"])
+            if state["results"]:
+                view["previous"] = self._outcome(state["results"][-1], mine)
+        elif phase == JUDGING:  # Everything it needs is in: both see the answer and the guess.
+            current = state["current"]
+            view["judging"] = {"answer_text": current["answer"],
+                               "guess_text": state["submissions"][wk.other(current["subject"])]["text"],
+                               "can_judge": mine == current["subject"]}
             if state["results"]:
                 view["previous"] = self._outcome(state["results"][-1], mine)
         elif phase == REVEAL:
@@ -351,7 +457,13 @@ class WhoKnowsGame:
         """Answers and guesses go (switching games, the space closing);
         the questions asked and the points stay."""
         results = [{key: value for key, value in result.items() if key != "picks"} for result in state["results"]]
-        return dict(state, submissions={}, results=results)
+        new = dict(state, submissions={}, results=results)
+        current = state.get("current")
+        if current and current.get("daily"):  # Its copy of the answer goes; read again on return.
+            new["current"] = {key: value for key, value in current.items() if key != "answer"}
+            if state["phase"] == JUDGING:
+                new["phase"] = ANSWERING
+        return new
 
     def insert_card(self, state, card, seed):
         return state  # Custom questions never join this game.

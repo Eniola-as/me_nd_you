@@ -170,7 +170,7 @@ def _render_profile(request, form=None, space=None, **extra):
     one, only the account's settings show."""
     from couples import services as couples
     from game.levels import suggest
-    from play import comfort, days, history, modes
+    from play import comfort, days, history, modes, who_knows_daily
 
     user = request.user
     membership = space
@@ -192,6 +192,8 @@ def _render_profile(request, form=None, space=None, **extra):
         "partner_name": partner.name_in(couple) if partner else None,
         "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user, couple)],
         "save_answers": history.choices(user, couple),
+        # "Use my saved Daily answers in Who Knows Who Best": shown only while saving is on for both.
+        "daily_in_quiz": who_knows_daily.choices(user, couple) if couple and history.saving_on(couple.pk) else None,
         **modes.page_context(user, couple),
         **extra,
     })

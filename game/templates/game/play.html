@@ -216,8 +216,36 @@
         margin: 0 0 6px;
         font-size: 14px;
       }
-      #wk-reveal-total:empty {
+      #wk-reveal-total:empty,
+      #wk-reveal-waiting:empty {
         display: none;
+      }
+      #wk-reveal-waiting {
+        margin: 14px 0 0;
+        color: #ddd;
+      }
+      #wk-judge-ask {
+        margin: 0 0 10px;
+        text-align: center;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      /* The typed guess: the same field as Emoji Decoder's. */
+      #wk-guess {
+        width: 100%;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #1e1e1e;
+        color: #fff;
+        font: inherit;
+        font-size: 16px;
+        color-scheme: dark;
+        transition: border-color 0.2s ease;
+      }
+      #wk-guess:focus {
+        outline: none;
+        border-color: var(--accent);
       }
       #wk-reveal-total {
         margin: 14px 0 0;
@@ -1051,6 +1079,10 @@
       <section id="wk-game" class="emoji-screen" hidden>
         <h3 id="wk-spotlight" hidden></h3>
         <div id="wk-steps"></div>
+        <!-- A question from a saved Daily answer: the guess is typed. -->
+        <label for="wk-guess" id="wk-guess-label" class="pick-hint" hidden></label>
+        <input type="text" id="wk-guess" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false"
+               enterkeyhint="send" hidden />
         <div class="emoji-actions">
           <button type="button" id="wkSendBtn" class="emoji-primary" disabled>Send</button>
         </div>
@@ -1065,9 +1097,14 @@
           <ul id="emoji-reveal-lines"></ul>
           <div id="wk-reveal-cards"></div>
           <p id="wk-reveal-total"></p>
+          <p id="wk-reveal-waiting"></p>
           <p id="emoji-reveal-streak"></p>
         </div>
         <div class="emoji-actions">
+          <!-- Who Knows Who Best: the person a Daily-answer question is about says if the guess counts. -->
+          <p id="wk-judge-ask" hidden></p>
+          <button type="button" id="wkGotItBtn" class="emoji-primary" hidden>Got it</button>
+          <button type="button" id="wkNotQuiteBtn" class="secondary" hidden>Not quite</button>
           <button type="button" id="emojiNextBtn" class="emoji-primary">Next</button>
         </div>
       </section>
@@ -1914,7 +1951,18 @@
       function wkDrawSteps(view) {
         const picks = view.sent ? view.picks : wkPicks;
         const locked = view.sent || Boolean(pendingWk);
-        emojiEl("wk-steps").replaceChildren(...view.steps.map((step) => {
+        // A typed guess (a Daily-answer question) uses the page's one box, so
+        // typing isn't lost when the other's moves redraw the screen.
+        const typed = view.steps.find((step) => step.kind === "text");
+        const box = emojiEl("wk-guess");
+        // Nothing to send (it's about you): the waiting line goes here, under whose question it is.
+        const label = typed ? typed.label : view.steps.length ? "" : view.waiting;
+        emojiEl("wk-guess-label").textContent = label;
+        emojiEl("wk-guess-label").hidden = !label;
+        box.hidden = !typed;
+        box.disabled = locked;
+        if (typed && box.value !== (picks.text || "")) box.value = picks.text || "";
+        emojiEl("wk-steps").replaceChildren(...view.steps.filter((step) => step.kind !== "text").map((step) => {
           const box = document.createElement("div");
           const hint = document.createElement("p");
           hint.className = "pick-hint";
@@ -1940,8 +1988,28 @@
         }));
         const count = view.steps.length ? view.steps[0].options.length : 0;
         const ready = window.whoKnows.payloadFor(view.steps, wkPicks, view.rank, count);
-        emojiEl("wkSendBtn").hidden = view.sent;
+        emojiEl("wkSendBtn").hidden = view.sent || !view.steps.length; // Nothing to send when it's about you.
         emojiEl("wkSendBtn").disabled = !ready || locked;
+      }
+
+      emojiEl("wk-guess").addEventListener("input", (e) => {
+        wkPicks.text = e.currentTarget.value;
+        if (wkState) {
+          const view = wkView();
+          emojiEl("wkSendBtn").disabled = Boolean(pendingWk) || !window.whoKnows.payloadFor(view.steps, wkPicks, false);
+        }
+      });
+      emojiEl("wk-guess").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          emojiEl("wkSendBtn").click();
+        }
+      });
+      for (const [id, gotIt] of [["wkGotItBtn", true], ["wkNotQuiteBtn", false]]) {
+        emojiEl(id).addEventListener("click", () => {
+          emojiEl("wkGotItBtn").disabled = emojiEl("wkNotQuiteBtn").disabled = true; // Once.
+          room.act("judge", { got_it: gotIt });
+        });
       }
 
       function wkSend(payload, key) {
@@ -1952,6 +2020,7 @@
       emojiEl("wkSendBtn").addEventListener("click", () => {
         if (!wkState || !wkState.current || pendingWk) return;
         const view = wkView();
+        if (!view.steps.length) return;
         const payload = window.whoKnows.payloadFor(view.steps, wkPicks, view.rank, view.steps[0].options.length);
         if (payload) wkSend(payload, wkState.current.key);
       });
@@ -2016,7 +2085,7 @@
           emojiEl("wk-spotlight").textContent = view.spotlight;
           emojiEl("wk-spotlight").hidden = !view.spotlight;
           wkDrawSteps(view);
-          emojiEl("wk-waiting").textContent = view.waiting;
+          emojiEl("wk-waiting").textContent = view.steps.length ? view.waiting : "";
           emojiEl("wk-previous").textContent = view.previous;
           emojiEl("wk-previous").hidden = !view.previous;
         }
@@ -2028,8 +2097,19 @@
           emojiList("emoji-reveal-lines", []);
           wkDrawReveal(view.reveal);
           emojiEl("emoji-reveal-streak").textContent = "";
-          emojiEl("emojiNextBtn").textContent = view.reveal.next;
+          emojiEl("wk-reveal-waiting").textContent = view.reveal.waiting || "";
+          // Waiting for Got it or Not quite: no Next until it's settled.
+          emojiEl("emojiNextBtn").hidden = !view.reveal.next;
+          emojiEl("emojiNextBtn").textContent = view.reveal.next || "";
           emojiEl("emojiNextBtn").disabled = false;
+          emojiEl("wk-judge-ask").textContent = view.judge ? view.judge.ask : "";
+          for (const [id, part] of [["wk-judge-ask", "ask"], ["wkGotItBtn", "yes"], ["wkNotQuiteBtn", "no"]]) {
+            emojiEl(id).hidden = !view.judge;
+            if (view.judge && id !== "wk-judge-ask") {
+              emojiEl(id).textContent = view.judge[part];
+              emojiEl(id).disabled = false;
+            }
+          }
         }
         keyMoment("emoji-phase", state.phase, "reveal"); // A pulse at each reveal (phones that can).
         if (view.end) drawEnd(view);
@@ -2068,7 +2148,8 @@
           const note = document.createElement("p");
           note.className = card.right ? "wk-note is-right" : "wk-note";
           const ranked = card.rows.some((row) => "right" in row); // Its rows already show each ✗.
-          note.textContent = `${card.note}${card.right ? " ✓" : ranked ? "" : " ✗"}`;
+          // Not yet said (waiting for Got it): no mark.
+          note.textContent = `${card.note}${card.right ? " ✓" : ranked || card.right === null ? "" : " ✗"}`;
           box.append(heading, list, note);
           return box;
         }));

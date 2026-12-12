@@ -169,3 +169,58 @@ test("a submission is sent only once every step is complete", () => {
     { order: [3, 1, 2, 0], prediction: [0, 1, 2, 3] });
   assert.equal(payloadFor([{ name: "guess" }], {}, false), null);
 });
+
+// Questions from saved Daily answers (CP6): typed, then settled by the person it's about.
+const dailyCurrent = { key: "wd:4", text: "What's your dream holiday?", category: "Daily Question", difficulty: "medium",
+  points: 2, options: [], subject: "partner", role: "guesser", daily: true, date: "3 Nov" };
+
+test("a Daily-answer question, guessing: the day it's from and one box to type in", () => {
+  const view = panel({ ...base, current: dailyCurrent }, names);
+  assert.equal(view.question.kind, "Daily Question · 3 Nov · 2 points");
+  assert.equal(view.spotlight, "This one's about Ben");
+  assert.deepEqual(view.steps, [{ name: "text", kind: "text", label: "What did Ben answer?", options: [] }]);
+  assert.equal(view.waiting, "");
+});
+
+test("a Daily-answer question about you: nothing to send, the other guesses", () => {
+  const view = panel({ ...base, current: { ...dailyCurrent, subject: "you", role: "subject" } }, names);
+  assert.deepEqual(view.steps, []);
+  assert.equal(view.waiting, "Ben is guessing what you answered.");
+});
+
+test("a typed guess is sent trimmed, and never empty", () => {
+  const steps = [{ name: "text", kind: "text" }];
+  assert.equal(payloadFor(steps, {}, false), null);
+  assert.equal(payloadFor(steps, { text: "   " }, false), null);
+  assert.deepEqual(payloadFor(steps, { text: "  A beach " }, false), { text: "A beach" });
+});
+
+test("waiting for Got it: both see the answer and the guess; only the person it's about is asked", () => {
+  const judging = { answer_text: "A quiet beach", guess_text: "Somewhere warm", can_judge: false };
+  const guessing = panel({ ...base, phase: "judging", current: dailyCurrent, judging }, names);
+  assert.equal(guessing.screen, "reveal");
+  assert.deepEqual(guessing.reveal.cards, [
+    { heading: "Ben's answer", rows: [{ text: "A quiet beach" }], note: "You guessed “Somewhere warm”", right: null },
+  ]);
+  assert.equal(guessing.reveal.total, "");
+  assert.equal(guessing.judge, null);
+  assert.equal(guessing.reveal.waiting, "Waiting for Ben to say if you got it…");
+  const theirs = panel({ ...base, phase: "judging", current: { ...dailyCurrent, subject: "you", role: "subject" },
+    judging: { ...judging, can_judge: true } }, names);
+  assert.equal(theirs.reveal.cards[0].heading, "Your answer");
+  assert.equal(theirs.reveal.cards[0].note, "Ben guessed “Somewhere warm”");
+  assert.deepEqual(theirs.judge, { ask: "Did Ben get it?", yes: "Got it", no: "Not quite" });
+  assert.equal(theirs.reveal.waiting, "");
+});
+
+test("the Daily-answer reveal: the answer, the guess and whether it counted", () => {
+  const outcome = { key: "wd:4", text: "What's your dream holiday?", round: "about", options: [], subject: "partner",
+    answer: null, guess: null, right: true, daily: true, date: "3 Nov", matched: true,
+    answer_text: "A quiet beach", guess_text: "a quiet beach!", my_points: 2, partner_points: 0, team_points: 2 };
+  const reveal = panel({ ...base, phase: "reveal", current: dailyCurrent, outcome }, names).reveal;
+  assert.deepEqual(reveal.cards, [
+    { heading: "Ben's answer", rows: [{ text: "A quiet beach" }], note: "You guessed “a quiet beach!”", right: true },
+  ]);
+  assert.equal(reveal.total, "Team +2");
+  assert.equal(reveal.next, "Next");
+});

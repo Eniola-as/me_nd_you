@@ -101,6 +101,10 @@ class Membership(models.Model):
     # "Save our answers": Questions answers are kept only while both members
     # have it on (play.history). Off by default; the partner sees it.
     save_answers = models.BooleanField(default=False, db_default=False)
+    # "Use my saved Daily answers in Who Knows Who Best" (owner, 2026-12-11):
+    # this member's own saved Daily answers may become questions about them
+    # (play.who_knows_daily). Off by default; the partner sees it.
+    daily_in_quiz = models.BooleanField(default=False, db_default=False)
     # Explicit questions (owner, 2026-12-03): shown only while both members of
     # a couple space have this on and it plays at Spicy (play.comfort). Off
     # by default. Private: the partner never sees it, nor does the admin.

@@ -54,6 +54,8 @@ def _space(user, membership):
         # Your settings here: a friends space always plays at Sweet.
         "your_comfort_level": SWEET if couple.kind == FRIENDS else membership.comfort,
         "your_save_answers_choice": membership.save_answers,
+        # "Use my saved Daily answers in Who Knows Who Best".
+        "your_daily_answers_in_who_knows_choice": membership.daily_in_quiz,
         # How far you've read the chat: the id of the last message you've seen.
         "your_chat_read_up_to": membership.chat_read_up_to,
         # The time zone that sets this space's day; null until known.

@@ -253,6 +253,11 @@ def _handle_action(request, couple):
         elif action in ("save_answers_on", "save_answers_off"):
             history.set_saving(user, couple, action == "save_answers_on")
             messages.success(request, "Saved.")
+        elif action in ("daily_in_quiz_on", "daily_in_quiz_off"):
+            from play import who_knows_daily
+
+            who_knows_daily.set_choice(user, couple, action == "daily_in_quiz_on")
+            messages.success(request, "Saved.")
         elif action == "set_day_zone":
             from accounts import time_zones
 
