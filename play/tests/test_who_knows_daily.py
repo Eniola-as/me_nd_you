@@ -30,7 +30,7 @@ from game.levels import SPICY, SWEET
 from play import history, modes, services
 from play import who_knows_daily as daily
 from play.cards import cards_for
-from play.models import AnswerRecord, SavedAnswer
+from play.models import AnswerRecord, RoomEvent, SavedAnswer
 
 from .test_who_knows_play import make_bank
 
@@ -236,3 +236,8 @@ class PlayTests(Setup):
         services.apply_action(subject, room.pk, "judge", room.version, str(uuid.uuid4()), {"got_it": True})
         room.refresh_from_db()
         self.assertEqual((room.state["phase"], room.state["team"]), ("reveal", team + 2))
+        # The room's history keeps no answer, pick, guess or Got it: only the
+        # state holds them, until the game moves past them (owner, 2026-12-13).
+        events = RoomEvent.objects.filter(room=room, kind__in=("submit", "judge"))
+        self.assertTrue(events.exists())
+        self.assertEqual({json.dumps(e.payload) for e in events}, {"{}"})

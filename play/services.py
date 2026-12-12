@@ -393,10 +393,11 @@ def _commit(room, new_state, kind, actor, payload=None, request_id=None):
 
 
 def _event_payload(kind, payload):
-    # Keep answers (a truth's too), Would You Rather picks, reactions and
-    # Emoji Decoder guesses out of the history; the room state holds them
-    # until the card moves on.
-    return {} if kind in ("answer", "react", "pick", "respond", "guess") else (payload or {})
+    # Keep answers (a truth's too), Would You Rather picks, reactions,
+    # Emoji Decoder guesses and Who Knows Who Best answers, guesses and
+    # Got it / Not quite out of the history; the room state holds them
+    # until the card (or the round) moves on.
+    return {} if kind in ("answer", "react", "pick", "respond", "guess", "submit", "judge") else (payload or {})
 
 
 def _membership(user, room):
