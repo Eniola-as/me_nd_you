@@ -104,7 +104,7 @@ class GuessTogetherGame:
         phase = state["phase"]
         if phase == CHOOSING:
             if action == "style":
-                return self._pick_style(state, slot, payload.get("style"))
+                return ps.pick_style(state, slot, payload.get("style"))
             if action == "start":
                 return self._round(state, cards, 1, now, seed, new_game=True, present=present)
         elif phase == ROUND_OVER:
@@ -136,13 +136,6 @@ class GuessTogetherGame:
                       "give_up"):
             raise ActionInvalid("Not now.")
         raise ActionInvalid("Unknown action.")
-
-    def _pick_style(self, state, slot, style):
-        if style not in ps.STYLES:
-            raise ActionInvalid("Pick Race or Team up.")
-        previous = state["previous_style"]
-        notice = {"by": slot, "style": style} if previous is not None and style != previous else None
-        return dict(state, style=style, style_by=slot, style_notice=notice)
 
     def _round(self, state, cards, number, now, seed, new_game, present=None):
         source = as_source(cards)
@@ -309,17 +302,14 @@ class GuessTogetherGame:
         team = state["style"] == ps.TEAM
         me, them = state["players"][mine], state["players"][theirs]
         final = self._final(state) if state["current"] else False
-        notice = state["style_notice"]
         view = {
-            "style": state["style"], "styles": list(ps.STYLES), "default_style": self.default_style,
-            "style_by": ps.relative(state.get("style_by"), viewer_slot),
+            **ps.style_view(state, viewer_slot, self.default_style),
             "phase": state["phase"], "round": state["round"], "rounds": ps.ROUNDS_PER_GAME,
             "number": min(state["index"] + 1, len(state["puzzles"])), "total": len(state["puzzles"]),
             "current": state["current"], "seconds": state["seconds"], "deadline": state["deadline"],
             "reveal_until": state["reveal_until"], "final": final,
             "points": ps.award(state["current"]["points"], final=final) if state["current"] else None,
             "hint_cost": self.hint_cost(state["round"]),
-            "style_notice": {"style": notice["style"]} if notice and notice["by"] != mine else None,
             "ready": {"mine": state["ready"][mine], "partner": state["ready"][theirs]},
             "close_left": max(0, ps.CLOSE_LIMIT - me["close"]),
             "outcome": None, "results": None, "round_winner": None, "new_best": None,

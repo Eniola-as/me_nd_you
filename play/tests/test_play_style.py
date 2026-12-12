@@ -93,3 +93,35 @@ class DefaultTests(SimpleTestCase):
         for key in ("questions", "answer_reveal", "pick_reveal", "truth_or_dare", "challenge_turns", "mixed_turns"):
             with self.subTest(key):
                 self.assertIsNone(getattr(get_game(key), "default_style", None))
+
+
+class StyleStepTests(SimpleTestCase):
+    """The "choose style" step every game on the layer shares (Who Knows
+    Who Best, CP3): who picked, and a change after a Reset shown to the
+    other player."""
+
+    def state(self, style_="race", previous=None):
+        return {"style": style_, "style_by": None, "previous_style": previous, "style_notice": None}
+
+    def test_a_pick_records_the_style_and_who_picked_it(self):
+        picked = style.pick_style(self.state(), "2", "team")
+        self.assertEqual((picked["style"], picked["style_by"], picked["style_notice"]), ("team", "2", None))
+
+    def test_an_unknown_style_is_refused(self):
+        from play.games import ActionInvalid
+
+        with self.assertRaises(ActionInvalid):
+            style.pick_style(self.state(), "1", "solo")
+
+    def test_after_a_reset_a_change_is_a_notice_for_the_other_player(self):
+        picked = style.pick_style(self.state(previous="race"), "1", "team")
+        self.assertEqual(picked["style_notice"], {"by": "1", "style": "team"})
+        self.assertIsNone(style.pick_style(self.state(previous="race"), "1", "race")["style_notice"])
+        self.assertEqual(style.style_view(picked, 2, "race")["style_notice"], {"style": "team"})
+        self.assertIsNone(style.style_view(picked, 1, "race")["style_notice"])
+
+    def test_the_view(self):
+        picked = style.pick_style(self.state(), "1", "team")
+        self.assertEqual(style.style_view(picked, 2, "race"),
+                         {"style": "team", "styles": ["race", "team"], "default_style": "race",
+                          "style_by": "partner", "style_notice": None})

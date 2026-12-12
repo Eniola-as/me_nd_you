@@ -1,0 +1,359 @@
+"""Who Knows Who Best (docs/WHO_KNOWS_PLAN.md): three rounds of 10
+questions, always About me, then Predict My Answer, then Rank It, in Race
+or Team up (Team up by default; owner, 2026-12-11). The scoring is
+play.games.who_knows_scoring's; this is the state machine around it.
+
+Phases: the start screen ("choosing": the style step, shared with Guess
+Together through play_style.pick_style), then for each question
+"answering" until every submission it needs is in, a "reveal", and
+"round_over" after the last one. No timer: you can answer while the other
+is away, and the reveal waits for them. Either player's Next moves on from
+a reveal; the last one stays visible to both ("previous") on the next
+question, so the one who wasn't there still sees it.
+
+About me is the spotlight: one subject per question, taking turns from a
+first subject picked from the game's seed; the subject sends their own
+answer, the other a guess. Predict and Rank It are both at once: each
+sends their own answer (or order) and a prediction of the other's.
+
+Nothing a player sends is in what the other is sent until the question's
+reveal, and a question is scored once, when its last submission comes in:
+a second submission from the same player is refused, not counted. Answers
+and guesses are kept in the state only until the game moves past them
+(the next round, a reset, a switch, the space closing: forget_answers)."""
+
+import random
+
+from game.who_knows import ABOUT, PREDICT, RANK, ROUND_KEYS, ROUND_MIX, ROUNDS
+
+from . import ActionInvalid, as_source, new_seed
+from . import play_style as ps
+from . import who_knows_scoring as wk
+from .emoji_decoder import _nearest
+
+CHOOSING, ANSWERING, REVEAL, ROUND_OVER = "choosing", "answering", "reveal", "round_over"
+SLOTS = ps.SLOTS
+ORDER = ["easy", "medium", "hard"]  # Easiest first.
+ROUND_NAMES = dict(ROUNDS)
+NEEDS = {ABOUT: None, PREDICT: ("answer", "prediction"), RANK: ("order", "prediction")}  # About me: by role.
+
+
+def _zeros():
+    return {slot: 0 for slot in SLOTS}
+
+
+def pick_round(cards, round_type, used, rng):
+    """(this round's question keys, easiest first, and the updated "used"
+    list). Only this round type's questions; unused ones first; once they
+    have all been played they start over; a difficulty that runs short is
+    filled from the nearest one."""
+    by_difficulty = {d: [] for d in ORDER}
+    for card in as_source(cards).all():
+        if card["round"] == round_type and card["difficulty"] in by_difficulty:
+            by_difficulty[card["difficulty"]].append(card["key"])
+    for keys in by_difficulty.values():
+        keys.sort()
+        rng.shuffle(keys)
+    pool = {key for keys in by_difficulty.values() for key in keys}
+    others = [key for key in used if key not in pool]
+    here = [key for key in used if key in pool]
+    picks = []
+    for difficulty, wanted in ROUND_MIX[round_type].items():
+        for _ in range(wanted):
+            if len(picks) >= len(pool):
+                break
+            if len(set(here) | set(picks)) >= len(pool):
+                here = []  # Every question of this round type has been played: start over.
+            for source in (difficulty, *_nearest(difficulty)):
+                fresh = [key for key in by_difficulty[source] if key not in here and key not in picks]
+                if fresh:
+                    picks.append(fresh[0])
+                    break
+    rank = {key: ORDER.index(d) for d, keys in by_difficulty.items() for key in keys}
+    picks.sort(key=lambda key: rank[key])  # Easiest first; random within a difficulty.
+    return picks, others + here + picks
+
+
+def _option_id(value, count):
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < count:
+        raise ActionInvalid("Pick one of the options.")
+    return value
+
+
+def _order(value, count):
+    if (not isinstance(value, list) or len(value) != count
+            or any(isinstance(item, bool) or not isinstance(item, int) for item in value)
+            or sorted(value) != list(range(count))):
+        raise ActionInvalid("Put all four in order.")
+    return list(value)
+
+
+class WhoKnowsGame:
+    key = "who_knows"
+    variants = {"who_knows"}
+    shows_names = True
+    uses_clock = False
+    default_style = ps.TEAM
+    titles = wk.TITLES
+    # "How to play", for each style. A draft, for the owner's wording at CP4.
+    rules = {
+        ps.TEAM: [
+            "Three rounds: About me, Predict My Answer, then Rank It.",
+            "About me: one of you answers about themselves and the other guesses. You take turns.",
+            "Predict and Rank It: answer for yourself, then predict the other's answer.",
+            "Every right guess adds to your shared score. Beat your best round!",
+        ],
+        ps.RACE: [
+            "Three rounds: About me, Predict My Answer, then Rank It.",
+            "About me: one of you answers about themselves and the other guesses. You take turns.",
+            "Predict and Rank It: answer for yourself, then predict the other's answer.",
+            "A right guess scores for whoever guessed. Most points wins.",
+        ],
+    }
+
+    @staticmethod
+    def card(cards, key):
+        return as_source(cards).get(key)
+
+    # The start screen.
+    def start(self, cards, seed):
+        return self._choosing(seed, self.default_style, used=[], previous=None)
+
+    def _choosing(self, seed, style, used, previous):
+        return {
+            "seed": seed, "phase": CHOOSING, "style": style, "style_by": None, "previous_style": previous,
+            "style_notice": None, "round": 1, "round_type": ROUND_KEYS[0], "questions": [], "subjects": None,
+            "shuffles": {}, "index": 0, "current": None, "submissions": {}, "used": used,
+            "scores": _zeros(), "team": 0, "totals": _zeros(), "team_total": 0, "round_scores": [], "results": [],
+        }
+
+    def apply(self, state, action, actor_slot, cards, payload=None, seed=None, now=None, present=None):
+        payload = payload or {}
+        slot = str(actor_slot)
+        seed = seed if seed is not None else new_seed()
+        if action == "reset":
+            return self._choosing(seed, state["style"], state["used"], previous=state["style"])
+        phase = state["phase"]
+        if phase == CHOOSING:
+            if action == "style":
+                return ps.pick_style(state, slot, payload.get("style"))
+            if action == "start":
+                return self._round(state, cards, 1, seed, new_game=True)
+        elif phase == ANSWERING and action == "submit":
+            return self._submit(state, slot, payload)
+        elif phase == REVEAL and action == "next":
+            return self._on_question(dict(state, style_notice=None), as_source(cards), state["index"] + 1)
+        elif phase == ROUND_OVER:
+            if action == "next_round":
+                if state["round"] >= ps.ROUNDS_PER_GAME:
+                    raise ActionInvalid("That was the last round: start a new game.")
+                return self._round(state, cards, state["round"] + 1, seed, new_game=False)
+            if action == "new_game":
+                if state["round"] < ps.ROUNDS_PER_GAME:
+                    raise ActionInvalid("Finish this game first.")
+                return self._round(state, cards, 1, seed, new_game=True)
+        if action in ("style", "start", "submit", "next", "next_round", "new_game"):
+            raise ActionInvalid("Not now.")
+        raise ActionInvalid("Unknown action.")
+
+    # Rounds and questions.
+    def _round(self, state, cards, number, seed, new_game):
+        source = as_source(cards)
+        rng = random.Random(seed)
+        round_type = ROUND_KEYS[number - 1]
+        picks, used = pick_round(source, round_type, list(state["used"]), rng)
+        subjects = wk.spotlight_subjects(rng.choice(SLOTS), len(picks)) if round_type == ABOUT else None
+        shuffles = {}
+        if round_type == RANK:
+            for key in picks:
+                ids = list(range(wk.RANK_ITEMS))
+                rng.shuffle(ids)
+                shuffles[key] = ids
+        new = dict(
+            state, round=number, round_type=round_type, questions=picks, subjects=subjects, shuffles=shuffles,
+            used=used, scores=_zeros(), team=0, results=[], submissions={},
+            style_notice=state["style_notice"] if state["phase"] == CHOOSING else None,
+        )
+        if new_game:
+            new.update(totals=_zeros(), team_total=0, round_scores=[])
+        return self._on_question(new, source, 0)
+
+    def _on_question(self, state, source, index):
+        new = dict(state, index=index, submissions={})
+        if index >= len(state["questions"]):
+            possible = _zeros()
+            for result in state["results"]:
+                for slot in (wk.other(result["subject"]),) if result["round"] == ABOUT else SLOTS:
+                    possible[slot] += wk.points(result["difficulty"])
+            summary = {"type": state["round_type"], "scores": state["scores"], "team": state["team"],
+                       "possible": possible}
+            return dict(new, phase=ROUND_OVER, current=None, round_scores=[*state["round_scores"], summary])
+        key = state["questions"][index]
+        card = source.get(key)
+        if card is None:  # Taken out of the bank since the round was picked: skip it.
+            return self._on_question(state, source, index + 1)
+        current = {"key": key, "round": card["round"], "difficulty": card["difficulty"],
+                   "category": card["category"], "text": card["text"], "options": list(card["options"]),
+                   "points": wk.points(card["difficulty"]),
+                   "subject": state["subjects"][index] if state["subjects"] else None}
+        return dict(new, phase=ANSWERING, current=current)
+
+    # Submitting.
+    def _needs(self, current, slot):
+        if current["round"] == ABOUT:
+            return ("answer",) if slot == current["subject"] else ("guess",)
+        return NEEDS[current["round"]]
+
+    def _submit(self, state, slot, payload):
+        current = state["current"]
+        if payload.get("card") != current["key"]:
+            raise ActionInvalid("That question is over.")
+        if slot in state["submissions"]:
+            raise ActionInvalid("You've already answered this one.")
+        needs = self._needs(current, slot)
+        given = {name for name in ("answer", "guess", "prediction", "order") if name in payload}
+        if given != set(needs):
+            raise ActionInvalid("Answer this one first.")
+        count = len(current["options"])
+        check = (lambda value: _order(value, count)) if current["round"] == RANK else (
+            lambda value: _option_id(value, count))
+        submission = {name: check(payload[name]) for name in needs}
+        submissions = dict(state["submissions"], **{slot: submission})
+        new = dict(state, submissions=submissions)
+        return self._reveal(new) if set(submissions) == set(SLOTS) else new
+
+    def _reveal(self, state):
+        current, sent = state["current"], state["submissions"]
+        round_ = current["round"]
+        if round_ == ABOUT:
+            subject = current["subject"]
+            answer, guess = sent[subject]["answer"], sent[wk.other(subject)]["guess"]
+            result = wk.score_about(current["difficulty"], subject=subject, answer=answer, guess=guess)
+            picks = {"answer": answer, "guess": guess}
+        elif round_ == PREDICT:
+            answers = {slot: sent[slot]["answer"] for slot in SLOTS}
+            predictions = {slot: sent[slot]["prediction"] for slot in SLOTS}
+            result = wk.score_predict(current["difficulty"], answers=answers, predictions=predictions)
+            picks = {"answers": answers, "predictions": predictions}
+        else:
+            orders = {slot: sent[slot]["order"] for slot in SLOTS}
+            predictions = {slot: sent[slot]["prediction"] for slot in SLOTS}
+            result = wk.score_rank(current["difficulty"], orders=orders, predictions=predictions)
+            picks = {"orders": orders, "predictions": predictions}
+        result = {**result, "key": current["key"], "text": current["text"], "options": current["options"],
+                  "shown": state["shuffles"].get(current["key"]), "picks": picks}
+        scores = {slot: state["scores"][slot] + result["points"][slot] for slot in SLOTS}
+        totals = {slot: state["totals"][slot] + result["points"][slot] for slot in SLOTS}
+        gained = wk.team_score(result["points"])
+        return dict(state, phase=REVEAL, submissions={}, results=[*state["results"], result], scores=scores,
+                    totals=totals, team=state["team"] + gained, team_total=state["team_total"] + gained)
+
+    # What a player sees.
+    def _current_view(self, state, mine):
+        current = state["current"]
+        if current is None:
+            return None
+        ids = state["shuffles"].get(current["key"]) or list(range(len(current["options"])))
+        subject = current["subject"]
+        return {
+            "key": current["key"], "text": current["text"], "category": current["category"],
+            "difficulty": current["difficulty"], "points": current["points"],
+            "options": [{"id": i, "text": current["options"][i]} for i in ids],
+            "subject": ps.relative(subject, int(mine)) if subject else None,
+            "role": "both" if subject is None else ("subject" if subject == mine else "guesser"),
+        }
+
+    @staticmethod
+    def _outcome(result, mine):
+        theirs = wk.other(mine)
+        picks = result.get("picks") or {}
+        outcome = {"key": result["key"], "text": result["text"], "round": result["round"],
+                   "difficulty": result["difficulty"],
+                   "options": [{"id": i, "text": result["options"][i]}
+                               for i in (result.get("shown") or range(len(result["options"])))],
+                   "my_points": result["points"][mine], "partner_points": result["points"][theirs],
+                   "team_points": wk.team_score(result["points"])}
+        if result["round"] == ABOUT:
+            outcome.update(subject=ps.relative(result["subject"], int(mine)), answer=picks.get("answer"),
+                           guess=picks.get("guess"), right=result["right"][wk.other(result["subject"])])
+        else:
+            own, predicted = ("orders", "predictions") if result["round"] == RANK else ("answers", "predictions")
+            mine_key = "my_order" if result["round"] == RANK else "my_answer"
+            theirs_key = "partner_order" if result["round"] == RANK else "partner_answer"
+            outcome.update({
+                mine_key: picks.get(own, {}).get(mine), theirs_key: picks.get(own, {}).get(theirs),
+                "my_prediction": picks.get(predicted, {}).get(mine),
+                "partner_prediction": picks.get(predicted, {}).get(theirs),
+                "my_right": result["right"][mine], "partner_right": result["right"][theirs],
+            })
+            if result["round"] == RANK:
+                outcome.update(my_exact=result["exact"][mine], partner_exact=result["exact"][theirs])
+        return outcome
+
+    def view(self, state, viewer_slot):
+        """What one player may see: never the other's submission before the
+        question's reveal."""
+        mine, theirs = str(viewer_slot), str(3 - int(viewer_slot))
+        team = state["style"] == ps.TEAM
+        phase = state["phase"]
+        view = {
+            **ps.style_view(state, viewer_slot, self.default_style),
+            "phase": phase, "round": state["round"], "rounds": ps.ROUNDS_PER_GAME,
+            "round_type": state["round_type"], "round_name": ROUND_NAMES[state["round_type"]],
+            "number": min(state["index"] + 1, len(state["questions"])), "total": len(state["questions"]),
+            "rules": self.rules[state["style"]],
+            "current": self._current_view(state, mine) if phase in (ANSWERING, REVEAL) else None,
+            "mine": None, "partner_done": False, "outcome": None, "previous": None, "results": None,
+            "game_over": phase == ROUND_OVER and state["round"] >= ps.ROUNDS_PER_GAME,
+            "stars": None, "news": None, "round_winner": None, "game_winner": None, "new_best": None,
+            "rounds_played": [{"team": r["team"]} if team else {"mine": r["scores"][mine], "partner": r["scores"][theirs]}
+                              for r in state["round_scores"]],
+        }
+        if team:
+            view.update(team_score=state["team"], team_total=state["team_total"])
+        else:
+            view.update(my_score=state["scores"][mine], partner_score=state["scores"][theirs],
+                        totals={"mine": state["totals"][mine], "partner": state["totals"][theirs]})
+        if phase == ANSWERING:
+            own = state["submissions"].get(mine)
+            view.update(mine=dict(own) if own else None, partner_done=theirs in state["submissions"])
+            if state["results"]:
+                view["previous"] = self._outcome(state["results"][-1], mine)
+        elif phase == REVEAL:
+            view["outcome"] = self._outcome(state["results"][-1], mine)
+        elif phase == ROUND_OVER:
+            view["results"] = [self._outcome(result, mine) for result in state["results"]]
+            rounds = state["round_scores"]
+            last = rounds[-1]
+            score = (lambda r: r["team"]) if team else (lambda r: r["scores"][mine])  # noqa: E731
+            possible = (lambda r: sum(r["possible"].values())) if team else (lambda r: r["possible"][mine])  # noqa: E731
+            view["stars"] = {"round": ps.stars(score(last), possible(last)),
+                             "game": ps.stars(sum(map(score, rounds)), sum(map(possible, rounds)))
+                             if view["game_over"] else None}
+            if last.get("new_badges") or last.get("new_title"):
+                view["news"] = {"badges": [wk.BADGE_NAMES[key] for key in last.get("new_badges", [])],
+                                "title": last.get("new_title")}
+            if team:
+                view["new_best"] = bool(last.get("new_best"))
+            else:
+                view["round_winner"] = ps.relative(wk.race_winner(state["scores"]), int(mine)) or "tie"
+                if view["game_over"]:
+                    view["game_winner"] = ps.relative(wk.race_winner(state["totals"]), int(mine)) or "tie"
+        return view
+
+    # The service's hooks.
+    @staticmethod
+    def forget_answers(state):
+        """Answers and guesses go (switching games, the space closing);
+        the questions asked and the points stay."""
+        results = [{key: value for key, value in result.items() if key != "picks"} for result in state["results"]]
+        return dict(state, submissions={}, results=results)
+
+    def insert_card(self, state, card, seed):
+        return state  # Custom questions never join this game.
+
+    def refit(self, state, cards, seed, added=()):
+        """The bank is Sweet only (owner, 2026-12-11): a comfort change
+        never takes a question away. One taken out of the bank is skipped
+        when its turn comes."""
+        return state

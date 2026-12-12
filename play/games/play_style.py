@@ -95,6 +95,29 @@ PERFECT_ROUND, HARD_NO_HINT, DOUBLE_FINAL = "perfect_round", "hard_no_hint", "do
 BADGE_NAMES = {PERFECT_ROUND: "Perfect round", HARD_NO_HINT: "Hard, no hint", DOUBLE_FINAL: "Double final"}
 
 
+# The "choose style" step on a game's start screen (Guess Together and Who
+# Knows Who Best): either player picks, both see it live, the last pick
+# before Start wins. After a Reset, a change is shown to the other player.
+
+
+def pick_style(state, slot, style):
+    from . import ActionInvalid
+
+    if style not in STYLES:
+        raise ActionInvalid("Pick Race or Team up.")
+    previous = state["previous_style"]
+    notice = {"by": slot, "style": style} if previous is not None and style != previous else None
+    return dict(state, style=style, style_by=slot, style_notice=notice)
+
+
+def style_view(state, viewer_slot, default_style):
+    """The style step as one player sees it."""
+    notice = state["style_notice"]
+    return {"style": state["style"], "styles": list(STYLES), "default_style": default_style,
+            "style_by": relative(state.get("style_by"), viewer_slot),
+            "style_notice": {"style": notice["style"]} if notice and notice["by"] != str(viewer_slot) else None}
+
+
 def stars(score, possible):
     """0 to 3 stars for a round's (or a game's) score."""
     if score <= 0 or possible <= 0:

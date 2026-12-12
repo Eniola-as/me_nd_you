@@ -163,6 +163,12 @@ questions) were turned down.
 - **Live or turn-based:** both work. There's no timer. You can answer while
   the other is away, and the reveal waits until they've answered. **No new
   notifications in v1** (approved 11 Dec).
+- **Moving on from a reveal (CP3):** either player's Next moves on, so
+  nobody waits twice for the same question. The last reveal stays on the
+  next question's screen for both ("Last one"), so whoever wasn't there
+  still sees it, and every question is in the round summary.
+- **"How to play" text** is a draft in the game module, for your wording at
+  CP4.
 
 ## 4. Scoreboard
 
