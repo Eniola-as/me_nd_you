@@ -62,7 +62,8 @@ test("the game's end: every round, Play again, Change how you play and Back to g
     team_score: 8, team_total: 20, new_best: false, results: [], rounds_played: [{ team: 5 }, { team: 7 }, { team: 8 }] },
   names, 9);
   assert.deepEqual([team.game, team.score, team.rounds],
-    ["Well played, together!", "Game total: 20", ["Round 1 · Team 5", "Round 2 · Team 7", "Round 3 · Team 8"]]);
+    ["Well played, together!", "Game total: 20",
+      ["Round 1 · Team score: 5", "Round 2 · Team score: 7", "Round 3 · Team score: 8"]]);
 });
 
 test("a round's end: who won it, the score, and one way on", () => {

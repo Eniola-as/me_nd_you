@@ -112,7 +112,7 @@
       return view;
     }
     view.where = `Round ${state.round} of ${state.rounds} · ${state.round_name} · ${state.number}/${state.total}`;
-    view.scores = team ? `Team ${state.team_score}` : `You ${state.my_score} · ${partner} ${state.partner_score}`;
+    view.scores = team ? `Team score: ${state.team_score}` : `You ${state.my_score} · ${partner} ${state.partner_score}`;
     view.best = team && best ? `Best ${best}` : "";
     view.bar = `${view.where} · ${view.scores}${view.best ? ` · ${view.best}` : ""}`;
     if (state.phase === "round_over") {
@@ -123,7 +123,9 @@
     }
     const c = state.current;
     if (!c) return view;
-    view.question = { text: c.text,
+    // A Daily-answer question: the guesser sees it as it was asked, quoted.
+    const asked = c.daily && c.role === "guesser" ? `${partner} was asked: “${c.text}”` : c.text;
+    view.question = { text: asked,
       kind: [c.category, c.daily ? c.date : DIFFICULTY[c.difficulty] || c.difficulty,
         plural(c.points, "point", "points")].join(" · ") };
     if (c.subject) view.spotlight = c.subject === "you" ? "This one's about you" : `This one's about ${partner}`;

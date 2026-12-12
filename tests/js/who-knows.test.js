@@ -38,7 +38,8 @@ test("the start screen: Team up picked by default, in this game's words, with it
 });
 
 test("the bar: where you are, the round's name and the score", () => {
-  assert.equal(panel(base, names, 18).bar, "Round 1 of 3 · About me · 3/10 · Team 6 · Best 18");
+  assert.equal(panel(base, names, 18).bar, "Round 1 of 3 · About me · 3/10 · Team score: 6 · Best 18");
+  assert.equal(panel(base, names, 18).scores, "Team score: 6"); // Not "Team 6": that reads like a name.
   assert.equal(panel(race, names).scores, "You 4 · Ben 2");
 });
 
@@ -177,6 +178,8 @@ const dailyCurrent = { key: "wd:4", text: "What's your dream holiday?", category
 test("a Daily-answer question, guessing: the day it's from and one box to type in", () => {
   const view = panel({ ...base, current: dailyCurrent }, names);
   assert.equal(view.question.kind, "Daily Question · 3 Nov · 2 points");
+  // The guesser sees the question as it was asked, quoted (owner, 2026-12-13).
+  assert.equal(view.question.text, "Ben was asked: “What's your dream holiday?”");
   assert.equal(view.spotlight, "This one's about Ben");
   assert.deepEqual(view.steps, [{ name: "text", kind: "text", label: "What did Ben answer?", options: [] }]);
   assert.equal(view.waiting, "");
@@ -184,6 +187,7 @@ test("a Daily-answer question, guessing: the day it's from and one box to type i
 
 test("a Daily-answer question about you: nothing to send, the other guesses", () => {
   const view = panel({ ...base, current: { ...dailyCurrent, subject: "you", role: "subject" } }, names);
+  assert.equal(view.question.text, "What's your dream holiday?"); // Yours stays as it is.
   assert.deepEqual(view.steps, []);
   assert.equal(view.waiting, "Ben is guessing what you answered.");
 });

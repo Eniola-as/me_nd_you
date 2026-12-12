@@ -91,9 +91,10 @@ test("a Team up puzzle: shared tries, both players' guesses, one hint, both must
     ...team, tries_left: 4, guesses: [{ by: "you", text: "lion", result: "wrong" },
       { by: "partner", text: "lion kin", result: "close" }], hint: "Disney", hinted_by: "partner",
   }, names);
-  assert.equal(view.bar, "Round 1 of 3 · 3/10 · Team 7");
-  assert.equal(panel(team, names, 24).bar, "Round 1 of 3 · 3/10 · Team 7 · Best 24");
-  assert.deepEqual([panel(team, names, 24).scores, panel(team, names, 24).best], ["Team 7", "Best 24"]);
+  // "Team score: 7", not "Team 7", which reads like a team's name (owner, 2026-12-13).
+  assert.equal(view.bar, "Round 1 of 3 · 3/10 · Team score: 7");
+  assert.equal(panel(team, names, 24).bar, "Round 1 of 3 · 3/10 · Team score: 7 · Best 24");
+  assert.deepEqual([panel(team, names, 24).scores, panel(team, names, 24).best], ["Team score: 7", "Best 24"]);
   assert.equal(panel(team, names).best, ""); // No best yet.
   assert.equal(view.guess.tries, "4 team tries left");
   assert.deepEqual(view.guesses.map((g) => [g.text, g.mark]), [["You: lion", "✗"], ["Ben: lion kin", "So close!"]]);

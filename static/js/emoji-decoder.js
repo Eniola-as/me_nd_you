@@ -64,7 +64,7 @@
     // Where you are (small), and the scores (what matters most) under it.
     view.where = `Round ${state.round} of ${state.rounds} · ${state.number}/${state.total}`;
     // Team up: one shared team score, the main thing; the best small beside it.
-    view.scores = team ? `Team ${state.team_score}` : `You ${state.my_score} · ${partner} ${state.partner_score}`;
+    view.scores = team ? `Team score: ${state.team_score}` : `You ${state.my_score} · ${partner} ${state.partner_score}`;
     view.best = team && best ? `Best ${best}` : "";
     view.bar = `${view.where} · ${view.scores}${view.best ? ` · ${view.best}` : ""}`;
     if (state.phase === "ready") {

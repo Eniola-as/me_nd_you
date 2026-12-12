@@ -108,7 +108,7 @@
         if (team) return `${r.emoji} ${r.answer}: ${r.team_points ? `+${r.team_points}` : "–"}`;
         return `${r.emoji} ${r.answer}: you +${r.my_points} · ${partner} +${r.partner_points}`;
       }),
-      rounds: (state.rounds_played || []).map((r, i) => (team ? `Round ${i + 1} · Team ${r.team}`
+      rounds: (state.rounds_played || []).map((r, i) => (team ? `Round ${i + 1} · Team score: ${r.team}`
         : `Round ${i + 1} · You ${r.mine} · ${partner} ${r.partner}`)),
       winner: "", score: "", celebrate: "", game: "",
       stars: starLine(last ? stars.game : stars.round), best: "", bestAccent: false, news: newsLine(state.news),

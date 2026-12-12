@@ -2043,7 +2043,7 @@
         if (key !== wkKey) {
           wkKey = key;
           wkPicks = {};
-          if (key) card.showMessage(state.current.text); // Face up: there's nothing to flip.
+          if (key) card.showMessage(wkView().question.text); // Face up: there's nothing to flip. (Quoted for a Daily guesser.)
         }
         const view = wkView();
 
