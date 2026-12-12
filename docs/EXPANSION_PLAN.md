@@ -229,7 +229,7 @@ The original five-game list has been revised. The aim is fewer games, built arou
 - Easy: 1 point
 - Medium: 2 points
 - Hard: 3 points
-- Maximum: 60 points per player
+- Maximum: 50 points per player, 100 for Team up (changed from 60 on 12 Dec 2026: About me is a spotlight round where each player guesses on 5 questions; see docs/WHO_KNOWS_PLAN.md §2)
 
 Players answer questions about themselves privately and predict the other person's answers. The game reveals answers when the necessary submissions are complete and calculates scores.
 

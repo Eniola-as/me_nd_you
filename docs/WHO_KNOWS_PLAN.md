@@ -1,8 +1,8 @@
-# Who Knows Who Best v1: plan (Phase 4, for approval, nothing built)
+# Who Knows Who Best v1: plan (Phase 4, approved; being built)
 
 Source: docs/EXPANSION_PLAN.md §6 (game), §7 (consent for Daily-answer
-questions), §11 Phase 4. Drafted 11 Dec 2026. Decisions I need from you are
-marked **[Decide]**, each with my recommendation.
+questions), §11 Phase 4. Drafted 11 Dec 2026; every decision answered by
+12 Dec (see "Decisions" at the end).
 
 ## 1. What already exists, and what can be reused
 
@@ -34,8 +34,8 @@ it and reuses the shared pieces:
 Shape (from §6): 3 rounds × 10 questions = 30. Easy 1, medium 2, hard 3.
 **Each round's questions add up to 20 points**: 3 easy, 4 medium and 3 hard
 in Predict and Rank It, and 2 easy, 6 medium and 2 hard in About me (see
-below). A player's most depends on the open decision under "Totals and the
-maximum". No timer, no hints, no double final, no
+below). **A player's most is 50 a game, Team up's 100** (decided 12 Dec,
+see "Totals and the maximum"). No timer, no hints, no double final, no
 streak.
 
 One round per type, always in this order (approved 11 Dec): **Round 1
@@ -132,22 +132,13 @@ is in. Then the server reveals and scores it once (§7, "scored once").
 - **Stars** for a round or a game: `stars(score, possible)`, where possible
   is the most from the table (for example 10 for one player in About me).
 
-**[Decide] The 60-point maximum.** With spotlight questions, each of you
-guesses on only 5 of Round 1's 10 questions. You can't keep all three of
-the §6 rules at once: easy 1 / medium 2 / hard 3, 10 questions a round,
-and 60 a player. The choices:
-
-- **(a) Recommended: the maximum becomes 50 a player.** Points per
-  difficulty and round length stay exactly as in §6. Round 1 is simply the
-  lighter warm-up round.
-- **(b) Keep 60: spotlight questions count double** (easy 2, medium 4,
-  hard 6), because each of you guesses half as often. Every round is then
-  worth 20 a player, but Round 1's points differ from the other rounds'.
-- (c) Keep 60 and the points with 20 spotlight questions in Round 1 (10
-  about each of you). I don't recommend it: it makes Round 1 twice as long
-  and breaks "10 questions a round".
-
-CP2 (scoring) waits for this answer. CP1 doesn't depend on it.
+**The maximum: 50 a player, 100 for Team up (decided 12 Dec, option (a)).**
+With spotlight questions, each of you guesses on only 5 of Round 1's 10
+questions, so the §6 "60 points per player" can't hold alongside easy 1 /
+medium 2 / hard 3 and 10 questions a round. Points per difficulty and round
+length stay exactly as in §6, and Round 1 is the lighter warm-up round. The
+alternatives (spotlight questions counting double, or 20 spotlight
+questions) were turned down.
 
 ## 3. Race and Team up per round type
 
@@ -391,8 +382,7 @@ Owner's answers, 11 Dec 2026:
 8. Seed bank: **240, Sweet only.** Your reviewer writes it to the format
    in `Downloads\me_nd_you_review\WHO_KNOWS_TSV_FORMAT.md`.
 
-Still open (needed before CP2, not CP1):
+Owner's answer, 12 Dec 2026:
 
-- **The 60-point maximum** (§2, "Totals and the maximum"): (a) 50 a player
-  (recommended), (b) spotlight questions count double, or (c) 20 spotlight
-  questions.
+9. The maximum: **(a) 50 a player, 100 for Team up.** Points per difficulty
+   and round length stay as in §6.
