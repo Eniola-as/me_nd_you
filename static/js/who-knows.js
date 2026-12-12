@@ -31,10 +31,6 @@
     return option ? option.text : "";
   }
 
-  function orderLine(options, order) {
-    return (order || []).map((id, i) => `${i + 1}. ${label(options, id)}`).join(" ");
-  }
-
   function pointsLine(o, partner, team) {
     return team ? `Team +${o.team_points}` : `You +${o.my_points} · ${partner} +${o.partner_points}`;
   }
@@ -56,29 +52,35 @@
       { name: "prediction", label: `What would ${partner} pick?`, options }];
   }
 
-  function revealLines(o, partner, team) {
+  // The reveal as cards, one per person: whose answer (or order) it is,
+  // listed down the page, and how the other's guess did. Rank It marks each
+  // place against the guess and says what was guessed where it differs.
+  function revealCards(o, partner) {
     const options = o.options;
-    if (o.round === "about") {
-      const subject = o.subject === "you" ? "You" : partner;
-      const guesser = o.subject === "you" ? partner : "You";
-      const scored = o.subject === "you" ? o.partner_points : o.my_points;
-      return [`${subject}: ${label(options, o.answer)}`, `${guesser} guessed: ${label(options, o.guess)}`,
-        o.right ? `${guesser} got it: ${team ? "team " : ""}+${scored}` : "Not this time."];
+    const whose = (subject) => (subject === "you" ? "Your" : `${partner}'s`);
+    const guessed = (subject) => (subject === "you" ? `${partner} guessed` : "You guessed");
+    const pick = (subject, answer, guess, right) => ({
+      heading: `${whose(subject)} answer`, rows: [{ text: label(options, answer) }],
+      note: `${guessed(subject)} ${label(options, guess)}`, right: Boolean(right),
+    });
+    if (o.round === "about") return [pick(o.subject, o.answer, o.guess, o.right)];
+    if (o.round === "predict") {
+      return [pick("partner", o.partner_answer, o.my_prediction, o.my_right),
+        pick("you", o.my_answer, o.partner_prediction, o.partner_right)];
     }
-    if (o.round === "rank") {
-      return [
-        `You: ${orderLine(options, o.my_order)}`,
-        `${partner}: ${orderLine(options, o.partner_order)}`,
-        `You guessed ${partner}: ${orderLine(options, o.my_prediction)}${o.my_exact ? " · Spot on!" : ""}`,
-        `${partner} guessed you: ${orderLine(options, o.partner_prediction)}${o.partner_exact ? " · Spot on!" : ""}`,
-        pointsLine(o, partner, team),
-      ];
-    }
-    return [
-      `You: ${label(options, o.my_answer)} · ${partner} guessed: ${label(options, o.partner_prediction)}`,
-      `${partner}: ${label(options, o.partner_answer)} · You guessed: ${label(options, o.my_prediction)}`,
-      pointsLine(o, partner, team),
-    ];
+    const order = (subject, actual, guess, exact) => {
+      const rows = (actual || []).map((id, i) => {
+        const row = { text: `${i + 1}. ${label(options, id)}`, right: (guess || [])[i] === id };
+        if (!row.right) row.miss = `${subject === "you" ? partner : "You"} said ${label(options, (guess || [])[i])}`;
+        return row;
+      });
+      const placed = rows.filter((r) => r.right).length;
+      const who = subject === "you" ? partner : "You";
+      return { heading: `${whose(subject)} order`, rows, right: Boolean(exact),
+        note: exact ? `${who} guessed it exactly. Spot on!` : `${who} got ${placed} of ${rows.length} in the right place` };
+    };
+    return [order("partner", o.partner_order, o.my_prediction, o.my_exact),
+      order("you", o.my_order, o.partner_prediction, o.partner_exact)];
   }
 
   // What the page shows for one state. `names`: {partner}; `best`: the
@@ -114,7 +116,8 @@
     if (c.subject) view.spotlight = c.subject === "you" ? "This one's about you" : `This one's about ${partner}`;
     if (state.phase === "reveal") {
       const o = state.outcome || {};
-      view.reveal = { title: o.text || c.text, lines: revealLines(o, partner, team), next: "Next" };
+      view.reveal = { title: o.text || c.text, cards: revealCards(o, partner), total: pointsLine(o, partner, team),
+        next: "Next" };
       return view;
     }
     view.steps = stepsFor(state, partner);

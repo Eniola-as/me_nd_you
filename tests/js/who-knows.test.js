@@ -98,10 +98,16 @@ test("the About me reveal: the answer, the guess and who scored", () => {
     answer: 0, guess: 0, right: true, my_points: 2, partner_points: 0, team_points: 2 };
   const view = panel({ ...base, phase: "reveal", outcome }, names);
   assert.equal(view.reveal.title, "Go-to order at a buka?");
-  assert.deepEqual(view.reveal.lines, ["Ben: Jollof", "You guessed: Jollof", "You got it: team +2"]);
+  assert.deepEqual(view.reveal.cards, [
+    { heading: "Ben's answer", rows: [{ text: "Jollof" }], note: "You guessed Jollof", right: true },
+  ]);
+  assert.equal(view.reveal.total, "Team +2");
   const missed = panel({ ...race, phase: "reveal", outcome: { ...outcome, subject: "you", guess: 2, right: false,
-    my_points: 0 } }, names);
-  assert.deepEqual(missed.reveal.lines, ["You: Jollof", "Ben guessed: Pepper soup", "Not this time."]);
+    my_points: 0, partner_points: 0 } }, names);
+  assert.deepEqual(missed.reveal.cards, [
+    { heading: "Your answer", rows: [{ text: "Jollof" }], note: "Ben guessed Pepper soup", right: false },
+  ]);
+  assert.equal(missed.reveal.total, "You +0 · Ben +0");
   assert.equal(view.reveal.next, "Next");
 });
 
@@ -109,11 +115,12 @@ test("the Predict reveal shows all four answers", () => {
   const outcome = { key: "w:2", text: "₦10 million?", round: "predict", options, my_answer: 0, partner_answer: 1,
     my_prediction: 1, partner_prediction: 2, my_right: true, partner_right: false, my_points: 3, partner_points: 0,
     team_points: 3 };
-  assert.deepEqual(panel({ ...race, phase: "reveal", outcome }, names).reveal.lines, [
-    "You: Jollof · Ben guessed: Pepper soup",
-    "Ben: Suya · You guessed: Suya",
-    "You +3 · Ben +0",
+  const reveal = panel({ ...race, phase: "reveal", outcome }, names).reveal;
+  assert.deepEqual(reveal.cards, [
+    { heading: "Ben's answer", rows: [{ text: "Suya" }], note: "You guessed Suya", right: true },
+    { heading: "Your answer", rows: [{ text: "Jollof" }], note: "Ben guessed Pepper soup", right: false },
   ]);
+  assert.equal(reveal.total, "You +3 · Ben +0");
 });
 
 test("the Rank It reveal: both orders and both guesses, and Spot on", () => {
@@ -121,13 +128,17 @@ test("the Rank It reveal: both orders and both guesses, and Spot on", () => {
   const outcome = { key: "w:3", text: "Rank these", round: "rank", options: four, my_order: [0, 1, 2, 3],
     partner_order: [3, 2, 1, 0], my_prediction: [3, 2, 1, 0], partner_prediction: [1, 0, 2, 3], my_right: true,
     partner_right: false, my_exact: true, partner_exact: false, my_points: 2, partner_points: 0, team_points: 2 };
-  assert.deepEqual(panel({ ...base, phase: "reveal", outcome }, names).reveal.lines, [
-    "You: 1. A 2. B 3. C 4. D",
-    "Ben: 1. D 2. C 3. B 4. A",
-    "You guessed Ben: 1. D 2. C 3. B 4. A · Spot on!",
-    "Ben guessed you: 1. B 2. A 3. C 4. D",
-    "Team +2",
+  // One card per order, listed down the page; each place marked against the guess.
+  const reveal = panel({ ...base, phase: "reveal", outcome }, names).reveal;
+  assert.deepEqual(reveal.cards, [
+    { heading: "Ben's order", note: "You guessed it exactly. Spot on!", right: true, rows: [
+      { text: "1. D", right: true }, { text: "2. C", right: true },
+      { text: "3. B", right: true }, { text: "4. A", right: true }] },
+    { heading: "Your order", note: "Ben got 2 of 4 in the right place", right: false, rows: [
+      { text: "1. A", right: false, miss: "Ben said B" }, { text: "2. B", right: false, miss: "Ben said A" },
+      { text: "3. C", right: true }, { text: "4. D", right: true }] },
   ]);
+  assert.equal(reveal.total, "Team +2");
 });
 
 test("a round's end lists every question with its points", () => {
