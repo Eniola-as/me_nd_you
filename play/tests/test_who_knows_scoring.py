@@ -245,12 +245,41 @@ class BadgesTests(SimpleTestCase):
         self.assertEqual(wk.BADGE_NAMES, {wk.PERFECT_ROUND: "Perfect round", wk.SPOT_ON: "Spot on",
                                           wk.DEEP_CUT: "Deep cut"})
 
-    def test_perfect_round_needs_every_question_solved(self):
+    def test_perfect_round_needs_full_points_on_every_question(self):
         game = MaximumTests.perfect_game()
         about = game[:10]
         self.assertIn(wk.PERFECT_ROUND, wk.badges_earned(about))
         missed = about[:-1] + [wk.score_about("hard", subject="1", answer="a", guess="b")]
         self.assertNotIn(wk.PERFECT_ROUND, wk.badges_earned(missed))
+
+    def test_a_rank_it_top_pick_is_solved_but_not_perfect(self):
+        # Owner, 2026-12-12: top pick only counts as solved; Perfect round needs the exact order.
+        rank = MaximumTests.perfect_game()[20:]
+        self.assertIn(wk.PERFECT_ROUND, wk.badges_earned(rank))
+        top_only = wk.score_rank("hard", orders={"1": list("abcd"), "2": list("wxyz")},
+                                 predictions={"1": list("wyxz"), "2": list("acbd")})
+        self.assertEqual(wk.solved_count([top_only]), 1)
+        self.assertNotIn(wk.PERFECT_ROUND, wk.badges_earned(rank[:-1] + [top_only]))
+
+    def test_full_points_from_either_player_is_enough(self):
+        # As with solved and every badge: either player, in either style.
+        predict = MaximumTests.perfect_game()[10:20]
+        one_each = [wk.score_predict(r["difficulty"], answers={"1": "a", "2": "b"},
+                                     predictions={"1": "b", "2": "c"}) for r in predict]
+        self.assertIn(wk.PERFECT_ROUND, wk.badges_earned(one_each))
+        rank = MaximumTests.perfect_game()[20:]
+        one_exact = wk.score_rank("hard", orders={"1": list("abcd"), "2": list("wxyz")},
+                                  predictions={"1": list("wxyz"), "2": list("acbd")})  # 1 exact, 2 top pick.
+        self.assertIn(wk.PERFECT_ROUND, wk.badges_earned(rank[:-1] + [one_exact]))
+
+    def test_a_result_says_who_scored_full_points(self):
+        top_only = wk.score_rank("hard", orders={"1": list("abcd"), "2": list("wxyz")},
+                                 predictions={"1": list("wyxz"), "2": list("abcd")})
+        self.assertEqual(top_only["full"], {"1": False, "2": True})
+        self.assertEqual(wk.score_about("easy", subject="1", answer="a", guess="a")["full"], {"2": True})
+        self.assertEqual(wk.score_daily(subject="2", got_it=False)["full"], {"1": False})
+        self.assertEqual(wk.score_predict("easy", answers={"1": "a", "2": "b"},
+                                          predictions={"1": "b", "2": "b"})["full"], {"1": True, "2": False})
 
     def test_no_results_earn_nothing(self):
         self.assertEqual(wk.badges_earned([]), set())

@@ -3,7 +3,8 @@ functions; the game (play.games.who_knows) calls them once per question,
 after every submission the question needs is in.
 
 Each question's result is a dict the round keeps until the game ends:
-round, difficulty, points per slot, right per guessing slot, and, where
+round, difficulty, points per slot, right (any points) and full (the
+question's full points) per guessing slot, and, where
 they apply, the spotlight's subject, Rank It's exact orders and whether it
 was a Daily-answer question. The scoreboard reads only these.
 
@@ -57,7 +58,8 @@ def _spotlight(difficulty, subject, right, daily=False):
     guesser = other(subject)
     worth = points(difficulty) if right else 0
     result = {"round": ABOUT, "difficulty": difficulty, "subject": subject,
-              "points": {slot: worth if slot == guesser else 0 for slot in SLOTS}, "right": {guesser: right}}
+              "points": {slot: worth if slot == guesser else 0 for slot in SLOTS}, "right": {guesser: right},
+              "full": {guesser: right}}
     if daily:
         result["daily"] = True
     return result
@@ -89,7 +91,7 @@ def score_predict(difficulty, answers, predictions):
     worth = points(difficulty)
     right = {slot: predictions[slot] == answers[other(slot)] for slot in SLOTS}
     return {"round": PREDICT, "difficulty": difficulty,
-            "points": {slot: worth if right[slot] else 0 for slot in SLOTS}, "right": right}
+            "points": {slot: worth if right[slot] else 0 for slot in SLOTS}, "right": right, "full": dict(right)}
 
 
 def _check_order(order, items):
@@ -112,7 +114,7 @@ def score_rank(difficulty, orders, predictions):
         exact[slot] = guess == theirs
         scored[slot] = worth if exact[slot] else math.ceil(worth / 2) if guess[0] == theirs[0] else 0
     return {"round": RANK, "difficulty": difficulty, "points": scored,
-            "right": {slot: scored[slot] > 0 for slot in SLOTS}, "exact": exact}
+            "right": {slot: scored[slot] > 0 for slot in SLOTS}, "exact": exact, "full": dict(exact)}
 
 
 def most(round_, play_style=style.RACE):
@@ -163,7 +165,9 @@ def solved_count(results):
 def badges_earned(results):
     """The badges one finished round earns."""
     earned = set()
-    if results and all(_solved(result) for result in results):
+    # Full points on every question, from either player: in Rank It the
+    # exact order, not only the top pick (owner, 2026-12-12).
+    if results and all(any(result["full"].values()) for result in results):
         earned.add(PERFECT_ROUND)
     if any(any(result.get("exact", {}).values()) for result in results):
         earned.add(SPOT_ON)

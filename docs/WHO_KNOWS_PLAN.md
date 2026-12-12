@@ -177,7 +177,9 @@ questions) were turned down.
   - 50: **"Mind Readers"**
   - 200: **"Know You By Heart"**
 - **Badges** are earned once and kept, by either player, in either style:
-  - **"Perfect round":** every question in a round solved.
+  - **"Perfect round":** full points on every question in a round, by
+    either player: in Rank It that means the exact order, not only the top
+    pick (owner, 12 Dec). A top pick alone still counts as solved.
   - **"Spot on":** a Rank It list predicted in the exact order.
   - **"Deep cut":** a hard Predict My Answer or Rank It question where
     *both* of you guessed right. It needs two guessers, so spotlight
@@ -386,3 +388,6 @@ Owner's answer, 12 Dec 2026:
 
 9. The maximum: **(a) 50 a player, 100 for Team up.** Points per difficulty
    and round length stay as in §6.
+10. Rank It: a top pick alone counts as **solved**, but **"Perfect round"
+    needs full points on every question** (the exact order in Rank It).
+11. The loader compares emoji-only options as written (WK-A-080 stays).
