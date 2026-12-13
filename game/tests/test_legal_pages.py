@@ -103,9 +103,9 @@ class LegalPagesTests(TestCase):
             "your saved answers (if you both turned saving on), whether you've seen",
             "Chat messages, saved answers and Daily Question answers are encrypted when stored, but this is not "
             "end-to-end encryption: "
+            # The games in brackets grew with Who Knows Who Best (2026-12-13, WhoKnowsNoticeTests).
             "the server holds the key so it can deliver and show them. Answers in games before they're saved "
-            "(including typed answers to truths and Emoji Decoder guesses), and custom questions, are not "
-            "encrypted.",
+            "(including typed answers to truths, Emoji Decoder guesses,",
             "deleted when the card moves on or the game is reset unless you both save them,",
             "Saved answers: kept until either of you deletes them, or until the space is deleted. Deleting your "
             "account deletes your own saved answers and reactions.",
@@ -126,13 +126,12 @@ class LegalPagesTests(TestCase):
             "or used a hint; when you Team up, they see both, because you're playing together.",
             "Your explicit questions choice is never shown to them, though they can tell once you've both turned "
             "it on. Never your email address.",
-            "Answers in games before they're saved (including typed answers to truths and Emoji Decoder guesses), "
-            "and custom questions, are not encrypted.",
-            "Emoji Decoder guesses: kept only while the puzzle is being played, and deleted when it moves on, when "
-            "a new round or game starts, when you reset or switch games, and when the space closes. They're never "
-            "written to the game's history.",
-            "On your device only: whether vibration and game sounds are on, and whether you've seen \"How to "
-            "play\". These stay in your browser and are never sent to us.",
+            # These three now also cover Who Knows Who Best and the home-screen card (2026-12-13,
+            # WhoKnowsNoticeTests has them in full).
+            "Answers in games before they're saved (including typed answers to truths, Emoji Decoder guesses,",
+            "Emoji Decoder's when the puzzle moves on,",
+            "They're never written to the game's history.",
+            "On your device only: whether vibration and game sounds are on, whether you've seen \"How to play\",",
         ]:
             with self.subTest(approved[:40]):
                 self.assertIn(approved, text)
@@ -332,8 +331,7 @@ class DailyQuestionNoticeTests(TestCase):
         client.force_login(ann)
         html = " ".join(client.get("/accounts/consent/").content.decode().split())
         self.assertIn("We've updated our", html)  # Template text: apostrophes aren't escaped.
-        self.assertIn("What's new: we now count how the app is used, as totals only, with no third-party "
-                      "trackers.", html)
+        self.assertIn(f"What's new: {settings.POLICY_WHATS_NEW}.", html)  # Each version's own line.
 
 
 class ExplicitScoreboardNoticeTests(TestCase):
@@ -350,19 +348,16 @@ class ExplicitScoreboardNoticeTests(TestCase):
             "Friends spaces always play at Sweet. In a couple space, also whether you've turned on explicit "
             "questions. The other person isn't told your choice: explicit questions appear only if you both turn "
             "them on, so they can only tell once you both have.",
+            # The scoreboard sentences now cover both games (2026-12-13, WhoKnowsNoticeTests).
             "In Emoji Decoder: the guesses you type, whether you asked for the hint, how you chose to play (Race "
-            "or Team up) and the scores. For each space, we also keep a scoreboard: your best Team up round, how "
-            "many puzzles you've solved there (in either style), the badges you've earned, and your Race record "
-            "(how many games each of you has won, and ties). Your title (such as \"Code Crackers\") comes from the "
-            "number of puzzles solved; it isn't stored separately. Nothing on the scoreboard is ever compared "
-            "with other spaces, and we never send notifications about it.",
-            "when you Team up, they see both, because you're playing together. You both see the same scoreboard "
-            "for your space. Your explicit questions choice is never shown to them, though they can tell once "
-            "you've both turned it on.",
+            "or Team up) and the scores.",
+            "Nothing on a scoreboard is ever compared with other spaces, and we never send notifications about it.",
+            "when you Team up, they see both, because you're playing together.",
+            "You both see the same scoreboard for your space. Your explicit questions choice is never shown to "
+            "them, though they can tell once you've both turned it on.",
             "the admin pages show account emails, names and dates. They don't show custom questions, chat, "
             "answers or your explicit questions choice.",
-            "Your space's scoreboard (best Team up round, puzzles solved, badges and Race record) is kept until "
-            "the space is deleted. It only ever adds up: nothing on it resets or expires.",
+            "is kept until the space is deleted. It only ever adds up: nothing on it resets or expires.",
             "Your explicit questions choice: until you change it, or the space is deleted.",
         ]:
             with self.subTest(approved[:40]):
@@ -409,6 +404,77 @@ class UsageCountsNoticeTests(TestCase):
             self.text())
 
     def test_one_new_version_everyone_agrees_to(self):
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-11-1")  # The day it ships (owner): re-date if later.
+        # Superseded by the Who Knows Who Best version (WhoKnowsNoticeTests).
+        self.assertNotEqual(settings.POLICY_VERSION, "beta-2026-12-11-1")
+
+
+@override_settings(PRIVACY_CONTACT_EMAIL="privacy@example.com")
+class WhoKnowsNoticeTests(TestCase):
+    """Who Knows Who Best, its Daily-answer switch, and the add-to-home-screen
+    card's counts on the device (owner-approved wording, 2026-12-13), in one
+    version bump and one re-consent."""
+
+    def text(self):
+        return " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+
+    def test_what_we_collect_in_games_and_the_scoreboards(self):
+        self.assertIn(
+            "In Emoji Decoder: the guesses you type, whether you asked for the hint, how you chose to play (Race "
+            "or Team up) and the scores. In Who Knows Who Best: the options you pick about yourself, your guesses "
+            "and predictions about the other person, your rankings, how you chose to play and the scores; for a "
+            "question from a saved Daily answer, the guess typed and whether the person it's about tapped Got it "
+            "or Not quite. For each space and each of these two games, we also keep a scoreboard: your best Team "
+            "up round, how many puzzles you've solved (Emoji Decoder) or questions at least one of you got right "
+            "(Who Knows Who Best), in either style, the badges you've earned, and your Race record (how many "
+            "games each of you has won, and ties). Your title (such as \"Code Crackers\" or \"Mind Readers\") comes "
+            "from that number; it isn't stored separately. Nothing on a scoreboard is ever compared with other "
+            "spaces, and we never send notifications about it.",
+            self.text())
+
+    def test_saved_daily_answers_in_the_game(self):
+        self.assertIn(
+            "Each of you can see whether the other has it on. Each of you can also turn on \"Use my saved Daily "
+            "answers in Who Knows Who Best\". Then the game can ask the other person about your own saved Daily "
+            "Question answers: only in that space, only answers you've both already seen, and only short ones (3 "
+            "to 60 characters). It's off until you turn it on, and the other person can see whether it's on.",
+            self.text())
+
+    def test_who_can_see_it(self):
+        text = self.text()
+        self.assertIn(
+            "when you Team up, they see both, because you're playing together. In Who Knows Who Best they see "
+            "your pick or guess for a question only once you've both sent yours (for a saved Daily answer, once "
+            "the guess is in), never before. You both see the same scoreboard for your space.", text)
+        self.assertIn(
+            "Answers in games before they're saved (including typed answers to truths, Emoji Decoder guesses, and "
+            "Who Knows Who Best picks and guesses, along with the copy of a saved Daily answer while the game asks "
+            "about it), and custom questions, are not encrypted.", text)
+
+    def test_how_long_we_keep_it(self):
+        text = self.text()
+        self.assertIn(
+            "Emoji Decoder guesses and Who Knows Who Best picks and guesses: kept only while the game is being "
+            "played: Emoji Decoder's when the puzzle moves on, Who Knows Who Best's when the next round starts. "
+            "Both are also deleted when a new game starts, when you reset or switch games, and when the space "
+            "closes. They're never written to the game's history. A saved Daily answer the game asks about is "
+            "copied into the game only for that question's round, and is taken out at once if it's deleted, or "
+            "if saving or the switch is turned off. Each scoreboard (best Team up round, puzzles solved or "
+            "questions got right, badges and Race record) is kept until the space is deleted. It only ever adds "
+            "up: nothing on it resets or expires.", text)
+        self.assertNotIn("Your space's scoreboard (best Team up round, puzzles solved,", text)  # Replaced.
+
+    def test_your_choices_and_the_device(self):
+        text = self.text()
+        self.assertIn(
+            "Saved Daily answers in Who Knows Who Best: in the space's Settings, while \"Save our answers\" is on. "
+            "\"Download my data\" includes your choice.", text)
+        self.assertIn(
+            "On your device only: whether vibration and game sounds are on, whether you've seen \"How to play\", "
+            "and, for the add-to-home-screen card, how many cards and rounds you've played and when you tapped "
+            "\"Not now\". These stay in your browser and are never sent to us.", text)
+
+    def test_one_new_version_everyone_agrees_to(self):
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-13-1")  # The day it ships (owner): re-date if later.
         self.assertEqual(settings.POLICY_WHATS_NEW,
-                         "we now count how the app is used, as totals only, with no third-party trackers")
+                         "a new game, Who Knows Who Best, which can use your saved Daily answers if you turn "
+                         "that on")
