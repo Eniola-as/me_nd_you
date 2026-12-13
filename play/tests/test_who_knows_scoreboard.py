@@ -134,7 +134,7 @@ class SimultaneousTests(Helpers, TransactionTestCase):
             room = self.room()
             while True:
                 room = self.answer(room)
-                if room.state["number"] == room.state["total"]:
+                if room.state["index"] == len(room.state["questions"]) - 1:  # The round's last question.
                     break
                 room = self.act(self.ann, room, "next")
         self.assertEqual(room.state["phase"], "reveal")
