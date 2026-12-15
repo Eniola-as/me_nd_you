@@ -3,6 +3,7 @@ covers the whole app, every page registers it the same way, and the offline
 page it falls back to is public and holds nothing personal. Its caching
 rules are tested in tests/js/service-worker.test.js."""
 
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -193,9 +194,16 @@ class OfflinePageTests(TestCase):
         # anything about whoever happened to load it.
         anonymous = Client().get("/offline/").content.decode()
         signed_in = member_client().get("/offline/").content.decode()
-        self.assertEqual(anonymous.replace(self.csrf(anonymous), ""), signed_in.replace(self.csrf(signed_in), ""))
+        # The Content-Security-Policy nonce is random per response, like the
+        # CSRF token, and says nothing about who loaded the page.
+        self.assertEqual(self.nonce_free(anonymous.replace(self.csrf(anonymous), "")),
+                         self.nonce_free(signed_in.replace(self.csrf(signed_in), "")))
         for personal in ["Annabel", "ann@example.com", "csrfmiddlewaretoken", "chat-fab"]:
             self.assertNotIn(personal, signed_in)
+
+    @staticmethod
+    def nonce_free(html):
+        return re.sub(r'nonce="[^"]+"', "", html)
 
     @staticmethod
     def csrf(html):

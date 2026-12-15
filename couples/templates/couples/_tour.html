@@ -62,7 +62,7 @@
     <button type="button" id="tour-next">Next</button>
   </div>
 </dialog>
-<script>
+<script nonce="{{ request.csp_nonce }}">
   (function () {
     const TOUR_SEEN = "meYouTourSeen-v1";
     const dialog = document.getElementById("tour");

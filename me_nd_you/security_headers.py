@@ -3,15 +3,20 @@
 Django 5.2 has no CSP support of its own (it arrives in 6.0), so this small
 middleware sets both headers.
 
-The CSP allows content only from this site. It still permits inline <script>
-and style="" (the templates use both), so its job is to stop anything being
-loaded from, or sent to, another site; moving the inline scripts into static
-files would let 'unsafe-inline' go from script-src later.
+The CSP allows content only from this site. Inline <script> blocks run only
+if they carry this response's nonce: every template writes
+nonce="{{ request.csp_nonce }}" on its own inline scripts, so a script
+injected into a page (which can't know the nonce) doesn't run. Inline event
+handlers (onclick="...") can't carry a nonce, so the templates use none
+(game.tests.test_security_headers checks both). style="" attributes are
+still allowed.
 
 It is sent as Report-Only (browsers log violations in the console but block
 nothing) until CONTENT_SECURITY_POLICY_ENFORCE is turned on in the
 environment.
 """
+
+import secrets
 
 from django.conf import settings
 
@@ -41,7 +46,7 @@ def content_security_policy(request):
     socket_origin = f"{'wss' if request.is_secure() else 'ws'}://{request.get_host()}"
     directives = {
         "default-src": "'self'",
-        "script-src": "'self' 'unsafe-inline'",
+        "script-src": f"'self' 'nonce-{request.csp_nonce}'",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob:",
         "font-src": "'self' data:",
@@ -62,6 +67,8 @@ class SecurityHeadersMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # A fresh, unguessable value for each response.
+        request.csp_nonce = secrets.token_urlsafe(18)
         response = self.get_response(request)
         header = (
             "Content-Security-Policy"

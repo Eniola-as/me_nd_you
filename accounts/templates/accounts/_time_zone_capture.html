@@ -1,5 +1,5 @@
 {# Sends this browser's time zone while the person's, or a space they created, isn't known (accounts.time_zones). Once per tab session, counted only once the server saved it. #}
-<script id="time-zone-capture" data-url="/accounts/time-zone/" data-csrf="{{ csrf_token }}">
+<script nonce="{{ request.csp_nonce }}" id="time-zone-capture" data-url="/accounts/time-zone/" data-csrf="{{ csrf_token }}">
   (function () {
     const tag = document.getElementById("time-zone-capture");
     let zone = "";
