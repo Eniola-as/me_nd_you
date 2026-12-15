@@ -60,7 +60,10 @@
     <img src="{% static 'icons/icon-192-v2.png' %}" alt="" />
     <h1>You're offline</h1>
     <p>Me &amp; You needs a connection to play and chat with your partner. Check your connection, then try again.</p>
-    <button type="button" onclick="location.reload()">Try again</button>
+    <button type="button" id="try-again">Try again</button>
+    <script nonce="{{ request.csp_nonce }}">
+      document.getElementById("try-again").addEventListener("click", () => location.reload());
+    </script>
     {% include "accounts/_pwa.html" %}
   </body>
 </html>

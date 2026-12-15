@@ -29,6 +29,8 @@ PASSWORD = "a-long-passphrase-1"
 NEW_PASSWORD = "a-brand-new-passphrase-2"
 LINK = re.compile(r"http://testserver/accounts/password/reset/confirm/#([\w.-]+)")
 CSRF = re.compile(r'name="csrfmiddlewaretoken" value="[^"]+"')
+# Each response's Content-Security-Policy nonce is random too (me_nd_you.security_headers).
+NONCE = re.compile(r'nonce="[^"]+"')
 
 
 def wait_for_emails():
@@ -100,7 +102,8 @@ class RequestTests(ResetTestCase):
             client = Client()
             response = self.request_reset(email, client)
             page = client.get(response["Location"])
-            return response.status_code, response["Location"], page.status_code, CSRF.sub("", page.content.decode())
+            return (response.status_code, response["Location"], page.status_code,
+                    NONCE.sub("", CSRF.sub("", page.content.decode())))
 
         known = answer("ann@example.com")
         for email in ["nobody@example.com", "off@example.com", "nopass@example.com"]:

@@ -38,7 +38,7 @@
         <p class="help-text">Off by default. They appear only if you both turn this on, and only while neither of you has Keep it sweet on. {{ partner_name|default:"The other person" }} isn't told what you choose, but if you both turn it on, explicit questions will start appearing.</p>
         <noscript><button type="submit" class="secondary">Save</button></noscript>
       </form>
-      <script>
+      <script nonce="{{ request.csp_nonce }}">
         // The switches save as soon as they're flipped.
         for (const id of ["keep-sweet-switch", "explicit-switch"]) {
           document.getElementById(id).addEventListener("change", (event) => {
@@ -121,7 +121,7 @@
     </label>
     <p class="help-text" id="vibration-note">A short buzz on phones that support it. iPhones don't allow it, so
       they only show the press.</p>
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
       // Kept on this device only (static/js/feedback.js), on by default.
       (function () {
         const toggle = document.getElementById("vibration-toggle");
@@ -143,7 +143,7 @@
     </label>
     <p class="help-text">The same as the mute button in the game. On iPhone, the silent switch silences them too.</p>
     <script src="{% static 'js/sound/engine.js' %}"></script>
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
       // Kept on this device only (static/js/sound/engine.js), on by default.
       (function () {
         const toggle = document.getElementById("sounds-toggle");

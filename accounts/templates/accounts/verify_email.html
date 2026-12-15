@@ -18,7 +18,7 @@
       {% csrf_token %}
       <input type="hidden" name="token" id="verify-token" />
     </form>
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
       // The token is after "#", which the browser never sends to the server.
       // Drop it from the address bar and history, then post it.
       const token = location.hash.slice(1);
