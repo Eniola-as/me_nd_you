@@ -73,7 +73,8 @@ question lists reset on every restart.
 | `VAPID_PRIVATE_KEY` | The private half of that pair. **Keep it secret and stable:** a new pair unsubscribes every device. | Dashboard only |
 | `VAPID_SUBJECT` | Optional; defaults to `mailto:` + `PRIVACY_CONTACT_EMAIL`. A contact push services may use about problems. | Dashboard |
 | `PURGE_TOKEN` | Optional: turns on the daily purge trigger. A random value of at least 32 characters, the same as the GitHub repository secret of the same name (see "Daily purge trigger"). Unset or shorter, the trigger is off (`accounts.W005`/`W006`). | Dashboard only |
-| `SECURE_HSTS_SECONDS` | Optional; default 3600. Raise once HTTPS is confirmed. | Dashboard |
+| `SECURE_HSTS_SECONDS` | Optional; default 3600. Raise once HTTPS is confirmed; production uses `31536000` (one year) since 2026-12-15. | Dashboard |
+| `CONTENT_SECURITY_POLICY_ENFORCE` | Optional; default off. Off, the Content-Security-Policy is sent as `Content-Security-Policy-Report-Only` (violations only show in the browser console). Set to `True` once a deploy shows no violations in the console. | Dashboard |
 | `RENDER_EXTERNAL_HOSTNAME` | Set by Render automatically | — |
 
 `render.yaml` lists the dashboard-only variables with `sync: false`, so their
