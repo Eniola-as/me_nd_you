@@ -51,6 +51,10 @@ if not DEBUG:
 # so preloading can't apply to an *.onrender.com subdomain.
 SILENCED_SYSTEM_CHECKS = ["security.W021"]
 
+# Content-Security-Policy (me_nd_you.security_headers): sent as Report-Only
+# until this is set to True in the environment.
+CONTENT_SECURITY_POLICY_ENFORCE = config("CONTENT_SECURITY_POLICY_ENFORCE", default=False, cast=bool)
+
 # Application definition
 INSTALLED_APPS = [
     # First, so `runserver` is Daphne's ASGI server and serves WebSockets
@@ -76,6 +80,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "me_nd_you.security_headers.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

@@ -21,6 +21,7 @@ SETTINGS_ENV_KEYS = [
     "PRIVACY_CONTACT_EMAIL",
     "CHAT_ENCRYPTION_KEYS",
     "PURGE_TOKEN",
+    "CONTENT_SECURITY_POLICY_ENFORCE",
     # A test run with --settings exports this; children must load the real
     # settings module.
     "DJANGO_SETTINGS_MODULE",
