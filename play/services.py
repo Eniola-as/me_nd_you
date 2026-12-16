@@ -26,7 +26,7 @@ from notifications import services as notifications
 from . import comfort, games, history
 from .cards import card_for_question, cards_for
 from .groups import room_group_name, user_group_name
-from .games import play_style
+from .games import bet, play_style
 from insights import counting as insight_counting
 
 from .models import CoupleMode, GameRoom, RoomEvent, StyleRecord
@@ -119,6 +119,7 @@ def _snapshot(room, user):
     if getattr(game, "default_style", None):
         record = StyleRecord.objects.filter(space_id=room.couple_id, game=room.game).first()
         snap["best_round"] = (record.best_round if record else 0) or None  # 0: none yet.
+        snap["best_bet_round"] = (record.best_bet_round if record else 0) or None
         snap["shelf"] = _shelf(game, record, membership.slot)
     return snap
 
@@ -132,7 +133,7 @@ def _shelf(game, record, slot):
     return {
         "title": play_style.title_for(record.solved, titles), "solved": record.solved,
         "next": play_style.next_milestone(record.solved), "next_title": _next_title(record.solved, titles),
-        "best": record.best_round or None,
+        "best": record.best_round or None, "best_bet": record.best_bet_round or None,
         "badges": [game.badge_names[badge["key"]] for badge in record.badge_list()
                    if badge["key"] in game.badge_names],
         "race": {"you": getattr(record, f"race_wins_{slot}"), "partner": getattr(record, f"race_wins_{3 - slot}"),
@@ -280,8 +281,11 @@ def _record_round(room, before, after):
     new_badges = sorted(game.badges_earned(results) - have)
     record.badges = [*record.badge_list(), *({"key": key, "earned_at": now.isoformat()} for key in new_badges)]
     marks = {}
-    if after["style"] == play_style.TEAM and play_style.is_new_best(after["team"], record.best_round):
-        record.best_round, record.achieved_at = after["team"], now
+    # A bet round (play.games.bet) is only compared with bet rounds.
+    best_field = "best_bet_round" if bet.is_bet_round(after.get("round")) else "best_round"
+    if after["style"] == play_style.TEAM and play_style.is_new_best(after["team"], getattr(record, best_field)):
+        setattr(record, best_field, after["team"])
+        record.achieved_at = now
         marks["new_best"] = True
     if after["style"] == play_style.RACE and after.get("round", 0) >= play_style.ROUNDS_PER_GAME:
         winner = play_style.leader(after["totals"])
@@ -397,7 +401,8 @@ def _event_payload(kind, payload):
     # Emoji Decoder guesses and Who Knows Who Best answers, guesses and
     # Got it / Not quite out of the history; the room state holds them
     # until the card (or the round) moves on.
-    return {} if kind in ("answer", "react", "pick", "respond", "guess", "submit", "judge") else (payload or {})
+    # Bet round hearts too: hidden until the reveal (play.games.bet).
+    return {} if kind in ("answer", "react", "pick", "respond", "guess", "submit", "judge", "bet") else (payload or {})
 
 
 def _membership(user, room):

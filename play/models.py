@@ -135,6 +135,10 @@ class StyleRecord(models.Model):
     # record too). db_default: the old version still serving during a deploy
     # can still write a record.
     best_round = models.PositiveIntegerField(default=0, db_default=0)
+    # Team up's best bet round (round 3, play.games.bet; owner, 2026-12-13):
+    # hearts can take it higher, so bet rounds are only compared with bet
+    # rounds. best_round keeps rounds 1 and 2.
+    best_bet_round = models.PositiveIntegerField(default=0, db_default=0)
     achieved_at = models.DateTimeField(null=True, blank=True)  # When the best round was set.
     # The scoreboard (owner, 2026-12-03; play.games.play_style). Only ever
     # goes up: puzzles solved in both styles, badges earned once

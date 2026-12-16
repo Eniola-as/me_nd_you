@@ -56,15 +56,20 @@ class RecordSetup(TestCase):
 
     def act(self, user, room, action, **payload):
         room.refresh_from_db()
-        if action in ("guess", "hint", "give_up"):
+        if action in ("guess", "hint", "give_up", "bet"):
             payload["card"] = room.state["current"]["key"]
         services.apply_action(user, room.pk, action, room.version, str(uuid.uuid4()), payload or None)
         room.refresh_from_db()
         return room
 
-    def play_round(self, room, solve=()):
-        """Solve the puzzles at the given positions (Ann), give up on the rest."""
+    def play_round(self, room, solve=(), hearts=None):
+        """Solve the puzzles at the given positions (Ann), give up on the rest.
+        In the bet round, both bet first: `hearts` by position, else 0."""
+        hearts = hearts or {}
         for position in range(len(room.state["puzzles"])):
+            for user in (self.ann, self.ben):
+                if room.state["phase"] == "betting":
+                    room = self.act(user, room, "bet", hearts=hearts.get(position, 0))
             if position in solve:
                 answer = EmojiPuzzle.objects.get(pk=room.state["current"]["key"][2:]).answer
                 room = self.act(self.ann, room, "guess", text=answer)
@@ -206,3 +211,41 @@ class OnPaceDataTests(SimpleTestCase):
         for _ in range(8):
             play.end_puzzle()
         self.assertEqual(play.view(1)["possible_so_far"], 30)
+
+
+@mock.patch("play.modes.notify")
+class BestBetRoundTests(RecordSetup):
+    """Round 3 is the bet round (owner, 2026-12-13): its hearts can take it
+    past any other round, so its best is kept on its own and bet rounds are
+    only compared with bet rounds."""
+
+    def to_round_three(self):
+        room = self.play_round(self.room(), solve={0, 1})  # 4: the best round.
+        room = self.act(self.ben, room, "next_round")
+        room = self.play_round(room, solve={0})
+        return self.act(self.ann, room, "next_round")
+
+    def test_a_bet_round_sets_its_own_best_and_leaves_the_other(self, _):
+        room = self.to_round_three()
+        self.assertEqual(room.state["phase"], "betting")
+        room = self.play_round(room, solve={0}, hearts={0: 2})  # 3 points + 2 hearts; then no bets.
+        record = StyleRecord.objects.get()
+        self.assertEqual((record.best_round, record.best_bet_round), (4, 5))
+        snap = self.state(room)
+        self.assertEqual((snap["state"]["new_best"], snap["best_round"], snap["best_bet_round"]), (True, 4, 5))
+        self.assertEqual(snap["shelf"]["best_bet"], 5)
+
+    def test_a_non_bet_round_never_counts_against_the_bet_best(self, _):
+        StyleRecord.objects.create(space=self.couple, game="emoji_decoder", best_round=30, best_bet_round=1)
+        room = self.play_round(self.to_round_three(), solve={0})
+        self.assertEqual(self.state(room)["state"]["new_best"], True)  # 3 > 1, though 3 < 30.
+        record = StyleRecord.objects.get()
+        self.assertEqual((record.best_round, record.best_bet_round), (30, 3))
+
+    def test_bets_never_reach_the_rooms_history(self, _):
+        from play.models import RoomEvent
+
+        room = self.to_round_three()
+        self.act(self.ann, room, "bet", hearts=3)
+        event = RoomEvent.objects.filter(room=room, kind="bet").get()
+        self.assertEqual(event.payload, {})

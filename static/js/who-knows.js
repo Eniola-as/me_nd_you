@@ -32,7 +32,24 @@
   }
 
   function pointsLine(o, partner, team) {
+    if ("my_hearts" in o) { // The bet round: points and hearts together.
+      const bet = (n) => (n ? screens.hearts(n) : "no hearts");
+      if (team) return `Team ${screens.signed(o.my_change + o.partner_change)} · You ${bet(o.my_hearts)} · ${partner} ${bet(o.partner_hearts)}`;
+      return `You ${screens.signed(o.my_change)} (${bet(o.my_hearts)} on it) · ${partner} ${screens.signed(o.partner_change)} (${bet(o.partner_hearts)} on it)`;
+    }
     return team ? `Team +${o.team_points}` : `You +${o.my_points} · ${partner} +${o.partner_points}`;
+  }
+
+  // "How sure?" (round 3, the bet round): 1 to 3 of your hearts on this
+  // guess, or none if nothing is picked. More than you have left can't be picked.
+  function heartsStep(state) {
+    const left = state.hearts_left || 0;
+    const options = [];
+    for (let n = 1; n <= (state.hearts_most || 3); n += 1) {
+      options.push({ id: n, text: `${screens.hearts(n)} ${(state.hearts_labels || {})[n] || ""}`.trim(),
+        disabled: n > left });
+    }
+    return { name: "hearts", kind: "hearts", label: `How sure? ♥ ${left} left`, options, optional: true };
   }
 
   // What to tap on the question screen: one step for a spotlight question,
@@ -51,8 +68,9 @@
       return [{ name: "order", label: "Your order: tap them 1st to 4th", options },
         { name: "prediction", label: `${partner}'s order, as you think: tap them 1st to 4th`, options }];
     }
-    return [{ name: "answer", label: "Your answer", options },
+    const steps = [{ name: "answer", label: "Your answer", options },
       { name: "prediction", label: `What would ${partner} pick?`, options }];
+    return state.bet_round ? [...steps, heartsStep(state)] : steps;
   }
 
   // A Daily-answer question's card: the saved answer, then the typed guess
@@ -115,6 +133,7 @@
     view.scores = team ? `Team score: ${state.team_score}` : `You ${state.my_score} · ${partner} ${state.partner_score}`;
     view.best = team && best ? `Best ${best}` : "";
     view.bar = `${view.where} · ${view.scores}${view.best ? ` · ${view.best}` : ""}`;
+    if (state.bet_round && state.hearts_left != null) view.bar += ` · ♥ ${state.hearts_left} left`;
     if (state.phase === "round_over") {
       view.end = screens.endView(state, names, best, shelf);
       view.end.results = (state.results || []).map((r) => (team ? `${r.text} ${r.team_points ? `+${r.team_points}` : "–"}`
@@ -166,6 +185,10 @@
     const payload = {};
     for (const step of steps) {
       const pick = picks[step.name];
+      if (step.kind === "hearts") { // Optional: nothing picked is no hearts.
+        if (typeof pick === "number" && pick > 0) payload[step.name] = pick;
+        continue;
+      }
       if (step.kind === "text") {
         if (typeof pick !== "string" || !pick.trim()) return null;
         payload[step.name] = pick.trim();

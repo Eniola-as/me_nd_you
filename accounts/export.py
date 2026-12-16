@@ -87,7 +87,8 @@ def _space(user, membership):
     # from your side.
     mine = membership.slot
     best = {r.game: {
-        "best_round": r.best_round or None, "achieved_at": _time(r.achieved_at) if r.achieved_at else None,
+        "best_round": r.best_round or None, "best_bet_round": r.best_bet_round or None,
+        "achieved_at": _time(r.achieved_at) if r.achieved_at else None,
         "puzzles_solved": r.solved,
         "badges": [{"badge": b["key"], "earned_at": b["earned_at"]} for b in r.badge_list()],
         "race_record": {"you": getattr(r, f"race_wins_{mine}"),

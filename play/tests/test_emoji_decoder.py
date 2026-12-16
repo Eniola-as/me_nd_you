@@ -78,7 +78,7 @@ class Play:
         return next(card for card in self.cards if card["key"] == self.state["current"]["key"])
 
     def do(self, slot, action, **payload):
-        if action in ("guess", "hint", "give_up") and "card" not in payload:
+        if action in ("guess", "hint", "give_up", "bet") and "card" not in payload:
             payload["card"] = self.state["current"]["key"]
         self.state = GAME.apply(self.state, action, slot, self.cards, payload=payload, seed=2, now=self.now)
         return self.state
@@ -98,7 +98,10 @@ class Play:
         return GAME.view(self.state, slot)
 
     def end_puzzle(self):
-        """Both give up, then both tap Next."""
+        """Both give up, then both tap Next (in the bet round, after the
+        look runs out with no bet)."""
+        if self.state["phase"] == "betting":
+            self.settle(self.state["look_until"] - self.now)
         for slot in (1, 2):
             if self.state["phase"] == "guessing":
                 self.do(slot, "give_up")

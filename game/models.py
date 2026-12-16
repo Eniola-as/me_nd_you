@@ -6,7 +6,7 @@ from .emoji import DIFFICULTIES, LABEL as EMOJI_LABEL, MODE as EMOJI_MODE
 from .levels import LEVELS, SPICY, SWEET
 from .card_types import MIXED, MIXED_KINDS
 from .truth_or_dare import KINDS, MODE as TRUTH_OR_DARE
-from .who_knows import LABEL as WHO_KNOWS_LABEL, MODE as WHO_KNOWS_MODE, ROUNDS as WHO_KNOWS_ROUNDS
+from .who_knows import LABEL as WHO_KNOWS_LABEL, MODE as WHO_KNOWS_MODE, BANK_CHOICES as WHO_KNOWS_ROUNDS
 
 # Truth or Dare questions are truths or dares. A Mixed card may be a truth,
 # dare or challenge, or have no kind (a plain question; game.card_types).

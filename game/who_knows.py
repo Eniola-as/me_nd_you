@@ -15,8 +15,13 @@ MODE = "who_knows"  # A play mode of its own: no custom prompts.
 LABEL = "Who Knows Who Best"
 
 ABOUT, PREDICT, RANK = "about", "predict", "rank"
-ROUNDS = [(ABOUT, "About me"), (PREDICT, "Predict My Answer"), (RANK, "Rank It")]  # Played in this order.
+# Played in this order. Round 3 is the bet round (play.games.bet), which
+# needs a clear right or wrong, so Rank It comes second (owner, 2026-12-13).
+ROUNDS = [(ABOUT, "About me"), (RANK, "Rank It"), (PREDICT, "Predict My Answer")]
 ROUND_KEYS = [key for key, _ in ROUNDS]
+BANK_ROUNDS = [ABOUT, PREDICT, RANK]  # The reviewer's file's order, for the loader's messages and counts.
+# The question model's choices keep the order its migration was made with, so the swap needs no migration.
+BANK_CHOICES = [(key, dict(ROUNDS)[key]) for key in BANK_ROUNDS]
 REF_LETTER = {ABOUT: "A", PREDICT: "P", RANK: "R"}
 DIFFICULTY_KEYS = [EASY, MEDIUM, HARD]
 POINTS = {EASY: 1, MEDIUM: 2, HARD: 3}
@@ -76,7 +81,7 @@ def _row_problems(row, first_line_of_ref):
     if row["columns"] != len(COLUMNS):
         return [f"{row['columns']} columns, {len(COLUMNS)} expected"]
     problems = [problem for problem in (
-        _one_of("round", row["round"], ROUND_KEYS),
+        _one_of("round", row["round"], BANK_ROUNDS),
         _one_of("audience", row["audience"], AUDIENCE_KEYS),
         _one_of("difficulty", row["difficulty"], DIFFICULTY_KEYS),
     ) if problem]
@@ -134,7 +139,7 @@ def _shortfalls(rows, minimums):
     problems = []
     for space, audiences in SPACES:
         counts = Counter((row["round"], row["difficulty"]) for row in rows if row["audience"] in audiences)
-        for round_ in ROUND_KEYS:
+        for round_ in BANK_ROUNDS:
             for difficulty in DIFFICULTY_KEYS:
                 wanted = minimums.get(round_, {}).get(difficulty, 0)
                 if counts[round_, difficulty] < wanted:
@@ -183,5 +188,5 @@ def load(model, rows, minimums=MINIMUMS):
            for row in rows if row["ref"] not in shipped]
     model.objects.bulk_create(new)
     counts = Counter(model.objects.values_list("round", flat=True))
-    summary = ", ".join(f"{round_} {counts[round_]}" for round_ in ROUND_KEYS)
+    summary = ", ".join(f"{round_} {counts[round_]}" for round_ in BANK_ROUNDS)
     print(f"\n  Who Knows Who Best: {sum(counts.values())} questions ({summary}); {len(new)} added.")

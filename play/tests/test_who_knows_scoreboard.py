@@ -63,9 +63,9 @@ class ScoreboardTests(Helpers, TestCase):
         self.assertEqual(self.record().solved, 30)  # Every question solved, in all three rounds.
         self.assertEqual(sorted(self.keys()), sorted([wk.PERFECT_ROUND, wk.DEEP_CUT, wk.SPOT_ON]))
         news = [scores.get("new_badges") for scores in room.state["round_scores"]]
-        # About me: Perfect round. Predict: Deep cut (both right on a hard one;
-        # Perfect round again, already kept). Rank It: Spot on.
-        self.assertEqual(news, [[wk.PERFECT_ROUND], [wk.DEEP_CUT], [wk.SPOT_ON]])
+        # About me: Perfect round. Rank It: Deep cut (both exact on a hard one)
+        # and Spot on (Perfect round again, already kept). Predict: nothing new.
+        self.assertEqual(news, [[wk.PERFECT_ROUND], sorted([wk.DEEP_CUT, wk.SPOT_ON]), None])
 
     def test_a_badge_keeps_its_first_date(self, _):
         room = self.play_game(self.room())

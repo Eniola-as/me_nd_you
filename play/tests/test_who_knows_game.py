@@ -1,6 +1,7 @@
 """Who Knows Who Best, CP3: the game's state machine on its own
 (docs/WHO_KNOWS_PLAN.md §2, §3 and §7). The start screen and its style
-step, About me's spotlight, Predict and Rank It both at once, the reveal,
+step, About me's spotlight, Rank It and Predict both at once (round 2 and
+round 3, the bet round, since 2026-12-13: test_who_knows_bet), the reveal,
 round summaries, final results and Play again, with no repeats. Nothing
 anyone submits is seen by the other before the reveal, and a question is
 scored once. Pure functions: no database."""
@@ -139,16 +140,16 @@ class RoundShapeTests(SimpleTestCase):
         self.assertEqual(firsts, {"1", "2"})
         self.assertEqual(started(seed=5)["subjects"], started(seed=5)["subjects"])
 
-    def test_rounds_two_and_three_are_predict_and_rank_it_three_four_three(self):
+    def test_rounds_two_and_three_are_rank_it_and_predict_three_four_three(self):
         state = play_round(started())
         state = GAME.apply(state, "next_round", 1, CARDS, seed=3)
-        self.assertEqual((state["round"], state["round_type"]), (2, PREDICT))
-        difficulties = [GAME.card(CARDS, key)["difficulty"] for key in state["questions"]]
-        self.assertEqual(difficulties, ["easy"] * 3 + ["medium"] * 4 + ["hard"] * 3)
+        self.assertEqual((state["round"], state["round_type"]), (2, RANK))
+        self.assertTrue(all(GAME.card(CARDS, key)["round"] == RANK for key in state["questions"]))
         self.assertIsNone(state["subjects"])
         state = GAME.apply(play_round(state), "next_round", 1, CARDS, seed=3)
-        self.assertEqual((state["round"], state["round_type"]), (3, RANK))
-        self.assertTrue(all(GAME.card(CARDS, key)["round"] == RANK for key in state["questions"]))
+        self.assertEqual((state["round"], state["round_type"]), (3, PREDICT))
+        difficulties = [GAME.card(CARDS, key)["difficulty"] for key in state["questions"]]
+        self.assertEqual(difficulties, ["easy"] * 3 + ["medium"] * 4 + ["hard"] * 3)
 
     def test_a_round_only_uses_its_own_round_type(self):
         state = started()
@@ -165,8 +166,7 @@ class RoundShapeTests(SimpleTestCase):
     def test_rank_it_items_are_shuffled_for_each_game_and_kept_in_the_state(self):
         orders = set()
         for seed in range(1, 12):
-            state = GAME.apply(play_round(GAME.apply(play_round(started(seed=seed)), "next_round", 1, CARDS,
-                                                     seed=seed)), "next_round", 1, CARDS, seed=seed)
+            state = GAME.apply(play_round(started(seed=seed)), "next_round", 1, CARDS, seed=seed)
             shown = GAME.view(state, 1)["current"]["options"]
             self.assertEqual(sorted(option["id"] for option in shown), [0, 1, 2, 3])
             self.assertEqual([o["text"] for o in shown], [state["current"]["options"][o["id"]] for o in shown])
@@ -217,7 +217,8 @@ class AboutMeTests(SimpleTestCase):
 
 class PredictTests(SimpleTestCase):
     def predict_round(self):
-        return GAME.apply(play_round(started()), "next_round", 1, CARDS, seed=3)
+        state = GAME.apply(play_round(started()), "next_round", 1, CARDS, seed=3)
+        return GAME.apply(play_round(state), "next_round", 1, CARDS, seed=3)
 
     def test_each_player_sends_their_answer_and_their_prediction_together(self):
         state = self.predict_round()
@@ -239,8 +240,7 @@ class PredictTests(SimpleTestCase):
 
 class RankItTests(SimpleTestCase):
     def rank_round(self):
-        state = GAME.apply(play_round(started()), "next_round", 1, CARDS, seed=3)
-        return GAME.apply(play_round(state), "next_round", 1, CARDS, seed=3)
+        return GAME.apply(play_round(started()), "next_round", 1, CARDS, seed=3)
 
     def test_an_order_and_a_prediction_must_each_hold_all_four_items_once(self):
         state = self.rank_round()
@@ -285,14 +285,15 @@ class HiddenUntilRevealTests(SimpleTestCase):
 
     def test_predict_and_rank_it(self):
         state = GAME.apply(play_round(started()), "next_round", 1, CARDS, seed=3)
-        self.assert_only_done_changes(state, submit(state, "1", answer=2, prediction=1), 2)
-        state = GAME.apply(play_round(state), "next_round", 1, CARDS, seed=3)
         self.assert_only_done_changes(state, submit(state, "2", order=[2, 3, 1, 0], prediction=[1, 3, 2, 0]), 1)
+        state = GAME.apply(play_round(state), "next_round", 1, CARDS, seed=3)
+        self.assert_only_done_changes(state, submit(state, "1", answer=2, prediction=1, hearts=2), 2)
 
     def test_your_own_submission_is_shown_back_to_you(self):
         state = GAME.apply(play_round(started()), "next_round", 1, CARDS, seed=3)
+        state = GAME.apply(play_round(state), "next_round", 1, CARDS, seed=3)
         state = submit(state, "1", answer=2, prediction=1)
-        self.assertEqual(GAME.view(state, 1)["mine"], {"answer": 2, "prediction": 1})
+        self.assertEqual(GAME.view(state, 1)["mine"], {"answer": 2, "prediction": 1, "hearts": 0})
         self.assertIsNone(GAME.view(state, 2)["mine"])
         self.assertNotIn("submissions", json.dumps(GAME.view(state, 2)))
 
@@ -307,6 +308,7 @@ class HiddenUntilRevealTests(SimpleTestCase):
 class ScoredOnceTests(SimpleTestCase):
     def test_the_same_submission_twice_is_refused(self):
         state = GAME.apply(play_round(started()), "next_round", 1, CARDS, seed=3)
+        state = GAME.apply(play_round(state), "next_round", 1, CARDS, seed=3)
         once = submit(state, "1", answer=0, prediction=1)
         with self.assertRaises(ActionInvalid):
             submit(once, "1", answer=0, prediction=1)
@@ -378,12 +380,13 @@ class RevealAndRoundTests(SimpleTestCase):
 
 
 class GameEndTests(SimpleTestCase):
-    def test_a_perfect_game_is_fifty_each_or_a_hundred_together(self):
+    def test_a_perfect_game_with_no_hearts_is_fifty_each_or_a_hundred_together(self):
+        # With hearts on top it can reach 60 and 120 (test_who_knows_bet).
         race = GAME.view(play_game(started(style.RACE)), 1)
         self.assertTrue(race["game_over"])
         self.assertEqual(race["totals"], {"mine": 50, "partner": 50})
         self.assertEqual(race["game_winner"], "tie")
-        self.assertEqual(race["stars"]["game"], 3)
+        self.assertEqual(race["stars"]["game"], 3)  # 50 of 60.
         team = GAME.view(play_game(started()), 2)
         self.assertEqual(team["team_total"], 100)
         self.assertEqual([r["team"] for r in team["rounds_played"]], [20, 40, 40])

@@ -67,6 +67,7 @@
     view.scores = team ? `Team score: ${state.team_score}` : `You ${state.my_score} · ${partner} ${state.partner_score}`;
     view.best = team && best ? `Best ${best}` : "";
     view.bar = `${view.where} · ${view.scores}${view.best ? ` · ${view.best}` : ""}`;
+    if (state.bet_round && state.hearts_left != null) view.bar += ` · ♥ ${state.hearts_left} left`;
     if (state.phase === "ready") {
       view.ready = screens.readyView(state, partner);
       return view;
@@ -84,6 +85,13 @@
     if (state.on_fire) view.streak = `🔥 ${state.streak} in a row`;
     if (state.phase === "reveal") {
       view.reveal = screens.revealView(state, partner);
+      // Its own line, as text: the lines above are drawn as emoji.
+      const hearts = heartsLine(state.outcome || {}, partner, team);
+      if (hearts) view.reveal.hearts = hearts;
+      return view;
+    }
+    if (state.phase === "betting") { // The look: the emoji, and how sure you are. No timer yet.
+      view.bet = betView(state, partner, team);
       return view;
     }
     view.guesses = guessLines(state.guesses, partner, team);
@@ -117,6 +125,48 @@
     return view;
   }
 
+  // The bet round's look (play.games.bet): "How sure?", 0 to 3 hearts on
+  // cracking it. Race: your own pick, once; of the other's, only that they
+  // picked. Team up: one bet for you both, the last pick stands.
+  function betView(state, partner, team) {
+    const left = state.hearts_left || 0;
+    const labels = state.hearts_labels || {};
+    const options = [{ hearts: 0, text: "No hearts" }];
+    for (let n = 1; n <= (state.hearts_most || 3); n += 1) {
+      options.push({ hearts: n, text: `${screens.hearts(n)} ${labels[n] || ""}`.trim(), disabled: n > left });
+    }
+    const shown = (n) => (n ? screens.hearts(n) : "no hearts");
+    const bet = {
+      ask: `${team ? "How sure are you two that you'll crack it?" : "How sure are you that you'll crack it?"} ♥ ${left} left`,
+      options, picked: null, locked: false, status: "",
+    };
+    if (team) {
+      if (state.hearts_by) bet.picked = state.my_hearts;
+      bet.status = state.hearts_by === "partner" ? `${partner} picked ${shown(state.my_hearts)} for you both. Change it if you like.`
+        : state.hearts_by === "you" ? `You picked ${shown(state.my_hearts)} for you both.${state.partner_bet ? "" : ` Waiting for ${partner}…`}`
+        : "";
+      return bet;
+    }
+    if (state.my_bet) {
+      bet.picked = state.my_hearts;
+      bet.locked = true;
+      bet.status = state.partner_bet ? `${partner} has picked too. Here comes the timer…`
+        : `You bet ${shown(state.my_hearts)}. Waiting for ${partner}…`;
+    } else if (state.partner_bet) {
+      bet.status = `${partner} has picked.`;
+    }
+    return bet;
+  }
+
+  // The reveal's hearts: what each bet, won (+) or lost (−).
+  function heartsLine(o, partner, team) {
+    const one = (n, right) => (n ? `${screens.hearts(n)} ${right ? "+" : "−"}${n}` : "none");
+    if (team) return "team_hearts" in o ? `Hearts: ${one(o.team_hearts, Boolean(o.solved_by))}` : "";
+    if (!("my_hearts" in o)) return "";
+    const solved = new Set((o.solved || []).map((s) => s.who));
+    return `Hearts: you ${one(o.my_hearts, solved.has("you"))} · ${partner} ${one(o.partner_hearts, solved.has("partner"))}`;
+  }
+
   // A guess that came back "stale" (the other player acted at the same
   // moment) is sent again if the same puzzle is still being guessed; the
   // server then decides who was first.
@@ -130,6 +180,7 @@
   function nudgeAt(state) {
     if (!state) return null;
     if (state.phase === "guessing") return state.deadline;
+    if (state.phase === "betting") return state.look_until; // The look's end: the timer starts.
     if (state.phase === "reveal") return state.reveal_until;
     return null;
   }

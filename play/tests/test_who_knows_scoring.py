@@ -139,7 +139,9 @@ class RankItTests(SimpleTestCase):
 
 
 class MaximumTests(SimpleTestCase):
-    """The owner's answer of 12 Dec: 50 a player, 100 for Team up."""
+    """The owner's answer of 12 Dec: 50 a player, 100 for Team up, in
+    question points; the bet round's hearts on top make 60 and 120 (owner,
+    2026-12-13; test_who_knows_bet)."""
 
     def test_each_players_most_per_round(self):
         self.assertEqual({r: wk.most(r) for r in ROUND_KEYS}, {ABOUT: 10, PREDICT: 20, RANK: 20})
@@ -148,9 +150,10 @@ class MaximumTests(SimpleTestCase):
         self.assertEqual({r: wk.most(r, style.TEAM) for r in ROUND_KEYS}, {ABOUT: 20, PREDICT: 40, RANK: 40})
 
     def test_the_game(self):
-        self.assertEqual(wk.game_most(), 50)
-        self.assertEqual(wk.game_most(style.RACE), 50)
-        self.assertEqual(wk.game_most(style.TEAM), 100)
+        self.assertEqual(wk.game_most(), 60)
+        self.assertEqual(wk.game_most(style.RACE), 60)
+        self.assertEqual(wk.game_most(style.TEAM), 120)
+        self.assertEqual(sum(wk.most(r) for r in ROUND_KEYS), 50)  # Question points alone.
 
     def test_every_round_is_ten_questions_worth_twenty(self):
         for round_ in ROUND_KEYS:
@@ -218,9 +221,10 @@ class StarsTests(SimpleTestCase):
         self.assertEqual(wk.round_stars(32, RANK, style.TEAM), 3)
 
     def test_game_stars(self):
-        self.assertEqual(wk.game_stars(40, style.RACE), 3)  # 40 of 50.
-        self.assertEqual(wk.game_stars(40, style.TEAM), 1)  # 40 of 100.
-        self.assertEqual(wk.game_stars(50, style.TEAM), 2)
+        self.assertEqual(wk.game_stars(48, style.RACE), 3)  # 48 of 60.
+        self.assertEqual(wk.game_stars(40, style.RACE), 2)
+        self.assertEqual(wk.game_stars(40, style.TEAM), 1)  # 40 of 120.
+        self.assertEqual(wk.game_stars(60, style.TEAM), 2)
 
 
 class SolvedTests(SimpleTestCase):

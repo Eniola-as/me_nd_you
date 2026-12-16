@@ -71,6 +71,23 @@
     };
   }
 
+  // The bet round's hearts as drawn (play.games.bet): ♥ per heart.
+  function hearts(n) {
+    return "♥".repeat(n || 0);
+  }
+
+  // A signed change: +4, −2 (a real minus), +0.
+  function signed(n) {
+    return n < 0 ? `−${-n}` : `+${n || 0}`;
+  }
+
+  // The best a round is measured against: the bet round's own in round 3
+  // (owner, 2026-12-13: bet rounds only compared with bet rounds).
+  function bestFor(state, message) {
+    if (!message) return null;
+    return (state && state.bet_round ? message.best_bet_round : message.best_round) || null;
+  }
+
   // Stars as drawn: the count comes from the server (play_style.stars).
   function starLine(count) {
     return count ? "★".repeat(count) + "☆".repeat(3 - count) : "";
@@ -118,17 +135,24 @@
     };
     if (team) {
       // The round score big, "Your best" small under it; a new best stays big
-      // (owner, 2026-12-03).
+      // (owner, 2026-12-03). The bet round's best is its own.
+      const betting = Boolean(state.bet_round);
       end.winner = state.new_best ? "New best!" : `Round score: ${state.team_score}`;
-      end.score = state.new_best ? `Round score: ${state.team_score}` : best ? `Your best: ${best}` : "";
+      end.score = state.new_best ? `Round score: ${state.team_score}`
+        : best ? `Your ${betting ? "best bet round" : "best"}: ${best}` : "";
       end.celebrate = state.new_best ? "new_best" : "";
       if (last) {
         end.game = "Well played, together!";
         end.score = `Game total: ${state.team_total}`;
         end.celebrate = state.new_best ? "new_best game_done" : "game_done";
         const thisGame = Math.max(0, ...(state.rounds_played || []).map((r) => r.team));
-        end.best = state.new_best ? `New best round: ${best}!`
-          : best ? `Best round this game: ${thisGame} · Your best: ${best}` : "";
+        if (betting) {
+          end.best = state.new_best ? `New best bet round: ${best}!`
+            : best ? `Bet round: ${state.team_score} · Your best bet round: ${best}` : "";
+        } else {
+          end.best = state.new_best ? `New best round: ${best}!`
+            : best ? `Best round this game: ${thisGame} · Your best: ${best}` : "";
+        }
         end.bestAccent = Boolean(state.new_best);
       }
     } else {
@@ -155,7 +179,7 @@
   function shelfView(shelf, names = {}, noun = ["puzzle", "puzzles"]) {
     const partner = names.partner || "Your partner";
     const s = shelf || {};
-    if (!s.solved && !s.best && !(s.badges || []).length && !s.race) {
+    if (!s.solved && !s.best && !s.best_bet && !(s.badges || []).length && !s.race) {
       return { empty: true, lines: ["Your shelf fills up as you play."] };
     }
     const solved = `${s.solved} ${s.solved === 1 ? noun[0] : noun[1]} solved`;
@@ -163,7 +187,8 @@
     // The next title, until the top one is reached (owner, 2026-12-03).
     if (s.next && s.next_title) lines.push(`Next title: ${s.next_title} at ${s.next} (${s.next - s.solved} to go)`);
     // 🏅 for badges; ★ only for stars.
-    const proud = [...(s.best ? [`Team best: ${s.best}`] : []), ...(s.badges || []).map((b) => `🏅 ${b}`)];
+    const proud = [...(s.best ? [`Team best: ${s.best}`] : []), ...(s.best_bet ? [`Best bet round: ${s.best_bet}`] : []),
+      ...(s.badges || []).map((b) => `🏅 ${b}`)];
     if (proud.length) lines.push(proud.join(" · "));
     if (s.race) lines.push(`Race: ${recordLine(s.race, partner)}`);
     return { empty: false, lines };
@@ -185,5 +210,6 @@
     }
   }
 
-  return { STYLES, screenFor, choiceView, revealView, readyView, endView, shelfView, seenHowTo, markHowTo };
+  return { STYLES, screenFor, choiceView, revealView, readyView, endView, shelfView, seenHowTo, markHowTo, hearts,
+    signed, bestFor };
 });

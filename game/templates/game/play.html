@@ -163,8 +163,13 @@
         margin: 8px 0 0;
         text-align: center;
       }
-      #wk-game .pick-hint {
+      #wk-game .pick-hint,
+      #emoji-bet .pick-hint {
         margin: 14px 0 6px;
+      }
+      /* The bet round: hearts you don't have can't be picked. */
+      .pick-options button:disabled {
+        opacity: 0.45;
       }
       #wk-previous {
         margin-top: 12px;
@@ -1059,6 +1064,12 @@
         </div>
       </section>
       <section id="emoji-game" class="emoji-screen" hidden>
+        <!-- The bet round (round 3): a 5-second look, then the timer. -->
+        <div id="emoji-bet" hidden>
+          <p id="emoji-bet-ask" class="pick-hint"></p>
+          <div id="emoji-bet-options" class="pick-options"></div>
+          <p id="emoji-bet-status" role="status"></p>
+        </div>
         <form id="emoji-form">
           <label for="emoji-guess" id="emoji-guess-label" data-race="Your guess. Your {{ mate }} never sees it."
                  data-team="Your guess. Your {{ mate }} sees it: you're a team.">Your guess.</label>
@@ -1097,6 +1108,7 @@
           <h3 id="emoji-reveal-title"></h3>
           <h2 id="emoji-reveal-answer"></h2>
           <ul id="emoji-reveal-lines"></ul>
+          <p id="emoji-reveal-hearts" hidden></p>
           <div id="wk-reveal-cards"></div>
           <p id="wk-reveal-total"></p>
           <p id="wk-reveal-waiting"></p>
@@ -1732,7 +1744,9 @@
         if (!emojiState) return;
         const now = Date.now();
         const guessing = emojiState.phase === "guessing";
-        const left = guessing ? window.emojiDecoder.secondsLeft(emojiState.deadline, emojiOffset, now) : null;
+        // The bet round's look counts down too, to the timer's start.
+        const until = guessing ? emojiState.deadline : emojiState.phase === "betting" ? emojiState.look_until : null;
+        const left = until != null ? window.emojiDecoder.secondsLeft(until, emojiOffset, now) : null;
         emojiTimer.hidden = left === null;
         if (left !== null) {
           emojiTimer.textContent = `${left}s`;
@@ -1745,7 +1759,8 @@
         }
         if (emojiSound) {
           const music = window.playStyleSound.chooseLayers(emojiState,
-            { best: emojiMessage && emojiMessage.best_round, secondsLeft: left }, emojiMusic);
+            { best: window.playStyleScreens.bestFor(emojiState, emojiMessage), secondsLeft: guessing ? left : null },
+            emojiMusic);
           emojiSound.setLayers(music.layers, music.countdown);
         }
       }
@@ -1787,7 +1802,8 @@
             emojiGuessBtn.disabled = false;
           }
         }
-        const view = window.emojiDecoder.panel(state, names, message.best_round, message.shelf);
+        const view = window.emojiDecoder.panel(state, names, window.playStyleScreens.bestFor(state, message),
+          message.shelf);
         for (const cue of emojiCues.next(message)) {
           if (emojiSound) emojiSound.play(cue.cue, cue);
           const size = window.playStyleSound.celebrationFor(cue.cue);
@@ -1868,12 +1884,15 @@
         emojiHintBtn.hidden = !view.hintButton;
         emojiGiveUpBtn.textContent = view.giveUp;
         emojiGiveUpBtn.hidden = !view.giveUp;
+        emojiDrawBet(view.bet);
 
         if (view.reveal) {
           emojiDraw(emojiEl("emoji-reveal-emoji"), view.emoji);
           emojiEl("emoji-reveal-title").textContent = view.reveal.title;
           emojiEl("emoji-reveal-answer").textContent = view.reveal.answer;
           emojiList("emoji-reveal-lines", view.reveal.lines);
+          emojiEl("emoji-reveal-hearts").textContent = view.reveal.hearts || ""; // Text: ♥ isn't drawn as an emoji.
+          emojiEl("emoji-reveal-hearts").hidden = !view.reveal.hearts;
           emojiEl("emoji-reveal-streak").textContent = view.streak;
           emojiEl("emojiNextBtn").textContent = view.reveal.next;
           emojiEl("emojiNextBtn").disabled = Boolean(state.ready && state.ready.mine);
@@ -1894,6 +1913,26 @@
           emojiConfirmed = emojiConfirmKind = null;
         }
         emojiTick();
+      }
+
+      // The bet round's look: "How sure?", one button per number of hearts.
+      // The server checks the budget; a pick it refuses changes nothing.
+      function emojiDrawBet(bet) {
+        emojiEl("emoji-bet").hidden = !bet;
+        if (!bet) return;
+        emojiEl("emoji-bet-ask").textContent = bet.ask;
+        emojiEl("emoji-bet-status").textContent = bet.status;
+        emojiEl("emoji-bet-options").replaceChildren(...bet.options.map((option) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = option.text;
+          button.setAttribute("aria-pressed", String(bet.picked === option.hearts));
+          button.disabled = bet.locked || Boolean(option.disabled);
+          button.addEventListener("click", () => {
+            if (emojiState && emojiState.current) room.act("bet", { card: emojiState.current.key, hearts: option.hearts });
+          });
+          return button;
+        }));
       }
 
       // A round's or the game's end, for either game on these screens.
@@ -1948,7 +1987,8 @@
       let pendingWk = null; // { id, card, payload, stale } until the server answers.
 
       function wkView() {
-        return window.whoKnows.panel(wkState, wkMessage.names || {}, wkMessage.best_round, wkMessage.shelf);
+        return window.whoKnows.panel(wkState, wkMessage.names || {}, window.playStyleScreens.bestFor(wkState, wkMessage),
+          wkMessage.shelf);
       }
 
       function wkDrawSteps(view) {
@@ -1976,12 +2016,17 @@
             const button = document.createElement("button");
             button.type = "button";
             const pick = picks[step.name];
-            const place = view.rank && Array.isArray(pick) ? pick.indexOf(option.id) : -1;
+            const ranked = view.rank && step.kind !== "hearts";
+            const place = ranked && Array.isArray(pick) ? pick.indexOf(option.id) : -1;
             button.textContent = place >= 0 ? `${place + 1}. ${option.text}` : option.text;
-            button.setAttribute("aria-pressed", String(view.rank ? place >= 0 : pick === option.id));
-            button.disabled = locked;
+            button.setAttribute("aria-pressed", String(ranked ? place >= 0 : pick === option.id));
+            button.disabled = locked || Boolean(option.disabled); // Hearts you don't have.
             button.addEventListener("click", () => {
-              wkPicks[step.name] = view.rank ? window.whoKnows.rankTap(wkPicks[step.name] || [], option.id) : option.id;
+              if (step.kind === "hearts") { // "How sure?": a second tap takes it back to none.
+                wkPicks.hearts = wkPicks.hearts === option.id ? 0 : option.id;
+              } else {
+                wkPicks[step.name] = ranked ? window.whoKnows.rankTap(wkPicks[step.name] || [], option.id) : option.id;
+              }
               wkDrawSteps(wkView());
             });
             row.append(button);
@@ -2098,6 +2143,7 @@
           emojiEl("emoji-reveal-title").textContent = view.spotlight || "The answers";
           emojiEl("emoji-reveal-answer").textContent = view.reveal.title;
           emojiList("emoji-reveal-lines", []);
+          emojiEl("emoji-reveal-hearts").hidden = true;
           wkDrawReveal(view.reveal);
           emojiEl("emoji-reveal-streak").textContent = "";
           emojiEl("wk-reveal-waiting").textContent = view.reveal.waiting || "";

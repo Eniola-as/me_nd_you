@@ -22,7 +22,7 @@ it and reuses the shared pieces:
 | --- | --- |
 | `play_style.py` | Yes: `RACE`/`TEAM`, labels, `ROUNDS_PER_GAME = 3`, `stars()`, `title_for()`, `next_milestone()` with `TITLE_MILESTONES = (10, 50, 200)`, `is_new_best()`, `leader()`, `relative()`. **Not used:** `award()` (first right gets full, second gets half: here you're guessing different things), the 🔥 streak (it resets, see §8), the double final item, hints and "So close!". |
 | The "choose style" start screen | Yes, as its own step, same look. The logic is in Guess Together's `choosing` phase today. I'd move that small part into a shared helper both games call, with Emoji Decoder's tests unchanged. |
-| `StyleRecord` (scoreboard) | Yes, as is: one row per space and game (`game="who_knows"`): `best_round` (Team up), `solved`, `badges`, Race wins and ties. **No migration.** The badge rule (`badges_earned`) is Emoji Decoder's own, so this game gets its own badge function. |
+| `StyleRecord` (scoreboard) | Yes, as is: one row per space and game (`game="who_knows"`): `best_round` (Team up), `solved`, `badges`, Race wins and ties. **No migration** (until 13 Dec: the bet round adds `best_bet_round`, play migration 0009). The badge rule (`badges_earned`) is Emoji Decoder's own, so this game gets its own badge function. |
 | `GameRoom` / `RoomEvent`, versioned actions, request ids, reconnect and state recovery | Yes, as every game uses them. |
 | The question bank (`game.Question`) | No: its rows are open prompts with no options or answers. A small new model, like `EmojiPuzzle`, loaded from a TSV in `game/data/` by a data migration that prints expected counts in the build log (the same pattern as the packs). |
 | Audience (`couple_only`/`friends_ok`/`friends_only`) and comfort levels | Yes: the same fields and the same filtering. |
@@ -38,8 +38,11 @@ below). **A player's most is 50 a game, Team up's 100** (decided 12 Dec,
 see "Totals and the maximum"). No timer, no hints, no double final, no
 streak.
 
-One round per type, always in this order (approved 11 Dec): **Round 1
-About me, Round 2 Predict My Answer, Round 3 Rank It.**
+One round per type, always in this order: **Round 1 About me, Round 2
+Rank It, Round 3 Predict My Answer** (approved 11 Dec as About me, Predict,
+Rank It; rounds 2 and 3 swapped 13 Dec so that round 3, the bet round, is
+choice questions only; see "Round 3 is the bet round" below and Decision 12).
+The section headings below keep the original numbering.
 
 Every seed question is **structured** (the player taps options; nothing is
 typed), so a match is an exact comparison of option ids, with no text
@@ -120,9 +123,9 @@ is in. Then the server reveals and scores it once (§7, "scored once").
 | Round | Each player's most | Team up's most |
 | --- | --- | --- |
 | 1 About me (spotlight) | 10 | 20 |
-| 2 Predict My Answer | 20 | 40 |
-| 3 Rank It | 20 | 40 |
-| **Game** | **50** | **100** |
+| 2 Rank It | 20 | 40 |
+| 3 Predict My Answer (bet round) | 20 + 10 hearts | 40 + 20 hearts |
+| **Game** | **60** (50 without hearts) | **120** (100 without hearts) |
 
 - **Race:** each player's score is their own points. Most points wins the
   game, and the result is added to the Race record (wins and ties).
@@ -132,7 +135,31 @@ is in. Then the server reveals and scores it once (§7, "scored once").
 - **Stars** for a round or a game: `stars(score, possible)`, where possible
   is the most from the table (for example 10 for one player in About me).
 
-**The maximum: 50 a player, 100 for Team up (decided 12 Dec, option (a)).**
+**The maximum: 50 a player, 100 for Team up (decided 12 Dec, option (a)),
+in question points.** The bet round's hearts go on top (13 Dec): **60 a
+player, 120 for Team up**, and stars use that.
+
+### Round 3 is the bet round (decided 13 Dec)
+
+The full rules are in the Claude Doc "Who Knows Who Best: the bet round";
+the code is `play/games/bet.py`, shared with Emoji Decoder.
+
+- Round 3 (Predict My Answer) only. Each player has **10 hearts** and puts
+  0 to 3 on a question ("How sure?": Just a guess 1, Pretty sure 2, I know
+  this one 3) in the same submission as the answer and prediction. No bet
+  counts as 0.
+- Right adds the question's points plus the hearts; wrong takes the hearts
+  off. The round's score never drops below 0. A question that is skipped or
+  never settles costs no hearts. Leftover hearts are worth nothing.
+- Race: each player has their own hearts. Team up: each bets their own, and
+  the score is shared.
+- Bets stay on the server until the reveal (API, page and socket), and are
+  never written to the room's history.
+- "Perfect round" counts question points only: a right answer with no
+  hearts still counts.
+- The scoreboard keeps the best bet round apart: `StyleRecord.best_bet_round`
+  (play migration **0009**, additive, `db_default=0`). `best_round` keeps
+  rounds 1 and 2, and bet rounds are only compared with bet rounds.
 With spotlight questions, each of you guesses on only 5 of Round 1's 10
 questions, so the §6 "60 points per player" can't hold alongside easy 1 /
 medium 2 / hard 3 and 10 questions a round. Points per difficulty and round
@@ -428,3 +455,16 @@ Owner's answer, 12 Dec 2026:
 10. Rank It: a top pick alone counts as **solved**, but **"Perfect round"
     needs full points on every question** (the exact order in Rank It).
 11. The loader compares emoji-only options as written (WK-A-080 stays).
+
+Owner's answers, 13 Dec 2026 (the bet round):
+
+12. Round order: **swap rounds 2 and 3**, so the game is About me, Rank It,
+    Predict My Answer, and round 3 Predict is the bet round. This replaces
+    Decision 1's order. The bank minimums, the 20/20 maximums and "Spot on"
+    stay as they are. (The bet plan's "the final question doubles points"
+    doesn't apply here: this game has no double final.)
+13. The best bet round is a **new field with a migration**:
+    `StyleRecord.best_bet_round`, `db_default=0` (play 0009).
+14. The privacy notice is a **separate checkpoint after** the build: bets
+    and `best_bet_round` (which is in the data export) get worded then, with
+    a policy bump.

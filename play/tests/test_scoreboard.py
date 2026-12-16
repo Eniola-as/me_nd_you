@@ -155,6 +155,8 @@ class EndScreenDataTests(SimpleTestCase):
         for number in (1, 2, 3):
             if number > 1:
                 play.do(1, "next_round")
+            if play.state["phase"] == "betting":  # Round 3: the look runs out, no bets.
+                play.settle(play.state["look_until"] - play.now)
             play.solve(1)
             play.do(2, "give_up")  # Race: Ben is still in.
             play.do(1, "next")

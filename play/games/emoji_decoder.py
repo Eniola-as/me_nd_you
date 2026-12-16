@@ -65,19 +65,22 @@ class EmojiDecoderGame(GuessTogetherGame):
     titles = ("Emoji Rookies", "Code Crackers", "Decoder Legends")
     hardest_kind = emoji.HARD
     tries = {ps.RACE: emoji.RACE_TRIES, ps.TEAM: emoji.TEAM_TRIES}
-    # "How to play", for each style (owner's wording, 2026-11-28).
+    # "How to play", for each style (owner's wording, 2026-11-28; the bet
+    # round's line a draft for the owner's wording, 2026-12-13).
     rules = {
         ps.RACE: [
             "You both get the same emoji. Type what it means before time runs out.",
             "First right gets full points, second right gets half.",
             '3 tries each. Hints cost points. "So close!" doesn\'t use a try.',
             "The last puzzle of each round is worth double.",
+            "Round 3: you each have 10 hearts. In a 5-second look, bet up to 3 on cracking it.",
         ],
         ps.TEAM: [
             "Solve each emoji together before time runs out.",
             "Either of you can type. You share 5 tries and one hint.",
             'Hints cost points. "So close!" doesn\'t use a try.',
             "The last puzzle is worth double. Beat your best round!",
+            "Round 3: you share 10 hearts. In a 5-second look, bet up to 3 on cracking it.",
         ],
     }
 

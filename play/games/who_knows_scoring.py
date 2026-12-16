@@ -9,15 +9,20 @@ they apply, the spotlight's subject, Rank It's exact orders and whether it
 was a Daily-answer question. The scoreboard reads only these.
 
 Round 1, About me, is the spotlight: one subject per question, taking
-turns, and only the other guesses. Rounds 2 and 3 are both at once: each
-player answers for themselves and predicts the other. So a player's most
-is 10 + 20 + 20 = 50 a game, and Team up's 100 (owner, 2026-12-12)."""
+turns, and only the other guesses. Rounds 2 (Rank It) and 3 (Predict My
+Answer) are both at once: each player answers for themselves and predicts
+the other. So a player's question points come to 10 + 20 + 20 = 50 a
+game, and Team up's 100 (owner, 2026-12-12). Round 3 is the bet round
+(play.games.bet): hearts sit on top, so 60 a player and 120 in Team up
+(owner, 2026-12-13). Results keep question points only, so "Perfect
+round" and solved never depend on hearts."""
 
 import math
 
 from game.emoji import normalise
 from game.who_knows import ABOUT, HARD, MEDIUM, POINTS, PREDICT, RANK, ROUND_KEYS, ROUND_MIX
 
+from . import bet as betting
 from . import play_style as style
 
 SLOTS = style.SLOTS
@@ -117,17 +122,22 @@ def score_rank(difficulty, orders, predictions):
             "right": {slot: scored[slot] > 0 for slot in SLOTS}, "exact": exact, "full": dict(exact)}
 
 
-def most(round_, play_style=style.RACE):
-    """A round's most: one player's in Race, both together in Team up."""
+def most(round_, play_style=style.RACE, bet=False):
+    """A round's most: one player's in Race, both together in Team up. The
+    bet round adds each player's 10 hearts on top (owner, 2026-12-13)."""
     if round_ not in ROUND_KEYS:
         raise ValueError(f"unknown round {round_!r}")
     total = sum(points(difficulty) * count for difficulty, count in ROUND_MIX[round_].items())
     each = total // 2 if round_ == ABOUT else total  # Each player guesses on half the spotlight.
+    if bet:
+        each += betting.HEARTS
     return each * len(SLOTS) if play_style == style.TEAM else each
 
 
 def game_most(play_style=style.RACE):
-    return sum(most(round_, play_style) for round_ in ROUND_KEYS)
+    """50 a player and 100 in Team up, plus the bet round's hearts: 60 and 120."""
+    return sum(most(round_, play_style, bet=betting.is_bet_round(number))
+               for number, round_ in enumerate(ROUND_KEYS, start=1))
 
 
 def totals(results):

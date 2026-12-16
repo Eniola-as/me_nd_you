@@ -1,5 +1,5 @@
 """Who Knows Who Best (docs/WHO_KNOWS_PLAN.md): three rounds of 10
-questions, always About me, then Predict My Answer, then Rank It, in Race
+questions, always About me, then Rank It, then Predict My Answer, in Race
 or Team up (Team up by default; owner, 2026-12-11). The scoring is
 play.games.who_knows_scoring's; this is the state machine around it.
 
@@ -15,6 +15,14 @@ About me is the spotlight: one subject per question, taking turns from a
 first subject picked from the game's seed; the subject sends their own
 answer, the other a guess. Predict and Rank It are both at once: each
 sends their own answer (or order) and a prediction of the other's.
+
+Round 3 is the bet round (play.games.bet; owner, 2026-12-13): with the
+answer and the prediction each player sends 0 to 3 of their own 10 hearts
+("hearts"; none sent is 0). They are spent when the question is scored,
+so a bet that never settles (a switch drops it) costs nothing. A right
+prediction scores its points plus the hearts, a wrong one loses them, and
+the round's score never drops below 0: each player's in Race, the shared
+one in Team up. Results keep the question's points apart from the hearts.
 
 Nothing a player sends is in what the other is sent until the question's
 reveal, and a question is scored once, when its last submission comes in:
@@ -38,6 +46,7 @@ import random
 from game.who_knows import ABOUT, PREDICT, RANK, ROUND_KEYS, ROUND_MIX, ROUNDS
 
 from . import ActionInvalid, as_source, new_seed
+from . import bet
 from . import play_style as ps
 from . import who_knows_scoring as wk
 from .emoji_decoder import _nearest
@@ -143,15 +152,17 @@ class WhoKnowsGame:
     # "How to play", for each style. A draft, for the owner's wording at CP4.
     rules = {
         ps.TEAM: [
-            "Three rounds: About me, Predict My Answer, then Rank It.",
+            "Three rounds: About me, Rank It, then Predict My Answer.",
             "About me: one of you answers about themselves and the other guesses. You take turns.",
-            "Predict and Rank It: answer for yourself, then predict the other's answer.",
+            "Rank It and Predict: answer for yourself, then predict the other's answer.",
+            "Round 3: you each have 10 hearts. Put up to 3 on a guess to say how sure you are.",
             "Every right guess adds to your shared score. Beat your best round!",
         ],
         ps.RACE: [
-            "Three rounds: About me, Predict My Answer, then Rank It.",
+            "Three rounds: About me, Rank It, then Predict My Answer.",
             "About me: one of you answers about themselves and the other guesses. You take turns.",
-            "Predict and Rank It: answer for yourself, then predict the other's answer.",
+            "Rank It and Predict: answer for yourself, then predict the other's answer.",
+            "Round 3: you each have 10 hearts. Put up to 3 on a guess to say how sure you are.",
             "A right guess scores for whoever guessed. Most points wins.",
         ],
     }
@@ -170,6 +181,7 @@ class WhoKnowsGame:
             "style_notice": None, "round": 1, "round_type": ROUND_KEYS[0], "questions": [], "subjects": None,
             "shuffles": {}, "index": 0, "current": None, "submissions": {}, "used": used,
             "scores": _zeros(), "team": 0, "totals": _zeros(), "team_total": 0, "round_scores": [], "results": [],
+            "hearts_left": None,  # The bet round's: each player's hearts not yet spent.
         }
 
     def apply(self, state, action, actor_slot, cards, payload=None, seed=None, now=None, present=None):
@@ -222,6 +234,7 @@ class WhoKnowsGame:
             state, round=number, round_type=round_type, questions=picks, subjects=subjects, shuffles=shuffles,
             used=used, scores=_zeros(), team=0, results=[], submissions={},
             style_notice=state["style_notice"] if state["phase"] == CHOOSING else None,
+            hearts_left={slot: bet.HEARTS for slot in SLOTS} if bet.is_bet_round(number) else None,
         )
         if new_game:
             new.update(totals=_zeros(), team_total=0, round_scores=[])
@@ -234,6 +247,8 @@ class WhoKnowsGame:
             for result in state["results"]:
                 for slot in (wk.other(result["subject"]),) if result["round"] == ABOUT else SLOTS:
                     possible[slot] += wk.points(result["difficulty"])
+            if state.get("hearts_left") is not None:  # The bet round: its hearts on top.
+                possible = {slot: value + bet.HEARTS for slot, value in possible.items()}
             summary = {"type": state["round_type"], "scores": state["scores"], "team": state["team"],
                        "possible": possible}
             return dict(new, phase=ROUND_OVER, current=None, round_scores=[*state["round_scores"], summary])
@@ -275,12 +290,18 @@ class WhoKnowsGame:
         given = {name for name in ("answer", "guess", "prediction", "order", "text") if name in payload}
         if given != set(needs):
             raise ActionInvalid("Answer this one first.")
+        betting = state.get("hearts_left") is not None
+        if "hearts" in payload and not betting:
+            raise ActionInvalid("Hearts are for round 3.")
+        hearts = bet.validate_bet(payload.get("hearts", 0), state["hearts_left"][slot]) if betting else None
         if current.get("daily"):
             return self._daily_guess(state, slot, payload["text"], source)
         count = len(current["options"])
         check = (lambda value: _order(value, count)) if current["round"] == RANK else (
             lambda value: _option_id(value, count))
         submission = {name: check(payload[name]) for name in needs}
+        if betting:
+            submission["hearts"] = hearts
         submissions = dict(state["submissions"], **{slot: submission})
         new = dict(state, submissions=submissions)
         return self._reveal(new) if set(submissions) == set(SLOTS) else new
@@ -335,15 +356,27 @@ class WhoKnowsGame:
             picks = {"orders": orders, "predictions": predictions}
         result = {**result, "key": current["key"], "text": current["text"], "options": current["options"],
                   "shown": state["shuffles"].get(current["key"]), "picks": picks}
+        if state.get("hearts_left") is not None:
+            hearts = {slot: sent[slot].get("hearts", 0) for slot in SLOTS}
+            result.update(hearts=hearts, change={
+                slot: bet.settle(result["right"][slot], current["points"], hearts[slot], final=False)
+                for slot in SLOTS})  # No double final in this game.
         return self._scored(state, result)
 
     @staticmethod
     def _scored(state, result):
-        scores = {slot: state["scores"][slot] + result["points"][slot] for slot in SLOTS}
-        totals = {slot: state["totals"][slot] + result["points"][slot] for slot in SLOTS}
-        gained = wk.team_score(result["points"])
-        return dict(state, phase=REVEAL, submissions={}, results=[*state["results"], result], scores=scores,
-                    totals=totals, team=state["team"] + gained, team_total=state["team_total"] + gained)
+        new = dict(state, phase=REVEAL, submissions={}, results=[*state["results"], result])
+        if "change" in result:  # The bet round: hearts in, and the round's score never below 0.
+            change, left = result["change"], state["hearts_left"]
+            scores = {slot: bet.floor_round(state["scores"][slot] + change[slot]) for slot in SLOTS}
+            team = bet.floor_round(state["team"] + wk.team_score(change))
+            new["hearts_left"] = {slot: left[slot] - result["hearts"][slot] for slot in SLOTS}
+        else:
+            scores = {slot: state["scores"][slot] + result["points"][slot] for slot in SLOTS}
+            team = state["team"] + wk.team_score(result["points"])
+        totals = {slot: state["totals"][slot] + scores[slot] - state["scores"][slot] for slot in SLOTS}
+        return dict(new, scores=scores, totals=totals, team=team,
+                    team_total=state["team_total"] + team - state["team"])
 
     # What a player sees.
     def _current_view(self, state, mine):
@@ -391,6 +424,9 @@ class WhoKnowsGame:
             })
             if result["round"] == RANK:
                 outcome.update(my_exact=result["exact"][mine], partner_exact=result["exact"][theirs])
+        if "hearts" in result:  # The bet round's: shown at the reveal, never before.
+            outcome.update(my_hearts=result["hearts"][mine], partner_hearts=result["hearts"][theirs],
+                           my_change=result["change"][mine], partner_change=result["change"][theirs])
         return outcome
 
     def view(self, state, viewer_slot):
@@ -399,12 +435,18 @@ class WhoKnowsGame:
         mine, theirs = str(viewer_slot), str(3 - int(viewer_slot))
         team = state["style"] == ps.TEAM
         phase = state["phase"]
+        left = state.get("hearts_left")
+        if left is not None:  # Your own hearts, counting the bet you've sent on this question.
+            pending = (state["submissions"].get(mine) or {}).get("hearts", 0) if phase == ANSWERING else 0
+            left = left[mine] - pending
         view = {
             **ps.style_view(state, viewer_slot, self.default_style),
             "phase": phase, "round": state["round"], "rounds": ps.ROUNDS_PER_GAME,
             "round_type": state["round_type"], "round_name": ROUND_NAMES[state["round_type"]],
             "number": min(state["index"] + 1, len(state["questions"])), "total": len(state["questions"]),
             "rules": self.rules[state["style"]],
+            "bet_round": state.get("hearts_left") is not None, "hearts_left": left,
+            "hearts_most": bet.MOST, "hearts_labels": {str(n): label for n, label in bet.LABELS.items()},
             "current": self._current_view(state, mine) if phase in (ANSWERING, JUDGING, REVEAL) else None,
             "mine": None, "partner_done": False, "outcome": None, "judging": None, "previous": None, "results": None,
             "game_over": phase == ROUND_OVER and state["round"] >= ps.ROUNDS_PER_GAME,

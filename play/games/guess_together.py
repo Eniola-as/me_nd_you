@@ -19,6 +19,19 @@ ends when each player has solved it, given up or run out of tries.
 Team up: the tries are shared, as are one hint and one award; guesses and
 the hint are seen by both; ending early needs both to give up.
 
+Round 3 is the bet round (play.games.bet; owner, 2026-12-13): each item
+opens with a 5-second look ("betting": the item's public part, no timer),
+when each player bets 0 to 3 hearts on solving it, once (Race: their own
+10 a round), or either sets the pair's one bet (Team up: a shared 10, the
+last pick stands). The timer starts when the look ends, or once everyone
+in the space has bet; no bet is 0. Points and hearts land together at the
+item's end: solved, the points as ever (second place half, the final
+doubled, the hint's cost) plus the hearts; not solved, minus the hearts;
+the round's score never below 0. Hearts are spent only when the item
+ends, so one skipped (taken out of the bank) costs nothing. In Race the
+other's bet is never sent before the reveal. A round's possible score
+counts the 10 hearts.
+
 The timer is the server's: a deadline in milliseconds, set from the time
 the service passes in (never the browser's). A guess after it is
 refused; `settle` ends an expired item or reveal on the next read or
@@ -28,10 +41,14 @@ before the reveal, and typed guesses stay only until the item moves on."""
 import random
 
 from . import ActionInvalid, as_source, new_seed
+from . import bet
 from . import play_style as ps
 
 MAX_GUESS_CHARS = 100
 CHOOSING, GUESSING, REVEAL, READY, ROUND_OVER = "choosing", "guessing", "reveal", "ready", "round_over"
+BETTING = "betting"  # The bet round's look, before the timer.
+LOOK_MS = 5_000
+TEAM_KEY = "team"  # Team up's one budget in hearts_left.
 CORRECT, CLOSE, WRONG = "correct", "close", "wrong"
 SLOTS = ps.SLOTS
 
@@ -41,8 +58,9 @@ def _zeros():
 
 
 def _players():
+    # hearts: this item's bet (Race); bet: whether they've picked (both styles).
     return {slot: {"guessed": 0, "wrong": 0, "close": 0, "gave_up": False, "place": None, "points": 0,
-                   "hint": None} for slot in SLOTS}
+                   "hint": None, "hearts": 0, "bet": False} for slot in SLOTS}
 
 
 class GuessTogetherGame:
@@ -100,6 +118,9 @@ class GuessTogetherGame:
             "players": _players(), "guesses": [], "hint": None, "ready": {slot: False for slot in SLOTS},
             "current": None, "seconds": None, "deadline": None, "reveal_until": None, "outcome": None,
             "away": False,  # Ran out with nobody online: the next item waits on "Ready?".
+            # The bet round's: hearts not yet spent (Race by slot, Team up one budget), Team
+            # up's shared bet on this item and who set it last, and when the look ends.
+            "hearts_left": None, "team_hearts": 0, "team_hearts_by": None, "look_until": None,
         }
 
     def apply(self, state, action, actor_slot, cards, payload=None, seed=None, now=None, present=None):
@@ -139,10 +160,14 @@ class GuessTogetherGame:
                 return dict(state, ready=ready)
             if action == "start_alone":  # "Start without them", after a confirm on the page.
                 return self._on_puzzle(state, as_source(cards), state["index"], now)
+        elif phase == BETTING and action == "bet":
+            return self._bet(state, slot, cards, payload, now, present)
         elif phase == GUESSING and action in ("guess", "hint", "give_up"):
             return self._play(state, action, slot, cards, payload, now)
+        elif phase == GUESSING and action == "bet":
+            raise ActionInvalid("The timer has started: bets are closed.")
         if action in ("style", "start", "next_round", "new_game", "next", "ready", "start_alone", "guess", "hint",
-                      "give_up"):
+                      "give_up", "bet"):
             raise ActionInvalid("Not now.")
         raise ActionInvalid("Unknown action.")
 
@@ -153,6 +178,7 @@ class GuessTogetherGame:
             state, round=number, puzzles=picks, kinds={key: self.kind(source.get(key)) for key in picks},
             possible=self._possible(source, picks), used=used, scores=_zeros(), team=0, results=[],
             style_notice=state["style_notice"] if state["phase"] == CHOOSING else None,
+            hearts_left=self._budget(state["style"]) if bet.is_bet_round(number) else None,
         )
         if new_game:
             new.update(totals=_zeros(), team_total=0, streaks=_zeros(), team_streak=0, round_scores=[])
@@ -164,24 +190,66 @@ class GuessTogetherGame:
             return self._waiting(state, index)
         return self._on_puzzle(state, source, index, now)
 
+    @staticmethod
+    def _budget(style):
+        return {TEAM_KEY: bet.HEARTS} if style == ps.TEAM else {slot: bet.HEARTS for slot in SLOTS}
+
+    @staticmethod
+    def _betting(state):
+        return state.get("hearts_left") is not None
+
     def _possible(self, source, keys):
         """Each item's full value, the final one doubled: for "on pace"."""
         return [ps.award(self.points(source.get(key)), final=ps.is_final(i, len(keys))) for i, key in enumerate(keys)]
 
-    def _on_puzzle(self, state, source, index, now, deadline=None):
+    def _on_puzzle(self, state, source, index, now, deadline=None, look_until=None):
         new = dict(state, index=index, players=_players(), guesses=[], hint=None, outcome=None,
-                   ready={slot: False for slot in SLOTS}, reveal_until=None, away=False)
+                   ready={slot: False for slot in SLOTS}, reveal_until=None, away=False,
+                   team_hearts=0, team_hearts_by=None, look_until=None)
         if index >= len(state["puzzles"]):
-            # What the round could have been worth too, for the game's stars.
-            scores = {"scores": state["scores"], "team": state["team"], "possible": sum(state["possible"])}
+            # What the round could have been worth too, for the game's stars (the bet
+            # round's hearts on top).
+            possible = sum(state["possible"]) + (bet.HEARTS if self._betting(state) else 0)
+            scores = {"scores": state["scores"], "team": state["team"], "possible": possible}
             return dict(new, phase=ROUND_OVER, current=None, seconds=None, deadline=None,
                         round_scores=[*state["round_scores"], scores])
         card = source.get(state["puzzles"][index])
         if card is None:  # Removed since the round was picked: skip it.
             return self._on_puzzle(state, source, index + 1, now, deadline)
         seconds = self.seconds(card)
-        return dict(new, phase=GUESSING, current={**self.public(card), "points": self.points(card)}, seconds=seconds,
+        current = {**self.public(card), "points": self.points(card)}
+        if self._betting(state) and deadline is None:  # The look first; the timer after it.
+            return dict(new, phase=BETTING, current=current, seconds=seconds, deadline=None,
+                        look_until=look_until if look_until is not None else now + LOOK_MS)
+        return dict(new, phase=GUESSING, current=current, seconds=seconds,
                     deadline=deadline if deadline is not None else now + seconds * 1000)
+
+    @staticmethod
+    def _timer(state, now):
+        """The look is over: the item's timer starts now."""
+        return dict(state, phase=GUESSING, look_until=None, deadline=now + state["seconds"] * 1000)
+
+    def _bet(self, state, slot, cards, payload, now, present):
+        if not state["current"] or payload.get("card") != state["current"]["key"]:
+            raise ActionInvalid("That puzzle is over.")
+        if now >= state["look_until"]:
+            raise ActionInvalid("The timer has started: bets are closed.")
+        team = state["style"] == ps.TEAM
+        players = {key: dict(value) for key, value in state["players"].items()}
+        if not team and players[slot]["bet"]:
+            raise ActionInvalid("You've already picked.")
+        left = state["hearts_left"][TEAM_KEY if team else slot]
+        hearts = bet.validate_bet(payload.get("hearts"), left)
+        players[slot]["bet"] = True
+        new = dict(state, players=players)
+        if team:
+            new.update(team_hearts=hearts, team_hearts_by=slot)  # The last pick stands.
+        else:
+            players[slot]["hearts"] = hearts
+        waiting_for = set(SLOTS) if present is None else set(present) | {slot}
+        if all(players[s]["bet"] for s in waiting_for & set(SLOTS)):
+            return self._timer(new, now)
+        return new
 
     def _advance(self, state, cards, now, present=None):
         return self._begin(dict(state, style_notice=None), as_source(cards), state["index"] + 1, now, present)
@@ -197,7 +265,7 @@ class GuessTogetherGame:
         """An item on "Ready?": no emoji and no timer until it starts."""
         return dict(state, phase=READY, index=index, players=_players(), guesses=[], hint=None,
                     ready={slot: False for slot in SLOTS}, current=None, seconds=None, deadline=None,
-                    reveal_until=None, away=False)
+                    reveal_until=None, away=False, team_hearts=0, team_hearts_by=None, look_until=None)
 
     def _final(self, state):
         return ps.is_final(state["index"], len(state["puzzles"]))
@@ -247,7 +315,9 @@ class GuessTogetherGame:
             points = ps.award(self.points(card), place=place, final=self._final(state),
                               hint_cost=self.hint_cost(state["round"]) if hinted else 0)
             me["place"], me["points"] = place, points
-            if team:
+            if self._betting(state):
+                pass  # With the hearts, at the item's end.
+            elif team:
                 new.update(team=state["team"] + points, team_total=state["team_total"] + points)
             else:
                 new.update(scores=dict(state["scores"], **{slot: state["scores"][slot] + points}),
@@ -269,6 +339,7 @@ class GuessTogetherGame:
         players = state["players"]
         solved = {slot: players[slot]["place"] is not None for slot in SLOTS}
         team = state["style"] == ps.TEAM
+        new = dict(state)
         result = {"emoji": state["current"]["emoji"], "answer": card["answer"],
                   "points": {slot: players[slot]["points"] for slot in SLOTS},
                   "places": {slot: players[slot]["place"] for slot in SLOTS},
@@ -279,18 +350,50 @@ class GuessTogetherGame:
                   "kind": self.kind(card), "final": self._final(state),
                   "hinted": {slot: (state["hint"] is not None) if team else (players[slot]["hint"] is not None)
                              for slot in SLOTS}}
+        if self._betting(state):
+            new.update(self._settle_bets(state, result, solved))
+            result.update(hearts=new.pop("_hearts"), change=new.pop("_change"))
         return dict(
-            state, phase=REVEAL, reveal_until=now + ps.REVEAL_MS, ready={slot: False for slot in SLOTS},
+            new, phase=REVEAL, reveal_until=now + ps.REVEAL_MS, ready={slot: False for slot in SLOTS},
             outcome={"answer": card["answer"], "timed_out": timed_out},
             results=[*state["results"], result],
             streaks={slot: ps.streak_after(state["streaks"][slot], solved[slot]) for slot in SLOTS},
             team_streak=ps.streak_after(state["team_streak"], any(solved.values())),
         )
 
+    @staticmethod
+    def _settle_bets(state, result, solved):
+        """The item's points and hearts, into the round's scores (never
+        below 0); the hearts bet are spent."""
+        left = dict(state["hearts_left"])
+        if state["style"] == ps.TEAM:
+            hearts = state["team_hearts"]
+            change = bet.settle(any(solved.values()), result["team_points"], hearts, final=False)
+            team = bet.floor_round(state["team"] + change)
+            left[TEAM_KEY] -= hearts
+            return {"team": team, "team_total": state["team_total"] + team - state["team"], "hearts_left": left,
+                    "_hearts": {TEAM_KEY: hearts}, "_change": {TEAM_KEY: change}}
+        hearts = {slot: state["players"][slot]["hearts"] for slot in SLOTS}
+        # Points already carry the final double, the second place's half and the hint.
+        change = {slot: bet.settle(solved[slot], result["points"][slot], hearts[slot], final=False)
+                  for slot in SLOTS}
+        scores = {slot: bet.floor_round(state["scores"][slot] + change[slot]) for slot in SLOTS}
+        totals = {slot: state["totals"][slot] + scores[slot] - state["scores"][slot] for slot in SLOTS}
+        for slot in SLOTS:
+            left[slot] -= hearts[slot]
+        return {"scores": scores, "totals": totals, "hearts_left": left, "_hearts": hearts, "_change": change}
+
     def settle(self, state, cards, now, present=None):
         """End an item whose time is up, or a reveal that has run its 3
-        seconds. One step at a time: a reveal settled late still shows,
-        and the next item gets its full time from now."""
+        seconds, or a bet round's look. One step at a time: a reveal settled
+        late still shows, and the next item gets its full time from now."""
+        if state["phase"] == BETTING and now >= state["look_until"]:
+            source = as_source(cards)
+            if source.get(state["current"]["key"]) is None:  # Taken out of the bank: its bets go back.
+                return self._on_puzzle(state, source, state["index"] + 1, now)
+            if now - state["look_until"] > ps.AWAY_AFTER_MS:  # Nobody was there: wait on "Ready?".
+                return self._waiting(state, state["index"])
+            return self._timer(state, now)
         if state["phase"] == GUESSING and state["deadline"] is not None and now >= state["deadline"]:
             source = as_source(cards)
             card = source.get(state["current"]["key"])
@@ -331,7 +434,19 @@ class GuessTogetherGame:
             # A round's end: its stars (and the game's, at its end), and any
             # badge or title it brought (play_style; marked by play.services).
             "stars": None, "news": None,
+            # The bet round (play.games.bet).
+            "bet_round": self._betting(state), "look_until": state.get("look_until"),
+            "hearts_most": bet.MOST, "hearts_labels": {str(n): label for n, label in bet.LABELS.items()},
+            "hearts_left": None, "my_hearts": None, "hearts_by": None, "my_bet": None, "partner_bet": None,
         }
+        if self._betting(state):
+            if team:  # One shared bet: both see it, and who set it.
+                view.update(hearts_left=state["hearts_left"][TEAM_KEY], my_hearts=state["team_hearts"],
+                            hearts_by=ps.relative(state.get("team_hearts_by"), viewer_slot),
+                            my_bet=me["bet"], partner_bet=them["bet"])
+            else:  # Your own; of the other's, only whether they've picked.
+                view.update(hearts_left=state["hearts_left"][mine], my_hearts=me["hearts"], my_bet=me["bet"],
+                            partner_bet=them["bet"])
         who = lambda slot: ps.relative(slot, viewer_slot)  # noqa: E731
         # Each finished round's score, for the game's end.
         view["rounds_played"] = [
@@ -367,12 +482,17 @@ class GuessTogetherGame:
             if team:
                 solver = next((slot for slot in SLOTS if last["places"][slot]), None)
                 outcome.update(team_points=last["team_points"], solved_by=who(solver))
+                if "hearts" in last:
+                    outcome.update(team_hearts=last["hearts"][TEAM_KEY], team_change=last["change"][TEAM_KEY])
             else:
                 outcome.update(
                     my_points=last["points"][mine], partner_points=last["points"][theirs],
                     solved=[{"who": who(slot), "place": last["places"][slot]}
                             for slot in sorted((s for s in SLOTS if last["places"][s]),
                                                key=lambda s: last["places"][s])])
+                if "hearts" in last:  # Both bets, now that it's over.
+                    outcome.update(my_hearts=last["hearts"][mine], partner_hearts=last["hearts"][theirs],
+                                   my_change=last["change"][mine], partner_change=last["change"][theirs])
             view["outcome"] = outcome
         if state["phase"] == READY and state["results"]:
             last = state["results"][-1]
@@ -419,7 +539,7 @@ class GuessTogetherGame:
         allowed = {card["key"] for card in source.all()}
         rng = random.Random(seed)
         puzzles, used, kinds = list(state["puzzles"]), list(state["used"]), dict(state["kinds"])
-        on_screen = state["phase"] == GUESSING
+        on_screen = state["phase"] in (GUESSING, BETTING)
         upcoming = range(state["index"] + (0 if on_screen else 1), len(puzzles))
         for position in upcoming:
             key = puzzles[position]
@@ -437,5 +557,7 @@ class GuessTogetherGame:
         kept = [key for key in puzzles if key is not None]
         new = dict(state, puzzles=kept, used=used, kinds=kinds, possible=self._possible(source, kept))
         if on_screen and state["current"] and state["current"]["key"] not in allowed:
+            if state["phase"] == BETTING:  # A fresh look at the new one, ending when the old one's would; bets go back.
+                return self._on_puzzle(new, source, state["index"], now=None, look_until=state["look_until"])
             return self._on_puzzle(new, source, state["index"], now=None, deadline=state["deadline"])
         return new

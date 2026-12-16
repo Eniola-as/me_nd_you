@@ -134,8 +134,8 @@ class ShelfTests(RecordSetup):
     def test_empty_before_anything(self, _):
         self.room("team")
         self.assertEqual(self.shelf(self.ann), {"title": None, "solved": 0, "next": 10,
-                                                "next_title": "Emoji Rookies", "best": None, "badges": [],
-                                                "race": None})
+                                                "next_title": "Emoji Rookies", "best": None, "best_bet": None,
+                                                "badges": [], "race": None})
 
     def test_filled_in(self, _):
         StyleRecord.objects.create(space=self.couple, game="emoji_decoder", best_round=24, solved=63,
@@ -143,7 +143,7 @@ class ShelfTests(RecordSetup):
                                    badges=[{"key": ps.PERFECT_ROUND, "earned_at": "2026-12-03T10:00:00+00:00"}])
         self.room("team")
         self.assertEqual(self.shelf(self.ann), {"title": "Code Crackers", "solved": 63, "next": 200,
-                                                "next_title": "Decoder Legends", "best": 24,
+                                                "next_title": "Decoder Legends", "best": 24, "best_bet": None,
                                                 "badges": ["Perfect round"],
                                                 "race": {"you": 5, "partner": 3, "ties": 1}})
         self.assertEqual(self.shelf(self.ben)["race"], {"you": 3, "partner": 5, "ties": 1})
