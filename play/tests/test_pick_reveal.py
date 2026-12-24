@@ -133,3 +133,40 @@ class PlayPageTests(TestCase):
         html = client.get(f"/s/{space.pk}/play/?mode=would").content.decode()
         self.assertIn('id="pick-panel"', html)
         self.assertIn('data-game="pick_reveal"', html)  # The server picks the game (play.modes).
+
+
+class GuessTests(SimpleTestCase):
+    """A guess at the partner's pick, sent with one's own (2026-12-24)."""
+
+    def setUp(self):
+        self.game = get_game("pick_reveal")
+        self.state = self.game.start(CARDS, seed=3)
+
+    def pick(self, state, slot, choice, guess=None):
+        return self.game.apply(state, "pick", actor_slot=slot, cards=CARDS,
+                               payload={"card": state["current"]["key"], "choice": choice, "guess": guess})
+
+    def test_a_guess_is_private_until_the_reveal_and_counts_once(self):
+        state = self.pick(self.pick(self.state, 1, "a", "a"), 1, "a", "b")  # Changed the guess.
+        self.assertEqual(self.game.view(state, 1)["my_guess"], "b")
+        self.assertEqual((self.game.view(state, 2)["partner_guess"], state["knows"]), (None, {}))
+        state = self.pick(state, 2, "b", "b")
+        view = self.game.view(state, 2)
+        self.assertEqual((view["partner_guess"], view["knows"]), ("b", {"mine": [0, 1], "partner": [1, 1]}))
+
+    def test_the_count_goes_on_to_the_next_card_and_the_guess_does_not(self):
+        state = self.pick(self.pick(self.state, 1, "a", "b"), 2, "b")
+        state = self.game.apply(state, "next", actor_slot=1, cards=CARDS)
+        self.assertEqual((state["guesses"], state["knows"]), ({}, {"1": [1, 1]}))
+        self.assertEqual(self.game.apply(state, "reset", 1, CARDS, seed=1)["knows"], {})
+
+    def test_a_game_opened_before_guesses_plays_on(self):
+        old = {k: v for k, v in self.state.items() if k not in ("guesses", "knows")}
+        self.assertEqual(self.game.view(old, 1)["knows"], {"mine": [0, 0], "partner": [0, 0]})
+        state = self.pick(self.pick(old, 1, "a"), 2, "a", "a")
+        self.assertEqual(state["knows"], {"2": [1, 1]})
+
+    def test_only_a_or_b(self):
+        for guess in ("c", 1, ["a"]):
+            with self.subTest(guess), self.assertRaises(ActionInvalid):
+                self.pick(self.state, 1, "a", guess)

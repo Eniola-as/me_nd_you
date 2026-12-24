@@ -1,0 +1,141 @@
+ref	round	audience	difficulty	category	text	options	note
+WK-A-085	about	friends_ok	easy	Food	Garri: soaked or eba?	Soaked with groundnut | Eba with soup | Both | Neither	
+WK-A-086	about	friends_ok	easy	Food	Bread and what?	Beans (ewa agoyin) | Akara | Fried egg | Tea	
+WK-A-087	about	friends_ok	easy	Habits	Traffic mood?	Calm with music | On a call | Complaining | Asleep	
+WK-A-088	about	friends_ok	easy	Entertainment	Football on a Sunday?	Never misses a match | Only the big games | Only for the gist | Not interested	
+WK-A-089	about	friends_ok	easy	Home	When NEPA takes light?	Gen or inverter at once | Sits it out | Goes out | Goes to sleep	
+WK-A-090	about	friends_ok	easy	Weekends	Asked to a wedding on Saturday?	Buys the aso ebi | Goes in own outfit | Only for the food | Finds an excuse	
+WK-A-091	about	friends_ok	medium	Food	Pepper level?	No pepper at all | A little | Plenty | The hotter the better	
+WK-A-092	about	friends_ok	medium	Food	Favourite swallow?	Pounded yam | Eba | Amala | Fufu or semo	
+WK-A-093	about	friends_ok	medium	Food	Favourite part of the chicken?	Drumstick | Wing | Breast | Gizzard	
+WK-A-094	about	friends_ok	medium	Food	Noodles are best with…?	Fried egg | Sardines | Plenty pepper | Nothing, plain	
+WK-A-095	about	friends_ok	medium	Travel	Getting around town, first choice?	Own car | Bolt or Uber | Danfo or BRT | Okada or keke	
+WK-A-096	about	friends_ok	medium	Money	At the market, haggling is…?	A sport | Done politely | Left to someone else | Never done	
+WK-A-097	about	friends_ok	medium	Money	Handles money mostly by…?	Writing everything down | A savings app | Checking the balance and hoping | Asking someone else	
+WK-A-098	about	friends_ok	medium	Growing up	Punished most as a child for…?	Playing outside too long | Talking back | Bad grades | Almost never punished	
+WK-A-099	about	friends_ok	medium	Growing up	Role in the school play or assembly?	On the stage | In the choir | Holding the banner | Hiding at the back	
+WK-A-100	about	friends_ok	medium	Growing up	Favourite thing about visiting the village?	The food | The cousins | The stories | Leaving again	
+WK-A-101	about	friends_ok	medium	Entertainment	First thing played when handed the speaker?	Fuji or juju | Afrobeats | Gospel | Old school R&B	
+WK-A-102	about	friends_ok	medium	Work and study	Before a big exam or interview?	Prepares for weeks | Crams the night before | Prays and goes | Acts calm, panics inside	
+WK-A-103	about	friends_ok	medium	Work and study	In a meeting or class, most likely to…?	Ask questions | Take notes | Daydream | Arrive late	
+WK-A-104	about	friends_ok	medium	Habits	Phone gallery is mostly…?	Selfies | Screenshots | Food | Friends and family	
+WK-A-105	about	friends_ok	medium	Habits	Laundry gets done…?	Every week | When nothing is left to wear | By someone else | Bit by bit every day	
+WK-A-106	about	friends_ok	medium	Habits	When lost on the road?	Asks someone at once | Trusts the map | Calls a friend | Pretends to know the way	
+WK-A-107	about	friends_ok	medium	Home	Cooking confidence?	Any dish, any time | A few good ones | Noodles and eggs | Banned from the kitchen	
+WK-A-108	about	friends_ok	medium	What if	Stuck in a lift with a stranger, would…?	Make a new friend | Stay quiet | Press every button | Call everyone	
+WK-A-109	about	friends_ok	hard	Growing up	Teachers would have said…?	Too quiet | Talks too much | Bright but playful | A model student	
+WK-A-110	about	friends_ok	hard	Habits	What gets lost most often?	Keys | Phone | Earphones | The point of the story	
+WK-A-111	about	friends_ok	hard	Entertainment	A film that gets watched again and again is…?	An old Nollywood one | A cartoon | An action film | A love story	
+WK-A-112	about	friends_ok	hard	Money	Lends money and it isn't paid back. What happens?	Asks for it straight | Drops hints | Lets it go | Never lends again	
+WK-A-113	about	friends_ok	hard	What if	Won a free course, would study…?	Cooking | Music | Business | A new language	
+WK-A-114	about	friends_ok	hard	Work and study	Praise that means the most?	Hardworking | Smart | Creative | Reliable	
+WK-A-115	about	couple_only	easy	Us	Who carries more in the "travelling bag"?	Packs for two weeks | Packs just enough | Forgets half of it | Packs for both	
+WK-A-116	about	couple_only	easy	Us	Sharing a plate of food together?	Happily | Only after asking | Orders own plate | Eats from both	
+WK-A-117	about	couple_only	medium	Us	Meeting the in-laws, most likely feeling?	Excited | Nervous | Well prepared | Already family	
+WK-A-118	about	couple_only	medium	Us	Favourite way to be greeted at the door?	A long hug | A kiss | "What did you bring?" | Food ready	
+WK-A-119	about	couple_only	medium	Us	Shows they care by…?	Checking in all day | Fixing problems | Cooking or buying food | Saying it out loud	
+WK-A-120	about	couple_only	medium	Us	Date night outfit takes…?	Five minutes | Half an hour | An hour | Three changes of clothes	
+WK-A-121	about	couple_only	medium	Us	Jealousy looks like…?	Asking questions | Going quiet | Making jokes | Not the jealous type	
+WK-A-122	about	couple_only	medium	Home	In a shared kitchen, would be…?	Head chef | Assistant | Taster | Dish washer	
+WK-A-123	about	couple_only	hard	Us	Hardest thing to say out loud?	"I'm sorry" | "I need help" | "I miss you" | "I was wrong"	
+WK-A-124	about	couple_only	hard	Us	When the partner has good news, first reaction?	Screams | A long hug | "I knew it!" | Starts planning the party	
+WK-A-125	about	friends_only	easy	Friendship	Transport to the link-up?	Carries everyone | Joins someone's ride | Comes alone | "I'm on my way" from bed	
+WK-A-126	about	friends_only	easy	Friendship	In group photos?	In front | At the back | Taking the picture | Eyes closed	
+WK-A-127	about	friends_only	medium	Friendship	When the squad can't decide where to eat?	Decides for everyone | Suggests three places | "Anything" | Is already eating	
+WK-A-128	about	friends_only	medium	Friendship	Keeps a secret…?	To the grave | Until someone asks | Tells one person | Please don't tell them	
+WK-A-129	about	friends_only	medium	Friendship	Most likely late-night message to a friend?	"You up?" | A funny video | A deep question | A voice note of ten minutes	
+WK-A-130	about	friends_only	medium	Friendship	When a friend brings a new partner?	Interviews them | Welcomes them warmly | Watches quietly | Asks for the gist later	
+WK-A-131	about	friends_only	medium	Friendship	At a friend's house, first stop?	The kitchen | The sofa | The Wi-Fi password | The mirror	
+WK-A-132	about	friends_only	medium	Friendship	When two friends quarrel?	Settles it | Picks a side | Stays out | Brings snacks	
+WK-A-133	about	friends_only	hard	Friendship	Would help a friend move house by…?	Carrying the heavy things | Giving orders | Arriving when it's done | Sending money for a van	
+WK-A-134	about	friends_only	hard	Friendship	The friend people call when…?	They need advice | They want to laugh | They're in trouble | They're hungry	
+WK-P-079	predict	friends_ok	easy	Food	Beans on your plate: yes or no?	Yes, love it | Only ewa agoyin | Only with dodo | No	
+WK-P-080	predict	friends_ok	easy	Food	Pick your owambe small chop.	Puff-puff | Samosa | Spring roll | Peppered gizzard	
+WK-P-081	predict	friends_ok	easy	Habits	A call from an unknown number?	Pick it | Let it ring | Text "who's this?" | Block it	
+WK-P-082	predict	friends_ok	easy	Home	Light just came back. What first?	Charge everything | AC or fan on | Shout "up NEPA!" | Iron clothes	
+WK-P-083	predict	friends_ok	easy	Entertainment	A free ticket tonight: which?	Comedy show | Concert | Football match | Stage play	
+WK-P-084	predict	friends_ok	easy	Weekends	It's Saturday, 6 am. Where are you?	Asleep | At the gym | Cooking or cleaning | On the road	
+WK-P-085	predict	friends_ok	easy	Travel	A bus trip to another state: you…?	Sleep all the way | Watch films | Talk to everyone | Buy something at every stop	
+WK-P-086	predict	friends_ok	easy	Money	Change of ₦50 left with the seller?	Take it | "Keep it" | Collect a sweet | Come back for it	
+WK-P-087	predict	friends_ok	easy	Food	Which would you order right now?	Shawarma | Boli and fish | Pizza | Asun	
+WK-P-088	predict	friends_ok	medium	Money	Data or airtime: where does more of it go?	Data, by far | Airtime | About the same | Someone sends me	
+WK-P-089	predict	friends_ok	medium	Money	First thing you'd cut to save money?	Eating out | Clothes | Subscriptions | Outings	
+WK-P-090	predict	friends_ok	medium	Habits	Someone jumps the queue in front of you?	Speak up | Give them a look | Let it go | Join them	
+WK-P-091	predict	friends_ok	medium	Habits	You've been cooking and it burns. You…?	Eat it anyway | Start again | Order food | Blame the gas	
+WK-P-092	predict	friends_ok	medium	Travel	Free weekend in Nigeria: where?	Obudu | Calabar | Abuja | Jos	
+WK-P-093	predict	friends_ok	medium	Travel	Where would you take a visitor to Lagos first?	The beach | Balogun market | A buka | Third Mainland Bridge	
+WK-P-094	predict	friends_ok	medium	Entertainment	A quiz show rings you for help. Best subject?	Music | Football | Food | History	
+WK-P-095	predict	friends_ok	medium	Growing up	Which childhood rule would you keep?	No phone at the table | Greet every elder | Home before dark | None of them	
+WK-P-096	predict	friends_ok	medium	Growing up	Which old toy or game would you want back?	A bicycle | Ludo | Video game console | A doll or toy car	
+WK-P-097	predict	friends_ok	medium	Work and study	Your boss calls on a Sunday. You…?	Pick it | Text back | Call on Monday | Phone? What phone?	
+WK-P-098	predict	friends_ok	medium	What if	One day with no phone at all?	Bliss | Manageable | Torture | I'd borrow yours	
+WK-P-099	predict	friends_ok	medium	What if	You can speak one more language tomorrow.	Yoruba, Igbo or Hausa | French | Spanish | Mandarin	
+WK-P-100	predict	friends_ok	medium	Home	A gecko in the bathroom?	Leave it, it pays rent | Chase it out | Scream | Move house	
+WK-P-101	predict	friends_ok	medium	Food	One meal every day for a month?	Rice and stew | Beans and plantain | Noodles | Swallow and soup	
+WK-P-102	predict	friends_ok	hard	What if	You can call yourself at 15 for one minute. About what?	Money | People to avoid | "It gets better" | School	
+WK-P-103	predict	friends_ok	hard	What if	Your name is on a street. In which town?	Lagos | My hometown | Abuja | Somewhere abroad	
+WK-P-104	predict	friends_ok	hard	Money	Your salary doubles. What changes first?	Where I live | What I eat | What I save | Nothing	
+WK-P-105	predict	friends_ok	hard	Habits	Which would people find out last about you?	A fear | A crush | A talent | A debt	
+WK-P-106	predict	friends_ok	hard	Work and study	Your own shop on this street sells…?	Food | Clothes | Phones and gadgets | Books	
+WK-P-107	predict	friends_ok	hard	Travel	You miss your flight. First feeling?	Anger | Panic | Relief | Hunger	
+WK-P-108	predict	friends_ok	hard	Entertainment	Your life story is a Nollywood film. The title?	"Patience" | "Wahala" | "Blessing" | "Part 2 loading"	
+WK-P-109	predict	friends_ok	hard	Growing up	Who did you want to be like as a child?	A parent | A teacher | Someone on TV | Nobody, just me	
+WK-P-110	predict	couple_only	easy	Us	Aso ebi for our big day: you pick the colour.	Emerald green | Burgundy | Sky blue | Gold	
+WK-P-111	predict	couple_only	easy	Us	A picture of us as your wallpaper?	It already is | Yes, change it now | Only the lock screen | I like my plain one	
+WK-P-112	predict	couple_only	medium	Us	We have ₦10,000 for a date. Where to?	Suya and a walk | Ice cream | Buka lunch | Cook at home and save it	
+WK-P-113	predict	couple_only	medium	Us	Rain has locked us in all day. What do we do first?	Sleep | Cook | Films | Talk	
+WK-P-114	predict	couple_only	medium	Us	We open a small business together. What is it?	A food spot | A clothes shop | Something online | A salon or barbershop	
+WK-P-115	predict	couple_only	medium	Us	Your favourite thing I do without being asked?	Checking on you | Making you laugh | Helping out | Listening	
+WK-P-116	predict	couple_only	hard	Us	What should we do more of this year?	Go out | Talk deeply | Save together | Rest	
+WK-P-117	predict	couple_only	hard	Us	A whole day with no messages from me. How are you by evening?	Fine | Checking the phone | Worried | At my door	
+WK-P-118	predict	friends_only	easy	Friendship	We're sharing a room on a trip. Your rule?	No snoring | Lights off early | AC stays on | No rules	
+WK-P-119	predict	friends_only	easy	Friendship	I'm coming over in ten minutes. You…?	Clean up fast | Leave it as it is | Ask for snacks | Pretend you're out	
+WK-P-120	predict	friends_only	medium	Friendship	I'm crying on the phone. What do you do first?	Come over | Listen | Make me laugh | Ask who did it	
+WK-P-121	predict	friends_only	medium	Friendship	We start a podcast. It's about…?	Relationships | Money | Films and music | Absolute nonsense	
+WK-P-122	predict	friends_only	medium	Friendship	We're contestants on a TV show. Which?	Cooking contest | Dance contest | Quiz show | Big Brother	
+WK-P-123	predict	friends_only	medium	Friendship	₦5,000 each for lunch: what do we buy?	Two plates of rice | Shawarma | Suya and drinks | Put it together for one big meal	
+WK-P-124	predict	friends_only	hard	Friendship	In ten years, how often do we see each other?	Every week | Every month | At every owambe | We're neighbours	
+WK-P-125	predict	friends_only	hard	Friendship	What would you change about how we hang out?	More often | Better food | Fewer phones | Nothing	
+WK-R-079	rank	friends_ok	easy	Food	Rank these breakfasts, favourite first.	Akara and pap | Yam and egg | Bread and tea | Moi moi and custard	
+WK-R-080	rank	friends_ok	easy	Food	Rank these swallows, favourite first.	Pounded yam | Eba | Amala | Semo	
+WK-R-081	rank	friends_ok	easy	Weekends	Rank these ways to spend a Friday night.	Suya spot | Films at home | Club or lounge | Early sleep	
+WK-R-082	rank	friends_ok	easy	Entertainment	Rank these for a long drive, best first.	Fuji | Afrobeats | Gospel | A podcast	
+WK-R-083	rank	friends_ok	easy	Habits	Rank these by what you'd save first in a rush.	Phone | Food | Shoes | Laptop	
+WK-R-084	rank	friends_ok	easy	Travel	Rank these Nigerian cities to visit, top first.	Calabar | Jos | Ibadan | Port Harcourt	
+WK-R-085	rank	friends_ok	easy	Home	Rank these sounds, most annoying first.	Generator | Neighbour's music | Mosquito | Alarm clock	
+WK-R-086	rank	friends_ok	medium	Food	Rank these sides for jollof, best first.	Dodo | Coleslaw | Moi moi | Salad	
+WK-R-087	rank	friends_ok	medium	Food	Rank these protein toppings for a bowl of soup.	Goat meat | Dry fish | Shaki | Ponmo	
+WK-R-088	rank	friends_ok	medium	Money	Rank these by what you'd spend ₦100k on first.	Phone | Clothes | A short trip | Food for the month	
+WK-R-089	rank	friends_ok	medium	Money	Rank these ways to earn extra, best first.	Selling food | Online work | Teaching | Buying and selling	
+WK-R-090	rank	friends_ok	medium	Entertainment	Rank these to watch with family, best first.	Nollywood | Football | A cartoon | The news	
+WK-R-091	rank	friends_ok	medium	Growing up	Rank these childhood treats, best first.	Baba dudu | Goody goody | Ice cream from the bike | Buttermint	
+WK-R-092	rank	friends_ok	medium	Growing up	Rank these school days memories, best first.	Break time | Inter-house sports | Last day of term | Excursions	
+WK-R-093	rank	friends_ok	medium	Habits	Rank these by how much they annoy you.	Lateness | Loud chewing | Blue-ticking | Unpaid debts	
+WK-R-094	rank	friends_ok	medium	Home	Rank these to live without for a week, easiest first.	TV | Fridge | Wi-Fi | Fan or AC	
+WK-R-095	rank	friends_ok	medium	Work and study	Rank these ways to learn something new.	Watching videos | Reading | Asking someone | Trying and failing	
+WK-R-096	rank	friends_ok	medium	What if	Rank these powers, most useful in Lagos first.	Flying over traffic | Endless light | Reading minds | Never being tired	
+WK-R-097	rank	friends_ok	medium	Travel	Rank what you check first in a hotel room.	The bed | The bathroom | The Wi-Fi | The view	
+WK-R-098	rank	friends_ok	medium	Weekends	Rank these holidays, favourite first.	Christmas | New Year | Independence Day | My birthday	
+WK-R-099	rank	friends_ok	hard	Work and study	Rank what makes a good boss, top first.	Fair | Kind | Clear | Generous	
+WK-R-100	rank	friends_ok	hard	Money	Rank these by what matters most when buying clothes.	Price | Fit | Quality | Brand	
+WK-R-101	rank	friends_ok	hard	Growing up	Rank these lessons from home, most useful first.	Greeting people | Cooking | Managing money | Speaking up	
+WK-R-102	rank	friends_ok	hard	What if	Rank these to have dinner with, top first.	A great-grandparent | A music star | A president | Yourself at 60	
+WK-R-103	rank	friends_ok	hard	Entertainment	Rank these dance styles by how well you do them.	Shaku shaku | Zanku (legwork) | Azonto | Two-step at the back	
+WK-R-104	rank	friends_ok	hard	Habits	Rank these by how hard they are for you.	Waking up early | Saving money | Saying no | Replying messages	
+WK-R-105	rank	friends_ok	hard	Home	Rank these neighbours, best first.	The one who cooks | The quiet one | The funny one | The one with a generator	
+WK-R-106	rank	couple_only	easy	Us	Rank these ways to say goodnight, sweetest first.	A call | A voice note | A long text | A kiss	
+WK-R-107	rank	couple_only	easy	Us	Rank these home date ideas, best first.	Cook something new | Card games | Film night | Dance in the living room	
+WK-R-108	rank	couple_only	medium	Us	Rank these by what you'd want on a hard day.	A hug | Food | Quiet | A good laugh	
+WK-R-109	rank	couple_only	medium	Us	Rank these places for our photos, best first.	The beach | An owambe | At home | A studio	
+WK-R-110	rank	couple_only	medium	Us	Rank these small habits, most attractive first.	Keeping time | Smelling nice | Good manners | Making people laugh	
+WK-R-111	rank	couple_only	medium	Us	Rank what we should plan next, first one first.	A trip | A savings goal | A family visit | A new hobby	
+WK-R-112	rank	couple_only	hard	Us	Rank these by how loved they make you feel.	Being praised to others | Being helped | Being held | Being surprised	
+WK-R-113	rank	couple_only	hard	Us	Rank what keeps two people together, strongest first.	Patience | Laughter | Honesty | Shared dreams	
+WK-R-114	rank	friends_only	easy	Friendship	Rank these games night picks, best first.	Whot | Ludo | FIFA | Charades	
+WK-R-115	rank	friends_only	easy	Friendship	Rank these group trips, best first.	Beach house | Road trip | Camping | City hotel	
+WK-R-116	rank	friends_only	medium	Friendship	Rank these by how likely you are to do them at a party.	Dance | Eat | Take pictures | Sit and watch	
+WK-R-117	rank	friends_only	medium	Friendship	Rank these excuses for coming late, best first.	Traffic | No light to iron | "I slept off" | "I thought it was 6"	
+WK-R-118	rank	friends_only	medium	Friendship	Rank what you'd bring to a hangout, first one first.	Drinks | Food | Music | Just myself	
+WK-R-119	rank	friends_only	medium	Friendship	Rank these friends to travel with, best first.	The planner | The cook | The comedian | The one with money	
+WK-R-120	rank	friends_only	hard	Friendship	Rank what would end a friendship, most serious first.	Lying | Gossip | Money | Jealousy	
+WK-R-121	rank	friends_only	hard	Friendship	Rank these ways a friend can show up for you.	Being there | Telling the truth | Sending money | Praying for you	

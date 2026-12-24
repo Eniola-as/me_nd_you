@@ -146,6 +146,18 @@ class QuestionsGame:
         return source.get(key) or {"key": key, "text": "(This question was removed.)", "mode": "", "custom": False}
 
 
+class _AtDepth:
+    """A card source with only one depth's cards in its deck."""
+
+    def __init__(self, source, depth):
+        keys = source.at_depth(depth)
+        self._cards = [card for card in source.all() if card["key"] in keys]
+        self.get = source.get
+
+    def all(self):
+        return self._cards
+
+
 class AnswerRevealGame(QuestionsGame):
     """Questions and Spicy Only. Each partner may answer the card privately;
     neither answer is sent to the other until both have answered. Answering
@@ -160,6 +172,38 @@ class AnswerRevealGame(QuestionsGame):
     variants = {"questions", "spicy"}
     shows_names = True  # "<name> has answered".
     MAX_ANSWER = 500
+    # Light, Personal or Deep (play.taste.DEPTHS), chosen by either of them
+    # for both, in Questions only (2026-12-24). "" is every question.
+    DEPTHS = ("", "light", "personal", "deep")
+
+    @staticmethod
+    def _source(cards, depth):
+        source = as_source(cards)
+        return _AtDepth(source, depth) if depth and hasattr(source, "at_depth") else source
+
+    def _set_depth(self, state, payload, cards, seed):
+        """The questions not yet played become this depth's; the one on
+        screen stays if it fits. Nothing played comes back."""
+        depth = payload.get("depth")
+        if depth not in self.DEPTHS or not hasattr(as_source(cards), "at_depth") or as_source(cards).mode != "questions":
+            raise ActionInvalid("Pick Any, Light, Personal or Deep.")
+        if depth == state.get("depth", ""):
+            return state
+        source = self._source(cards, depth)
+        played = set(state["deck"][:state["position"]])
+        current = state["current"] if not state["finished"] else None
+        rest = [card["key"] for card in source.all() if card["key"] not in played]
+        keep = current is not None and current["key"] in rest
+        if keep:
+            rest.remove(current["key"])
+        random.Random(seed).shuffle(rest)
+        upcoming = ([current["key"]] if keep else []) + rest
+        past = state["deck"][:state["position"]]
+        new = dict(state, depth=depth, deck=past + upcoming, position=len(past), finished=not upcoming)
+        if keep:
+            return new
+        new["current"] = self._card(source, upcoming[0]) if upcoming else None
+        return self.forget_answers(new)
 
     def start(self, cards, seed):
         return dict(super().start(cards, seed), phase="answering", answers={}, reactions={}, previous=None,
@@ -172,6 +216,11 @@ class AnswerRevealGame(QuestionsGame):
             return self._react(state, actor_slot, payload or {})
         if action == "seen":
             return self._seen(state, actor_slot, payload or {})
+        if action == "depth":
+            return self._set_depth(state, payload or {}, cards, seed if seed is not None else new_seed())
+        if action == "reset" and state.get("depth"):  # Starting again keeps the depth.
+            depth = state["depth"]
+            return dict(self.start(self._source(cards, depth), seed if seed is not None else new_seed()), depth=depth)
         if action == "next":
             current = state["current"]
             previous = {"key": current["key"], "text": current["text"]} if current else state.get("previous")
@@ -184,6 +233,7 @@ class AnswerRevealGame(QuestionsGame):
         return dict(
             super().view(state, viewer_slot),
             phase=state["phase"],
+            depth=state.get("depth", ""),
             my_answer=state["answers"].get(mine),
             partner_answered=theirs in state["answers"],
             # Only once both have answered; before that it is never sent.
@@ -201,7 +251,11 @@ class AnswerRevealGame(QuestionsGame):
         return dict(kept, answers={}, phase="answering", reactions={}, seen=[])
 
     def refit(self, state, cards, seed, added=()):
-        new = super().refit(state, cards, seed, added)
+        source = self._source(cards, state.get("depth", ""))
+        if state.get("depth"):
+            here = {card["key"] for card in source.all()}
+            added = [card for card in added if card["key"] in here]
+        new = super().refit(state, source, seed, added)
         previous = state.get("previous")
         if previous and as_source(cards).get(previous["key"]) is None:
             new["previous"] = None  # Its text is above the level now.
@@ -289,6 +343,9 @@ class PickRevealGame(QuestionsGame):
     """Would You Rather. Each partner privately picks A or B; neither pick is
     sent to the other until both have picked, then both are revealed. A pick
     can change until the reveal. Picking is optional: Next works at any time.
+    A pick may carry a guess at the partner's (2026-12-24): as private as the
+    picks, and `knows` counts how often each player guessed right, until the
+    deck is started again.
     Next, Reset and closing the couple delete the picks, so none are kept."""
 
     key = "pick_reveal"
@@ -297,7 +354,7 @@ class PickRevealGame(QuestionsGame):
     CHOICES = ("a", "b")
 
     def start(self, cards, seed):
-        return dict(super().start(cards, seed), phase="picking", picks={})
+        return dict(super().start(cards, seed), phase="picking", picks={}, guesses={}, knows={})
 
     def apply(self, state, action, actor_slot, cards, payload=None, seed=None):
         if action == "pick":
@@ -318,12 +375,15 @@ class PickRevealGame(QuestionsGame):
             partner_picked=theirs in state["picks"],
             # Only once both have picked; before that it is never sent.
             partner_pick=state["picks"].get(theirs) if revealed else None,
+            my_guess=state.get("guesses", {}).get(mine),  # A game opened before guesses has none.
+            partner_guess=state.get("guesses", {}).get(theirs) if revealed else None,
+            knows={"mine": state.get("knows", {}).get(mine, [0, 0]), "partner": state.get("knows", {}).get(theirs, [0, 0])},
         )
 
     @staticmethod
     def forget_answers(state):
         """Called on Next and when the couple closes (as for answers)."""
-        return dict(state, picks={}, phase="picking")
+        return dict(state, picks={}, guesses={}, phase="picking")
 
     def _card_replaced(self, state):
         return self.forget_answers(state)
@@ -338,8 +398,19 @@ class PickRevealGame(QuestionsGame):
         choice = payload.get("choice")
         if choice not in self.CHOICES:
             raise ActionInvalid("Pick A or B.")
-        picks = dict(state["picks"], **{str(actor_slot): choice})
-        return dict(state, picks=picks, phase="revealed" if len(picks) == 2 else "picking")
+        guess = payload.get("guess")
+        if guess is not None and guess not in self.CHOICES:
+            raise ActionInvalid("Guess A or B.")
+        me = str(actor_slot)
+        picks = dict(state["picks"], **{me: choice})
+        guesses = {slot: g for slot, g in {**state.get("guesses", {}), me: guess}.items() if g}
+        knows = dict(state.get("knows", {}))
+        if len(picks) == 2:
+            for slot, guessed in guesses.items():
+                right, total = knows.get(slot, [0, 0])
+                knows[slot] = [right + (picks["2" if slot == "1" else "1"] == guessed), total + 1]
+        return dict(state, picks=picks, guesses=guesses, knows=knows,
+                    phase="revealed" if len(picks) == 2 else "picking")
 
 
 class DoneFlow:

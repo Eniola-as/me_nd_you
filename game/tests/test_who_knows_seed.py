@@ -16,6 +16,7 @@ from game import who_knows as wk
 from game.models import WhoKnowsQuestion
 from play.cards import cards_for
 
+PACK2 = importlib.import_module("game.migrations.0025_load_who_knows_pack2")
 LOAD = importlib.import_module("game.migrations.0024_load_who_knows_seed")
 
 
@@ -36,12 +37,21 @@ class FileTests(SimpleTestCase):
         self.assertEqual(row["options"], ["😂", "💀", "😭", "🙌"])
 
 
+    def test_the_second_file_passes_with_the_first(self):
+        rows = PACK2.rows()
+        self.assertEqual(len(rows), PACK2.EXPECTED)
+        self.assertEqual(wk.check(rows, minimums={}), [])
+        together = LOAD.rows()
+        together += rows  # No ref and no question used twice across the two files.
+        self.assertEqual(wk.check(together), [])
+
+
 class BankTests(TestCase):
     def test_every_question_is_there_sweet_and_active(self):
-        self.assertEqual(WhoKnowsQuestion.objects.count(), LOAD.EXPECTED)
+        self.assertEqual(WhoKnowsQuestion.objects.count(), LOAD.EXPECTED + PACK2.EXPECTED)
         self.assertEqual(set(WhoKnowsQuestion.objects.values_list("level", "active")), {("sweet", True)})
 
-    def test_each_kind_of_space_gets_160_and_friends_never_a_couples_one(self):
+    def test_each_kind_of_space_gets_274_and_friends_never_a_couples_one(self):
         couple, _ = make_couple("ann@example.com", "ben@example.com")
         friends, _ = make_couple("cat@example.com", "dan@example.com")
         Couple.objects.filter(pk=friends.pk).update(kind="friends")
@@ -49,7 +59,7 @@ class BankTests(TestCase):
         for space, never in ((couple, "friends_only"), (friends, "couple_only")):
             with self.subTest(kind=space.kind):
                 keys = {int(card["key"][2:]) for card in cards_for(space, "who_knows").all()}
-                self.assertEqual(len(keys), 160)
+                self.assertEqual(len(keys), 274)
                 self.assertFalse(WhoKnowsQuestion.objects.filter(pk__in=keys, audience=never).exists())
 
 
@@ -72,4 +82,6 @@ class LoadMigrationTests(TransactionTestCase):
         self.assertEqual(list(self.migrate([("game", "0023_who_knows_question")]).values_list("ref", flat=True)),
                          ["WK-A-900"])
         self.assertEqual(self.migrate([("game", "0024_load_who_knows_seed")]).count(), LOAD.EXPECTED + 1)
+        self.assertEqual(self.migrate([("game", "0025_load_who_knows_pack2")]).count(),
+                         LOAD.EXPECTED + PACK2.EXPECTED + 1)
         WhoKnowsQuestion.objects.filter(ref="WK-A-900").delete()

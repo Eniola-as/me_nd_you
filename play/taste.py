@@ -34,6 +34,17 @@ TOPICS = {
 }
 
 
+# Questions, light to deep: a choice for the two of them, made on the page.
+# A question with no topic of its own comes only with "Any".
+DEPTHS = {
+    "light": ("Light", ("icebreaker", "novelty", "agree_disagree", "hot_take_dating", "hot_take_friendship",
+                        "escalating", "flirty")),
+    "personal": ("Personal", ("about_me", "love_map_now", "love_map_history", "friendship", "talking_stage",
+                              "our_story", "good_news_gratitude", "fondness", "touch")),
+    "deep": ("Deep", ("deep", "deep_us", "dreams_values", "shared_meaning", "conflict_repair", "turning_toward")),
+}
+
+
 def topics_for(couple):
     """[(key, label)] a member of this space may choose from."""
     friends = couple.kind == FRIENDS

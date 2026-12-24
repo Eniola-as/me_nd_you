@@ -833,6 +833,29 @@
         white-space: pre-wrap;
         overflow-wrap: anywhere;
       }
+      /* Questions: how deep they go, chosen by either of them for both. */
+      #depth-row {
+        display: flex;
+        gap: 6px;
+        width: 90%;
+        max-width: 400px;
+        margin-top: 14px;
+      }
+      #depth-row button {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        padding: 6px 4px;
+        font-size: 0.9rem;
+        background: transparent;
+        border: 1px solid #555;
+        color: #ddd;
+      }
+      #depth-row button[aria-pressed="true"] {
+        background: #de3148;
+        border-color: #de3148;
+        color: #fff;
+      }
       /* Would You Rather: private picks, revealed when both have picked. */
       #pick-panel {
         width: 90%;
@@ -854,12 +877,22 @@
         background: #de3148;
         color: #fff;
       }
+      #pick-guess {
+        margin-bottom: 14px;
+      }
+      #pick-guess .pick-options button {
+        min-height: 48px;
+        padding: 8px;
+        font-size: 0.9rem;
+      }
       #pick-status,
+      #pick-knows,
       #pick-result {
         min-height: 1.4em;
         margin: 8px 0 0;
         color: #ddd;
       }
+      .pick-options[hidden],
       #pick-reveal[hidden] {
         display: none;
       }
@@ -998,6 +1031,14 @@
     <p id="flip-hint" class="visually-hidden">Tap the card to flip it.</p>
     <p id="card-status" class="visually-hidden" role="status"></p>
 
+    {% if mode_state.mode == "questions" %}
+      <div id="depth-row" role="group" aria-label="How deep the questions go, for both of you">
+        <button type="button" data-depth="" aria-pressed="true">Any</button>
+        <button type="button" data-depth="light" aria-pressed="false">Light</button>
+        <button type="button" data-depth="personal" aria-pressed="false">Personal</button>
+        <button type="button" data-depth="deep" aria-pressed="false">Deep</button>
+      </div>
+    {% endif %}
     <section id="answer-panel" aria-label="Your answers" hidden>
       <form id="answer-form">
         <label for="answer-text">Your answer. Your {{ mate }} sees it once you've both answered.</label>
@@ -1053,8 +1094,15 @@
     </details>
 
     <section id="pick-panel" aria-label="Your pick" hidden>
-      <p class="pick-hint">Pick one. Your {{ mate }} sees it once you've both picked.</p>
-      <div class="pick-options">
+      <div id="pick-guess">
+        <p class="pick-hint">First, what will <span id="pick-guess-name">your {{ mate }}</span> pick? (You can skip this.)</p>
+        <div class="pick-options">
+          <button type="button" id="guessA" aria-pressed="false">Option A</button>
+          <button type="button" id="guessB" aria-pressed="false">Option B</button>
+        </div>
+      </div>
+      <p class="pick-hint" id="pick-own-hint">Now your own pick. Your {{ mate }} sees it once you've both picked.</p>
+      <div class="pick-options" id="pick-own">
         <button type="button" id="pickA" aria-pressed="false">Option A</button>
         <button type="button" id="pickB" aria-pressed="false">Option B</button>
       </div>
@@ -1063,6 +1111,7 @@
         <div class="answer-box"><h3>You</h3><p id="pick-mine"></p></div>
         <div class="answer-box"><h3 id="pick-partner-name">Your {{ mate }}</h3><p id="pick-partner"></p></div>
         <p id="pick-result"></p>
+        <p id="pick-knows"></p>
       </div>
     </section>
 
@@ -2347,8 +2396,22 @@
       let seenRequest = null;
       document.addEventListener("visibilitychange", markAnswersSeen);
 
+      const depthButtons = [...document.querySelectorAll("#depth-row button")];
+      for (const button of depthButtons) {
+        button.addEventListener("click", () => {
+          if (button.getAttribute("aria-pressed") === "true") return;
+          const change = () => room.act("depth", { depth: button.dataset.depth });
+          const warning = nextWarningText(); // The question on screen may go.
+          if (warning) showWarning(warning, ["Change anyway", "Stay on this question"], change, button);
+          else change();
+        });
+      }
+
       function renderAnswers(message) {
         renderRoomState(message);
+        for (const button of depthButtons) {
+          button.setAttribute("aria-pressed", String(button.dataset.depth === (message.state.depth || "")));
+        }
         const { state, names } = message;
         const partner = (names && names.partner) || "Your partner";
         const current = state.current;
@@ -2402,11 +2465,13 @@
       // have picked; until then this page only learns that it exists.
       const pickPanel = document.getElementById("pick-panel");
       const pickButtons = { a: document.getElementById("pickA"), b: document.getElementById("pickB") };
+      const guessButtons = { a: document.getElementById("guessA"), b: document.getElementById("guessB") };
       const pickStatus = document.getElementById("pick-status");
       const pickReveal = document.getElementById("pick-reveal");
       let pickCard = null; // The card the pick buttons belong to.
       let pickOptions = null;
       let pendingPick = null; // { id, choice, card, stale } until it's saved.
+      let pickGuess = null; // The guess at the partner's pick, sent with one's own.
 
       function optionLabel(choice) {
         const letter = choice.toUpperCase();
@@ -2415,12 +2480,32 @@
 
       function sendPick(choice) {
         if (!pickCard) return;
-        const id = room.act("pick", { card: pickCard, choice });
-        pendingPick = { id, choice, card: pickCard, stale: false };
+        const id = room.act("pick", { card: pickCard, choice, guess: pickGuess });
+        pendingPick = { id, choice, guess: pickGuess, card: pickCard, stale: false };
         for (const [key, button] of Object.entries(pickButtons)) button.setAttribute("aria-pressed", String(key === choice));
       }
       pickButtons.a.addEventListener("click", () => sendPick("a"));
       pickButtons.b.addEventListener("click", () => sendPick("b"));
+      function setGuess(choice) {
+        pickGuess = pickGuess === choice ? null : choice; // A second tap takes it back.
+        for (const [key, button] of Object.entries(guessButtons)) button.setAttribute("aria-pressed", String(key === pickGuess));
+        const mine = pendingPick ? pendingPick.choice : pickSaved;
+        if (mine) sendPick(mine); // Already picked: the new guess goes with it.
+      }
+      let pickSaved = null;
+      guessButtons.a.addEventListener("click", () => setGuess("a"));
+      guessButtons.b.addEventListener("click", () => setGuess("b"));
+
+      // "Ada knows you: 7 of 9", from the guesses so far in this deck.
+      function knowsLine(state, partner) {
+        const line = [];
+        const [mine, theirs] = [state.knows.mine, state.knows.partner];
+        if (state.my_guess) line.push(state.my_guess === state.partner_pick ? "You guessed right!" : "You guessed wrong this time.");
+        if (state.partner_guess) line.push(state.partner_guess === state.my_pick ? `${partner} guessed yours right!` : `${partner} guessed yours wrong.`);
+        if (mine[1]) line.push(`You: ${mine[0]} of ${mine[1]} right.`);
+        if (theirs[1]) line.push(`${partner}: ${theirs[0]} of ${theirs[1]} right.`);
+        return line.join(" ");
+      }
 
       function renderPicks(message) {
         renderRoomState(message);
@@ -2435,11 +2520,15 @@
           pickOptions = state.options;
           pickButtons.a.textContent = optionLabel("a");
           pickButtons.b.textContent = optionLabel("b");
+          guessButtons.a.textContent = optionLabel("a");
+          guessButtons.b.textContent = optionLabel("b");
+          pickGuess = state.my_guess;
         }
+        pickSaved = state.my_pick;
         if (pendingPick) {
           if (pendingPick.card !== current.key || state.phase !== "picking") {
             pendingPick = null; // The card moved on, or the picks are revealed.
-          } else if (state.my_pick === pendingPick.choice) {
+          } else if (state.my_pick === pendingPick.choice && state.my_guess === pendingPick.guess) {
             pendingPick = null; // Saved.
           } else if (pendingPick.stale) {
             sendPick(pendingPick.choice);
@@ -2450,9 +2539,17 @@
           button.setAttribute("aria-pressed", String(key === shown));
         }
 
+        for (const [key, button] of Object.entries(guessButtons)) {
+          button.setAttribute("aria-pressed", String(key === pickGuess));
+        }
+
         const revealed = state.phase === "revealed";
+        document.getElementById("pick-guess").hidden = revealed;
+        document.getElementById("pick-own-hint").hidden = revealed;
+        document.getElementById("pick-guess-name").textContent = partner;
+        document.getElementById("pick-knows").textContent = revealed ? knowsLine(state, partner) : "";
         keyMoment(`picks:${current.key}`, state.phase, "revealed");
-        document.querySelector("#pick-panel .pick-options").hidden = revealed;
+        document.getElementById("pick-own").hidden = revealed;
         pickReveal.hidden = !revealed;
         document.getElementById("pick-partner-name").textContent = partner;
         if (revealed) {

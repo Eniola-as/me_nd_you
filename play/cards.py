@@ -11,7 +11,7 @@ from game.levels import SPICY, allowed
 from game.models import DAILY, CustomQuestion, Question
 
 from .comfort import EXPLICIT, couple_level, explicit_on
-from .taste import left_out
+from .taste import DEPTHS, left_out
 
 
 def card_for_question(question):
@@ -85,6 +85,13 @@ class DatabaseCards:
                 seen.add(text)
                 cards.append(card_for_question(question))
         return cards
+
+    def at_depth(self, depth):
+        """The keys of the cards at one depth (play.taste.DEPTHS); the space's
+        own questions count at every depth."""
+        _, categories = DEPTHS[depth]
+        bank = set(self._bank().filter(mode=self.mode, category__in=categories).values_list("pk", flat=True))
+        return {card["key"] for card in self.all() if card["custom"] or int(card["key"][2:]) in bank}
 
     def get(self, key):
         kind, _, pk = (key or "").partition(":")
