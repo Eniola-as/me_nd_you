@@ -160,8 +160,9 @@ class PrivateTests(Setup):
 
     @staticmethod
     def _same_every_time(html):
-        """Without what changes on every request (the CSRF token)."""
-        return re.sub(r'(csrfmiddlewaretoken" value|data-csrf)="[^"]+"', "", html)
+        """Without what changes on every request (the CSRF token and the
+        Content-Security-Policy nonce)."""
+        return re.sub(r'(csrfmiddlewaretoken" value|data-csrf|nonce)="[^"]+"', "", html)
 
     def ben_sees(self):
         client = client_for(self.ben)

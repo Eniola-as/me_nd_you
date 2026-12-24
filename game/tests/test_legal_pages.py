@@ -51,9 +51,10 @@ class LegalPagesTests(TestCase):
         self.assertIn("Never your email address.", text)
         self.assertIn("Either of you can skip a prompt or stop playing at any time.", text)
         self.assertIn("not relationship, medical or psychological advice.", text)
-        self.assertIn("web service and PostgreSQL database are in Oregon, USA", text)
-        self.assertIn("web service and PostgreSQL database are in Oregon, USA", text)
-        self.assertIn("1 GB limit, no backups, expires 30 days after creation", text)
+        self.assertIn("the web service is in Oregon, USA", text)
+        self.assertIn("PostgreSQL database is on Neon, hosted on Amazon Web Services in Oregon, USA", text)
+        self.assertIn("Neon's free plan, which doesn't expire. It has a 1 GB limit.", text)
+        self.assertIn("6 hours of change history", text)
         self.assertIn("14-day log retention", text)
         self.assertIn("5 GB of bandwidth", text)
         self.assertIn("$0.15/GB", text)
@@ -411,8 +412,9 @@ class UsageCountsNoticeTests(TestCase):
 @override_settings(PRIVACY_CONTACT_EMAIL="privacy@example.com")
 class WhoKnowsNoticeTests(TestCase):
     """Who Knows Who Best, its Daily-answer switch, and the add-to-home-screen
-    card's counts on the device (owner-approved wording, 2026-12-13), in one
-    version bump and one re-consent."""
+    card's counts on the device (owner-approved wording, 2026-12-13), and the
+    hearts of round 3 (2026-12-24, a draft for the owner), in one version
+    bump and one re-consent."""
 
     def text(self):
         return " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
@@ -420,11 +422,12 @@ class WhoKnowsNoticeTests(TestCase):
     def test_what_we_collect_in_games_and_the_scoreboards(self):
         self.assertIn(
             "In Emoji Decoder: the guesses you type, whether you asked for the hint, how you chose to play (Race "
-            "or Team up) and the scores. In Who Knows Who Best: the options you pick about yourself, your guesses "
-            "and predictions about the other person, your rankings, how you chose to play and the scores; for a "
-            "question from a saved Daily answer, the guess typed and whether the person it's about tapped Got it "
+            "or Team up), the hearts you put on a puzzle in round 3 and the scores. In Who Knows Who Best: the "
+            "options you pick about yourself, your guesses and predictions about the other person, your rankings, "
+            "the hearts you put on a guess in round 3, how you chose to play and the scores; for a question from a "
+            "saved Daily answer, the guess the other person typed and whether the person it's about tapped Got it "
             "or Not quite. For each space and each of these two games, we also keep a scoreboard: your best Team "
-            "up round, how many puzzles you've solved (Emoji Decoder) or questions at least one of you got right "
+            "up round, your best Team up round 3 (kept apart, because hearts can take it higher), how many puzzles you've solved (Emoji Decoder) or questions at least one of you got right "
             "(Who Knows Who Best), in either style, the badges you've earned, and your Race record (how many "
             "games each of you has won, and ties). Your title (such as \"Code Crackers\" or \"Mind Readers\") comes "
             "from that number; it isn't stored separately. Nothing on a scoreboard is ever compared with other "
@@ -444,7 +447,9 @@ class WhoKnowsNoticeTests(TestCase):
         self.assertIn(
             "when you Team up, they see both, because you're playing together. In Who Knows Who Best they see "
             "your pick or guess for a question only once you've both sent yours (for a saved Daily answer, once "
-            "the guess is in), never before. You both see the same scoreboard for your space.", text)
+            "the guess is in), never before. In Race, and always in Who Knows Who Best, they see how many hearts "
+            "you put on something only once it's revealed; in Emoji Decoder's Team up you share the hearts, so "
+            "you both see them. You both see the same scoreboards for your space.", text)
         self.assertIn(
             "Answers in games before they're saved (including typed answers to truths, Emoji Decoder guesses, and "
             "Who Knows Who Best picks and guesses, along with the copy of a saved Daily answer while the game asks "
@@ -453,12 +458,14 @@ class WhoKnowsNoticeTests(TestCase):
     def test_how_long_we_keep_it(self):
         text = self.text()
         self.assertIn(
-            "Emoji Decoder guesses and Who Knows Who Best picks and guesses: kept only while the game is being "
-            "played: Emoji Decoder's when the puzzle moves on, Who Knows Who Best's when the next round starts. "
-            "Both are also deleted when a new game starts, when you reset or switch games, and when the space "
-            "closes. They're never written to the game's history. A saved Daily answer the game asks about is "
+            "Emoji Decoder guesses and Who Knows Who Best picks and guesses: kept only while you play: Emoji "
+            "Decoder's until the puzzle moves on, Who Knows Who Best's until the next round starts. The last round "
+            "of a Who Knows Who Best game stays on its end screen until you start a new game. Your picks and "
+            "guesses are also deleted when a new game starts, when you reset or switch games, and when the space "
+            "closes. The hearts you put on each question or puzzle stay with that round's results until the next "
+            "round or a new game starts, or you reset. None of these are ever written to the game's history. A saved Daily answer the game asks about is "
             "copied into the game only for that question's round, and is taken out at once if it's deleted, or "
-            "if saving or the switch is turned off. Each scoreboard (best Team up round, puzzles solved or "
+            "if saving or the switch is turned off. Each scoreboard (best Team up rounds, puzzles solved or "
             "questions got right, badges and Race record) is kept until the space is deleted. It only ever adds "
             "up: nothing on it resets or expires.", text)
         self.assertNotIn("Your space's scoreboard (best Team up round, puzzles solved,", text)  # Replaced.
@@ -474,7 +481,7 @@ class WhoKnowsNoticeTests(TestCase):
             "\"Not now\". These stay in your browser and are never sent to us.", text)
 
     def test_one_new_version_everyone_agrees_to(self):
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-13-1")  # The day it ships (owner): re-date if later.
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-24-2")  # The day it ships: re-date if later.
         self.assertEqual(settings.POLICY_WHATS_NEW,
-                         "a new game, Who Knows Who Best, which can use your saved Daily answers if you turn "
-                         "that on")
+                         "a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn "
+                         "that on, and hearts you can put on a guess in the last round of both guessing games")

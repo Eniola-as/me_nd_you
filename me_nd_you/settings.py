@@ -51,6 +51,10 @@ if not DEBUG:
 # so preloading can't apply to an *.onrender.com subdomain.
 SILENCED_SYSTEM_CHECKS = ["security.W021"]
 
+# Content-Security-Policy (me_nd_you.security_headers): sent as Report-Only
+# until this is set to True in the environment.
+CONTENT_SECURITY_POLICY_ENFORCE = config("CONTENT_SECURITY_POLICY_ENFORCE", default=False, cast=bool)
+
 # Application definition
 INSTALLED_APPS = [
     # First, so `runserver` is Daphne's ASGI server and serves WebSockets
@@ -76,6 +80,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "me_nd_you.security_headers.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -307,9 +312,13 @@ PURGE_TOKEN = config("PURGE_TOKEN", default="")
 # The version of the privacy notice and terms that sign-up consents refer to.
 # Change it when the policy changes so everyone is asked to agree again. A
 # version containing "draft" marks the pages as under review.
-POLICY_VERSION = "beta-2026-12-13-1"
-# Said on the re-consent screen when the version changes (2026-12-13, draft for the owner).
-POLICY_WHATS_NEW = "a new game, Who Knows Who Best, which can use your saved Daily answers if you turn that on"
+POLICY_VERSION = "beta-2026-12-24-2"
+# Said on the re-consent screen when the version changes (2026-12-24, draft for the owner; the first
+# half is his approved wording of 13 December). Re-date both to the day it ships.
+POLICY_WHATS_NEW = (
+    "a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn that on, and "
+    "hearts you can put on a guess in the last round of both guessing games"
+)
 # Temporary beta notice shown after replacing the PostgreSQL database. Set to
 # false after users have had time to create accounts on the new database.
 DATABASE_RESET_NOTICE = config("DATABASE_RESET_NOTICE", default=True, cast=bool)

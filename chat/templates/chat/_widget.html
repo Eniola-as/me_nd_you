@@ -533,7 +533,7 @@
 <script src="{% static 'js/chat-client.js' %}"></script>
 <script src="{% static 'js/chat-reply.js' %}"></script>
 <script src="{% static 'js/chat-swipe.js' %}"></script>
-<script>
+<script nonce="{{ request.csp_nonce }}">
   (function () {
     const fab = document.getElementById("chat-fab");
     const badge = document.getElementById("chat-badge");

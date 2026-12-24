@@ -12,7 +12,7 @@
     <button type="button" class="secondary" id="database-reset-dismiss">I understand</button>
   </dialog>
   <script src="{% static 'js/reset-notice.js' %}"></script>
-  <script>
+  <script nonce="{{ request.csp_nonce }}">
     (function () {
       const dialog = document.getElementById("database-reset-dialog");
       const dismiss = document.getElementById("database-reset-dismiss");

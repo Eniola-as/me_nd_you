@@ -1212,12 +1212,11 @@
     </div>
 
     <dialog id="add-modal" aria-labelledby="add-modal-title">
-      <form onsubmit="submitQuestion(event)">
+      <form>
         <button
           type="button"
           class="close-btn"
           aria-label="Close"
-          onclick="closeModal()"
         >✖</button>
         <label id="add-modal-title" for="new-question">Your question</label>
         <textarea
@@ -1261,7 +1260,7 @@
       <p>1. Take turns reading questions</p>
       <p>2. Both {{ mate }}s must answer honestly</p>
       <p>3. Add your own questions anytime</p>
-      <button type="button" onclick="closeGuide()">Got it!</button>
+      <button type="button">Got it!</button>
     </dialog>
 
     {% include "accounts/_footer.html" %}
@@ -1281,7 +1280,7 @@
       <script src="{% static 'js/confetti.js' %}"></script>
       <script src="{% static 'js/emoji-images.js' %}" data-emoji-images="{% static 'emoji/noto/' %}"></script>
     {% endif %}
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
       const params = new URLSearchParams(window.location.search);
       const mode = params.get("mode");
       // The server says which game this mode plays (play.modes.MODE_GAMES):
@@ -2682,6 +2681,12 @@
       function closeGuide() {
         document.getElementById("guide-modal").close();
       }
+
+      // Wired here rather than with inline handler attributes, which the
+      // Content-Security-Policy doesn't allow.
+      document.querySelector("#add-modal form").addEventListener("submit", submitQuestion);
+      document.querySelector("#add-modal .close-btn").addEventListener("click", closeModal);
+      document.querySelector("#guide-modal button").addEventListener("click", closeGuide);
 
       // Add to initialization
       document.addEventListener("DOMContentLoaded", () => {

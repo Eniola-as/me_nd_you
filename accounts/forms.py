@@ -40,7 +40,7 @@ class DisplayNameField(forms.CharField):
 
 
 # One box per consent, never bundled and never pre-ticked. Wording approved
-# by the owner (2026-10-29); box 4 names Render and any configured email
+# by the owner (2026-10-29); box 4 names Render, Neon and any configured email
 # provider, matching the beta privacy notice.
 CONSENT_BOX_KINDS = {
     "confirm_age": Consent.AGE,
@@ -53,12 +53,14 @@ CONSENT_BOX_KINDS = {
 def consent_box_labels():
     provider = email_provider_name()
     github = "GitHub (USA) for scheduled jobs that send no personal data"
+    hosts = (
+        "Render (web service in Oregon, USA), "
+        "Neon (PostgreSQL database on Amazon Web Services in Oregon, USA)"
+    )
     transfer_details = (
-        f"Render (web service and PostgreSQL database in Oregon, USA), {github}, and "
-        f"{provider} (account email delivery)"
+        f"{hosts}, {github}, and {provider} (account email delivery)"
         if provider
-        else f"Render (web service and PostgreSQL database in Oregon, USA) and {github}; account email delivery "
-        "is disabled because no email provider is configured"
+        else f"{hosts} and {github}; account email delivery is disabled because no email provider is configured"
     )
     return {
         "confirm_age": "I confirm I'm 18 or older.",
@@ -82,7 +84,7 @@ def consent_box_labels():
         "agree_transfer": (
             f"I consent to Me & You using {transfer_details}. If I turn on notifications, my browser's "
             "push service (Google, Apple, Mozilla or Microsoft) delivers them. "
-            "Render may process my data outside Nigeria, where protections may differ from Nigerian law."
+            "Render and Neon may process my data outside Nigeria, where protections may differ from Nigerian law."
         ),
     }
 

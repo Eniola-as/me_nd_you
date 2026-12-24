@@ -143,7 +143,7 @@
     {% if not waiting_for_partner %}<p>No question today. Check back tomorrow.</p>{% endif %}
   {% endfor %}
 
-  <script>
+  <script nonce="{{ request.csp_nonce }}">
     // When the other member answers or reacts, show it: the socket says only
     // what happened (play.daily); the page itself is fetched again. Not while
     // an answer is being written.

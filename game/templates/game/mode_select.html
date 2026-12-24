@@ -220,7 +220,7 @@
 
     {% include "accounts/_footer.html" %}
 
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
       document.querySelectorAll(".mode-card").forEach((card) => {
         card.addEventListener("click", () => {
           // Start or open the couple's mode, or ask the partner to switch.
