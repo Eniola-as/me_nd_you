@@ -47,6 +47,9 @@
         }
       </script>
       {% endif %}
+      <h3 id="topics">What you like to talk about</h3>
+      <p>Pick topics you'd like more of, or not now. {{ partner_name|default:"The other person" }} never sees what you choose.</p>
+      <a class="button secondary" href="{{ space_url }}topics/">Choose topics</a>
       <h3 id="space-day">This space's day</h3>
       <p>Each day here starts at 4am {{ day_zone_label }} time. Either of you can change it.</p>
       <form method="post" action="{{ space_url }}">
@@ -221,8 +224,8 @@
       the consents you gave, your notifications (what happened and when, never what anyone wrote), the devices you
       turned them on for, when Daily Question notifications were sent to you (kept a week), and the days you used the app (kept 35 days). And,
       for each of your spaces: its kind, the time zone its day follows, when you joined, last opened it and were last seen, your settings (comfort
-      level{% if space.kind != "friends" %}, your explicit questions choice{% endif %}, your "Save our answers" choice and your "Use my saved Daily answers in Who Knows Who Best" choice), how far you've read the chat, its custom questions (the other
-      person's only up to the level you play at), your game progress as you see it, your saved answers, your Daily Question answers (the other person's once you've both answered) and the days you both answered it, and your own
+      level{% if space.kind != "friends" %}, your explicit questions choice{% endif %}, your "Save our answers" choice and your "Use my saved Daily answers in Who Knows Who Best" choice), what you like to talk about, how far you've read the chat, its custom questions (the other
+      person's only up to the level you play at), your game progress as you see it, your saved answers, your Daily Question answers (the other person's once you've both answered) and the days you both answered it, your notes and replies in Moments and its dates, and your own
       chat messages and reactions. A space that has closed is included until it's deleted, 30 days after closing.
       Up to 3 downloads an hour.</p>
     <form method="post" action="/accounts/profile/download/" novalidate>

@@ -169,10 +169,11 @@ def _ready(now):
 def run_hourly(now=None):
     """The hourly job. Safe to run late, twice or out of order: nothing is
     sent twice. Returns counts only."""
-    from . import daily
+    from . import daily, notes
 
     now = now or timezone.now()
     deleted = daily.expire(now=now)
+    notes.expire(now=now)
     turns, dropped = _held(now)
     ready, skipped_late = _ready(now)
     DailyPush.objects.filter(local_date__lt=(now - KEEP_RECORDS).date()).delete()  # Kept a week.

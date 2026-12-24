@@ -11,7 +11,7 @@ from django.views.decorators.http import require_http_methods
 from accounts.views import rate_limited
 from notifications import services as notifications
 from game.levels import suggest
-from play import comfort, history, modes
+from play import comfort, history, modes, taste
 
 from . import services
 from .access import landing_space, open_memberships, space_member_required, space_url
@@ -165,6 +165,7 @@ def space_page(request):
         "notification_items": notifications.recent(user, couple),
         "closure_notice": closure_notice_for(user),
         # Custom questions from before comfort levels, with a first guess.
+        "taste": taste.mine(request.membership),
         "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user, couple)],
         # "Save our answers": each partner's own choice, seen by both.
         "save_answers": history.choices(user, couple),

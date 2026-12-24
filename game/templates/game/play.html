@@ -1173,6 +1173,7 @@
         </div>
         <div class="emoji-actions">
           <button type="button" id="emojiEndBtn" class="emoji-primary"></button>
+          <button type="button" id="emojiShareBtn" class="secondary" hidden>Share this result</button>
           <div id="emoji-end-more"></div>
         </div>
       </section>
@@ -1295,6 +1296,8 @@
     <script src="{% static 'js/play-style-screens.js' %}"></script>
     <script src="{% static 'js/emoji-decoder.js' %}"></script>
     <script src="{% static 'js/who-knows.js' %}"></script>
+    <script src="{% static 'js/result-card.js' %}"></script>
+    {% if game == "who_knows" %}<script src="{% static 'js/confetti.js' %}"></script>{% endif %}
     {% if game == "emoji_decoder" %}
       <script src="{% static 'js/sound/engine.js' %}"></script>
       <script src="{% static 'js/sound/play-style.js' %}"></script>
@@ -1971,13 +1974,25 @@
         }));
       }
 
+      // A picture of the result to share: a score and a title, never a name or an answer.
+      let endCard = null;
+      let wkCelebrated = true; // Nothing to celebrate until a question has been played on this page.
+      const gameEnd = (view) => view.screen === "game_end";
+      emojiEl("emojiShareBtn").addEventListener("click", () => endCard && window.resultCard.share(endCard));
+
       // A round's or the game's end, for either game on these screens.
       function drawEnd(view) {
         window.dispatchEvent(new Event("meyou:round-end")); // For the home-screen card.
-        const gameEnd = view.screen === "game_end";
-        emojiDraw(emojiEl("emoji-end-emoji"), gameEnd ? "🏆" : "🎉");
+        endCard = window.resultCard.fromState(decoding ? emojiState : wkState, modeMap[mode], view.screen === "game_end",
+          (decoding ? emojiMessage : wkMessage).shelf);
+        emojiEl("emojiShareBtn").hidden = !endCard;
+        if (knowing && view.end.celebrate && !wkCelebrated && window.meYouConfetti) { // Once per end, not on a reload.
+          window.meYouConfetti.burst(gameEnd(view) ? "big" : "small", { highlight: emojiEl("emoji-end") });
+        }
+        wkCelebrated = true;
+        emojiDraw(emojiEl("emoji-end-emoji"), gameEnd(view) ? "🏆" : "🎉");
         emojiEl("emoji-end-title").textContent = view.end.title;
-        emojiEl("emoji-end-winner").textContent = (gameEnd ? view.end.game : view.end.winner) || view.end.score;
+        emojiEl("emoji-end-winner").textContent = (gameEnd(view) ? view.end.game : view.end.winner) || view.end.score;
         emojiEl("emoji-end-score").textContent = view.end.score;
         for (const [id, text] of [["emoji-end-stars", view.end.stars], ["emoji-end-best", view.end.best],
           ["emoji-end-news", view.end.news]]) {
@@ -1985,8 +2000,8 @@
           emojiEl(id).hidden = !text;
         }
         emojiEl("emoji-end-best").classList.toggle("is-accent", view.end.bestAccent); // "New best round: N!"
-        emojiList("emoji-end-rounds", gameEnd ? view.end.rounds : []);
-        emojiEl("emoji-end-rounds").hidden = !gameEnd;
+        emojiList("emoji-end-rounds", gameEnd(view) ? view.end.rounds : []);
+        emojiEl("emoji-end-rounds").hidden = !gameEnd(view);
         emojiList("emoji-results", view.end.results);
         emojiEl("emoji-end-details").hidden = !view.end.results.length;
         emojiEl("emojiEndBtn").textContent = view.end.button.label;
@@ -2110,7 +2125,7 @@
       });
 
       function renderWhoKnows(message) {
-        const state = message.state;
+        const state = window.whoKnows.facing(message.state);
         const previousScreen = wkScreen;
         wkState = state;
         wkMessage = message;
@@ -2165,6 +2180,7 @@
           shelfBox.hidden = false;
         }
 
+        if (view.screen === "game" || view.screen === "reveal") wkCelebrated = false;
         if (view.screen === "game") {
           emojiEl("wk-spotlight").textContent = view.spotlight;
           emojiEl("wk-spotlight").hidden = !view.spotlight;

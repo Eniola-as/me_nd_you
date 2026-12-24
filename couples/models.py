@@ -109,6 +109,13 @@ class Membership(models.Model):
     # a couple space have this on and it plays at Spicy (play.comfort). Off
     # by default. Private: the partner never sees it, nor does the admin.
     explicit_ok = models.BooleanField(default=False, db_default=False)
+    # What this member told us about the two of them and what they like to
+    # talk about (play.taste): each optional and private to them. The space
+    # uses only what the two answers add up to, and never says whose it was.
+    STAGES = [("", "Rather not say"), ("talking", "Talking"), ("together", "Together")]
+    stage = models.CharField(max_length=10, choices=STAGES, blank=True, default="", db_default="")
+    topics_more = models.CharField(max_length=200, blank=True, default="", db_default="")  # Comma-separated keys.
+    topics_less = models.CharField(max_length=200, blank=True, default="", db_default="")
     # The space's type, copied when joining (a space never changes type), so
     # the database can allow only one active Couple space per person.
     space_kind = models.CharField(max_length=10, choices=SPACE_KINDS, default=COUPLE, db_default=COUPLE)

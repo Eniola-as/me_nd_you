@@ -19,7 +19,7 @@ from couples.models import CLOSED_SPACE_RETENTION, FRIENDS, Membership
 from game.levels import SWEET, lowest
 from game.models import CustomQuestion
 from insights.models import ActivityDay
-from play import daily, history
+from play import daily, history, moments, notes, taste
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
 from play.models import AnswerRecord, DailyPush, GameRoom, StyleRecord
@@ -56,6 +56,8 @@ def _space(user, membership):
         "your_save_answers_choice": membership.save_answers,
         # "Use my saved Daily answers in Who Knows Who Best".
         "your_daily_answers_in_who_knows_choice": membership.daily_in_quiz,
+        # What you said about the two of you and your topics; never the other's.
+        "your_stage_and_topics": taste.mine(membership),
         # How far you've read the chat: the id of the last message you've seen.
         "your_chat_read_up_to": membership.chat_read_up_to,
         # The time zone that sets this space's day; null until known.
@@ -113,6 +115,9 @@ def _space(user, membership):
     space["daily_question"] = daily.export_for(user, couple)
     # The days you both answered (dates only) and how many.
     space["daily_question_days"] = daily.days_for_export(couple)
+    # Your wins, thank-yous and replies, and the space's dates (Moments).
+    space["your_notes"] = notes.export_for(user, couple)
+    space["dates"] = moments.export_for(couple)
     space["chat_messages"] = [
         # A reply: only the id of the message it answers (never its text).
         {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at), "reply_to": m.replies_to}

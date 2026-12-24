@@ -11,7 +11,7 @@ import json
 from django.test import SimpleTestCase
 
 from game.who_knows import ABOUT, PREDICT, RANK
-from play.games import ActionInvalid
+from play.games import ActionInvalid, get_game
 from play.games import play_style as style
 from play.games import who_knows_scoring as wk
 from play.games.who_knows import WhoKnowsGame
@@ -432,3 +432,90 @@ class ForgetAnswersTests(SimpleTestCase):
         self.assertEqual(forgotten["submissions"], {})
         self.assertTrue(all("picks" not in result for result in forgotten["results"]))
         self.assertEqual([r["points"] for r in forgotten["results"]], [r["points"] for r in state["results"]])
+
+
+class PlayingAheadTests(SimpleTestCase):
+    """Someone who has sent theirs carries on with the round's next
+    questions; the other then plays the whole round in one visit."""
+
+    def setUp(self):
+        self.game = get_game("who_knows")
+        self.cards = [{"key": f"w:{n}", "round": r, "difficulty": d, "category": "Food", "text": f"Q{n}?",
+                       "options": ["One", "Two", "Three", "Four"]}
+                      for n, (r, d) in enumerate((r, d) for r in ("about", "predict", "rank")
+                                                 for d in ("easy", "medium", "hard") for _ in range(7))]
+        self.state = self.act(self.game.start(self.cards, seed=5), 1, "start", seed=5)
+
+    def act(self, state, slot, action, **payload):
+        seed = payload.pop("seed", None)
+        return self.game.apply(state, action, actor_slot=slot, cards=self.cards, payload=payload, seed=seed)
+
+    def send(self, state, slot, question, **more):
+        if question["round"] == "about" or "role" in question and question["role"] != "both":
+            name = "answer" if question["role"] == "subject" else "guess"
+            return self.act(state, slot, "submit", card=question["key"], **{name: 1}, **more)
+        if len(question["options"]) == 4 and state["round_type"] == "rank":
+            return self.act(state, slot, "submit", card=question["key"], order=[0, 1, 2, 3], prediction=[0, 1, 2, 3])
+        return self.act(state, slot, "submit", card=question["key"], answer=1, prediction=1, **more)
+
+    def view(self, state, slot):
+        return self.game.view(state, slot, cards=self.cards)
+
+    def question(self, view, ahead=False):
+        shown = view["ahead"]["current"] if ahead else view["current"]
+        return dict(shown, round="")
+
+    def run_ahead(self, state, slot):
+        state = self.send(state, slot, self.question(self.view(state, slot)))
+        while self.view(state, slot)["ahead"]:
+            state = self.send(state, slot, self.question(self.view(state, slot), ahead=True))
+        return state
+
+    def test_one_player_answers_the_round_alone_and_the_other_in_one_visit(self):
+        state = self.run_ahead(self.state, 1)
+        self.assertEqual((state["phase"], state["index"], len(state["ahead"]["1"])), ("answering", 0, 9))
+        self.assertIsNone(self.view(state, 2)["ahead"])  # They have this one to do first.
+        self.assertNotIn("ahead", str({k: v for k, v in self.view(state, 2).items() if k != "ahead"}))
+        for number in range(10):
+            self.assertEqual(state["index"], number)
+            state = self.send(state, 2, self.question(self.view(state, 2)))
+            self.assertEqual(state["phase"], "reveal")
+            state = self.act(state, 2, "next")
+        self.assertEqual((state["phase"], state["team"]), ("round_over", 20))
+        self.assertEqual(state["ahead"], {"1": {}})
+
+    def test_only_the_next_question_and_only_after_this_one(self):
+        later = self.state["questions"][1]
+        with self.assertRaises(ActionInvalid):
+            self.act(self.state, 1, "submit", card=later, answer=1)
+        state = self.send(self.state, 1, self.question(self.view(self.state, 1)))
+        with self.assertRaises(ActionInvalid):
+            self.act(state, 1, "submit", card=self.state["questions"][4], answer=1)
+        with self.assertRaises(ActionInvalid):  # And once only.
+            again = self.send(state, 1, self.question(self.view(state, 1), ahead=True))
+            self.act(again, 1, "submit", card=later, answer=0, guess=0)
+
+    def test_hearts_sent_ahead_come_out_of_the_same_ten(self):
+        state = self.state
+        summary = {"team": 0, "scores": {"1": 0, "2": 0}, "possible": {"1": 1, "2": 1}}
+        for _ in range(2):
+            state = dict(state, phase="round_over", round_scores=[*state["round_scores"], summary])
+            state = self.act(state, 1, "next_round", seed=2)
+        self.assertEqual(self.view(state, 1)["hearts_left"], 10)
+        state = self.send(state, 1, self.question(self.view(state, 1)), hearts=3)
+        for hearts in (3, 3):
+            state = self.send(state, 1, self.question(self.view(state, 1), ahead=True), hearts=hearts)
+        self.assertEqual(self.view(state, 1)["hearts_left"], 1)
+        with self.assertRaises(ActionInvalid):
+            self.send(state, 1, self.question(self.view(state, 1), ahead=True), hearts=2)
+
+    def test_switching_games_forgets_what_was_sent_ahead(self):
+        state = self.run_ahead(self.state, 1)
+        self.assertEqual(self.game.forget_answers(state)["ahead"], {})
+
+    def test_a_room_open_from_before_the_update_plays_on(self):
+        old = {k: v for k, v in self.state.items() if k not in ("ahead", "hearts_left")}
+        state = self.send(old, 1, self.question(self.view(old, 1)))
+        self.assertIsNotNone(self.view(state, 1)["ahead"])
+        state = self.send(state, 2, self.question(self.view(state, 2)))
+        self.assertEqual(self.act(state, 1, "next")["index"], 1)

@@ -5,7 +5,7 @@
 // holds the other player's picks before the reveal.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { panel, rankTap, payloadFor } = require("../../static/js/who-knows.js");
+const { panel, facing, rankTap, payloadFor } = require("../../static/js/who-knows.js");
 
 const names = { partner: "Ben" };
 const options = [{ id: 0, text: "Jollof" }, { id: 1, text: "Suya" }, { id: 2, text: "Pepper soup" }];
@@ -238,4 +238,16 @@ test("the last question and the round's list say what was answered, for whoever 
     partner_points: 0, team_points: 1 };
   const end = panel({ ...base, phase: "round_over", results: [predict], team_score: 1, stars: { round: 1 } }, names).end;
   assert.deepEqual(end.results, ["Best snack? Ben said Jollof, you said Suya. +1"]);
+});
+
+test("once you've sent yours, the page faces the next question and says you can carry on", () => {
+  const next = { ...current, key: "w:2", text: "Best Sunday food?" };
+  const state = { ...base, mine: { guess: 1 }, ahead: { number: 5, current: next } };
+  const view = panel(state, names);
+  assert.equal(view.sent, false);
+  assert.equal(view.question.text, "Best Sunday food?");
+  assert.match(view.where, /5\/10$/);
+  assert.equal(view.waiting, "Sent. Carry on while Ben catches up, or come back later.");
+  assert.equal(facing(state).current.key, "w:2");
+  assert.equal(facing({ ...state, phase: "reveal" }).current.key, state.current.key);
 });

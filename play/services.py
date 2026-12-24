@@ -111,7 +111,9 @@ def snapshot(room, user):
 def _snapshot(room, user):
     membership = _membership(user, room)
     game = games.get_game(room.game)
-    view = game.view(room.state, viewer_slot=membership.slot)
+    # Who Knows Who Best shows the next question to someone playing ahead.
+    more = {"cards": cards_for(room.couple, room.variant)} if room.game == games.WhoKnowsGame.key else {}
+    view = game.view(room.state, viewer_slot=membership.slot, **more)
     snap = {"type": "state", "game": room.game, "variant": room.variant, "version": room.version, "state": view}
     if game.shows_names:
         snap["names"] = _names(user, room)
@@ -354,6 +356,8 @@ def _notify_plays(room, user, slot, action, before, after):
     and "revealed" for whoever played first. One of each at most while
     unread (notifications), so a whole visit is one alert; never a pick, an
     answer or a guess."""
+    if room.game in (games.WavelengthGame.key, games.TwoTruthsGame.key):
+        return _notify_own_pace(room, user, slot, action, before, after)
     if room.game not in (games.PickRevealGame.key, games.WhoKnowsGame.key):
         return
     if room.game == games.WhoKnowsGame.key and not settings.WHO_KNOWS_ALERTS:
@@ -368,6 +372,23 @@ def _notify_plays(room, user, slot, action, before, after):
     if before.get("phase") != "revealed" and after.get("phase") in ("revealed", "reveal"):
         notifications.notify_partner(user, couple_id, notifications.REVEALED, mode)
     elif set(after.get("picks") or after.get("submissions") or {}) == {str(slot)}:
+        notifications.notify_partner(user, couple_id, notifications.YOUR_TURN, mode)
+
+
+def _notify_own_pace(room, user, slot, action, before, after):
+    """Same Wavelength and Two Truths and a Lie, where each player goes at
+    their own pace: "your turn" once this player has done all they can, and
+    "revealed" when what the other was waiting for has come in."""
+    game, partner = games.get_game(room.game), 3 - slot
+    couple_id, mode = room.couple_id, room.variant
+    for kind in (notifications.YOUR_TURN, notifications.REVEALED):
+        notifications.mark_read(user, kind=kind, couple_id=couple_id, mode=mode)
+    if action in ("start", "new_game", "reset", "hide"):
+        return
+    was, now = (game.view(state, viewer_slot=partner)["screen"] for state in (before, after))
+    if was == "waiting" and now != "waiting":
+        notifications.notify_partner(user, couple_id, notifications.REVEALED, mode)
+    elif now not in ("waiting", "end") and game.view(after, viewer_slot=slot)["screen"] == "waiting":
         notifications.notify_partner(user, couple_id, notifications.YOUR_TURN, mode)
 
 
@@ -427,7 +448,8 @@ def _event_payload(kind, payload):
     # Got it / Not quite out of the history; the room state holds them
     # until the card (or the round) moves on.
     # Bet round hearts too: hidden until the reveal (play.games.bet).
-    return {} if kind in ("answer", "react", "pick", "respond", "guess", "submit", "judge", "bet") else (payload or {})
+    return {} if kind in ("answer", "react", "pick", "respond", "guess", "submit", "judge", "bet",
+                           "write", "vote", "hide") else (payload or {})
 
 
 def _membership(user, room):

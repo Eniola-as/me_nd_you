@@ -179,6 +179,9 @@ def answers_page(request):
     return response
 
 
+OWN_PAGE = ("wavelength", "two_truths")
+
+
 @space_member_required
 @ensure_csrf_cookie  # The custom-question and mode APIs need the CSRF token.
 def play_page(request):
@@ -201,6 +204,10 @@ def play_page(request):
                  notifications.MODE_SWITCHED):
         notifications.mark_read(request.user, kind=kind, couple_id=request.space.pk, mode=mode)
     game = modes.MODE_GAMES[mode]
+    if game in OWN_PAGE:  # The newer games have a lighter page of their own.
+        return render(request, "game/own_pace.html", {
+            **modes.page_context(request.user, request.space), "game": game, "game_name": modes.LABELS[mode],
+            "rules": get_game(game).rules})
     # A Race / Team up game's "How to play", for each style (play.games.play_style).
     rules = getattr(get_game(game), "rules", None)
     # Spicy Only, while explicit questions are off for this couple space: one
@@ -286,6 +293,8 @@ def space_daily_action(request, space_id, action):
     try:
         if action == "answer":
             shown = daily.answer(request.user, couple, date, request.data.get("text"))
+        elif action == "swap":
+            shown = daily.swap(request.user, couple, date)
         else:
             shown = daily.react(request.user, couple, date, request.data.get("emoji"))
     except daily.DailyError as error:
@@ -309,10 +318,12 @@ def daily_page(request):
             return HttpResponse("Too many attempts. Please wait a minute and try again.", status=429)
         date, action = _daily_date(request.POST.get("date")), request.POST.get("action")
         try:
-            if date is None or action not in ("answer", "react"):
+            if date is None or action not in ("answer", "react", "swap"):
                 raise daily.Invalid("Something went wrong. Please try again.")
             if action == "answer":
                 daily.answer(request.user, couple, date, request.POST.get("text"))
+            elif action == "swap":
+                daily.swap(request.user, couple, date)
             else:
                 daily.react(request.user, couple, date, request.POST.get("emoji"))
         except daily.NotMember:
@@ -335,3 +346,69 @@ def daily_page(request):
         "day_zone_label": days.zone_label(days.space_zone(couple)),
     })
     return _no_store(response)
+
+
+@space_member_required
+@require_http_methods(["GET", "POST"])
+def moments_page(request):
+    """Moments (play.moments): wins, thank-yous and dates. Its forms act on
+    this space, then come back."""
+    from chat.crypto import ChatKeyMissing
+    from play import moments, notes
+
+    user, couple = request.user, request.space
+    if request.method == "POST":
+        if not SpaceActionThrottle().allow_request(request, None):
+            return HttpResponse("Too many attempts. Please wait a minute and try again.", status=429)
+        action, item = request.POST.get("action"), request.POST.get("id", "")
+        try:
+            if action in ("win", "thanks"):
+                notes.send(user, couple, action, request.POST.get("text"))
+                messages.success(request, "Sent.")
+            elif action == "reply" and item.isdigit():
+                notes.reply(user, couple, int(item), request.POST.get("quick") or request.POST.get("text"))
+            elif action == "delete_note" and item.isdigit():
+                notes.delete(user, couple, int(item))
+                messages.success(request, "Deleted for both of you.")
+            elif action == "add_date":
+                moments.add_date(user, couple, request.POST.get("name"), request.POST.get("date"),
+                                 request.POST.get("yearly"))
+            elif action == "remove_date" and item.isdigit():
+                moments.remove_date(user, couple, int(item))
+        except (notes.NoteError, moments.MomentError) as error:
+            messages.error(request, str(error))
+        except ChatKeyMissing:
+            messages.error(request, "Moments isn't set up on this server yet.")
+        return redirect(space_url(couple, "moments/"))
+    for kind in notifications.NOTE_KINDS:  # Opening it shows what these said.
+        notifications.mark_read(user, kind=kind, couple_id=couple.pk)
+    from couples.services import partner_in
+
+    partner = partner_in(user, couple)
+    return _no_store(render(request, "game/moments.html", {
+        **moments.page_for(user, couple), "partner_name": partner.name_in(couple) if partner else None,
+        "open_form": request.GET.get("write", ""),
+    }))
+
+
+@space_member_required
+@require_http_methods(["GET", "POST"])
+def topics_page(request):
+    """This member's own stage and topics (play.taste). Private: the page
+    never shows what the other member chose, or that they did."""
+    from play import taste
+
+    couple = request.space
+    if request.method == "POST":
+        if not SpaceActionThrottle().allow_request(request, None):
+            return HttpResponse("Too many attempts. Please wait a minute and try again.", status=429)
+        taste.save(request.user, couple, request.POST.get("stage", ""),
+                   {key: request.POST.get(f"topic-{key}", "") for key, _ in taste.topics_for(couple)})
+        messages.success(request, "Saved. Your questions will follow it.")
+        return redirect(space_url(couple))
+    mine = taste.mine(request.membership)
+    return _no_store(render(request, "game/topics.html", {
+        "stages": [(value, label, value == mine["stage"]) for value, label in taste.STAGES.items()],
+        "topics": [(key, label, "more" if key in mine["more"] else "less" if key in mine["less"] else "")
+                   for key, label in taste.topics_for(couple)],
+    }))

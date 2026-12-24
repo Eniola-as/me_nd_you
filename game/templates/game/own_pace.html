@@ -1,0 +1,68 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% comment %}
+  Same Wavelength and Two Truths and a Lie: games played at your own pace,
+  together or apart. static/js/own-pace.js draws the screen the server says
+  this player is on; the server decides everything.
+{% endcomment %}
+{% block title %}{{ game_name }}{% endblock %}
+{% block head_extra %}
+  <style>
+    .own-top { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
+    .own-top p { flex: 1; margin: 0; font-size: 14px; line-height: 1.35; }
+    .own-top strong { display: block; color: #fff; font-size: 16px; }
+    .own-top button { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; }
+    .own-screen { min-height: 300px; display: flex; flex-direction: column; }
+    .own-screen h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.25; color: #fff; text-align: center; overflow-wrap: anywhere; }
+    .own-screen .own-lead { text-align: center; margin: 0 0 14px; }
+    .own-screen .own-big { font-size: 44px; font-weight: 600; text-align: center; margin: 8px 0; color: #fff; }
+    .own-screen .own-actions { margin-top: auto; padding-top: 12px; }
+    .own-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; margin: 0 0 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); overflow-wrap: anywhere; }
+    .own-row small { flex: none; color: #aaa; }
+    .own-row.good { background: rgba(92, 200, 140, 0.16); }
+    .own-row.bad { background: rgba(255, 76, 97, 0.16); }
+    .own-pick { text-align: left; min-height: 52px; margin-top: 8px; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.14); overflow-wrap: anywhere; }
+    .own-pick[aria-pressed="true"] { border-color: var(--accent); background: rgba(255, 76, 97, 0.18); }
+    .own-line { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
+    .own-line input { flex: 1; margin: 0; min-width: 0; }
+    .own-line button { flex: none; width: 64px; min-height: 48px; margin: 0; padding: 0; font-size: 14px; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.14); }
+    .own-line button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); }
+    .own-two { display: flex; gap: 8px; }
+    .own-two > * { flex: 1; }
+    .own-screen ul { padding-left: 20px; margin: 0 0 12px; color: #ddd; line-height: 1.5; }
+    .own-screen details { margin-top: 12px; }
+    #connection-line:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 12px; font-size: 14px; }
+    #connection-line button { width: auto; min-height: 44px; margin: 0; padding: 8px 16px; }
+  </style>
+{% endblock %}
+{% block content %}
+  <script nonce="{{ request.csp_nonce }}">document.body.dataset.playMode = "{{ mode_state.mode }}";</script>
+  {% include "game/_mode_banner.html" %}
+  {% include "notifications/_link.html" %}
+  <p id="connection-line" role="status" hidden><span id="connection-text"></span>
+    <button type="button" id="connectionRetry" hidden>Try again</button></p>
+  <div class="own-top">
+    <p><strong id="own-where">{{ game_name }}</strong><span id="own-score"></span></p>
+    <button type="button" class="secondary" id="own-help" aria-label="How to play">?</button>
+  </div>
+  <section id="own-screen" class="own-screen" aria-live="polite" data-game="{{ game }}" data-name="{{ game_name }}"
+           data-ws="{{ space_ws }}room/{{ game }}/{{ mode_state.mode }}/" data-modes="{{ space_url }}modes/">
+    <p class="own-lead">Loading…</p>
+  </section>
+  <p id="own-feedback" class="error-text" role="alert" style="text-align: center"></p>
+  <p class="links"><a href="{{ space_url }}modes/">Back to games</a></p>
+  <dialog id="own-howto" class="database-reset-dialog" aria-labelledby="own-howto-title">
+    <h1 id="own-howto-title">How to play</h1>
+    {% for line in rules %}<p>{{ line }}</p>{% endfor %}
+    <button type="button" id="own-howto-ok">Got it</button>
+  </dialog>
+{% endblock %}
+{% block after_card %}
+  {% include "accounts/_install_nudge.html" %}
+  <script src="{% static 'js/socket-client.js' %}"></script>
+  <script src="{% static 'js/room-client.js' %}"></script>
+  <script src="{% static 'js/confetti.js' %}"></script>
+  <script src="{% static 'js/result-card.js' %}"></script>
+  <script src="{% static 'js/own-pace.js' %}"></script>
+  {% include "chat/_widget.html" with where="play" %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "accounts/base.html" %}
+{% block title %}What you like to talk about{% endblock %}
+{% block head_extra %}
+  <style>
+    .choice-row { border: none; padding: 0; margin: 0 0 14px; }
+    .choice-row legend { padding: 0; font-size: 16px; color: #fff; }
+    .choices { display: flex; gap: 6px; margin-top: 6px; }
+    .choices label { flex: 1 1 0; margin: 0; }
+    .choices input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+    .choices span {
+      display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; background: rgba(255, 255, 255, 0.05);
+      text-align: center; cursor: pointer;
+    }
+    .choices input:checked + span { border-color: var(--accent); background: rgba(255, 76, 97, 0.18); color: #fff; }
+    .choices input:focus-visible + span { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+  </style>
+{% endblock %}
+{% block content %}
+  <h1>What you like to talk about</h1>
+  <p class="help-text" style="text-align: center; font-size: 14px">Only you see this. If either of you picks "Not now", that topic stops coming up,
+    and nobody is told why. Change it any time.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if space.kind != "friends" %}
+      <fieldset class="choice-row">
+        <legend>Where are you two?</legend>
+        <div class="choices">
+          {% for value, label, chosen in stages %}
+            <label><input type="radio" name="stage" value="{{ value }}"{% if chosen %} checked{% endif %} /><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+        <p class="help-text">It counts only when you've both picked the same one.</p>
+      </fieldset>
+    {% endif %}
+    {% for key, label, chosen in topics %}
+      <fieldset class="choice-row">
+        <legend>{{ label }}</legend>
+        <div class="choices">
+          <label><input type="radio" name="topic-{{ key }}" value="more"{% if chosen == "more" %} checked{% endif %} /><span>More</span></label>
+          <label><input type="radio" name="topic-{{ key }}" value=""{% if not chosen %} checked{% endif %} /><span>Fine</span></label>
+          <label><input type="radio" name="topic-{{ key }}" value="less"{% if chosen == "less" %} checked{% endif %} /><span>Not now</span></label>
+        </div>
+      </fieldset>
+    {% endfor %}
+    <button type="submit">Save</button>
+  </form>
+  <p class="links"><a href="{{ space_url }}">Back to your {{ space_noun }}</a></p>
+{% endblock %}

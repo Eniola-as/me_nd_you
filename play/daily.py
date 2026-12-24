@@ -33,17 +33,15 @@ from chat.reaction_emoji import QUICK_REACTIONS, is_single_emoji
 from couples.models import FRIENDS, Membership
 from game.audience import for_space
 from game.levels import SWEET
-from game.models import ANY_STAGE, DAILY, Question
+from game.models import DAILY, Question
 from insights import counting as insight_counting
 
-from . import days
+from . import days, taste
 from .groups import mode_group_name
 from .models import DailyAnswer, DailyDay, DailyReaction
 
 MAX_ANSWER_LENGTH = 1000
 REVEALED_FOR = timedelta(hours=24)
-# Now and then a lighter question than the current depth (§7).
-LIGHTER_SOMETIMES = 0.25
 REACTIONS = QUICK_REACTIONS
 
 _rng = random.Random()
@@ -89,17 +87,20 @@ class NotRevealed(DailyError):
 # What a space may be given.
 
 def _pool(couple):
-    # Until Phase 5 knows whether a couple is still talking or together, only
-    # questions for any stage (owner, 2026-12-02). Friends spaces never get
-    # anything for couples only, nor couple spaces anything for friends only.
-    return Question.objects.filter(mode=DAILY, level=SWEET, stage=ANY_STAGE,
+    # Questions for any stage, plus the stage both members say they're at
+    # (play.taste; owner, 2026-12-02: only any-stage ones until that's
+    # known). Friends spaces never get anything for couples only, nor couple
+    # spaces anything for friends only.
+    return Question.objects.filter(mode=DAILY, level=SWEET, stage__in=taste.stages(couple),
                                    audience__in=for_space(couple.kind == FRIENDS))
 
 
 def _allowed(couple, day):
     """Checked again whenever a day is shown or answered, not only when its
     question is picked."""
-    return day.question_id is not None and _pool(couple).filter(pk=day.question_id).exists()
+    # Not its stage: a day already open stays open when someone changes theirs.
+    return day.question_id is not None and Question.objects.filter(
+        pk=day.question_id, mode=DAILY, level=SWEET, audience__in=for_space(couple.kind == FRIENDS)).exists()
 
 
 def unlocked_depth(couple):
@@ -114,20 +115,34 @@ def unlocked_depth(couple):
     return depth
 
 
-def _pick(couple):
-    """A question this space hasn't had, mostly at its current depth and
-    sometimes lighter. Once every allowed one has been used, the one used
+# How often each depth is asked, by the deepest one unlocked. Never two
+# days of the deepest running: a heavy question is followed by a lighter one.
+DEPTH_MIX = {1: {1: 1}, 2: {1: 45, 2: 55}, 3: {1: 45, 2: 40, 3: 15}}
+
+
+def _pick(couple, avoid=()):
+    """A question this space hasn't had, from the depths it has unlocked,
+    likelier from topics either asked for and never from one either left
+    out (play.taste). Once every allowed one has been used, the one used
     longest ago."""
-    depth = unlocked_depth(couple)
-    pool = _pool(couple).filter(depth__lte=depth)
-    used = DailyDay.objects.filter(couple=couple, question__isnull=False).values("question_id")
-    fresh = pool.exclude(pk__in=used)
-    current = list(fresh.filter(depth=depth).values_list("pk", flat=True))
-    lighter = list(fresh.filter(depth__lt=depth).values_list("pk", flat=True))
-    if lighter and (not current or _rng.random() < LIGHTER_SOMETIMES):
-        return _rng.choice(sorted(lighter))
-    if current:
-        return _rng.choice(sorted(current))
+    unlocked = unlocked_depth(couple)
+    pool = _pool(couple).filter(depth__lte=unlocked).exclude(pk__in=avoid)
+    liked = pool.exclude(category__in=taste.left_out(couple))
+    pool = liked if liked.exists() else pool
+    used = DailyDay.objects.filter(couple=couple, question__isnull=False)
+    fresh = {depth: [] for depth in DEPTH_MIX[unlocked]}
+    wanted = taste.wanted(couple)
+    for pk, depth, category in (pool.exclude(pk__in=used.values("question_id")).order_by("pk")
+                                .values_list("pk", "depth", "category")):
+        fresh[depth].append((pk, taste.MORE_WEIGHT if category in wanted else 1))
+    last_depth = used.order_by("-date").values_list("question__depth", flat=True).first()
+    if unlocked == 3 and last_depth == 3 and any(fresh[depth] for depth in (1, 2)):
+        fresh[3] = []
+    depths = [depth for depth in fresh if fresh[depth]]
+    if depths:
+        depth = _rng.choices(depths, [DEPTH_MIX[unlocked][d] for d in depths])[0]
+        keys, weights = zip(*fresh[depth])
+        return _rng.choices(keys, weights)[0]
     last_used = (DailyDay.objects.filter(couple=couple, question__in=pool)
                  .values("question_id").annotate(last=Max("date")).order_by("last", "question_id").first())
     return last_used["question_id"] if last_used else None
@@ -241,6 +256,7 @@ def view(user, couple, day, now, zone=None, answers=None):
         "my_answer": crypto.decrypt(mine.body) if mine else None,
         "partner_answered": theirs is not None,
         "revealed": revealed,
+        "can_swap": can_swap(day, answers, days.day_of(zone, now)),
     }
     if revealed:
         mine_reactions = {r.user_id: r.emoji for r in mine.reactions.all()}
@@ -359,6 +375,29 @@ def answer(user, couple, date, text, now=None):
 
                 transaction.on_commit(partial(daily_push.your_turn, partner, day, now))
         transaction.on_commit(partial(_tell_pages, couple, "revealed" if revealed else "answered", date))
+    return view(user, couple, day, now, zone)
+
+
+def can_swap(day, answers, today):
+    return day.date == today and not day.swapped and not answers
+
+
+def swap(user, couple, date, now=None):
+    """A different question for today, once a day, while nobody has
+    answered. Either member may; nobody is told who."""
+    now = now or timezone.now()
+    _membership(user, couple)
+    with transaction.atomic():
+        day, zone = _day_for(couple, date, now, lock=True)
+        if not can_swap(day, DailyAnswer.objects.filter(day=day).exists(), days.day_of(zone, now)):
+            raise Invalid("Today's question can't be swapped now.")
+        picked = _pick(couple, avoid=[day.question_id])
+        if picked is None or picked == day.question_id:
+            raise Invalid("There isn't another question to swap to.")
+        day.question_id, day.swapped = picked, True
+        day.save(update_fields=["question", "swapped"])
+        transaction.on_commit(partial(_tell_pages, couple, "swapped", date))
+    day.refresh_from_db()
     return view(user, couple, day, now, zone)
 
 

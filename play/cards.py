@@ -11,6 +11,7 @@ from game.levels import SPICY, allowed
 from game.models import DAILY, CustomQuestion, Question
 
 from .comfort import EXPLICIT, couple_level, explicit_on
+from .taste import left_out
 
 
 def card_for_question(question):
@@ -42,8 +43,11 @@ class DatabaseCards:
     or below the couple's level exist here, for building a deck and for
     showing one card: this is where every mode's level is enforced."""
 
-    def __init__(self, couple, mode, level=None, explicit=None):
+    def __init__(self, couple, mode, level=None, explicit=None, without=None):
         self.couple, self.mode = couple, mode
+        # Topics either member doesn't want now (play.taste): out of Questions
+        # only; the other modes' cards have no topic.
+        self.without = (left_out(couple) if without is None else without) if mode == "questions" else frozenset()
         # The couple's level now, unless a level is given (play.comfort
         # compares the cards of two levels when it changes).
         self.level = level or couple_level(couple.pk)
@@ -57,6 +61,8 @@ class DatabaseCards:
         bank = Question.objects.filter(level__in=allowed(self.level)).exclude(mode=DAILY)
         if not self.explicit:
             bank = bank.exclude(category=EXPLICIT)
+        if self.without:
+            bank = bank.exclude(category__in=self.without)
         # A friends space: never anything for couples only; a couple space:
         # never anything for friends only.
         return bank.filter(audience__in=for_space(_is_friends(self.couple)))
@@ -99,7 +105,7 @@ class EmojiCards:
     A card carries the answer and the hint: it stays on the server
     (play.games.guess_together decides what a player may see)."""
 
-    def __init__(self, couple, mode=None, level=None, explicit=None):
+    def __init__(self, couple, mode=None, level=None, explicit=None, without=None):
         self.couple = couple
         self.level = level or couple_level(couple.pk)
 
@@ -133,7 +139,7 @@ class WhoKnowsCards:
     the saved Daily answers that may be questions about their authors
     (play.who_knows_daily), checked again each time."""
 
-    def __init__(self, couple, mode=None, level=None, explicit=None):
+    def __init__(self, couple, mode=None, level=None, explicit=None, without=None):
         self.couple = couple
         self.level = level or couple_level(couple.pk)
 
@@ -166,10 +172,39 @@ class WhoKnowsCards:
         return self._card(question) if question else None
 
 
-def cards_for(couple, mode, level=None, explicit=None):
+class WavelengthCards:
+    """Same Wavelength's prompts for one space's kind (game.wavelength)."""
+
+    def __init__(self, couple, mode=None, level=None, explicit=None, without=None):
+        self.couple = couple
+
+    def all(self):
+        from game import wavelength
+
+        return wavelength.for_couple(_is_friends(self.couple))
+
+    def get(self, key):
+        return next((card for card in self.all() if card["key"] == key), None)
+
+
+class NoCards:
+    """Two Truths and a Lie: the players write everything."""
+
+    def __init__(self, couple, mode=None, level=None, explicit=None, without=None):
+        pass
+
+    def all(self):
+        return []
+
+    def get(self, key):
+        return None
+
+
+def cards_for(couple, mode, level=None, explicit=None, without=None):
     """The card source of a room of this mode."""
     from game.emoji import MODE as EMOJI
+    from game.wavelength import MODE as WAVE
     from game.who_knows import MODE as WHO_KNOWS
 
-    source = {EMOJI: EmojiCards, WHO_KNOWS: WhoKnowsCards}.get(mode, DatabaseCards)
-    return source(couple, mode, level=level, explicit=explicit)
+    source = {EMOJI: EmojiCards, WHO_KNOWS: WhoKnowsCards, WAVE: WavelengthCards, "truths": NoCards}.get(mode, DatabaseCards)
+    return source(couple, mode, level=level, explicit=explicit, without=without)

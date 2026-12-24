@@ -137,6 +137,14 @@
           <button type="submit">Answer</button>
         </form>
         <p class="help-text">Your answer stays hidden until {{ partner_in_sentence }} answers too.</p>
+        {% if day.can_swap %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="swap" />
+            <input type="hidden" name="date" value="{{ day.date }}" />
+            <button type="submit" class="link-button" style="min-height: 44px">Not today? Swap this question</button>
+          </form>
+        {% endif %}
       {% endif %}
     </section>
   {% empty %}

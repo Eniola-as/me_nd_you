@@ -320,8 +320,9 @@ POLICY_VERSION = "beta-2026-12-24-2"
 # Said on the re-consent screen when the version changes (2026-12-24, draft for the owner; the first
 # half is his approved wording of 13 December). Re-date both to the day it ships.
 POLICY_WHATS_NEW = (
-    "a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn that on, and "
-    "hearts you can put on a guess in the last round of both guessing games"
+    "a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn that on, hearts you can "
+    "put on a guess in the last round of both guessing games, Moments for wins, thank-yous and dates, and telling us "
+    "privately what you like to talk about"
 )
 # Temporary beta notice shown after replacing the PostgreSQL database. Set to
 # false after users have had time to create accounts on the new database.

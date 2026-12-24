@@ -61,6 +61,7 @@ class ModeServiceTests(TestCase):
             "spicy": "answer_reveal", "mixed": "mixed_turns",  # Each card its own way (2026-11-26).
             "emoji": "emoji_decoder",  # Emoji Decoder (2026-11-28).
             "who_knows": "who_knows",  # Who Knows Who Best (2026-12-12).
+            "wave": "wavelength", "truths": "two_truths",  # At your own pace (2026-12-24).
         })
 
     def test_the_first_mode_starts_at_once_and_both_are_told(self):

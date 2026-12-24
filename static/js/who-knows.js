@@ -136,9 +136,18 @@
       order("you", o.my_order, o.partner_prediction, o.partner_exact)];
   }
 
+  // Once you've sent yours, the round's next question is yours to carry on
+  // with ("ahead"): the page then faces that one instead of waiting.
+  function facing(state) {
+    if (state.phase !== "answering" || !state.ahead) return state;
+    return { ...state, current: state.ahead.current, number: state.ahead.number, mine: null, partner_done: false,
+      previous: null, carrying_on: true };
+  }
+
   // What the page shows for one state. `names`: {partner}; `best`: the
   // space's best Team up round (or null); `shelf`: the start screen's shelf.
   function panel(state, names = {}, best = null, shelf = null) {
+    state = facing(state);
     const partner = names.partner || "Your partner";
     const team = state.style === "team";
     const view = {
@@ -193,7 +202,8 @@
     view.rank = state.round_type === "rank";
     view.sent = Boolean(state.mine);
     view.picks = state.mine ? { ...state.mine } : null;
-    view.waiting = state.mine ? `Sent. Waiting for ${partner}…` : state.partner_done ? `${partner} has answered.` : "";
+    view.waiting = state.mine ? `Sent. Waiting for ${partner}…` : state.partner_done ? `${partner} has answered.`
+      : state.carrying_on ? `Sent. Carry on while ${partner} catches up, or come back later.` : "";
     if (c.daily && c.role === "subject") view.waiting = `${partner} is guessing what you answered.`;
     const p = state.previous;
     if (p) {
@@ -230,5 +240,5 @@
     return payload;
   }
 
-  return { panel, rankTap, payloadFor, STYLES };
+  return { panel, facing, rankTap, payloadFor, STYLES };
 });

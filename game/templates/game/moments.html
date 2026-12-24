@@ -1,0 +1,125 @@
+{% extends "accounts/base.html" %}
+{% block title %}Moments{% endblock %}
+{% block head_extra %}
+  <style>
+    .moment { padding: 14px 16px; margin: 0 0 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; background: rgba(255, 255, 255, 0.04); }
+    .moment p { margin: 4px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .moment .words { font-size: 18px; color: #fff; }
+    /* The thank-you card, in the campaign's own colours. */
+    .moment.thanks { background: #fff7ec; border-color: #fff7ec; }
+    .moment.thanks p, .moment.thanks strong { color: #25213d; }
+    .moment.thanks .help-text, .moment.thanks .link-button { color: #5b5470; }
+    .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .quick button { flex: 1 1 auto; width: auto; min-height: 44px; margin: 0; padding: 8px 14px; font-size: 15px; }
+    .date-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .date-row div { flex: 1; }
+    .date-row p { margin: 0; }
+    textarea { width: 100%; min-height: 84px; margin: 6px 0 0; padding: 14px; border: none; border-radius: 12px; background: #1e1e1e; color: #fff; font: inherit; font-size: 16px; resize: vertical; }
+    details.write { margin: 0 0 10px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 0 14px; }
+    details.write summary { min-height: 44px; font-weight: 600; }
+    details.write[open] { padding-bottom: 14px; }
+  </style>
+{% endblock %}
+{% block content %}
+  <h1>Moments</h1>
+  <p class="links" style="margin-top: 0"><a href="{{ space_url }}">Back to your {{ space_noun }}</a></p>
+  {% if not partner_name %}
+    <p>This page is for the two of you. It opens up once your {{ mate }} has joined.</p>
+  {% else %}
+    <details class="write" id="write-win"{% if open_form == "win" %} open{% endif %}>
+      <summary>Share a win</summary>
+      <form method="post">
+        {% csrf_token %}
+        <label for="win-text">Big or small. {{ partner_name }} will see it.</label>
+        <textarea id="win-text" name="text" maxlength="{{ max_note }}" required></textarea>
+        <button type="submit" name="action" value="win">Share it</button>
+      </form>
+    </details>
+    <details class="write" id="write-thanks"{% if open_form == "thanks" %} open{% endif %}>
+      <summary>Say thank you</summary>
+      <form method="post">
+        {% csrf_token %}
+        <label for="thanks-text">What did {{ partner_name }} do, and why did it matter?</label>
+        <textarea id="thanks-text" name="text" maxlength="{{ max_note }}" required placeholder="Thank you for staying on the phone till I got home."></textarea>
+        <button type="submit" name="action" value="thanks">Send the card</button>
+      </form>
+    </details>
+
+    {% if look_back %}
+      <h2>{{ look_back.label }}</h2>
+      <section class="moment">
+        <p class="words">{{ look_back.question }}</p>
+        {% for answer in look_back.answers %}<p><strong>{{ answer.who }}:</strong> {{ answer.text }}</p>{% endfor %}
+      </section>
+    {% endif %}
+
+    {% for note in notes %}
+      {% if forloop.first %}<h2>Between you two</h2>{% endif %}
+      <section class="moment {{ note.kind }}">
+        <p class="help-text">{% if note.kind == "win" %}{% if note.yours %}You{% else %}{{ partner_name }}{% endif %} shared a win{% else %}{% if note.yours %}Your thank-you to {{ partner_name }}{% else %}A thank-you from {{ partner_name }}{% endif %}{% endif %}</p>
+        <p class="words">{{ note.text }}</p>
+        {% if note.reply %}
+          <p><strong>{% if note.yours %}{{ partner_name }}{% else %}You{% endif %}:</strong> {{ note.reply }}</p>
+        {% elif not note.yours %}
+          <form method="post" class="quick">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="reply" />
+            <input type="hidden" name="id" value="{{ note.id }}" />
+            {% for quick in note.quick %}<button type="submit" name="quick" value="{{ quick }}" class="secondary">{{ quick }}</button>{% endfor %}
+          </form>
+          <details>
+            <summary class="help-text">Write your own</summary>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="reply" />
+              <input type="hidden" name="id" value="{{ note.id }}" />
+              <label for="reply-{{ note.id }}">Your reply</label>
+              <textarea id="reply-{{ note.id }}" name="text" maxlength="{{ max_note }}" required></textarea>
+              <button type="submit">Send</button>
+            </form>
+          </details>
+        {% endif %}
+        <form method="post" style="margin-top: 4px">
+          {% csrf_token %}
+          <input type="hidden" name="id" value="{{ note.id }}" />
+          {% if note.goes_on %}<span class="help-text" style="display: inline">Here until {{ note.goes_on|date:"j F" }} · </span>{% endif %}
+          <button type="submit" name="action" value="delete_note" class="link-button" style="min-height: 44px">Delete for both</button>
+        </form>
+      </section>
+    {% endfor %}
+    {% if not saving %}
+      <p class="help-text">Notes stay for a week after they're read. <a href="{{ space_url }}settings/#save-answers" style="color: var(--accent)">Turn on Save our answers</a>, both of you, to keep new ones.</p>
+    {% endif %}
+
+    <h2>Your dates</h2>
+    {% for item in dates %}
+      <div class="date-row">
+        <div><p><strong>{{ item.name }}</strong></p>
+          <p class="help-text">{{ item.when }}{% if item.since %} · {{ item.since }}{% endif %} · {{ item.date|date:"j F Y" }}</p></div>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="id" value="{{ item.id }}" />
+          <button type="submit" name="action" value="remove_date" class="link-button" style="min-height: 44px" aria-label="Remove {{ item.name }}">Remove</button>
+        </form>
+      </div>
+    {% empty %}
+      <p>Add the day you met, or the next time you'll be together, and count down to it.</p>
+    {% endfor %}
+    {% if room_for_dates %}
+      <details class="write" style="margin-top: 12px">
+        <summary>Add a date</summary>
+        <form method="post">
+          {% csrf_token %}
+          <label for="date-name">What is it?</label>
+          <input type="text" id="date-name" name="name" maxlength="{{ max_name }}" list="date-names" autocomplete="off" required />
+          <datalist id="date-names">{% for name in suggested_dates %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+          <label for="date-day">When?</label>
+          <input type="date" id="date-day" name="date" required />
+          <label style="display: flex; gap: 10px; align-items: center"><input type="checkbox" name="yearly" value="1" style="width: auto; margin: 0" /> Comes round every year</label>
+          <button type="submit" name="action" value="add_date" class="secondary">Add it</button>
+        </form>
+      </details>
+    {% endif %}
+    <p class="links"><a href="{{ space_url }}answers/">Your saved answers</a></p>
+  {% endif %}
+{% endblock %}

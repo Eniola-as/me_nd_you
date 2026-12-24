@@ -172,6 +172,8 @@ class DailyDay(models.Model):
     question = models.ForeignKey("game.Question", null=True, on_delete=models.SET_NULL, related_name="+")
     opened_at = models.DateTimeField(auto_now_add=True)
     both_answered_at = models.DateTimeField(null=True, blank=True)
+    # Someone asked for a different question that day (once a day, play.daily.swap).
+    swapped = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["couple", "date"], name="play_one_daily_day_per_date")]
@@ -234,3 +236,46 @@ class DailyHeldTurn(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "day"], name="play_one_held_turn_each")]
+
+
+class SpaceNote(models.Model):
+    """A win one member shared, or a thank-you to the other (play.notes),
+    with the other's reply. Encrypted with the chat keys. Not counted, not
+    a streak. Goes with its author's account, and with the space."""
+
+    WIN, THANKS = "win", "thanks"
+    KINDS = [(WIN, "Win"), (THANKS, "Thank-you")]
+
+    couple = models.ForeignKey("couples.Couple", on_delete=models.CASCADE, related_name="notes")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=10, choices=KINDS)
+    body = models.TextField()  # Encrypted.
+    created_at = models.DateTimeField(auto_now_add=True)
+    seen_at = models.DateTimeField(null=True, blank=True)  # When the other member first saw it.
+    reply = models.TextField(blank=True, default="")  # Encrypted; the other member's.
+    replied_at = models.DateTimeField(null=True, blank=True)
+    kept = models.BooleanField(default=False)  # Both had "Save our answers" on.
+
+    class Meta:
+        indexes = [models.Index(fields=["couple", "-created_at"], name="play_note_list")]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.pk} in {self.couple}"  # Never the text.
+
+
+class SpaceDate(models.Model):
+    """A day the two of them want to remember or look forward to
+    (play.moments): when they met, a birthday, the next time they're
+    together. Its name is encrypted. Either member changes or removes it."""
+
+    couple = models.ForeignKey("couples.Couple", on_delete=models.CASCADE, related_name="dates")
+    added_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    name = models.TextField()  # Encrypted.
+    date = models.DateField()
+    yearly = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["date", "pk"]
+
+    def __str__(self):
+        return f"Date {self.pk} in {self.couple}"  # Never its name.

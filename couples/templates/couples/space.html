@@ -47,7 +47,11 @@
     {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
   {% endif %}
   <a class="button" href="{{ space_url }}modes/">Play together</a>
-  {% if partner %}<a class="button secondary" href="{{ space_url }}daily/">Daily Question</a>{% endif %}
+  {% if partner %}<a class="button secondary" href="{{ space_url }}daily/">Daily Question</a>
+  <a class="button secondary" href="{{ space_url }}moments/">Moments</a>{% endif %}
+  {% if not taste.answered %}
+    <p class="links" style="margin-bottom: 0"><a href="{{ space_url }}topics/">Choose what you like to talk about</a></p>
+  {% endif %}
   {% include "notifications/_panel.html" %}
 
   <p class="links"><a class="button secondary" href="{{ space_url }}settings/">Settings</a></p>

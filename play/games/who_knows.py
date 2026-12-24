@@ -24,6 +24,12 @@ prediction scores its points plus the hearts, a wrong one loses them, and
 the round's score never drops below 0: each player's in Race, the shared
 one in Team up. Results keep the question's points apart from the hearts.
 
+Playing at different times ("ahead"): someone who has sent theirs can carry
+on with the round's next questions instead of waiting. Those submissions
+wait in the state, hidden like any other, and go in when the game reaches
+their question, so the other player can then play the whole round in one
+visit. Daily-answer questions are left for their turn.
+
 Nothing a player sends is in what the other is sent until the question's
 reveal, and a question is scored once, when its last submission comes in:
 a second submission from the same player is refused, not counted. Answers
@@ -181,6 +187,7 @@ class WhoKnowsGame:
             "style_notice": None, "round": 1, "round_type": ROUND_KEYS[0], "questions": [], "subjects": None,
             "shuffles": {}, "index": 0, "current": None, "submissions": {}, "used": used,
             "scores": _zeros(), "team": 0, "totals": _zeros(), "team_total": 0, "round_scores": [], "results": [],
+            "ahead": {},  # {slot: {question key: a submission sent before its turn}}.
             "hearts_left": None,  # The bet round's: each player's hearts not yet spent.
         }
 
@@ -232,7 +239,7 @@ class WhoKnowsGame:
                 shuffles[key] = ids
         new = dict(
             state, round=number, round_type=round_type, questions=picks, subjects=subjects, shuffles=shuffles,
-            used=used, scores=_zeros(), team=0, results=[], submissions={},
+            used=used, scores=_zeros(), team=0, results=[], submissions={}, ahead={},
             style_notice=state["style_notice"] if state["phase"] == CHOOSING else None,
             hearts_left={slot: bet.HEARTS for slot in SLOTS} if bet.is_bet_round(number) else None,
         )
@@ -252,23 +259,86 @@ class WhoKnowsGame:
             summary = {"type": state["round_type"], "scores": state["scores"], "team": state["team"],
                        "possible": possible}
             return dict(new, phase=ROUND_OVER, current=None, round_scores=[*state["round_scores"], summary])
+        current = self._question(state, source, index)
+        if current is None:
+            return self._on_question(state, source, index + 1)
+        # What anyone sent ahead for this question goes in now.
+        ahead = {slot: dict(sent) for slot, sent in state.get("ahead", {}).items()}
+        submissions = {slot: sent.pop(current["key"]) for slot, sent in ahead.items() if current["key"] in sent}
+        new.update(phase=ANSWERING, current=current, ahead=ahead, submissions=submissions)
+        return self._reveal(new) if set(submissions) == set(SLOTS) else new
+
+    @staticmethod
+    def _question(state, source, index):
+        """The round's question at this place, or None if it was taken out of
+        the bank, or is a Daily answer no longer to be used, since the round
+        was picked."""
         key = state["questions"][index]
         card = source.get(key)
         subject = state["subjects"][index] if state["subjects"] else None
         if card is None or (card["round"] == DAILY and card.get("author") != subject):
-            # Taken out of the bank, or a Daily answer no longer to be used, since the round was picked.
-            return self._on_question(state, source, index + 1)
+            return None
         if card["round"] == DAILY:
-            current = {"key": key, "round": ABOUT, "daily": True, "difficulty": wk.DAILY_DIFFICULTY,
-                       "category": card["category"], "text": card["text"], "date": card.get("date"),
-                       "options": [], "points": wk.points(wk.DAILY_DIFFICULTY), "subject": subject,
-                       "answer": card["answer"]}
-            return dict(new, phase=ANSWERING, current=current)
-        current = {"key": key, "round": card["round"], "difficulty": card["difficulty"],
-                   "category": card["category"], "text": card["text"], "options": list(card["options"]),
-                   "points": wk.points(card["difficulty"]),
-                   "subject": state["subjects"][index] if state["subjects"] else None}
-        return dict(new, phase=ANSWERING, current=current)
+            return {"key": key, "round": ABOUT, "daily": True, "difficulty": wk.DAILY_DIFFICULTY,
+                    "category": card["category"], "text": card["text"], "date": card.get("date"),
+                    "options": [], "points": wk.points(wk.DAILY_DIFFICULTY), "subject": subject,
+                    "answer": card["answer"]}
+        return {"key": key, "round": card["round"], "difficulty": card["difficulty"],
+                "category": card["category"], "text": card["text"], "options": list(card["options"]),
+                "points": wk.points(card["difficulty"]), "subject": subject}
+
+    # Carrying on while the other catches up.
+    @staticmethod
+    def _next_ahead(state, slot):
+        """The place of the next question this player may answer ahead, or
+        None: they still have this one to do, or nothing is left. Only the
+        round's own questions: a Daily answer waits for its turn."""
+        current = state["current"]
+        if state["phase"] != ANSWERING or current is None:
+            return None
+        nothing_to_do = current.get("daily") and slot == current["subject"]
+        if slot not in state["submissions"] and not nothing_to_do:
+            return None
+        sent = state.get("ahead", {}).get(slot, {})
+        return next((i for i in range(state["index"] + 1, len(state["questions"]))
+                     if state["questions"][i] not in sent and state["questions"][i].startswith("w:")), None)
+
+    def _submit_ahead(self, state, slot, payload, source):
+        index = self._next_ahead(state, slot)
+        if index is None or payload.get("card") != state["questions"][index]:
+            raise ActionInvalid("That question is over.")
+        ahead = dict(state.get("ahead", {}))
+        question = self._question(state, source, index)
+        if question is None:  # Gone since the round was picked: it's skipped when its turn comes.
+            return dict(state, ahead={**ahead, slot: {**ahead.get(slot, {}), state["questions"][index]: {}}})
+        submission = self._checked(state, slot, question, payload)
+        return dict(state, ahead={**ahead, slot: {**ahead.get(slot, {}), question["key"]: submission}})
+
+    @staticmethod
+    def _hearts_free(state, slot):
+        """This player's hearts, less those on questions not yet scored."""
+        waiting = [state["submissions"].get(slot) or {}, *state.get("ahead", {}).get(slot, {}).values()]
+        return state["hearts_left"][slot] - sum(sent.get("hearts", 0) for sent in waiting)
+
+    def _checked(self, state, slot, current, payload):
+        """What this player sent for this question, or ActionInvalid."""
+        needs = self._needs(current, slot)
+        given = {name for name in ("answer", "guess", "prediction", "order", "text") if name in payload}
+        if given != set(needs):
+            raise ActionInvalid("Answer this one first.")
+        betting = state.get("hearts_left") is not None
+        if "hearts" in payload and not betting:
+            raise ActionInvalid("Hearts are for round 3.")
+        hearts = bet.validate_bet(payload.get("hearts", 0), self._hearts_free(state, slot)) if betting else None
+        if current.get("daily"):
+            return {"text": payload["text"]}
+        count = len(current["options"])
+        check = (lambda value: _order(value, count)) if current["round"] == RANK else (
+            lambda value: _option_id(value, count))
+        submission = {name: check(payload[name]) for name in needs}
+        if betting:
+            submission["hearts"] = hearts
+        return submission
 
     # Submitting.
     def _needs(self, current, slot):
@@ -283,25 +353,12 @@ class WhoKnowsGame:
     def _submit(self, state, slot, payload, source):
         current = state["current"]
         if payload.get("card") != current["key"]:
-            raise ActionInvalid("That question is over.")
+            return self._submit_ahead(state, slot, payload, source)
         if slot in state["submissions"]:
             raise ActionInvalid("You've already answered this one.")
-        needs = self._needs(current, slot)
-        given = {name for name in ("answer", "guess", "prediction", "order", "text") if name in payload}
-        if given != set(needs):
-            raise ActionInvalid("Answer this one first.")
-        betting = state.get("hearts_left") is not None
-        if "hearts" in payload and not betting:
-            raise ActionInvalid("Hearts are for round 3.")
-        hearts = bet.validate_bet(payload.get("hearts", 0), state["hearts_left"][slot]) if betting else None
+        submission = self._checked(state, slot, current, payload)
         if current.get("daily"):
-            return self._daily_guess(state, slot, payload["text"], source)
-        count = len(current["options"])
-        check = (lambda value: _order(value, count)) if current["round"] == RANK else (
-            lambda value: _option_id(value, count))
-        submission = {name: check(payload[name]) for name in needs}
-        if betting:
-            submission["hearts"] = hearts
+            return self._daily_guess(state, slot, submission["text"], source)
         submissions = dict(state["submissions"], **{slot: submission})
         new = dict(state, submissions=submissions)
         return self._reveal(new) if set(submissions) == set(SLOTS) else new
@@ -380,7 +437,10 @@ class WhoKnowsGame:
 
     # What a player sees.
     def _current_view(self, state, mine):
-        current = state["current"]
+        return self._question_view(state, state["current"], mine)
+
+    @staticmethod
+    def _question_view(state, current, mine):
         if current is None:
             return None
         ids = state["shuffles"].get(current["key"]) or list(range(len(current["options"])))
@@ -429,7 +489,7 @@ class WhoKnowsGame:
                            my_change=result["change"][mine], partner_change=result["change"][theirs])
         return outcome
 
-    def view(self, state, viewer_slot):
+    def view(self, state, viewer_slot, cards=None):
         """What one player may see: never the other's submission before the
         question's reveal."""
         mine, theirs = str(viewer_slot), str(3 - int(viewer_slot))
@@ -437,8 +497,7 @@ class WhoKnowsGame:
         phase = state["phase"]
         left = state.get("hearts_left")
         if left is not None:  # Your own hearts, counting the bet you've sent on this question.
-            pending = (state["submissions"].get(mine) or {}).get("hearts", 0) if phase == ANSWERING else 0
-            left = left[mine] - pending
+            left = self._hearts_free(state, mine) if phase == ANSWERING else left[mine]
         view = {
             **ps.style_view(state, viewer_slot, self.default_style),
             "phase": phase, "round": state["round"], "rounds": ps.ROUNDS_PER_GAME,
@@ -448,7 +507,7 @@ class WhoKnowsGame:
             "bet_round": state.get("hearts_left") is not None, "hearts_left": left,
             "hearts_most": bet.MOST, "hearts_labels": {str(n): label for n, label in bet.LABELS.items()},
             "current": self._current_view(state, mine) if phase in (ANSWERING, JUDGING, REVEAL) else None,
-            "mine": None, "partner_done": False, "outcome": None, "judging": None, "previous": None, "results": None,
+            "mine": None, "partner_done": False, "outcome": None, "judging": None, "previous": None, "results": None, "ahead": None,
             "game_over": phase == ROUND_OVER and state["round"] >= ps.ROUNDS_PER_GAME,
             "stars": None, "news": None, "round_winner": None, "game_winner": None, "new_best": None,
             "rounds_played": [{"team": r["team"]} if team else {"mine": r["scores"][mine], "partner": r["scores"][theirs]}
@@ -464,6 +523,10 @@ class WhoKnowsGame:
             view.update(mine=dict(own) if own else None, partner_done=theirs in state["submissions"])
             if state["results"]:
                 view["previous"] = self._outcome(state["results"][-1], mine)
+            index = self._next_ahead(state, mine)
+            question = self._question(state, as_source(cards), index) if index is not None and cards is not None else None
+            if question:  # Yours to carry on with while the other catches up.
+                view["ahead"] = {"number": index + 1, "current": self._question_view(state, question, mine)}
         elif phase == JUDGING:  # Everything it needs is in: both see the answer and the guess.
             current = state["current"]
             view["judging"] = {"answer_text": current["answer"],
@@ -499,7 +562,7 @@ class WhoKnowsGame:
         """Answers and guesses go (switching games, the space closing);
         the questions asked and the points stay."""
         results = [{key: value for key, value in result.items() if key != "picks"} for result in state["results"]]
-        new = dict(state, submissions={}, results=results)
+        new = dict(state, submissions={}, ahead={}, results=results)
         current = state.get("current")
         if current and current.get("daily"):  # Its copy of the answer goes; read again on return.
             new["current"] = {key: value for key, value in current.items() if key != "answer"}

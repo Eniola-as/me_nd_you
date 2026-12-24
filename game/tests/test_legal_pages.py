@@ -484,4 +484,5 @@ class WhoKnowsNoticeTests(TestCase):
         self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-24-2")  # The day it ships: re-date if later.
         self.assertEqual(settings.POLICY_WHATS_NEW,
                          "a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn "
-                         "that on, and hearts you can put on a guess in the last round of both guessing games")
+                         "that on, hearts you can put on a guess in the last round of both guessing games, Moments "
+                         "for wins, thank-yous and dates, and telling us privately what you like to talk about")

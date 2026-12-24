@@ -23,6 +23,9 @@ TURN_KINDS = (TRUTH_ANSWERED, DONE_CLAIMED, DONE_NOT_YET, DONE_CONFIRMED)
 YOUR_TURN = "your_turn"
 # The person who was invited has joined the space.
 JOINED = "partner_joined"
+# Moments (play.notes): good news, a thank-you, an answer to either.
+WIN_SHARED, THANKED, NOTE_ANSWERED = "win_shared", "thanked", "note_answered"
+NOTE_KINDS = (WIN_SHARED, THANKED, NOTE_ANSWERED)
 MODE_REQUESTED = "mode_requested"
 MODE_SWITCHED = "mode_switched"
 # The other member changed the space's day (its time zone). In-app only,
@@ -48,6 +51,9 @@ PUSH_TEXT = {
     DONE_CONFIRMED: "Your partner confirmed it.",
     YOUR_TURN: "Your partner played. Your turn.",
     JOINED: "Your partner joined your space. Time to play.",
+    WIN_SHARED: "Your partner shared some good news.",
+    THANKED: "Your partner sent you a thank-you.",
+    NOTE_ANSWERED: "Your partner answered your note.",
     MODE_REQUESTED: "Your partner wants to switch games.",
     MODE_SWITCHED: "Your game changed.",
 }
@@ -161,6 +167,9 @@ def describe(note, partner_name):
         DONE_CONFIRMED: f"{partner_name} confirmed it in {label}",
         YOUR_TURN: f"{partner_name} played in {label}. Your turn.",
         JOINED: f"{partner_name} joined your space",
+        WIN_SHARED: f"{partner_name} shared some good news",
+        THANKED: f"{partner_name} sent you a thank-you",
+        NOTE_ANSWERED: f"{partner_name} answered your note",
         MODE_REQUESTED: f"{partner_name} wants to switch to {label}",
         MODE_SWITCHED: f"Now playing {label}",
         DAILY_ANSWERED: f"{partner_name} answered the Daily Question. Your turn.",
@@ -187,6 +196,8 @@ def url_for(kind, mode="", space_id=None):
         return f"{space}modes/"
     if kind == DAY_ZONE_CHANGED:
         return f"{space}settings/#space-day"
+    if kind in NOTE_KINDS:
+        return f"{space}moments/"
     if kind in DAILY_KINDS:
         return f"{space}daily/"
     if kind in (ANSWERED, REVEALED, YOUR_TURN, *TURN_KINDS, MODE_SWITCHED) and mode:
