@@ -23,7 +23,7 @@ class CompareTests(SimpleTestCase):
         for a, b, verdict in [
             ("Suya", " suya! ", MATCH), ("the beach", "Beach", MATCH), ("Egg", "eggs", MATCH), ("danfo", "Bus", MATCH),
             ("pepper soup", "goat pepper soup", CLOSE), ("amalla", "amala", CLOSE), ("rice", "yam", MISS),
-            ("no", "nothing", MISS), ("", "suya", MISS), ("cat", "car", MISS),
+            ("no", "nothing", MISS), ("", "suya", MISS), ("cat", "car", MISS), ("car", "scarf", MISS), ("fly", "butterfly", MISS),
         ]:
             with self.subTest(a=a, b=b):
                 self.assertEqual(compare(a, b, groups), verdict)
@@ -86,7 +86,22 @@ class WavelengthTests(SimpleTestCase):
         self.assertEqual(self.act(yes, 2, "vote", prompt=0, count=True)["team"], 1)
         self.assertEqual(self.act(yes, 2, "vote", prompt=0, count=False)["team"], 0)
         with self.assertRaises(ActionInvalid):
-            self.act(yes, 1, "vote", prompt=0, count=False)
+            self.act(yes, 1, "vote", prompt=0, count=True)
+        # Taken back while the other hasn't said, so nobody waits for ever.
+        self.assertIs(self.game.view(self.act(yes, 1, "vote", prompt=0, count=False), 1)["current"]["matched"], False)
+
+    def test_playing_again_never_takes_a_reveal_away(self):
+        state = self.answer_all(self.state, 1, ["Rice"] * 10)
+        for n in range(10):
+            state = self.act(state, 2, "answer", prompt=n, text="rice")
+            state = self.act(state, 2, "next", prompt=n)
+        state = self.act(state, 2, "new_game")
+        self.assertEqual(self.game.view(state, 2)["screen"], "answer")
+        for n in range(10):
+            view = self.game.view(state, 1)
+            self.assertEqual((view["screen"], view["last_game"], view["current"]["prompt"], view["score"]), ("reveal", True, n, n))
+            state = self.act(state, 1, "next", prompt=n)
+        self.assertEqual((self.game.view(state, 1)["screen"], state["last"]), ("answer", None))
 
     def test_bad_input_is_refused(self):
         for payload in ({"prompt": 0, "text": ""}, {"prompt": 0, "text": "x" * 61}, {"prompt": 0, "text": None},
@@ -146,6 +161,23 @@ class TwoTruthsTests(SimpleTestCase):
         self.assertEqual([r["caught"] for r in self.game.view(state, 1)["results"]], [True] * 3)
         self.assertEqual(self.game.badges_earned(state["results"]), {"sharp_eye", "poker_face"})
 
+    def test_playing_again_never_takes_a_reveal_away(self):
+        state = self.state
+        for number in range(3):
+            state = self.write(self.write(state, 1, number), 2, number)
+            state = self.act(state, 1, "guess", round=number, pick=0)
+            state = self.act(state, 1, "next", round=number)
+            state = self.act(state, 2, "guess", round=number, pick=1)
+        state = self.act(state, 2, "next", round=0)
+        self.assertEqual(state["phase"], "round_over")
+        state = self.act(state, 1, "new_game")
+        self.assertEqual(self.game.view(state, 1)["screen"], "write")
+        for number in (1, 2):
+            view = self.game.view(state, 2)
+            self.assertEqual((view["screen"], view["current"]["round"]), ("reveal", number))
+            state = self.act(state, 2, "next", round=number)
+        self.assertEqual((self.game.view(state, 2)["screen"], state["last"]), ("write", None))
+
     def test_hiding_a_line_hides_it_for_that_player_only(self):
         state = self.write(self.write(self.state, 1, 0), 2, 0)
         state = self.act(state, 2, "hide", round=0, line=1)
@@ -166,7 +198,6 @@ class RoomTests(TestCase):
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
 
     def open(self, mode):
-        modes.start(self.ann, self.couple, mode)
         self.room = services.room_for(self.ann, self.couple, modes.MODE_GAMES[mode], mode)
 
     def act(self, user, action, **payload):
@@ -212,7 +243,6 @@ class RoomTests(TestCase):
         for kind in ("couple", "friends"):
             Couple.objects.filter(pk=self.couple.pk).update(kind=kind)
             for mode, name in (("wave", "Same Wavelength"), ("truths", "Two Truths and a Lie")):
-                self.couple.game_mode.delete() if hasattr(Couple.objects.get(pk=self.couple.pk), "game_mode") else None
                 self.couple = Couple.objects.get(pk=self.couple.pk)
                 client = Client()
                 client.force_login(self.ann)

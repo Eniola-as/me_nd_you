@@ -3,7 +3,7 @@
   <head>
     {% load static %}
     <meta charset="UTF-8" />
-    <title>Let's Play – 3D Flip Card Edition</title>
+    <title>{{ mode_state.label }} | Me &amp; You</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -998,7 +998,7 @@
     </style>
   </head>
   <body data-game="{{ game }}" data-play-mode="{{ mode_state.mode }}">
-    <h2>Let’s Play!</h2>
+    <h2 role="heading" aria-level="1">Let’s Play!</h2>
     <div id="mode-title">...loading</div>
     <p id="connection-line" role="status" hidden><span id="connection-text"></span>
       <button type="button" id="connectionRetry" hidden>Try again</button></p>
@@ -1483,14 +1483,16 @@
       newCategory.addEventListener("change", () => {
         document.getElementById("new-kind-choice").hidden = !promptForm.promptControls(mode, newCategory.value).showKind;
       });
-      document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("resetBtn").addEventListener("click", (e) => {
         if (styled) {
           // Back to round 1 and the start screen, where the style can change.
           emojiAsk("Start over? You'll both go back to round 1 and can pick Race or Team up again.",
             () => room.act("reset"));
           return;
         }
-        room.act("reset");
+        // One tap by either player would clear the card for both.
+        showWarning("Start again with a fresh deck? What's on this card goes, for both of you.",
+          ["Start again", "Keep playing"], () => room.act("reset"), e.currentTarget);
       });
 
       function openModal() {
@@ -1817,7 +1819,14 @@
         emojiAsk(view && view.ready ? view.ready.confirm : "Start without them?", () => room.act("start_alone"),
           "alone");
       });
-      emojiEl("emojiEndBtn").addEventListener("click", (e) => room.act(e.currentTarget.dataset.action));
+      emojiEl("emojiEndBtn").addEventListener("click", (e) => {
+        const go = room.act.bind(room, e.currentTarget.dataset.action);
+        if (!knowing || wkState.partner_looked) return go();
+        // Someone who answered ahead would lose this round's answers unseen.
+        const partner = (wkMessage.names && wkMessage.names.partner) || "Your partner";
+        emojiAsk(`${partner} hasn't seen how this round went yet. If you go on now, they won't.`, go);
+      });
+      let wkLookedAt = null; // The version this page last said "looked" for.
 
       // The game's end, besides New game: another way to play (back to the
       // choice; the game is over, so nothing to confirm), or another game.
@@ -2039,6 +2048,10 @@
           window.meYouConfetti.burst(gameEnd(view) ? "big" : "small", { highlight: emojiEl("emoji-end") });
         }
         wkCelebrated = true;
+        if (knowing && !wkState.i_looked && wkLookedAt !== wkMessage.version) {
+          wkLookedAt = wkMessage.version;
+          room.act("looked");
+        }
         emojiDraw(emojiEl("emoji-end-emoji"), gameEnd(view) ? "🏆" : "🎉");
         emojiEl("emoji-end-title").textContent = view.end.title;
         emojiEl("emoji-end-winner").textContent = (gameEnd(view) ? view.end.game : view.end.winner) || view.end.score;

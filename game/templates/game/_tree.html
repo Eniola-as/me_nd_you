@@ -1,0 +1,11 @@
+{% load l10n %}{% localize off %}{% comment %}The space's tree (play.tree): a leaf for each day both answered. It never loses one.{% endcomment %}
+<figure class="tree" style="margin: 8px 0 14px; text-align: center">
+  <svg viewBox="0 0 {{ tree.width }} {{ tree.height }}" width="220" height="200" role="img" aria-label="Your tree. {{ tree.line }}" style="max-width: 100%">
+    <ellipse cx="110" cy="{{ tree.base }}" rx="62" ry="8" fill="#2a211b" />
+    <path d="M110 {{ tree.base }} V{{ tree.trunk_top }}" stroke="#7a5236" stroke-width="{{ tree.thick }}" stroke-linecap="round" />
+    {% for leaf in tree.leaves %}<ellipse cx="{{ leaf.x }}" cy="{{ leaf.y }}" rx="8" ry="4.5" transform="rotate({{ leaf.turn }} {{ leaf.x }} {{ leaf.y }})" fill="{% if leaf.tone == 0 %}#5cc88c{% elif leaf.tone == 1 %}#3fa673{% else %}#8fdcae{% endif %}" />{% endfor %}
+    {% for flower in tree.flowers %}<circle cx="{{ flower.x }}" cy="{{ flower.y }}" r="6" fill="#ff6b5e" /><circle cx="{{ flower.x }}" cy="{{ flower.y }}" r="2.2" fill="#ffc857" />{% endfor %}
+  </svg>
+  <figcaption class="help-text" style="margin: 0">{{ tree.line }}</figcaption>
+</figure>
+{% endlocalize %}

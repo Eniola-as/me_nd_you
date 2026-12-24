@@ -67,19 +67,104 @@ SW-065	friends_only	What you'd call a food truck you owned together
 SW-066	friends_only	What friends always forget to pay back	money=small money=2k=urgent 2k; transport=transport money=t fare; airtime=data
 SW-067	friends_only	The best thing about old friends	no explaining=no need to explain=they know you=they understand; memories=the memories; loyalty=trust; laughter=jokes; honesty=they tell the truth
 SW-068	friends_only	What the two of us do too much of	gist=gossip=gossiping=talk=talking; eat=eating; laugh=laughing; plan=make plans=planning; spend money=spend
-SW-069	friends_only	A nickname that would stick to me	
+SW-069	friends_only	A group name for just the two of us	
 SW-070	friends_only	What we'd be famous for as a duo	comedy=being funny=jokes=laughing; food=eating; noise=making noise; music=singing; trouble=causing trouble
 SW-071	couple_only	Our song	
 SW-072	couple_only	Where we'd run away to for a weekend	beach=the beach=a beach house; cotonou=benin republic; accra=ghana; hotel=a hotel; epe=a resort=resort
 SW-073	couple_only	The food that says us	jollof=jollof rice; noodles=indomie
 SW-074	couple_only	A perfect night in	movies=netflix=a movie=movie night; cooking together=cook together=cooking; games=game night=playing games; cuddling=cuddles=cuddle; music=slow music; talking=gist
-SW-075	couple_only	Who says sorry first	both=both of us; nobody=no one=neither
+SW-075	couple_only	How we usually make up	hug=a hug=hugging; talk=talking=talk it out; food=buying food; joke=laughing=a joke; sorry=saying sorry; kiss=a kiss
 SW-076	couple_only	What we argue about most	food=what to eat; time=lateness=being late=coming late; replies=texting=late replies=not replying; nothing=we dont; attention=not calling
-SW-077	couple_only	The first thing you noticed about me	smile=my smile=your smile; eyes=your eyes=my eyes; voice=your voice=my voice; height=your height; dressing=style=your style; laugh=your laugh
+SW-077	couple_only	What we noticed about each other first	smile=my smile=your smile; eyes=your eyes=my eyes; voice=your voice=my voice; height=your height; dressing=style=your style; laugh=your laugh
 SW-078	couple_only	A word for how we met	online=instagram=twitter=app; school=uni; destiny=fate; friends=through friends
 SW-079	couple_only	What we'd name a cat	
 SW-080	couple_only	The best kind of kiss	forehead=forehead kiss=on the forehead; long=a long one=slow=slow kiss; surprise=unexpected; goodbye=goodbye kiss; cheek=on the cheek
-SW-081	couple_only	Something you wear that I love	perfume=your perfume; black=black dress=black shirt; my shirt=your shirt; native=senator=ankara; smile=your smile; suit=a suit
+SW-081	couple_only	What we look best in	perfume=your perfume; black=black dress=black shirt; my shirt=your shirt; native=senator=ankara; smile=your smile; suit=a suit
 SW-082	couple_only	Our next big thing together	travel=trip=a trip; marriage=wedding=getting married=get married; house=a house=moving in=move in; business=a business; baby=kids=children
-SW-083	couple_only	A chore I should do forever	cooking=cook; plates=dishes=washing plates; laundry=washing clothes; shopping=market; taking out the trash=trash=dustbin
+SW-083	couple_only	The chore we both dodge	cooking=cook; plates=dishes=washing plates; laundry=washing clothes; shopping=market; taking out the trash=trash=dustbin
 SW-084	couple_only	What we'd do with one free hour right now	sleep=nap; talk=gist; eat=food; cuddle=cuddling; kiss=kissing; walk=take a walk; call=video call
+SW-085	friends_ok	Something you buy in traffic	gala=gala and lacasera; plantain chips=chips; water=pure water; groundnut=peanuts
+SW-086	friends_ok	The first thing people do on a plane	take pictures=take a picture=selfie; look out the window=window
+SW-087	friends_ok	Something every Nigerian mother has	prayer=prayers; ice cream bowl with stew=ice cream bowl; nylon=nylon bag
+SW-088	friends_ok	A place with bad network	village=the village; lift=elevator
+SW-089	friends_ok	What you'd save first in a fire	phone=my phone; documents=certificates
+SW-090	friends_ok	A food that smells better than it tastes	
+SW-091	friends_ok	Something people pretend to like	vegetables=salad; their job=work; gym=exercise
+SW-092	friends_ok	A reason to leave a party early	tired=im tired; no food=food finished; boring=its boring; work tomorrow=work
+SW-093	friends_ok	Something that's always finished when you need it	light=nepa
+SW-094	friends_ok	What people do when the light goes	shout=scream; put on the gen=on gen=gen; light a candle=candle
+SW-095	friends_ok	The best smell in a kitchen	frying onions=onions=fried onions; jollof=jollof rice; bread=baking bread
+SW-096	friends_ok	A word said too much at owambes	
+SW-097	friends_ok	A dish that starts arguments	jollof=jollof rice
+SW-098	friends_ok	What you'd do first with an extra hour	watch a film=watch a movie; exercise=gym
+SW-099	friends_ok	The hardest thing to share	
+SW-100	friends_ok	Something you check twice before leaving home	keys=key; gas=the gas; wallet=money
+SW-101	friends_ok	A job nobody thanks	cleaner=cleaners; mother=mum=mom; teacher=teachers
+SW-102	friends_ok	Something you'd never lend	
+SW-103	friends_ok	A sign that someone is rich	car=big car; quiet=they are quiet; house=big house; steady light=light
+SW-104	friends_ok	What we all do in front of a mirror	check our teeth=teeth
+SW-105	friends_ok	Something a baby does better than an adult	sleep=sleeping; cry=crying; laugh=laughing
+SW-106	friends_ok	A thing that's better old	friends=friendship; music=songs
+SW-107	friends_ok	A thing that's better cold	drinks=coke
+SW-108	friends_ok	Something you'd find in every handbag	lipstick=lip gloss
+SW-109	friends_ok	What people say at the end of a phone call	bye=bye bye; okay=ok
+SW-110	friends_ok	A Nigerian city everyone should see	
+SW-111	friends_ok	A question aunties always ask	when will you marry=when are you getting married=marriage; are you adding weight=you have added weight
+SW-112	friends_ok	A game that ends friendships	
+SW-113	friends_ok	Something children fear for no reason	dark=the dark; masquerade=masquerades; injection=injections
+SW-114	friends_ok	What makes a good road trip	food=snacks; friends=good company; good road=good roads
+SW-115	friends_ok	Something you can't do quietly	eat chips=eating chips=chips; sneeze=sneezing; blend pepper=blending
+SW-116	friends_ok	A thing you always overcook	noodles=indomie; eggs=egg
+SW-117	friends_ok	The most useful thing in the house	gen=generator
+SW-118	friends_ok	A colour that suits everyone	
+SW-119	friends_ok	The best time of the day	
+SW-120	friends_ok	A smell from childhood	robb=rub
+SW-121	friends_ok	Something you do only on Sundays	rest=sleep; rice=eat rice; laundry=washing
+SW-122	friends_ok	A song everyone knows the words to	national anthem=the anthem
+SW-123	friends_ok	A sport you'd cheat at	
+SW-124	friends_ok	Something you'd put on suya	onions=onion; tomato=tomatoes
+SW-125	friends_ok	What you'd find in a student's room	noodles=indomie
+SW-126	friends_ok	What a dog would say if it could talk	food=give me food=im hungry; lets play=play
+SW-127	friends_ok	Something that never works in public	toilet=toilets; atm=atms; wifi=network
+SW-128	friends_ok	What everyone does on New Year's Eve	church=go to church; fireworks=watch fireworks=knockout
+SW-129	friends_ok	A chore that's oddly nice	washing plates=dishes
+SW-130	friends_ok	What people bring back from the village	yam=yams; palm oil=oil
+SW-131	friends_ok	An animal nobody would keep as a pet	
+SW-132	friends_ok	Something you'd say to calm a crying child	sorry=its okay=its ok; come=come here; take sweet=sweet
+SW-133	friends_ok	A crime everyone has done	stealing meat=stole meat=meat from the pot; lying=lie
+SW-134	friends_ok	The last thing you do before sleep	press phone=phone=scroll; brush my teeth=brush
+SW-135	friends_ok	Something worth missing sleep for	flight=a flight=travel; food=breakfast
+SW-136	friends_ok	What you'd do if the lift got stuck	scream=shout; call someone=call for help
+SW-137	friends_ok	Something people collect	money=coins; perfume=perfumes
+SW-138	friends_ok	The most annoying thing in a cinema	people talking=talking=talkers; phones=phone; chewing=loud chewing
+SW-139	friends_ok	A thing you'd take to a desert island	
+SW-140	friends_ok	Something everyone lies about on a CV	excel=microsoft word=skills
+SW-141	friends_ok	A thing that makes a house a home	
+SW-142	friends_ok	The hardest Nigerian dish to cook	jollof=jollof rice
+SW-143	friends_ok	What everyone forgets to pack	cream=body cream
+SW-144	friends_ok	A place you'd never go alone at night	bush=forest; under bridge=under the bridge
+SW-145	friends_ok	What's always in an auntie's bag	sweets=sweet
+SW-146	friends_ok	Something that brings neighbours together	light=nepa; gist=gossip
+SW-147	friends_ok	A superpower for Lagos traffic	flying=fly; teleporting=teleport=teleportation
+SW-148	friends_ok	What we'd all do with free light for a year	ac=on ac=sleep with ac; iron=iron clothes
+SW-149	friends_ok	A snack that never lasts	biscuits=biscuit
+SW-150	friends_only	What our first trip together would be missing	a plan=plan
+SW-151	friends_only	The thing we laugh about most	ourselves=us; old gist=gist; videos=memes
+SW-152	friends_only	Who the group calls in an emergency	nobody=no one; both of us=both
+SW-153	friends_only	The snack at every one of our hangouts	
+SW-154	friends_only	What our shop would sell	
+SW-155	friends_only	What other people say about us two	loud=too loud=noisy; siblings=brothers=sisters
+SW-156	friends_only	The next place we should eat	suya spot=suya; a rooftop=rooftop; your house=my house
+SW-157	friends_only	What we'd do with ₦20,000 today	food=eat; movie=cinema
+SW-158	friends_only	The oldest joke between us	
+SW-159	friends_only	What we were like when we met	
+SW-160	couple_only	Our perfect Sunday	sleep=sleeping; food=eating; movies=films; cuddling=cuddles
+SW-161	couple_only	The film that's most like us	
+SW-162	couple_only	Where we'd have dinner tonight	home=at home; rooftop=a rooftop; beach=the beach
+SW-163	couple_only	What we'd teach a pet	greet people=greeting
+SW-164	couple_only	The best present we could share	trip=a trip=travel; car=a car; house=a house
+SW-165	couple_only	What we do when we miss each other	call=calling=video call; text=texting; look at pictures=pictures=photos
+SW-166	couple_only	The sound of our home	laughter=laughing; generator=gen
+SW-167	couple_only	A tradition we should start	trips=a yearly trip=travel; sunday lunch=lunch; photos=pictures
+SW-168	couple_only	What our guests would always say	food is sweet=the food; nice house=fine house; you two are sweet=cute
+SW-169	couple_only	Our song for a long drive	

@@ -1,5 +1,5 @@
-// Same Wavelength and Two Truths and a Lie (game/own_pace.html). The server
-// (play.games.wavelength, play.games.two_truths) says which screen this
+// Same Wavelength, Two Truths and a Lie, and Ayo (game/own_pace.html). The
+// server (play.games.wavelength, two_truths and ayo) says which screen this
 // player is on; `screen` turns its state into parts to draw, and `draw`
 // makes them. Everything anyone typed is set as text, never as HTML.
 (function (root, factory) {
@@ -30,6 +30,7 @@
     }
     const c = s.current;
     top.score = `Matches so far: ${s.score}`;
+    const lastGame = s.last_game ? [{ p: "From your last game, before the new one." }] : [];
     if (s.screen === "answer") {
       return { ...top, where: `Prompt ${c.prompt + 1} of ${s.total}`, title: c.text, form: {
         label: `Your answer. ${partner} sees it once you've both answered.`, max: s.max_chars, button: "Send",
@@ -41,22 +42,22 @@
       const title = c.matched === true ? "Same wavelength!" : asking || c.matched === null ? "So close!" : "Not this time";
       const next = { label: "Next", act: ["next", { prompt: c.prompt }] };
       return { ...top, where: `Prompt ${c.prompt + 1} of ${s.total}`, lead: c.text, title, rows, celebrate: c.matched === true,
-        parts: asking ? [{ p: "Count it? You both have to agree." }]
-          : c.matched === null ? [{ p: `You said it counts. It scores if ${partner} agrees.` }] : [],
+        parts: [...lastGame, ...(asking ? [{ p: "Count it? You both have to agree." }]
+          : c.matched === null ? [{ p: `You said it counts. It scores if ${partner} agrees.` }] : [])],
         two: asking ? [{ label: "Count it", act: ["vote", { prompt: c.prompt, count: true }] },
           { label: "Not this one", act: ["vote", { prompt: c.prompt, count: false }], secondary: true }] : null,
-        // Voted "no", or the other did: it's settled. A server vote is needed before Next only while it's open.
-        buttons: asking ? [] : [c.verdict === "close" && c.my_vote == null
-          ? { label: "Next", act: ["vote", { prompt: c.prompt, count: false }] } : next] };
+        buttons: asking ? [] : [next] };
     }
     if (s.screen === "waiting") {
       return { ...top, title: s.waiting_votes ? "Nearly there" : "All ten sent", parts: [
         { p: s.waiting_votes ? `A close one is waiting for ${partner} to say if it counts.`
           : `Now it's ${partner}'s turn. We'll show the matches as they answer.` },
-        { p: s.partner_answered && !s.waiting_votes ? `${partner} has answered ${s.partner_answered} of ${s.total}.` : "" }] };
+        { p: s.partner_answered && !s.waiting_votes ? `${partner} has answered ${s.partner_answered} of ${s.total}.` : "" }],
+        buttons: s.open_vote != null ? [{ label: "Don't count it, and finish", secondary: true,
+          act: ["vote", { prompt: s.open_vote, count: false }] }] : [] };
     }
     return { ...top, where: "Same Wavelength", score: "", title: s.score >= 7 ? "One brain, two people" : s.score >= 4 ? "Getting close" : "Plenty to learn yet",
-      big: `${s.score} of ${s.total}`, stars: STARS(s.stars || 0), celebrate: true,
+      big: `${s.score} of ${s.total}`, stars: STARS(s.stars || 0), celebrate: s.score >= 4,
       parts: [{ p: s.new_best ? "New best for the two of you!" : "" }, { p: newsLine(s.news) }],
       details: { label: "See every prompt", rows: (s.results || []).map((r) => ({
         text: `${r.text} You said ${r.my_answer}, ${partner} said ${r.partner_answer}.`, who: r.matched ? "✓" : "✗", good: r.matched })) },
@@ -64,18 +65,20 @@
       buttons: [{ label: "Play again", act: ["new_game"] }] };
   }
 
-  // Two Truths and a Lie.
+  // Two Truths and a Lie. `page` is {writeAhead, round} while this player is
+  // writing a later round's three, until the server has them.
+  const writingAhead = (s, page) => Boolean(page.writeAhead) && s.phase === "playing" && s.written === page.round;
   function truths(s, partner, page = {}) {
     const top = { where: `Round ${s.number} of ${s.rounds}`, score: `You ${s.my_score} · ${partner} ${s.partner_score}` };
     const c = s.current;
-    const writing = s.screen === "write" || (s.screen === "waiting" && page.writeAhead && s.can_write_ahead);
+    const writing = s.screen === "write" || writingAhead(s, page);
     if (s.screen === "choose") {
       return { where: "Two Truths and a Lie", score: "", title: "Two Truths and a Lie", parts: [
         { p: `Write three things about yourself: two true, one a lie. ${partner} has to catch the lie. Three rounds.` },
       ], buttons: [{ label: "Start", act: ["start"] }] };
     }
     if (writing) {
-      const round = s.screen === "write" ? s.number - 1 : s.write_round;
+      const round = s.written;
       return { ...top, where: `Round ${round + 1} of ${s.rounds}`, title: "Three things about you",
         lead: `Two true, one a lie. Tap the one that's a lie: ${partner} sees which only after guessing.`,
         write: { round, max: s.max_chars, button: `Send to ${partner}` } };
@@ -88,12 +91,13 @@
     if (s.screen === "reveal") {
       return { ...top, title: c.caught ? "You caught it!" : `${partner} fooled you`, celebrate: c.caught,
         rows: c.lines.map((text, i) => ({ text: text || "Hidden", who: i === c.lie ? "The lie" : "True", good: i !== c.lie, bad: i === c.lie })),
-        parts: [{ p: "Ask about the true ones. That's where the stories are." }],
+        parts: [{ p: s.last_game ? "From your last game, before the new one." : "" },
+          { p: "Ask about the true ones. That's where the stories are." }],
         buttons: [{ label: "Next", act: ["next", { round: c.round }] }] };
     }
     if (s.screen === "waiting") {
       return { ...top, title: `Over to ${partner}`, parts: [{ p: `We'll tell you when ${partner} has played.` }],
-        buttons: s.can_write_ahead ? [{ label: "Write my next three now", page: { writeAhead: true }, secondary: true }] : [] };
+        buttons: s.can_write_ahead ? [{ label: "Write my next three now", page: { writeAhead: true, round: s.written }, secondary: true }] : [] };
     }
     const title = s.winner === "you" ? "You win!" : s.winner === "partner" ? `${partner} wins!` : "It's a tie!";
     return { ...top, where: "Two Truths and a Lie", score: "", title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
@@ -103,9 +107,36 @@
       buttons: [{ label: "Play again", act: ["new_game"] }] };
   }
 
+  // Ayo: 0 to 5 are this player's pits, left to right; 6 to 11 the other's.
+  const seeds = (n) => `${n} seed${n === 1 ? "" : "s"}`;
+  function ayo(s, partner) {
+    const top = { where: "Ayo", score: `You ${s.my_score} · ${partner} ${s.partner_score}` };
+    if (s.screen === "choose") {
+      return { ...top, score: "", title: "Ayo", parts: [
+        { p: "The old seed game. Sow your seeds round the board, and win the ones that land right." },
+        { p: "Most seeds wins. Make a move whenever you like: it waits for you." },
+      ], buttons: [{ label: "Start", act: ["start"] }] };
+    }
+    const last = s.last;
+    const said = !last ? "" : last.by_you
+      ? `You sowed ${seeds(last.path.length)}${last.gain ? ` and won ${last.gain}` : ""}.`
+      : `${partner} sowed ${seeds(last.path.length)}${last.gain ? ` and won ${last.gain} of yours` : ""}.`;
+    const board = { pits: s.pits, playable: s.playable, last, partner, act: (pit) => ["sow", { pit }] };
+    if (s.screen === "end") {
+      const title = s.winner === "you" ? "You win!" : s.winner === "partner" ? `${partner} wins!` : "It's a tie!";
+      return { ...top, score: "", title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
+        parts: [{ p: newsLine(s.news) }],
+        share: { game: "Ayo", score: `${s.my_score} : ${s.partner_score}`, of: "", line: "seeds won" },
+        buttons: [{ label: "Play again", act: ["new_game"] }] };
+    }
+    return { ...top, title: s.screen === "play" ? "Your move" : `${partner}'s move`, board, celebrate: false,
+      parts: [{ p: said }, { p: s.screen === "play" ? "Tap one of your pits to sow it." : `We'll tell you when ${partner} has played.` }] };
+  }
+
+  const GAMES = { wavelength: wave, two_truths: truths, ayo };
   function screen(game, state, names, page) {
     const partner = (names && names.partner) || "Your partner";
-    return (game === "wavelength" ? wave : truths)(state, partner, page);
+    return GAMES[game](state, partner, page);
   }
 
   function el(doc, tag, props = {}, ...children) {
@@ -127,9 +158,30 @@
       el(doc, "span", { textContent: r.text }), el(doc, "small", { textContent: r.who }));
     const out = [];
     if (view.lead) out.push(el(doc, "p", { class: "own-lead", textContent: view.lead }));
-    if (view.title) out.push(el(doc, "h2", { textContent: view.title }));
+    // Focused when the screen changes, so a keyboard or screen reader follows.
+    if (view.title) out.push(view.heading = el(doc, "h2", { textContent: view.title, tabIndex: -1 }));
     if (view.big) out.push(el(doc, "p", { class: "own-big", textContent: view.big }));
     if (view.stars) out.push(el(doc, "p", { class: "own-lead", textContent: view.stars }));
+    if (view.board) {
+      const { pits, playable, last, partner, act: sow } = view.board;
+      const pit = (i) => {
+        const mine = i < 6;
+        const step = last ? last.path.lastIndexOf(i) : -1;
+        const mark = `${last && last.taken.includes(i) ? " won" : ""}${step >= 0 ? " sown" : ""}`;
+        const node = el(doc, mine ? "button" : "div", { class: `ayo-pit${mark}`, ...(mine
+          ? { type: "button", disabled: !playable.includes(i), on: ["click", () => act(...sow(i))] } : { role: "img" }),
+          "aria-label": `${mine ? "Your" : `${partner}'s`} pit ${mine ? i + 1 : i - 5}: ${seeds(pits[i])}` });
+        node.append(el(doc, "span", { class: "ayo-seeds", "aria-hidden": "true" }, ...Array.from({ length: Math.min(pits[i], 12) }, () => el(doc, "i"))),
+          el(doc, "b", { textContent: String(pits[i]), "aria-hidden": "true" }));
+        if (step >= 0) node.style.setProperty("--step", String(Math.min(step, 24)));
+        return node;
+      };
+      out.push(el(doc, "div", { class: "ayo-board", role: "group", "aria-label": "The board" },
+        el(doc, "small", { textContent: partner }),
+        el(doc, "div", { class: "ayo-row" }, ...[11, 10, 9, 8, 7, 6].map(pit)),
+        el(doc, "div", { class: "ayo-row mine" }, ...[0, 1, 2, 3, 4, 5].map(pit)),
+        el(doc, "small", { textContent: "You" })));
+    }
     for (const r of view.rows || []) out.push(row(r));
     for (const part of view.parts || []) if (part.p) out.push(el(doc, "p", { class: "own-lead", textContent: part.p }));
     if (view.form) {
@@ -183,6 +235,14 @@
     return out;
   }
 
+  // What decides whether the screen is drawn again. A form being written on
+  // stays as it is when the other plays: what's typed is never lost.
+  function sameScreen(s, page) {
+    if (writingAhead(s, page)) return `writing ${page.round}`;
+    return JSON.stringify([s.screen, s.current, s.number, page, s.last_game, s.pits, s.playable, s.open_vote, s.written,
+      s.screen === "waiting" ? s.partner_answered : null]);
+  }
+
   function run(doc, win) {
     const box = doc.getElementById("own-screen");
     if (!box) return;
@@ -209,12 +269,13 @@
       const view = screen(game, message.state, message.names, page);
       doc.getElementById("own-where").textContent = view.where;
       doc.getElementById("own-score").textContent = view.score;
-      const here = JSON.stringify([message.state.screen, message.state.current, message.state.number, page, message.state.can_write_ahead]);
+      const here = sameScreen(message.state, page);
       if (here === shown) return; // Nothing changed for this player: keep what's being typed.
       const first = shown === null;
       shown = here;
       box.replaceChildren(...draw(doc, view, act, (next) => { page = next; show(); }, win.resultCard && win.resultCard.share));
-      if (view.focus && !first) view.focus.focus({ preventScroll: true });
+      const at = view.focus || view.heading;
+      if (at && !first) at.focus({ preventScroll: true });
       if (view.celebrate && !first) {
         if (win.meYouFeedback) win.meYouFeedback.pulse();
         if (win.meYouConfetti) win.meYouConfetti.burst(message.state.screen === "end" ? "big" : "small", { highlight: box });
@@ -225,7 +286,11 @@
       url: `${win.location.protocol === "https:" ? "wss:" : "ws:"}//${win.location.host}${box.dataset.ws}`,
       onState(next) {
         message = next;
-        if (next.state.screen !== "waiting") page = {};
+        // Still writing ahead: the form stays, whatever the other did meanwhile.
+        if (!writingAhead(next.state, page)) page = {};
+        else if (next.state.screen === "guess") {
+          feedback.textContent = `${(next.names && next.names.partner) || "They"} played. Finish this one first: theirs is waiting for you.`;
+        }
         show();
         if (sent && sent.stale) again();
       },
@@ -244,6 +309,11 @@
     const howto = doc.getElementById("own-howto");
     doc.getElementById("own-help").addEventListener("click", () => howto.showModal());
     doc.getElementById("own-howto-ok").addEventListener("click", () => howto.close());
+    // Starting over clears the game for both, so it asks first.
+    const restart = doc.getElementById("own-restart");
+    doc.getElementById("own-restart-open").addEventListener("click", () => restart.showModal());
+    doc.getElementById("own-restart-no").addEventListener("click", () => restart.close());
+    doc.getElementById("own-restart-yes").addEventListener("click", () => { restart.close(); page = {}; act("reset"); });
     room.connect();
   }
 

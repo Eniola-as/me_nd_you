@@ -7,8 +7,9 @@ their rounds in one visit. A player's three reach the other only once they
 are sent, and which one is the lie only once the other has picked. Either
 can hide a line they don't want to see, for themselves.
 
-What was written stays in the state until the next game starts, a reset, a
-switch or the space closing (forget_answers). Pure functions."""
+What was written stays in the state until the next game starts, a reset or
+the space closing (forget_answers); whoever hasn't seen the end of a
+finished game still gets it first (`last`). Pure functions."""
 
 from game.emoji import normalise
 
@@ -62,15 +63,22 @@ class TwoTruthsGame:
     def _choosing(seed):
         return {"seed": seed, "phase": CHOOSING, "style": ps.RACE, "round": 1, "sets": {s: [] for s in SLOTS},
                 "picks": {s: [] for s in SLOTS}, "seen": {s: 0 for s in SLOTS}, "hidden": {s: [] for s in SLOTS},
-                "scores": {s: 0 for s in SLOTS}, "totals": {s: 0 for s in SLOTS}, "results": [], "round_scores": []}
+                "scores": {s: 0 for s in SLOTS}, "totals": {s: 0 for s in SLOTS}, "results": [], "round_scores": [],
+                "last": None}
 
     def apply(self, state, action, actor_slot, cards=None, payload=None, seed=None, now=None, present=None):
         payload, slot = payload or {}, str(actor_slot)
         seed = seed if seed is not None else new_seed()
         if action == "reset":
             return self._choosing(seed)
+        last = self._to_look_through(state, slot)
+        if last and action == "next":
+            last = self._next(last, slot, payload)
+            return dict(state, last=last if last["seen"][slot] < ROUNDS else None)
         if (action == "start" and state["phase"] == CHOOSING) or (action == "new_game" and state["phase"] == ROUND_OVER):
-            return dict(self._choosing(seed), phase=PLAYING)
+            new = dict(self._choosing(seed), phase=PLAYING)
+            unseen = state["phase"] == ROUND_OVER and min(state["seen"].values()) < ROUNDS and state["sets"]["1"]
+            return dict(new, last={key: value for key, value in state.items() if key != "last"}) if unseen else new
         # Once it's over, whoever finished second still sees their last reveal.
         if (state["phase"] == PLAYING and action in ("write", "guess", "next", "hide")) or (
                 state["phase"] == ROUND_OVER and action == "next"):
@@ -78,6 +86,11 @@ class TwoTruthsGame:
         if action in ("start", "new_game", "write", "guess", "next", "hide"):
             raise ActionInvalid("Not now.")
         raise ActionInvalid("Unknown action.")
+
+    @staticmethod
+    def _to_look_through(state, slot):
+        last = state.get("last")
+        return last if last and last["seen"][slot] < ROUNDS else None
 
     def _write(self, state, slot, payload):
         mine = state["sets"][slot]
@@ -143,12 +156,15 @@ class TwoTruthsGame:
     def view(self, state, viewer_slot):
         mine = str(viewer_slot)
         theirs = _other(mine)
+        last = self._to_look_through(state, mine)
+        if last:
+            return dict(self.view(last, viewer_slot), last_game=True)
         written, guessed, seen = len(state["sets"][mine]), len(state["picks"][mine]), state["seen"][mine]
         # Their score as far as this player has seen the game: my own catches, and how mine did.
         view = {"phase": state["phase"], "rounds": ROUNDS, "rules": self.rules, "max_chars": MAX_CHARS,
                 "screen": "choose", "number": 1, "current": None, "my_score": state["totals"][mine],
                 "partner_score": state["totals"][theirs], "partner_sent": len(state["sets"][theirs]) > guessed,
-                "can_write_ahead": False, "results": None, "winner": None, "news": None}
+                "can_write_ahead": False, "written": written, "results": None, "winner": None, "news": None}
         if state["phase"] == CHOOSING:
             return view
         if state["phase"] == ROUND_OVER and seen >= ROUNDS:
@@ -164,8 +180,7 @@ class TwoTruthsGame:
         elif guessed < len(state["sets"][theirs]):
             view.update(screen="guess", number=guessed + 1, current=self._set_view(state, mine, guessed, revealed=False))
         else:
-            view.update(screen="waiting", number=min(guessed + 1, ROUNDS), can_write_ahead=written < ROUNDS,
-                        write_round=written)
+            view.update(screen="waiting", number=min(guessed + 1, ROUNDS), can_write_ahead=written < ROUNDS)
         return view
 
     @staticmethod
@@ -179,7 +194,8 @@ class TwoTruthsGame:
     def forget_answers(state):
         if state["phase"] == PLAYING:
             return TwoTruthsGame._choosing(state["seed"])
-        return dict(state, sets={s: [] for s in SLOTS}, picks={s: [] for s in SLOTS}, hidden={s: [] for s in SLOTS})
+        return dict(state, sets={s: [] for s in SLOTS}, picks={s: [] for s in SLOTS}, hidden={s: [] for s in SLOTS},
+                    last=None)
 
     def insert_card(self, state, card, seed):
         return state

@@ -31,6 +31,7 @@ from .games import bet, play_style
 from insights import counting as insight_counting
 
 from .models import CoupleMode, GameRoom, RoomEvent, StyleRecord
+from .modes import OWN_PACE
 
 
 VALID_MODES = {value for value, _ in PLAY_MODES}
@@ -219,7 +220,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
         if request_id and RoomEvent.objects.filter(room=room, request_id=request_id).exists():
             return room  # A retry of a request that was already applied.
         current_mode = CoupleMode.objects.filter(couple_id=room.couple_id).values_list("mode", flat=True).first()
-        if current_mode and room.variant != current_mode:
+        if current_mode and room.variant != current_mode and room.variant not in OWN_PACE:
             # The couple switched modes (play.modes); this page hasn't followed yet.
             raise Invalid("You're playing another mode now.")
         if expected_version != room.version:
@@ -356,7 +357,7 @@ def _notify_plays(room, user, slot, action, before, after):
     and "revealed" for whoever played first. One of each at most while
     unread (notifications), so a whole visit is one alert; never a pick, an
     answer or a guess."""
-    if room.game in (games.WavelengthGame.key, games.TwoTruthsGame.key):
+    if room.variant in OWN_PACE:
         return _notify_own_pace(room, user, slot, action, before, after)
     if room.game not in (games.PickRevealGame.key, games.WhoKnowsGame.key):
         return
@@ -376,9 +377,9 @@ def _notify_plays(room, user, slot, action, before, after):
 
 
 def _notify_own_pace(room, user, slot, action, before, after):
-    """Same Wavelength and Two Truths and a Lie, where each player goes at
-    their own pace: "your turn" once this player has done all they can, and
-    "revealed" when what the other was waiting for has come in."""
+    """The games at each player's own pace: "your turn" once this player has
+    done all they can, and "revealed" when what the other was waiting for has
+    come in (in Ayo that's their turn too)."""
     game, partner = games.get_game(room.game), 3 - slot
     couple_id, mode = room.couple_id, room.variant
     for kind in (notifications.YOUR_TURN, notifications.REVEALED):
@@ -387,9 +388,30 @@ def _notify_own_pace(room, user, slot, action, before, after):
         return
     was, now = (game.view(state, viewer_slot=partner)["screen"] for state in (before, after))
     if was == "waiting" and now != "waiting":
-        notifications.notify_partner(user, couple_id, notifications.REVEALED, mode)
+        kind = notifications.YOUR_TURN if getattr(game, "turns", False) else notifications.REVEALED
+        notifications.notify_partner(user, couple_id, kind, mode)
     elif now not in ("waiting", "end") and game.view(after, viewer_slot=slot)["screen"] == "waiting":
         notifications.notify_partner(user, couple_id, notifications.YOUR_TURN, mode)
+
+
+OWN_PACE_KEEP = timedelta(days=30)
+
+
+def expire_own_pace(now=None):
+    """What was typed in a Same Wavelength or Two Truths and a Lie nobody has
+    touched for OWN_PACE_KEEP goes, as when a space closes (play.daily_push's
+    hourly job). Returns how many games."""
+    old = GameRoom.objects.filter(variant__in=OWN_PACE, status=GameRoom.ACTIVE,
+                                  updated_at__lt=(now or timezone.now()) - OWN_PACE_KEEP)
+    done = 0
+    for room_id in list(old.values_list("pk", flat=True)):
+        with transaction.atomic():
+            room = GameRoom.objects.select_for_update().get(pk=room_id)
+            forgotten = games.get_game(room.game).forget_answers(room.state)
+            if forgotten != room.state:
+                _commit(room, forgotten, kind="expired", actor=None)
+                done += 1
+    return done
 
 
 def add_custom_card(question):

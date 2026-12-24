@@ -60,6 +60,10 @@ class SignUpConsentTests(TestCase):
             "I share a space with. "
             "Chat messages are encrypted when stored. Answers in games, including typed answers to truths, "
             "aren't encrypted, but they're deleted as soon as the card moves on or the game is reset. "
+            # Proposed 2026-12-24 with the own-pace games and Moments: the owner reads it before launch.
+            "In the games you play at your own pace, what you write stays until that game is over and a new one "
+            "starts, or for 30 days if nobody touches it. Wins, thank-yous and dates in Moments are encrypted, and "
+            "the first two are deleted after a week unless you both keep them. "
             # Owner-approved wording, 2026-12-02 (the Daily Question).
             "Daily Question answers are encrypted, shown only once you've both answered, and usually deleted "
             "within three days (cleanup can run later when the app is quiet; the privacy notice explains). "

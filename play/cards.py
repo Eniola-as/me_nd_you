@@ -9,16 +9,17 @@ from django.db.models import Q
 from game.audience import for_space
 from game.levels import SPICY, allowed
 from game.models import DAILY, CustomQuestion, Question
+from game.wording import shown
 
 from .comfort import EXPLICIT, couple_level, explicit_on
-from .taste import DEPTHS, left_out
+from .taste import DEPTHS, STAGE, not_asked
 
 
 def card_for_question(question):
     custom = isinstance(question, CustomQuestion)
     return {
         "key": f"{'c' if custom else 'q'}:{question.pk}",
-        "text": question.text,
+        "text": question.text if custom else shown(question.text),
         "mode": question.mode,
         "kind": question.kind,  # "truth" or "dare" in Truth or Dare, else "".
         "custom": custom,
@@ -45,9 +46,9 @@ class DatabaseCards:
 
     def __init__(self, couple, mode, level=None, explicit=None, without=None):
         self.couple, self.mode = couple, mode
-        # Topics either member doesn't want now (play.taste): out of Questions
-        # only; the other modes' cards have no topic.
-        self.without = (left_out(couple) if without is None else without) if mode == "questions" else frozenset()
+        # Topics either member doesn't want now, and stages they aren't in
+        # (play.taste): out of Questions only; the other modes' have neither.
+        self.without = (not_asked(couple) if without is None else without) if mode == "questions" else frozenset()
         # The couple's level now, unless a level is given (play.comfort
         # compares the cards of two levels when it changes).
         self.level = level or couple_level(couple.pk)
@@ -62,7 +63,8 @@ class DatabaseCards:
         if not self.explicit:
             bank = bank.exclude(category=EXPLICIT)
         if self.without:
-            bank = bank.exclude(category__in=self.without)
+            bank = bank.exclude(category__in=[c for c in self.without if not c.startswith(STAGE)])
+            bank = bank.exclude(stage__in=[c.removeprefix(STAGE) for c in self.without if c.startswith(STAGE)])
         # A friends space: never anything for couples only; a couple space:
         # never anything for friends only.
         return bank.filter(audience__in=for_space(_is_friends(self.couple)))
@@ -80,7 +82,7 @@ class DatabaseCards:
             bank, custom = bank.filter(mode=self.mode), custom.filter(mode=self.mode)
         cards, seen = [], set()
         for question in [*bank.order_by("pk"), *custom.order_by("created_at")]:
-            text = question.text.strip().casefold()
+            text = card_for_question(question)["text"].strip().casefold()
             if text not in seen:  # The same text only once.
                 seen.add(text)
                 cards.append(card_for_question(question))
@@ -195,7 +197,7 @@ class WavelengthCards:
 
 
 class NoCards:
-    """Two Truths and a Lie: the players write everything."""
+    """Two Truths and a Lie, where the players write everything, and Ayo."""
 
     def __init__(self, couple, mode=None, level=None, explicit=None, without=None):
         pass
@@ -213,5 +215,5 @@ def cards_for(couple, mode, level=None, explicit=None, without=None):
     from game.wavelength import MODE as WAVE
     from game.who_knows import MODE as WHO_KNOWS
 
-    source = {EMOJI: EmojiCards, WHO_KNOWS: WhoKnowsCards, WAVE: WavelengthCards, "truths": NoCards}.get(mode, DatabaseCards)
+    source = {EMOJI: EmojiCards, WHO_KNOWS: WhoKnowsCards, WAVE: WavelengthCards, "truths": NoCards, "ayo": NoCards}.get(mode, DatabaseCards)
     return source(couple, mode, level=level, explicit=explicit, without=without)

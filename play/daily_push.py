@@ -10,8 +10,9 @@
   19:00), by the hourly job, one push for all their spaces with today's
   question still to answer. More than READY_LATE late: skipped. Once a day.
 - A person's zone is their own, else the space's (play.days.person_zone).
-- Push texts never hold names, questions or answers. Chat pushes are not
-  part of this: no cap, no quiet hours.
+- Push texts never hold names, questions or answers. Other pushes are not
+  part of the cap. At night all but chat messages wait too, and go out as
+  one in the morning (notifications.push.send_held).
 
 run_hourly is the job; /internal/daily/ calls it (GitHub, hourly at :23)."""
 
@@ -169,13 +170,17 @@ def _ready(now):
 def run_hourly(now=None):
     """The hourly job. Safe to run late, twice or out of order: nothing is
     sent twice. Returns counts only."""
-    from . import daily, notes
+    from notifications import push
+
+    from . import daily, notes, services
 
     now = now or timezone.now()
     deleted = daily.expire(now=now)
     notes.expire(now=now)
+    services.expire_own_pace(now=now)
     turns, dropped = _held(now)
     ready, skipped_late = _ready(now)
+    push.send_held(now=now)
     DailyPush.objects.filter(local_date__lt=(now - KEEP_RECORDS).date()).delete()  # Kept a week.
     return {"ready": ready, "ready_skipped_late": skipped_late, "your_turn": turns, "dropped": dropped,
             "deleted_answers": deleted}

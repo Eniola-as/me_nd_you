@@ -88,7 +88,8 @@ def notify_user(user_id, space_id, kind, url):
     from chat import presence
     from couples.models import FRIENDS, Couple
 
-    from .services import PUSH_TEXT, PUSH_TEXT_FRIENDS
+    from .models import Notification
+    from .services import CHAT, PUSH_TEXT, PUSH_TEXT_FRIENDS
 
     if not enabled():
         return
@@ -96,10 +97,56 @@ def notify_user(user_id, space_id, kind, url):
     # of their spaces they don't, so they still get one.)
     if presence.status(user_id, space_id)["online"]:
         return
+    if kind != CHAT and _night(user_id, space_id):
+        Notification.objects.filter(user_id=user_id, couple_id=space_id, kind=kind, read_at__isnull=True).update(held=True)
+        return
     friends = Couple.objects.filter(pk=space_id, kind=FRIENDS).exists()
     texts = PUSH_TEXT_FRIENDS if friends else PUSH_TEXT
     # One alert per kind and space: a newer one replaces only its own space's.
     send_text(user_id, texts.get(kind, "Something new in your space."), url, f"{kind}-{space_id}")
+
+
+def _night(user_id, space_id, now=None):
+    """22:00 to 08:00 where this person is (their zone, else the space's)."""
+    from django.contrib.auth import get_user_model
+    from django.utils import timezone
+
+    from couples.models import Couple
+    from play import daily_push
+
+    user = get_user_model().objects.filter(pk=user_id).first()
+    space = Couple.objects.filter(pk=space_id).first()
+    return bool(user and space and daily_push.quiet(daily_push._local(user, space, now or timezone.now())))
+
+
+def send_held(now=None):
+    """In the morning, one alert per person and space for what came up at
+    night and is still unread (play.daily_push's hourly job). Returns how
+    many went out."""
+    from couples.models import FRIENDS, Couple
+
+    from .models import Notification
+    from .services import PUSH_TEXT, PUSH_TEXT_FRIENDS, url_for
+
+    sent = 0
+    held = Notification.objects.filter(held=True)
+    for user_id, space_id in list(held.order_by().values_list("user_id", "couple_id").distinct()):
+        if _night(user_id, space_id, now):
+            continue
+        mine = held.filter(user_id=user_id, couple_id=space_id)
+        waiting = list(mine.filter(read_at__isnull=True))
+        # Claimed first, so two runs at once can't both send it.
+        if not mine.update(held=False) or not waiting:
+            continue
+        if len(waiting) == 1:
+            note = waiting[0]
+            friends = Couple.objects.filter(pk=space_id, kind=FRIENDS).exists()
+            body = (PUSH_TEXT_FRIENDS if friends else PUSH_TEXT).get(note.kind, "Something new in your space.")
+            url = url_for(note.kind, note.mode, space_id)
+        else:
+            body, url = "A few things happened while you slept.", f"/s/{space_id}/"
+        sent += bool(send_text(user_id, body, url, f"morning-{space_id}"))
+    return sent
 
 
 def send_text(user_id, body, url, tag):

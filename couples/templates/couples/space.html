@@ -1,5 +1,15 @@
 {% extends "accounts/base.html" %}
 {% block title %}Your {{ space_noun }}{% endblock %}
+{% block head_extra %}
+  <style>
+    .today { display: block; margin: 14px 0; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.05); color: #fff; text-decoration: none; }
+    .today small { display: block; color: #aaa; font-size: 13px; }
+    .today strong { display: block; margin: 4px 0; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+    .today span { color: #ffc857; font-size: 14px; }
+    .today.turn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
+    .today.turn strong { font-size: 16px; margin: 0; }
+  </style>
+{% endblock %}
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
   <h1>Your {{ space_noun }}</h1>
@@ -46,9 +56,23 @@
     </form>
     {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
   {% endif %}
+  {% if today %}
+    <a class="today" href="{{ space_url }}daily/">
+      <small>Today's question</small>
+      <strong>{{ today.question }}</strong>
+      <span>{% if today.state == "both" %}You've both answered. See them{% elif today.state == "waiting" %}Sent. Waiting for {{ partner_name }}{% elif today.partner_answered %}{{ partner_name }} has answered. Your turn{% else %}Answer it{% endif %}</span>
+    </a>
+  {% endif %}
+  {% for game in own_pace_turns %}
+    <a class="today turn" href="{{ space_url }}play/?mode={{ game.mode }}"><strong>{{ game.label }}</strong><span>Your turn</span></a>
+  {% endfor %}
   <a class="button" href="{{ space_url }}modes/">Play together</a>
-  {% if partner %}<a class="button secondary" href="{{ space_url }}daily/">Daily Question</a>
-  <a class="button secondary" href="{{ space_url }}moments/">Moments</a>{% endif %}
+  {% if partner %}<a class="button secondary" href="{{ space_url }}moments/">Moments</a>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" name="action" value="thought" class="secondary">Let {{ partner_name }} know you're thinking of them</button>
+  </form>
+  {% include "game/_tree.html" %}{% endif %}
   {% if not taste.answered %}
     <p class="links" style="margin-bottom: 0"><a href="{{ space_url }}topics/">Choose what you like to talk about</a></p>
   {% endif %}

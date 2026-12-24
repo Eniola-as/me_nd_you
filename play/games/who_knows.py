@@ -210,6 +210,8 @@ class WhoKnowsGame:
         elif phase == REVEAL and action == "next":
             return self._on_question(dict(state, style_notice=None), as_source(cards), state["index"] + 1)
         elif phase == ROUND_OVER:
+            if action == "looked":  # This player's page has shown the round's end.
+                return state if slot in state.get("looked", []) else dict(state, looked=sorted([*state.get("looked", []), slot]))
             if action == "next_round":
                 if state["round"] >= ps.ROUNDS_PER_GAME:
                     raise ActionInvalid("That was the last round: start a new game.")
@@ -218,7 +220,7 @@ class WhoKnowsGame:
                 if state["round"] < ps.ROUNDS_PER_GAME:
                     raise ActionInvalid("Finish this game first.")
                 return self._round(state, cards, 1, seed, new_game=True)
-        if action in ("style", "start", "submit", "judge", "next", "next_round", "new_game"):
+        if action in ("style", "start", "submit", "judge", "next", "next_round", "new_game", "looked"):
             raise ActionInvalid("Not now.")
         raise ActionInvalid("Unknown action.")
 
@@ -239,7 +241,7 @@ class WhoKnowsGame:
                 shuffles[key] = ids
         new = dict(
             state, round=number, round_type=round_type, questions=picks, subjects=subjects, shuffles=shuffles,
-            used=used, scores=_zeros(), team=0, results=[], submissions={}, ahead={},
+            used=used, scores=_zeros(), team=0, results=[], submissions={}, ahead={}, looked=[],
             style_notice=state["style_notice"] if state["phase"] == CHOOSING else None,
             hearts_left={slot: bet.HEARTS for slot in SLOTS} if bet.is_bet_round(number) else None,
         )
@@ -537,6 +539,8 @@ class WhoKnowsGame:
         elif phase == REVEAL:
             view["outcome"] = self._outcome(state["results"][-1], mine)
         elif phase == ROUND_OVER:
+            view["partner_looked"] = theirs in state.get("looked", [])
+            view["i_looked"] = mine in state.get("looked", [])
             view["results"] = [self._outcome(result, mine) for result in state["results"]]
             rounds = state["round_scores"]
             last = rounds[-1]

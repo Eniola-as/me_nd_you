@@ -45,8 +45,14 @@ MODE_GAMES = {
     "emoji": "emoji_decoder",  # Emoji Decoder (owner, 2026-11-28).
     "wave": "wavelength",  # Same Wavelength.
     "truths": "two_truths",  # Two Truths and a Lie.
+    "ayo": "ayo",  # Ayo, the seed game.
     "who_knows": "who_knows",  # Who Knows Who Best (docs/WHO_KNOWS_PLAN.md).
 }
+
+# Played at each player's own pace, over days if they like, so they're never
+# the space's current mode: they're open beside whatever it's playing, and
+# nobody has to accept a switch (2026-12-24).
+OWN_PACE = ("wave", "truths", "ayo")
 
 
 class ModeError(Exception):
@@ -78,6 +84,8 @@ def _couple(user, couple):
 def _valid(mode):
     if mode not in MODE_GAMES:
         raise Invalid("Unknown game mode.")
+    if mode in OWN_PACE:
+        raise Invalid("Open this one whenever you like. Nobody has to switch.")
 
 
 def _unlocked(couple, mode):
@@ -117,6 +125,24 @@ def page_context(user, couple):
             "level_label": LEVEL_LABELS[state["level"]], "locked_mode_message": comfort.LOCKED_MODE_MESSAGE}
 
 
+def own_pace(user, couple):
+    """The own-pace games for this member's pages: [{mode, label, line}],
+    `line` saying where an open one stands for them."""
+    membership = membership_in(user, couple)
+    if membership is None:
+        return []
+    rooms = {room.variant: room for room in GameRoom.objects.filter(
+        couple=membership.couple, variant__in=OWN_PACE, status=GameRoom.ACTIVE)}
+    lines = {"choose": "", "waiting": "Waiting for them", "end": "Finished. Play again?"}
+    out = []
+    for mode in OWN_PACE:
+        room = rooms.get(mode)
+        screen = get_game(MODE_GAMES[mode]).view(room.state, membership.slot)["screen"] if room else "choose"
+        out.append({"mode": mode, "label": LABELS[mode], "line": lines.get(screen, "Your turn"),
+                    "your_turn": screen not in lines})
+    return out
+
+
 def current_mode(user, couple):
     """This space's current mode, or None (not a member, or nothing started)."""
     if membership_in(user, couple) is None:
@@ -148,6 +174,12 @@ def request_switch(user, couple, mode, version):
         if mode == row.mode:
             raise Invalid("You're already playing that.")
         _unlocked(couple, mode)
+        if couple.memberships.active().count() < 2:  # Nobody to ask yet.
+            _leave(couple, row.mode)
+            row.mode = mode
+            _save(row)
+            _tell_both(couple, row, "switched", mode, actor=user)
+            return snapshot(couple, user)
         row.pending_mode, row.requested_by = mode, user
         _save(row)
         _tell_both(couple, row, "requested", mode, actor=user)

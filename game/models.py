@@ -131,7 +131,7 @@ class CustomQuestion(models.Model):
 # The play modes: the question modes, and Emoji Decoder, which has puzzles
 # instead of questions (game.emoji).
 PLAY_MODES = [*Question.MODES, (EMOJI_MODE, EMOJI_LABEL), (WHO_KNOWS_MODE, WHO_KNOWS_LABEL),
-              (WAVE_MODE, WAVE_LABEL), ("truths", "Two Truths and a Lie")]
+              (WAVE_MODE, WAVE_LABEL), ("truths", "Two Truths and a Lie"), ("ayo", "Ayo")]
 
 
 class EmojiPuzzle(models.Model):

@@ -779,7 +779,7 @@ class MixedGame(DoneFlow, QuestionsGame):
     variants = {"mixed"}
     shows_names = True  # "Your truth", "<name>'s dare".
     TURN_TYPES = (TRUTH, DARE, CHALLENGE)
-    ANSWER_KEYS = ("phase", "answers", "reactions", "seen", "picks", "response", "response_reactions", "done")
+    ANSWER_KEYS = ("phase", "answers", "reactions", "seen", "picks", "guesses", "response", "response_reactions", "done")
     _PREFIX = re.compile(r"^\s*(truth|dare|challenge)\s*[:\-]\s*", re.IGNORECASE)
 
     def __init__(self):
@@ -836,7 +836,8 @@ class MixedGame(DoneFlow, QuestionsGame):
                           ("phase", "my_answer", "partner_answered", "partner_answer", "partner_seen", "reactions")})
         elif kind == WOULD:
             picks = self._picks.view(state, viewer_slot)
-            shown.update({key: picks[key] for key in ("phase", "options", "my_pick", "partner_picked", "partner_pick")})
+            shown.update({key: picks[key] for key in ("phase", "options", "my_pick", "partner_picked", "partner_pick", "my_guess",
+                                                     "partner_guess", "knows")})
         elif kind == TRUTH:
             shown.update(self._truths.truth_view(state, viewer_slot))
         elif kind in (DARE, CHALLENGE):
@@ -888,14 +889,15 @@ class MixedGame(DoneFlow, QuestionsGame):
         return self._enter(state)
 
 
-from .emoji_decoder import EmojiDecoderGame  # noqa: E402 (it uses the helpers above)
+from .ayo import AyoGame  # noqa: E402 (it uses the helpers above)
+from .emoji_decoder import EmojiDecoderGame  # noqa: E402
 from .two_truths import TwoTruthsGame  # noqa: E402
 from .wavelength import WavelengthGame  # noqa: E402
 from .who_knows import WhoKnowsGame  # noqa: E402
 
 GAMES = {game.key: game for game in (QuestionsGame(), AnswerRevealGame(), PickRevealGame(), TruthOrDareGame(),
                                      ChallengeTurnsGame(), MixedGame(), EmojiDecoderGame(),
-                                     WhoKnowsGame(), WavelengthGame(), TwoTruthsGame())}
+                                     WhoKnowsGame(), WavelengthGame(), TwoTruthsGame(), AyoGame())}
 
 
 def get_game(key):

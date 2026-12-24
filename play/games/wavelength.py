@@ -12,8 +12,10 @@ punctuation, spaces or a leading a/an/the, or both among the prompt's
 accepted ways of saying one thing. Close (a letter out, or one answer inside
 the other) asks both "Count it?", and counts only if both say yes.
 
-Answers stay in the state until the next game starts, a reset, a switch or
-the space closing (forget_answers). Pure functions."""
+Answers stay in the state until the next game starts, a reset or the space
+closing (forget_answers). Starting again never takes a reveal from someone
+who hasn't looked: the finished game waits for them in `last`, and they see
+the rest of it first. Pure functions."""
 
 import random
 
@@ -44,9 +46,10 @@ def compare(first, second, groups=()):
         forms = {normalise(form) for form in group}
         if (a in forms or _singular(a) in forms) and (b in forms or _singular(b) in forms):
             return MATCH
-    short, long = sorted((a, b), key=len)
-    if len(short) >= 3 and short in long:
-        return CLOSE
+    words = [{_singular(normalise(word)) for word in text.split()} - {""} for text in (first, second)]
+    if words[0] and words[1] and (words[0] <= words[1] or words[1] <= words[0]):
+        return CLOSE  # "soup" and "pepper soup"; never "car" and "scarf".
+    short = min((a, b), key=len)
     return CLOSE if len(short) >= ps.CLOSE_MIN_LENGTH - 1 and ps.one_edit(a, b) else MISS
 
 
@@ -56,6 +59,7 @@ class WavelengthGame:
     shows_names = True
     uses_clock = False
     default_style = ps.TEAM
+    KEPT = ("prompts", "answers", "verdicts", "votes", "seen")
     titles = ("In Tune", "Two of a Kind", "One Brain")  # At play_style.TITLE_MILESTONES matches.
     badge_names = {PERFECT: "All ten", SEVEN: "Seven or more"}
     rules = [
@@ -81,15 +85,30 @@ class WavelengthGame:
     def _choosing(seed, used):
         return {"seed": seed, "phase": CHOOSING, "style": ps.TEAM, "round": 1, "prompts": [], "answers": {},
                 "verdicts": {}, "votes": {}, "seen": {slot: 0 for slot in SLOTS}, "used": used, "team": 0,
-                "results": [], "round_scores": []}
+                "results": [], "round_scores": [], "last": None}
+
+    @staticmethod
+    def _to_look_through(state, slot):
+        """The finished game this player still has reveals in, or None."""
+        last = state.get("last")
+        return last if last and last["seen"][slot] < len(last["prompts"]) else None
 
     def apply(self, state, action, actor_slot, cards, payload=None, seed=None, now=None, present=None):
         payload, slot = payload or {}, str(actor_slot)
         seed = seed if seed is not None else new_seed()
         if action == "reset":
             return self._choosing(seed, state["used"])
+        last = self._to_look_through(state, slot)
+        if last and action == "next":
+            index = payload.get("prompt")
+            if index != last["seen"][slot]:
+                raise ActionInvalid("That prompt is over.")
+            last = dict(last, seen={**last["seen"], slot: index + 1})
+            return dict(state, last=last if last["seen"][slot] < len(last["prompts"]) else None)
         if (action == "start" and state["phase"] == CHOOSING) or (action == "new_game" and state["phase"] == ROUND_OVER):
-            return self._game(state, as_source(cards), seed)
+            new = self._game(state, as_source(cards), seed)
+            unseen = state["phase"] == ROUND_OVER and min(state["seen"].values()) < len(state["prompts"])
+            return dict(new, last={key: state[key] for key in self.KEPT}) if unseen else new
         # Once it's over, whoever finished second still looks through the reveals.
         if (state["phase"] == PLAYING and action in ("answer", "vote", "next")) or (
                 state["phase"] == ROUND_OVER and action == "next"):
@@ -131,9 +150,11 @@ class WavelengthGame:
         return self._maybe_over(new)
 
     def _vote(self, state, slot, index, payload):
-        """"Count it?" on a close one, once each."""
+        """"Count it?" on a close one. A yes can be taken back while the
+        other hasn't said, so nobody is stuck waiting."""
         votes = state["votes"].get(str(index), {})
-        if state["verdicts"].get(str(index)) != CLOSE or slot in votes:
+        taking_back = votes == {slot: True} and payload.get("count") is False
+        if state["verdicts"].get(str(index)) != CLOSE or (slot in votes and not taking_back):
             raise ActionInvalid("There's nothing to agree on.")
         if not isinstance(payload.get("count"), bool):
             raise ActionInvalid("Count it, or not?")
@@ -142,7 +163,7 @@ class WavelengthGame:
     def _next(self, state, slot, index, payload):
         if index != state["seen"][slot] or str(index) not in state["verdicts"]:
             raise ActionInvalid("That prompt is over.")
-        if state["verdicts"][str(index)] == CLOSE and slot not in state["votes"].get(str(index), {}):
+        if self._matched(state, index) is None and slot not in state["votes"].get(str(index), {}):
             raise ActionInvalid("Say if it counts first.")
         return self._maybe_over(dict(state, seen={**state["seen"], slot: index + 1}))
 
@@ -181,6 +202,12 @@ class WavelengthGame:
     def view(self, state, viewer_slot):
         mine = str(viewer_slot)
         theirs = "2" if mine == "1" else "1"
+        last = self._to_look_through(state, mine)
+        if last:
+            index = last["seen"][mine]
+            return {**self.view(dict(state, last=None), viewer_slot), "screen": "reveal", "last_game": True,
+                    "current": self._prompt_view(last, index, mine, revealed=True),
+                    "score": sum(1 for i in range(index) if self._matched(last, i))}
         seen, total = state["seen"][mine], len(state["prompts"])
         view = {"phase": state["phase"], "total": total, "rules": self.rules, "max_chars": MAX_CHARS,
                 "screen": "choose", "current": None, "results": None, "new_best": False, "news": None,
@@ -203,7 +230,9 @@ class WavelengthGame:
             if index is not None:
                 view.update(screen="answer", current=self._prompt_view(state, index, mine, revealed=False))
             else:
-                view.update(screen="waiting", waiting_votes=seen >= total)
+                open_vote = next((i for i in range(total) if state["verdicts"].get(str(i)) == CLOSE
+                                  and self._matched(state, i) is None), None)
+                view.update(screen="waiting", waiting_votes=seen >= total, open_vote=open_vote if seen >= total else None)
         return view
 
     @staticmethod
@@ -212,7 +241,7 @@ class WavelengthGame:
         back to its start screen, since its answers can't be compared."""
         if state["phase"] == PLAYING:
             return WavelengthGame._choosing(state["seed"], state["used"])
-        return dict(state, answers={}, votes={})
+        return dict(state, answers={}, votes={}, last=None)
 
     def insert_card(self, state, card, seed):
         return state

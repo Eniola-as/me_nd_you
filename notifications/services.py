@@ -26,6 +26,8 @@ JOINED = "partner_joined"
 # Moments (play.notes): good news, a thank-you, an answer to either.
 WIN_SHARED, THANKED, NOTE_ANSWERED = "win_shared", "thanked", "note_answered"
 NOTE_KINDS = (WIN_SHARED, THANKED, NOTE_ANSWERED)
+# One tap on the space page: no words, one at a time until it's seen.
+THOUGHT = "thought_of_you"
 MODE_REQUESTED = "mode_requested"
 MODE_SWITCHED = "mode_switched"
 # The other member changed the space's day (its time zone). In-app only,
@@ -54,6 +56,7 @@ PUSH_TEXT = {
     WIN_SHARED: "Your partner shared some good news.",
     THANKED: "Your partner sent you a thank-you.",
     NOTE_ANSWERED: "Your partner answered your note.",
+    THOUGHT: "Your partner is thinking of you.",
     MODE_REQUESTED: "Your partner wants to switch games.",
     MODE_SWITCHED: "Your game changed.",
 }
@@ -80,6 +83,7 @@ def notify(recipient_id, couple_id, kind, mode=""):
         return True
     from . import push
 
+    # At night everything but a chat message waits for the morning (push.send_held).
     transaction.on_commit(partial(push.notify_user, recipient_id, couple_id, kind, url_for(kind, mode, couple_id)))
     return True
 
@@ -93,13 +97,13 @@ def day_zone_changed(actor, couple):
 
 
 def notify_partner(actor, couple_id, kind, mode=""):
-    """Notify the actor's partner in this couple, if there is one."""
+    """Notify the actor's partner in this couple, if there is one. True if
+    it's a new notification (see notify)."""
     from couples.models import Membership
 
     partner_id = (Membership.objects.active().filter(couple_id=couple_id).exclude(user=actor)
                   .values_list("user_id", flat=True).first())
-    if partner_id is not None:
-        notify(partner_id, couple_id, kind, mode)
+    return partner_id is not None and notify(partner_id, couple_id, kind, mode)
 
 
 def current(user, couple=None):
@@ -170,6 +174,7 @@ def describe(note, partner_name):
         WIN_SHARED: f"{partner_name} shared some good news",
         THANKED: f"{partner_name} sent you a thank-you",
         NOTE_ANSWERED: f"{partner_name} answered your note",
+        THOUGHT: f"{partner_name} is thinking of you",
         MODE_REQUESTED: f"{partner_name} wants to switch to {label}",
         MODE_SWITCHED: f"Now playing {label}",
         DAILY_ANSWERED: f"{partner_name} answered the Daily Question. Your turn.",

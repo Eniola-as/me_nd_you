@@ -19,6 +19,8 @@ class Notification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     read_at = models.DateTimeField(null=True, blank=True)
+    # Its push came up at night and waits for the morning (notifications.push).
+    held = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         ordering = ["-updated_at", "-id"]

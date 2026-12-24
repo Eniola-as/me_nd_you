@@ -11,7 +11,8 @@ from django.views.decorators.http import require_http_methods
 from accounts.views import rate_limited
 from notifications import services as notifications
 from game.levels import suggest
-from play import comfort, history, modes, taste
+from play import comfort, daily, history, modes, taste
+from play.tree import tree
 
 from . import services
 from .access import landing_space, open_memberships, space_member_required, space_url
@@ -153,9 +154,14 @@ def space_page(request):
         return redirect(space_url(now_in))
 
     user = request.user
+    partner = services.partner_in(user, couple)
+    notifications.mark_read(user, kind=notifications.THOUGHT, couple_id=couple.pk)
     return render(request, "couples/space.html", {
+        "today": daily.glance(user, couple) if partner else None,
+        "tree": tree(daily.rhythm(couple)["days_connected"]) if partner else None,
+        "own_pace_turns": [game for game in modes.own_pace(user, couple) if game["your_turn"]],
         "membership": request.membership,
-        "partner": services.partner_in(user, couple),
+        "partner": partner,
         "partner_name": _partner_name(user, couple),
         "pending_invitation": services.pending_invitation(user, couple),
         # Shown once, right after it was created.
@@ -276,6 +282,11 @@ def _handle_action(request, couple):
                     choices[int(pk)] = value
             saved = comfort.review_questions(user, couple, choices)
             messages.success(request, f"Saved {saved} question{'s' if saved != 1 else ''}.")
+        elif action == "thought":
+            if notifications.notify_partner(user, couple.pk, notifications.THOUGHT):
+                messages.success(request, "Sent.")
+            else:
+                messages.success(request, "Your last one is still waiting for them. That's enough for now.")
         elif action in ("save_answers_on", "save_answers_off"):
             history.set_saving(user, couple, action == "save_answers_on")
             messages.success(request, "Saved.")

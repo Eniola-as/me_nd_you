@@ -79,9 +79,10 @@ class OpeningTests(TestCase):
 
     def test_the_tour_waits_until_the_invitation_is_answered(self):
         ben = signed_in(self.ben)
-        self.assertContains(ben.get("/spaces/"), "const waiting = false")
         ben.post("/invite/", {"token": self.token})
         self.assertContains(ben.get("/spaces/"), "const waiting = true")
+        ben.post("/spaces/", {"action": "accept_invite"})  # Both are here now.
+        self.assertContains(ben.get("/space/", follow=True), "const waiting = false")
 
     def test_joining_tells_whoever_sent_the_link(self):
         ben = signed_in(self.ben)

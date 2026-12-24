@@ -34,6 +34,7 @@ from couples.models import FRIENDS, Membership
 from game.audience import for_space
 from game.levels import SWEET
 from game.models import DAILY, Question
+from game.wording import LATER_DAILY, NOT_DAILY
 from insights import counting as insight_counting
 
 from . import days, taste
@@ -126,7 +127,9 @@ def _pick(couple, avoid=()):
     out (play.taste). Once every allowed one has been used, the one used
     longest ago."""
     unlocked = unlocked_depth(couple)
-    pool = _pool(couple).filter(depth__lte=unlocked).exclude(pk__in=avoid)
+    pool = _pool(couple).filter(depth__lte=unlocked).exclude(pk__in=avoid).exclude(text__in=NOT_DAILY)
+    if unlocked == 1:  # Not in the first days.
+        pool = pool.exclude(text__in=LATER_DAILY)
     liked = pool.exclude(category__in=taste.left_out(couple))
     pool = liked if liked.exists() else pool
     used = DailyDay.objects.filter(couple=couple, question__isnull=False)
@@ -300,6 +303,17 @@ def page_for(user, couple, now=None):
 # The kind streak (plan §6).
 
 WEEK = 7
+
+
+def glance(user, couple, now=None):
+    """Today's question for the space page: {question, state}, where state is
+    "yours" (still to answer), "waiting" or "both". None if there isn't one."""
+    day = open_today(couple, now=now)
+    if day is None or day.question is None or not _allowed(couple, day):
+        return None
+    answered = set(DailyAnswer.objects.filter(day=day).values_list("author_id", flat=True))
+    state = "both" if day.both_answered_at else "waiting" if user.pk in answered else "yours"
+    return {"question": day.question.text, "state": state, "partner_answered": bool(answered - {user.pk})}
 
 
 def rhythm(couple, now=None):

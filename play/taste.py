@@ -78,11 +78,11 @@ def save(user, couple, stage, choices):
     with transaction.atomic():
         # Lock order everywhere: memberships, then rooms.
         list(Membership.objects.active().select_for_update().filter(couple=couple).order_by("slot"))
-        before = left_out(couple)
+        before = not_asked(couple)
         Membership.objects.filter(pk=membership.pk).update(
             stage=stage if stage in STAGES and couple.kind != FRIENDS else "",
             topics_more=",".join(more), topics_less=",".join(less))
-        after = left_out(couple)
+        after = not_asked(couple)
         if before != after:
             _refit_rooms(couple, before={"without": before}, after={"without": after})
 
@@ -102,6 +102,17 @@ def stages(couple):
 def left_out(couple):
     """The categories either member doesn't want now."""
     return frozenset(category for _, _, less in _members(couple) for key in _keys(less) for category in TOPICS[key][1])
+
+
+STAGE = "stage:"
+
+
+def not_asked(couple):
+    """What Questions leaves out: the categories nobody wants now, and, once
+    both picked the same stage, the other stages' questions ("stage:<x>")."""
+    asked = stages(couple)
+    others = {f"{STAGE}{stage}" for stage in STAGES if stage not in asked} if len(asked) > 1 else set()
+    return left_out(couple) | others
 
 
 def wanted(couple):

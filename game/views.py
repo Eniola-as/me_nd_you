@@ -145,7 +145,8 @@ def old_space_page(page):
 @space_member_required
 @ensure_csrf_cookie  # The mode API needs the CSRF token for POSTs.
 def mode_select_page(request):
-    return render(request, "game/mode_select.html", modes.page_context(request.user, request.space))
+    return render(request, "game/mode_select.html", {**modes.page_context(request.user, request.space),
+                                                     "own_pace": modes.own_pace(request.user, request.space)})
 
 
 class SpaceActionThrottle(ClientRateThrottle):
@@ -179,7 +180,6 @@ def answers_page(request):
     return response
 
 
-OWN_PAGE = ("wavelength", "two_truths")
 
 
 @space_member_required
@@ -191,7 +191,7 @@ def play_page(request):
     mode = request.GET.get("mode")
     if mode not in modes.MODE_GAMES:
         return redirect(space_url(request.space, "modes/"))
-    current = modes.current_mode(request.user, request.space)
+    current = mode if mode in modes.OWN_PACE else modes.current_mode(request.user, request.space)
     if current is None:
         try:
             current = modes.start(request.user, request.space, mode)["mode"]
@@ -204,9 +204,9 @@ def play_page(request):
                  notifications.MODE_SWITCHED):
         notifications.mark_read(request.user, kind=kind, couple_id=request.space.pk, mode=mode)
     game = modes.MODE_GAMES[mode]
-    if game in OWN_PAGE:  # The newer games have a lighter page of their own.
+    if mode in modes.OWN_PACE:  # A lighter page of their own; the space's current mode stays as it is.
         return render(request, "game/own_pace.html", {
-            **modes.page_context(request.user, request.space), "game": game, "game_name": modes.LABELS[mode],
+            **modes.page_context(request.user, request.space), "game": game, "game_mode": mode, "game_name": modes.LABELS[mode],
             "rules": get_game(game).rules})
     # A Race / Team up game's "How to play", for each style (play.games.play_style).
     rules = getattr(get_game(game), "rules", None)

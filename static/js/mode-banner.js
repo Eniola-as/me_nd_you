@@ -7,8 +7,10 @@
   const LABELS = {
     questions: "Questions", truth: "Truth or Dare", challenge: "Challenge",
     spicy: "Spicy Only", mixed: "Mixed Mode", would: "Would You Rather", emoji: "Emoji Decoder",
-    who_knows: "Who Knows Who Best", wave: "Same Wavelength", truths: "Two Truths and a Lie",
+    who_knows: "Who Knows Who Best",
   };
+  // Open beside the current game, with no switch to accept (play.modes.OWN_PACE).
+  const OWN_PACE = ["wave", "truths", "ayo"];
   // The couple's comfort level (play.comfort): the lower of the two settings.
   const LEVEL_LABELS = { sweet: "Sweet", spicy: "Spicy" };
   const LOCKED_MESSAGE = "Spicy Only opens when neither of you has Keep it sweet on.";
@@ -157,6 +159,10 @@
       return state;
     },
     choose(mode) {
+      if (OWN_PACE.includes(mode)) {
+        window.location.href = playUrl(mode);
+        return;
+      }
       if (mode === "spicy" && state.level !== "spicy") {
         notice(LOCKED_MESSAGE);  // The server refuses it too.
       } else if (!state.mode || state.mode === mode) {

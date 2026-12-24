@@ -36,13 +36,21 @@
   <p class="tour-count" id="tour-count"></p>
   <h2 id="tour-title">Welcome to Me &amp; You</h2>
   <div class="tour-step">
-    <p>Your spaces are private: a couple space for you and your partner, and friends spaces for you and a
-      friend. To play together, send an invitation link from a space, or paste the one you were sent. You'll
-      always see who invited you before you join.</p>
+    <p>This space is only for the two of you.</p>
+    <p><strong>Every day:</strong> one question. You see each other's answer once you've both sent yours.</p>
+    <p><strong>Play together:</strong> pick a game and you're both in it, each on your own phone.</p>
+    <p><strong>Play when you like:</strong> some games wait for you, so you can take turns over days.</p>
+    <p><strong>Skip anything.</strong> Nothing here has to be answered.</p>
   </div>
   <div class="tour-step" hidden>
-    <p>In Questions and Spicy Only, each of you answers privately. Your answers are revealed together once
-      you've both answered. If the other person would lose an answer, Next asks first.</p>
+    <p>Your spaces are private: one couple space, and up to five friends spaces. To play together, send an
+      invitation link from a space, or paste the one you were sent. You'll always see who invited you before you
+      join. Joining another couple space closes your current one for both of you, so you'll be asked to confirm
+      first. Friends spaces always play at Sweet, with questions chosen for friends.</p>
+  </div>
+  <div class="tour-step" hidden>
+    <p>In Questions, each of you answers privately. Your answers are revealed together once you've both
+      answered. If the other person would lose an answer, Next asks first.</p>
   </div>
   <div class="tour-step" hidden>
     <p>Chat from the bubble in the corner. Your messages say Sent once they're saved, and Seen once the
@@ -51,11 +59,6 @@
   <div class="tour-step" hidden>
     <p>Notifications tell you when someone in your space messages you, answers or wants to switch games. They only say
       what happened, never what anyone wrote. You can turn them on for this device in Settings.</p>
-  </div>
-  <div class="tour-step" hidden>
-    <p>You can be in one couple space and up to five friends spaces. Joining another couple space closes
-      your current one for both of you, so you'll always be asked to confirm first. Friends spaces always play
-      at Sweet, with questions chosen for friends.</p>
   </div>
   <div class="tour-buttons">
     <button type="button" class="secondary" id="tour-skip">Skip</button>
@@ -68,14 +71,21 @@
     const dialog = document.getElementById("tour");
     const steps = [...dialog.querySelectorAll(".tour-step")];
     const next = document.getElementById("tour-next");
+    const skip = document.getElementById("tour-skip");
     const count = document.getElementById("tour-count");
     let step = 0;
 
     function show(n) {
       step = n;
       steps.forEach((el, i) => (el.hidden = i !== n));
-      count.textContent = `${n + 1} of ${steps.length}`;
-      next.textContent = n === steps.length - 1 ? "Got it" : "Next";
+      count.textContent = n ? `${n + 1} of ${steps.length}` : "";
+      // The first step says enough to start; the rest is there for whoever wants it.
+      const last = n === steps.length - 1;
+      next.textContent = last ? "Done" : n === 0 ? "Tell me more" : "Next";
+      next.className = n === 0 ? "secondary" : "";
+      skip.textContent = n === 0 ? "Got it" : "Close";
+      skip.className = n === 0 ? "" : "secondary";
+      skip.hidden = last;
     }
 
     function finish() {
@@ -90,11 +100,11 @@
     function start() {
       show(0);
       dialog.showModal();
-      next.focus();
+      skip.focus();
     }
 
     next.addEventListener("click", () => (step < steps.length - 1 ? show(step + 1) : finish()));
-    document.getElementById("tour-skip").addEventListener("click", finish);
+    skip.addEventListener("click", finish);
     dialog.addEventListener("cancel", finish); // Esc counts as skipping.
     const replay = document.getElementById("tour-replay");
     if (replay) replay.addEventListener("click", start);
@@ -105,8 +115,8 @@
     } catch (e) {
       seen = false;
     }
-    // Not over an invitation waiting for an answer: that comes first.
-    const waiting = {% if invite and not invite.error %}true{% else %}false{% endif %};
+    // Once both are here, and never over an invitation waiting for an answer.
+    const waiting = {% if not partner or invite and not invite.error %}true{% else %}false{% endif %};
     if (!seen && !waiting) window.addEventListener("load", start);
   })();
 </script>
