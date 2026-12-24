@@ -121,7 +121,7 @@ class LegalPagesTests(TestCase):
         for approved in [
             # The best round's wording moved into the scoreboard (owner-approved, 2026-12-03).
             "In Emoji Decoder: the guesses you type, whether you asked for the hint, how you chose to play (Race "
-            "or Team up) and the scores.",
+            "or Team up), the hearts you put on a puzzle in round 3 and the scores.",
             # The scoreboard sentences (2026-12-03) now come between these two.
             "In Emoji Decoder they never see your typed guesses or your hint when you Race, only that you guessed "
             "or used a hint; when you Team up, they see both, because you're playing together.",
@@ -130,8 +130,8 @@ class LegalPagesTests(TestCase):
             # These three now also cover Who Knows Who Best and the home-screen card (2026-12-13,
             # WhoKnowsNoticeTests has them in full).
             "Answers in games before they're saved (including typed answers to truths, Emoji Decoder guesses,",
-            "Emoji Decoder's when the puzzle moves on,",
-            "They're never written to the game's history.",
+            "Emoji Decoder's until the puzzle moves on,",
+            "None of these are ever written to the game's history.",
             "On your device only: whether vibration and game sounds are on, whether you've seen \"How to play\",",
         ]:
             with self.subTest(approved[:40]):
@@ -351,10 +351,10 @@ class ExplicitScoreboardNoticeTests(TestCase):
             "them on, so they can only tell once you both have.",
             # The scoreboard sentences now cover both games (2026-12-13, WhoKnowsNoticeTests).
             "In Emoji Decoder: the guesses you type, whether you asked for the hint, how you chose to play (Race "
-            "or Team up) and the scores.",
+            "or Team up), the hearts you put on a puzzle in round 3 and the scores.",
             "Nothing on a scoreboard is ever compared with other spaces, and we never send notifications about it.",
             "when you Team up, they see both, because you're playing together.",
-            "You both see the same scoreboard for your space. Your explicit questions choice is never shown to "
+            "You both see the same scoreboards for your space. Your explicit questions choice is never shown to "
             "them, though they can tell once you've both turned it on.",
             "the admin pages show account emails, names and dates. They don't show custom questions, chat, "
             "answers or your explicit questions choice.",
