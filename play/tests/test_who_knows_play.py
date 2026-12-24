@@ -32,6 +32,7 @@ MODE = "who_knows"
 def make_bank(per=6):
     """`per` friends_ok questions of each round and difficulty, plus one
     couple_only, one friends_only and one inactive question per round."""
+    WhoKnowsQuestion.objects.all().delete()  # Not the 240 loaded by game 0024.
     number = 0
     for round_, letter in (("about", "A"), ("predict", "P"), ("rank", "R")):
         options = ["One", "Two", "Three", "Four"] if round_ == "rank" else ["One", "Two", "Three"]
