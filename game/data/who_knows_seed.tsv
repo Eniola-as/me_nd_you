@@ -1,0 +1,241 @@
+ref	round	audience	difficulty	category	text	options	note
+WK-A-001	about	friends_ok	easy	Habits	Morning person or night person?	Morning person | Night person | Depends on the day	
+WK-A-002	about	friends_ok	easy	Entertainment	Movies or series?	Movies | Series | Both equally	
+WK-A-003	about	friends_ok	easy	Weekends	Ideal Saturday: out or in?	Out with people | Indoors resting | A bit of both	
+WK-A-004	about	friends_ok	easy	Food	Sweet tooth or savoury tooth?	Sweet | Savoury | No real preference	
+WK-A-005	about	friends_ok	easy	Travel	Holiday of choice?	Beach | Big city | Countryside | Staying home	
+WK-A-006	about	friends_ok	easy	Food	Party jollof or home jollof?	Party jollof | Home jollof | Can't choose	
+WK-A-007	about	friends_ok	medium	Food	Go-to order at a buka?	Amala and ewedu | Pounded yam and egusi | Jollof and chicken | Something else	
+WK-A-008	about	friends_ok	medium	Habits	First thing done after waking up?	Check phone | Brush teeth | Lie in bed a bit longer | Make a drink	
+WK-A-009	about	friends_ok	medium	Entertainment	Music on a long drive?	Afrobeats | Amapiano | R&B and soul | Hip-hop or rap	
+WK-A-010	about	friends_ok	medium	Food	Late-night craving?	Indomie | Suya | Ice cream | Shawarma	
+WK-A-011	about	friends_ok	medium	Money	An unexpected ₦50,000 most likely goes on…?	Savings | Food and treats | Clothes or shoes | Family	
+WK-A-012	about	friends_ok	medium	Habits	Chat style?	Long paragraphs | Short replies | Voice notes | Mostly emojis and stickers	
+WK-A-013	about	friends_ok	medium	Weekends	Perfect Sunday afternoon?	Long nap | Hanging out | Cooking a big meal | Catching up on shows	
+WK-A-014	about	friends_ok	medium	Travel	Dream trip, first stop?	Dubai | Cape Town | London | Paris	
+WK-A-015	about	friends_ok	medium	Entertainment	Most-used app?	WhatsApp | TikTok | Instagram | X	
+WK-A-016	about	friends_ok	medium	Growing up	Favourite subject in secondary school?	Maths | English | Sciences | Arts or literature	
+WK-A-017	about	friends_ok	medium	Work and study	Works best with…?	Music on | Total silence | TV in the background | People around	
+WK-A-018	about	friends_ok	medium	What if	Superpower of choice?	Flying | Invisibility | Reading minds | Teleporting	
+WK-A-019	about	friends_ok	medium	Home	Room where most of the day is spent?	Bedroom | Living room | Kitchen	
+WK-A-020	about	friends_ok	medium	Food	Drink of choice at an owambe?	Chapman | Malt | Soft drink | Water	
+WK-A-021	about	friends_ok	medium	Habits	Usually arrives…?	Early | Right on time | A little late | Very late	
+WK-A-022	about	friends_ok	medium	Food	Best way to eat plantain?	Fried dodo | Boiled | Roasted boli | Plantain chips	
+WK-A-023	about	friends_ok	hard	Entertainment	Favourite Nollywood genre?	Comedy | Drama | Thriller | Epic or historical	
+WK-A-024	about	friends_ok	hard	Growing up	Childhood dream job?	Doctor | Lawyer | Pilot | Something creative	
+WK-A-025	about	friends_ok	hard	Habits	Phone battery usually sitting at…?	Above 80% | 50 to 80% | 20 to 50% | Below 20%	
+WK-A-026	about	friends_ok	hard	What if	Would rather give up for a month?	Social media | Rice | Music | Sweet things	
+WK-A-027	about	friends_ok	hard	Money	Biggest spending weakness?	Food | Clothes and shoes | Gadgets | Outings	
+WK-A-028	about	friends_ok	hard	Habits	Favourite season of the year?	Rainy season | Dry season | Harmattan | Detty December	
+WK-A-029	about	couple_only	easy	Us	Usually the first to say sorry?	Yes, usually | Sometimes | Rarely	
+WK-A-030	about	couple_only	easy	Us	Favourite place for a date?	Restaurant | Cinema | Beach | Home	
+WK-A-031	about	couple_only	easy	Us	More of a texter or a caller?	Texter | Caller | Voice notes | Video calls	
+WK-A-032	about	couple_only	easy	Us	Favourite pet name to be called?	Babe | Love | First name | A special nickname	
+WK-A-033	about	couple_only	easy	Home	Side of the bed?	Left | Right | Middle | No preference	
+WK-A-034	about	couple_only	easy	Us	Sleeping style as a couple?	Cuddles all night | Cuddle, then space | Own space	
+WK-A-035	about	couple_only	medium	Us	Favourite lazy-day thing to do together?	Watch a series | Talk for hours | Sleep in | Cook something	
+WK-A-036	about	couple_only	medium	Us	Feels most loved through…?	Kind words | Quality time | Hugs and touch | Gifts and favours	
+WK-A-037	about	couple_only	medium	Us	Most likely gift to buy a partner?	Something thoughtful | Something useful | Flowers or food | A transfer	
+WK-A-038	about	couple_only	medium	Us	Way of helping a stressed partner?	Giving space | Bringing food | Talking it through | Handling a task	
+WK-A-039	about	couple_only	medium	Us	Most remembered part of the first date?	The place | The food | The conversation | The nerves	
+WK-A-040	about	couple_only	medium	Us	Ideal anniversary?	A trip | Fancy dinner | Quiet day at home | A surprise party	
+WK-A-041	about	couple_only	medium	Home	Chore happily done?	Cooking | Laundry | Cleaning | Shopping	
+WK-A-042	about	couple_only	medium	Home	Chore always dodged?	Dishes | Laundry | Sweeping | Taking out the trash	
+WK-A-043	about	couple_only	medium	Us	During a disagreement, usually…?	Talks it out right away | Needs time to cool off | Goes quiet | Makes a joke	
+WK-A-044	about	couple_only	medium	Us	Favourite kind of couple photo?	Selfies | Mirror pics | Photos taken by others | Videos	
+WK-A-045	about	couple_only	medium	Food	Favourite meal to share as a couple?	Pepper soup | Jollof | Small chops | Pizza	
+WK-A-046	about	couple_only	medium	Us	Reaction to a surprise visit?	Loves it | Prefers a heads-up | Panics about the mess	
+WK-A-047	about	couple_only	medium	Us	Most likely to tear up during…?	A sad movie | A wedding | A sweet message | Almost never	
+WK-A-048	about	couple_only	medium	Us	Favourite time for a long call?	Morning | Lunchtime | Evening | Late at night	
+WK-A-049	about	couple_only	medium	Travel	Dream couple getaway?	Beach resort | Safari | European city | Lagos staycation	
+WK-A-050	about	couple_only	medium	Us	Small thing that melts the heart?	Forehead kisses | Good morning texts | Being fed | Being listened to	
+WK-A-051	about	couple_only	hard	Us	First thing noticed about the partner?	Smile | Eyes | Style | Voice	
+WK-A-052	about	couple_only	hard	Us	Favourite kind of compliment?	About looks | About style | About brains | About kindness	
+WK-A-053	about	couple_only	hard	Home	Ideal home in five years?	City apartment | House with a garden | Abroad | Close to family	
+WK-A-054	about	couple_only	hard	Us	Dream wedding style?	Big owambe | Small and intimate | Destination wedding | Registry and dinner	
+WK-A-055	about	couple_only	hard	Us	Most treasured kind of memory together?	Our first date | A trip | A big laugh | A hard time we got through	
+WK-A-056	about	couple_only	hard	Us	Love note style?	Long and deep | Short and sweet | Funny | A song or voice note	
+WK-A-057	about	friends_only	easy	Friendship	Role in the group chat?	Always replying | Sends the memes | Silent reader | Starts the gist	
+WK-A-058	about	friends_only	easy	Friendship	Hangout spot of choice?	Someone's house | A restaurant | A lounge | Outdoors	
+WK-A-059	about	friends_only	easy	Friendship	Role on a group trip?	Planner | Photographer | Snack supplier | Just vibes	
+WK-A-060	about	friends_only	easy	Friendship	Snack for movie night?	Popcorn | Chin chin | Sweets | Suya	
+WK-A-061	about	friends_only	easy	Weekends	Friday night plan of choice?	Party | Chill with friends | Stay home | Early sleep	
+WK-A-062	about	friends_only	easy	Friendship	Best way to celebrate a birthday?	Big party | Small dinner | A trip | Quiet day	
+WK-A-063	about	friends_only	medium	Friendship	Advice style when a friend has a problem?	Straight talk | Gentle listening | Jokes to lighten it | An action plan	
+WK-A-064	about	friends_only	medium	Friendship	Most likely to suggest at a link-up?	Eating somewhere new | Karaoke | Games night | Just gisting	
+WK-A-065	about	friends_only	medium	Friendship	Favourite type of gist?	Celebrity gist | Relationship gist | Work or school gist | Funny stories	
+WK-A-066	about	friends_only	medium	Weekends	Favourite way to spend a long holiday?	Travelling | Visiting family | Resting at home | Working on a hustle	
+WK-A-067	about	friends_only	medium	Friendship	Reply speed to a friend's message?	Instantly | Within the hour | Same day | Days later	
+WK-A-068	about	friends_only	medium	Friendship	Sharing food?	Always | Only if asked | Only with close friends | Never	
+WK-A-069	about	friends_only	medium	Friendship	Owambe energy?	First on the dance floor | Dances after a while | Eats and watches | Leaves early	
+WK-A-070	about	friends_only	medium	Friendship	Favourite thing about this friendship?	The laughs | The support | The adventures | The deep talks	
+WK-A-071	about	friends_only	medium	Friendship	Go-to way to hype a friend?	Voice note | Long text | Memes | A call	
+WK-A-072	about	friends_only	medium	Friendship	Known in the friend group for…?	Remembering birthdays | Planning everything | Bringing snacks | Taking the photos	
+WK-A-073	about	friends_only	medium	Work and study	Study or work style?	Last minute | Steady and early | In a group | Alone at night	
+WK-A-074	about	friends_only	medium	Friendship	Comfort plan after a bad day?	Calling a friend | Food | Sleep | Music	
+WK-A-075	about	friends_only	medium	Entertainment	Concert vibe of choice?	Front row dancing | Chilling at the back | VIP section | Watching the livestream	
+WK-A-076	about	friends_only	medium	Friendship	Ideal group holiday?	Beach house | City break | Road trip | Camping	
+WK-A-077	about	friends_only	medium	Growing up	Childhood TV favourite?	Cartoons | Nollywood | Telenovelas | Music videos	
+WK-A-078	about	friends_only	medium	Friendship	Pick for splitting a bill?	Split equally | Pay for own order | Take turns paying | Whoever suggested pays	
+WK-A-079	about	friends_only	hard	Friendship	Hidden talent?	Singing | Dancing | Cooking | Drawing	
+WK-A-080	about	friends_only	hard	Friendship	Most-used emoji with friends?	😂 | 💀 | 😭 | 🙌	
+WK-A-081	about	friends_only	hard	Growing up	Most-played childhood game?	Suwe | Ten-ten | Football | Hide and seek	
+WK-A-082	about	friends_only	hard	Friendship	Biggest friend pet peeve?	Lateness | Not replying | Cancelling plans | Borrowing and not returning	
+WK-A-083	about	friends_only	hard	Friendship	Favourite kind of memory with friends?	A trip | A party | A wild night out | A deep talk	
+WK-A-084	about	friends_only	hard	What if	Role in a zombie movie with the squad?	The leader | The fighter | The hider | First to go	
+WK-P-001	predict	friends_ok	easy	Food	Rice or swallow?	Rice | Swallow | Both | Neither	
+WK-P-002	predict	friends_ok	easy	Weekends	Rain on a Saturday. What do you do?	Sleep | Watch movies | Go out anyway | Cook	
+WK-P-003	predict	friends_ok	easy	Entertainment	Which would you watch tonight?	Comedy | Thriller | Romance | Documentary	
+WK-P-004	predict	friends_ok	easy	Travel	Window or aisle seat?	Window | Aisle | Don't mind	
+WK-P-005	predict	friends_ok	easy	Food	Your breakfast pick?	Bread and egg | Akara and pap | Cereal | Skip breakfast	
+WK-P-006	predict	friends_ok	easy	Habits	How many alarms do you set?	One | Several | None | I snooze forever	
+WK-P-007	predict	friends_ok	easy	Home	Fan or AC?	Fan | AC | Open window | Neither	
+WK-P-008	predict	friends_ok	easy	Entertainment	Read the book or watch the movie?	Book | Movie | Both | Neither	
+WK-P-009	predict	friends_ok	medium	What if	You can live anywhere for a year, all paid. Where?	A big city abroad | A beach town | Home in Nigeria | The countryside	
+WK-P-010	predict	friends_ok	medium	Money	You find ₦5,000 on the floor. What happens?	Keep it | Look for the owner | Give it away | Buy food at once	
+WK-P-011	predict	friends_ok	medium	Food	Your last meal on earth?	Jollof and chicken | Pounded yam and egusi | Pizza | Suya	
+WK-P-012	predict	friends_ok	medium	What if	Which would you rather be?	Very rich | Very famous | Very talented | Very wise	
+WK-P-013	predict	friends_ok	medium	Work and study	Your dream way to make money?	Own business | Big company job | Creative work | Investments	
+WK-P-014	predict	friends_ok	medium	Habits	How do you handle a long queue?	Wait patiently | Complain | Leave | Find a shortcut	
+WK-P-015	predict	friends_ok	medium	Entertainment	Which talent show would you enter?	Singing | Dancing | Comedy | Cooking	
+WK-P-016	predict	friends_ok	medium	Travel	Your road trip snack?	Chin chin | Plantain chips | Biscuits | Gala	
+WK-P-017	predict	friends_ok	medium	What if	A time machine works once. Where do you go?	The past | The future | Stay right here	
+WK-P-018	predict	friends_ok	medium	Home	Your dream car?	SUV | Sports car | Electric car | No car, a driver	
+WK-P-019	predict	friends_ok	hard	What if	₦10 million lands in your account. First move?	Save it all | Travel | Start a business | Treat family and friends	
+WK-P-020	predict	friends_ok	hard	What if	You get one extra hour every day. How do you use it?	Sleep | Exercise | Learn something | Phone time	
+WK-P-021	predict	friends_ok	hard	Food	Which would you give up forever?	Pepper | Sugar | Bread | Fizzy drinks	
+WK-P-022	predict	friends_ok	hard	Habits	Where does most of your screen time go?	Chatting | Videos | Music | Games	
+WK-P-023	predict	friends_ok	hard	What if	You're famous for a day. As what?	Musician | Footballer | Actor | Influencer	
+WK-P-024	predict	friends_ok	hard	Growing up	Which age would you go back to?	10 | 16 | 21 | I'd stay this age	
+WK-P-025	predict	friends_ok	hard	Money	₦100k must be spent today. On what?	Clothes | A gadget | Food and drinks | An outing	
+WK-P-026	predict	friends_ok	hard	Weekends	Your perfect night out ends at…?	10 pm | Midnight | 2 am | Sunrise	
+WK-P-027	predict	couple_only	easy	Us	Breakfast in bed or dinner out?	Breakfast in bed | Dinner out	
+WK-P-028	predict	couple_only	easy	Us	Matching outfits for us?	Love it | Only for events | Never	
+WK-P-029	predict	couple_only	easy	Us	Best time of day for our dates?	Morning | Afternoon | Evening | Late night	
+WK-P-030	predict	couple_only	easy	Us	When we meet, hug or kiss?	Hug | Kiss | Both | Depends	
+WK-P-031	predict	couple_only	easy	Us	Our movie night pick?	Romance | Action | Comedy | Horror	
+WK-P-032	predict	couple_only	easy	Us	Holding hands in public?	Always | Sometimes | Rarely	
+WK-P-033	predict	couple_only	easy	Us	Handwritten notes or texts from me?	Handwritten notes | Texts | Voice notes	
+WK-P-034	predict	couple_only	easy	Home	Dinner tonight: what's the plan?	Cook together | Order in | Eat out	
+WK-P-035	predict	couple_only	medium	Us	The best gift for you right now?	Something to wear | A gadget | An experience together | A handwritten letter	
+WK-P-036	predict	couple_only	medium	Us	Your perfect surprise from me?	Surprise trip | Surprise dinner | Surprise gift | Surprise visit	
+WK-P-037	predict	couple_only	medium	Us	Our next free day together: what do you pick?	Beach | Spa | Stay in bed | Visit family	
+WK-P-038	predict	couple_only	medium	Us	What would you love us to learn together?	A language | Dancing | Cooking | An instrument	
+WK-P-039	predict	couple_only	medium	Us	Our next big adventure should be…?	A trip abroad | Learning something together | A big project | Throwing a party	
+WK-P-040	predict	couple_only	medium	Us	Our relationship as a movie genre?	Romcom | Action | Drama | Comedy	
+WK-P-041	predict	couple_only	medium	Us	Our next restaurant: which food?	Nigerian | Chinese | Italian | Lebanese	
+WK-P-042	predict	couple_only	medium	Us	How often should we have date night?	Every week | Twice a month | Once a month | Whenever	
+WK-P-043	predict	couple_only	medium	Home	Must-have in our shared home?	Big kitchen | Big bed | Garden | Home cinema	
+WK-P-044	predict	couple_only	medium	Us	Ideal number of texts between us in a day?	A few | Many | Non-stop | Calls instead	
+WK-P-045	predict	couple_only	hard	Us	For us: more money or more time together?	More money | More time together	
+WK-P-046	predict	couple_only	hard	Us	Pick our couple superpower.	Reading each other's minds | Never arguing | Endless energy | Teleporting to each other	
+WK-P-047	predict	couple_only	hard	Us	What do we do best together?	Laugh | Talk | Plan | Eat	
+WK-P-048	predict	couple_only	hard	Us	Where would you want us to grow old?	Lagos | Another Nigerian city | Abroad | A quiet hometown	
+WK-P-049	predict	couple_only	hard	Us	Best season for our big celebration?	Detty December | Easter break | Valentine's | Mid-year	
+WK-P-050	predict	couple_only	hard	Us	Hardest thing for you to share with me?	Toothbrush | Food | Phone | Clothes	
+WK-P-051	predict	couple_only	hard	Us	If we had a couple TikTok, it'd be about…?	Comedy skits | Food | Travel | Dance	
+WK-P-052	predict	couple_only	hard	Us	Choose a pet for us.	Dog | Cat | Fish | No pet	
+WK-P-053	predict	friends_only	easy	Friendship	Link-up today: where?	Eatery | Beach | Someone's house | Cinema	
+WK-P-054	predict	friends_only	easy	Friendship	Group trip: how do we travel?	Road trip | Flight | Train | Bus	
+WK-P-055	predict	friends_only	easy	Friendship	Beach party or pool party?	Beach | Pool | Neither	
+WK-P-056	predict	friends_only	easy	Friendship	Party dress code for us?	All white | All black | Ankara | Anything goes	
+WK-P-057	predict	friends_only	easy	Friendship	Photos with friends: posed or candid?	Posed | Candid | Both	
+WK-P-058	predict	friends_only	easy	Friendship	Sleepover or day hangout?	Sleepover | Day hangout	
+WK-P-059	predict	friends_only	easy	Friendship	Pranking friends: yes or no?	Yes, always | Only small ones | Never	
+WK-P-060	predict	friends_only	easy	Friendship	Your style of group chat name?	Funny | Serious | Emojis only | An inside joke	
+WK-P-061	predict	friends_only	medium	Friendship	A friend calls at 2 am. You…?	Pick up at once | Call back in the morning | Text back | Sleep through it	
+WK-P-062	predict	friends_only	medium	Friendship	Your birthday gift budget for a close friend?	Under ₦10k | ₦10k to ₦30k | Over ₦30k | A treat, not a gift	
+WK-P-063	predict	friends_only	medium	Friendship	Best way to settle a fight between friends?	Talk it out | Let it pass | Joke about it | Ask another friend	
+WK-P-064	predict	friends_only	medium	Friendship	Ideal friend reunion?	Dinner | A trip | House party | Games day	
+WK-P-065	predict	friends_only	medium	Friendship	How long before someone's a best friend?	A month | A year | Five years | It depends	
+WK-P-066	predict	friends_only	medium	Friendship	Which day out would you plan for us?	Beach day | Spa day | Escape room | Concert	
+WK-P-067	predict	friends_only	medium	Friendship	Our joint business idea?	Food spot | Clothing brand | Content channel | Events company	
+WK-P-068	predict	friends_only	medium	Friendship	Movie marathon pick?	Marvel | Nollywood classics | Harry Potter | Fast and Furious	
+WK-P-069	predict	friends_only	medium	Friendship	Matching tattoo or matching outfits?	Tattoo | Outfits | Neither	
+WK-P-070	predict	friends_only	medium	Entertainment	Your karaoke song?	Afrobeats hit | Old school R&B | Rap | Love ballad	
+WK-P-071	predict	friends_only	hard	Friendship	We swap lives for a day. First thing you do?	Raid the fridge | Check the phone | Go to their work | Wear their clothes	
+WK-P-072	predict	friends_only	hard	Friendship	Our friendship's theme song genre?	Afrobeats | Amapiano | R&B | Highlife	
+WK-P-073	predict	friends_only	hard	Friendship	Best day for a link-up?	Friday | Saturday | Sunday | A weekday	
+WK-P-074	predict	friends_only	hard	Friendship	Ideal group size for a hangout?	Just two | 3 to 5 | 6 to 10 | The more the better	
+WK-P-075	predict	friends_only	hard	Friendship	A friend asks to borrow your favourite outfit. You…?	Yes, take it | Yes, but be careful | Only for a day | No way	
+WK-P-076	predict	friends_only	hard	Friendship	Best way to stay close when far apart?	Video calls | Voice notes | Memes | Visits	
+WK-P-077	predict	friends_only	hard	Friendship	Which throwback would you relive with me?	A trip | A party | School days | A random night	
+WK-P-078	predict	friends_only	hard	Friendship	Lost in a new city together. You…?	Ask for directions | Use maps | Wander and explore | Call a ride	
+WK-R-001	rank	friends_ok	easy	Food	Rank these Nigerian dishes, favourite first.	Jollof rice | Pounded yam and egusi | Suya | Moi moi	
+WK-R-002	rank	friends_ok	easy	Entertainment	Rank these places to enjoy music, best first.	In the car | At a concert | With headphones | At a party	
+WK-R-003	rank	friends_ok	easy	Weekends	Rank these Saturday plans, best first.	Owambe | Movie night | Sleep | Football	
+WK-R-004	rank	friends_ok	easy	Food	Rank these drinks, favourite first.	Zobo | Chapman | Malt | Coke	
+WK-R-005	rank	friends_ok	easy	Travel	Rank these ways to travel, favourite first.	Plane | Car | Train | Boat	
+WK-R-006	rank	friends_ok	easy	Habits	Rank these places to shop, favourite first.	Market | Mall | Online | Supermarket	
+WK-R-007	rank	friends_ok	easy	Food	Rank these snacks, favourite first.	Puff-puff | Chin chin | Plantain chips | Meat pie	
+WK-R-008	rank	friends_ok	easy	Entertainment	Rank these movie genres, favourite first.	Comedy | Action | Horror | Romance	
+WK-R-009	rank	friends_ok	medium	Home	Rank these chores, least hated first.	Dishes | Laundry | Sweeping | Ironing	
+WK-R-010	rank	friends_ok	medium	Travel	Rank these cities to visit, top first.	Accra | Nairobi | Dubai | London	
+WK-R-011	rank	friends_ok	medium	Money	Rank how you'd spend a bonus, first choice first.	Save it | Travel | Shopping | Family	
+WK-R-012	rank	friends_ok	medium	What if	Rank these dream jobs, top first.	Footballer | Musician | Chef | Pilot	
+WK-R-013	rank	friends_ok	medium	Habits	Rank these ways to relax, best first.	Music | Sleep | A walk | Talking to someone	
+WK-R-014	rank	friends_ok	medium	Food	Rank these soups, favourite first.	Egusi | Ogbono | Efo riro | Banga	
+WK-R-015	rank	friends_ok	medium	Entertainment	Rank these to watch live, top first.	Football match | Concert | Comedy show | Stage play	
+WK-R-016	rank	friends_ok	medium	Weekends	Rank these Sunday activities, best first.	Brunch | Nap | Visiting family | Sports	
+WK-R-017	rank	friends_ok	medium	Growing up	Rank these childhood snacks, favourite first.	Gala | Choco Milo | Bobo ice cream | Fanta	
+WK-R-018	rank	friends_ok	medium	Work and study	Rank these work perks, best first.	Remote work | Big salary | Free lunch | Long holidays	
+WK-R-019	rank	friends_ok	hard	Food	Rank these rice dishes, favourite first.	Jollof | Fried rice | Coconut rice | Ofada	
+WK-R-020	rank	friends_ok	hard	Entertainment	Rank these Afrobeats stars, favourite first.	Wizkid | Burna Boy | Davido | Tems	
+WK-R-021	rank	friends_ok	hard	Habits	Rank these by how often you do them.	Sleeping late | Skipping breakfast | Ordering food | Online shopping	
+WK-R-022	rank	friends_ok	hard	Food	Rank these proteins, favourite first.	Chicken | Beef | Fish | Turkey	
+WK-R-023	rank	friends_ok	hard	Travel	Rank these holiday activities, best first.	Beach | Shopping | Sightseeing | Eating out	
+WK-R-024	rank	friends_ok	hard	Money	Rank these splurges, most tempting first.	Food | Fashion | Gadgets | Experiences	
+WK-R-025	rank	friends_ok	hard	Home	Rank these home must-haves, most important first.	Fast Wi-Fi | Constant power | Good water | AC	
+WK-R-026	rank	friends_ok	hard	What if	Rank these eras to live in, best first.	The 1970s | The 1990s | Today | The year 2050	
+WK-R-027	rank	couple_only	easy	Us	Rank these date nights, best first.	Dinner out | Movie at home | Owambe together | Long walk and talk	
+WK-R-028	rank	couple_only	easy	Us	Rank these ways to start the day together.	Good morning text | Breakfast together | Morning call | Morning walk	
+WK-R-029	rank	couple_only	easy	Us	Rank these couple activities, favourite first.	Cooking together | Gym together | Gaming together | Travelling together	
+WK-R-030	rank	couple_only	easy	Us	Rank these romantic gestures, sweetest first.	Flowers | Love letter | Surprise visit | A cooked meal	
+WK-R-031	rank	couple_only	easy	Us	Rank these date foods, favourite first.	Pizza | Suya | Chinese | Shawarma	
+WK-R-032	rank	couple_only	easy	Us	Rank these anniversary gifts, best first.	Jewellery | Watch | Perfume | Photo book	
+WK-R-033	rank	couple_only	easy	Us	Rank these texts to wake up to, best first.	I miss you | Good morning, love | A funny meme | A voice note	
+WK-R-034	rank	couple_only	easy	Us	Rank these weekend plans for us, best first.	Beach | Cinema | Stay home | Visit friends	
+WK-R-035	rank	couple_only	medium	Us	Rank what matters most in a relationship.	Trust | Fun | Communication | Loyalty	
+WK-R-036	rank	couple_only	medium	Us	Rank these future plans, first priority first.	Travel the world | Buy a home | Build a business | Big wedding	
+WK-R-037	rank	couple_only	medium	Us	Rank these couple goals, top first.	Matching outfits | Joint savings | Weekly date night | A yearly couple trip	
+WK-R-038	rank	couple_only	medium	Us	Rank these ways to make up, best first.	Talk it out | Hug it out | Food | Give it time	
+WK-R-039	rank	couple_only	medium	Us	Rank these rainy-day plans for us.	Cuddle | Cook | Watch movies | Play games	
+WK-R-040	rank	couple_only	medium	Us	Rank these qualities in a partner, top first.	Kindness | Humour | Ambition | Looks	
+WK-R-041	rank	couple_only	medium	Home	Rank these home styles for us, favourite first.	Modern | Cozy | Minimal | Colourful	
+WK-R-042	rank	couple_only	medium	Us	Rank these milestones, most exciting first.	Meeting the family | First trip | Moving in | First anniversary	
+WK-R-043	rank	couple_only	medium	Us	Rank these date drinks, favourite first.	Cocktails | Wine | Smoothies | Mocktails	
+WK-R-044	rank	couple_only	medium	Travel	Rank these couple holiday spots, top first.	Zanzibar | Maldives | Cape Town | Obudu	
+WK-R-045	rank	couple_only	hard	Us	Rank these love-song eras, best first.	The 80s | The 90s | The 2000s | Today	
+WK-R-046	rank	couple_only	hard	Us	Rank what we'd do first if we won big.	Holiday | House | Car | Business	
+WK-R-047	rank	couple_only	hard	Us	Rank these date ideas, most fun first.	Paint and sip | Karaoke | Cooking class | Picnic	
+WK-R-048	rank	couple_only	hard	Us	Rank these signs of love, strongest first.	Remembering little things | Making time | Being honest | Being protective	
+WK-R-049	rank	couple_only	hard	Home	Rank these rooms, most important first.	Kitchen | Bedroom | Living room | Bathroom	
+WK-R-050	rank	couple_only	hard	Us	Rank these Valentine's plans, best first.	Dinner date | Staying in | Getaway | A party	
+WK-R-051	rank	couple_only	hard	Us	Rank these shared hobbies, favourite first.	Reading | Dancing | Cooking | Sports	
+WK-R-052	rank	couple_only	hard	Us	Rank these things never to forget, top first.	Birthdays | Our anniversary | Favourite food | Big days at work	
+WK-R-053	rank	friends_only	easy	Friendship	Rank these link-up spots, favourite first.	Lounge | Beach | Restaurant | House party	
+WK-R-054	rank	friends_only	easy	Friendship	Rank these group games, favourite first.	Ludo | Whot | Charades | Truth or dare	
+WK-R-055	rank	friends_only	easy	Friendship	Rank these party foods, favourite first.	Small chops | Jollof | Asun | Puff-puff	
+WK-R-056	rank	friends_only	easy	Friendship	Rank these group roles you'd take, top first.	Planner | Driver | DJ | Cook	
+WK-R-057	rank	friends_only	easy	Friendship	Rank these road trip must-haves, top first.	Music | Snacks | Good company | A charger	
+WK-R-058	rank	friends_only	easy	Friendship	Rank these free-day plans with me, best first.	Shopping | Eating out | Gisting at home | Sports	
+WK-R-059	rank	friends_only	easy	Friendship	Rank these hangout times, best first.	Morning | Afternoon | Evening | Late night	
+WK-R-060	rank	friends_only	easy	Friendship	Rank these fun outings, best first.	Bowling | Go-karting | Paintball | Arcade	
+WK-R-061	rank	friends_only	medium	Friendship	Rank what makes a good friend, top first.	Loyalty | Fun | Honesty | Always being there	
+WK-R-062	rank	friends_only	medium	Friendship	Rank these group trip spots, top first.	Calabar | Abuja | Accra | A Lagos beach	
+WK-R-063	rank	friends_only	medium	Friendship	Rank these ways to cheer a friend up, best first.	Food | Jokes | Listening | Making a plan	
+WK-R-064	rank	friends_only	medium	Friendship	Rank these by how often friends argue about them.	Lateness | Money | Football | Music	
+WK-R-065	rank	friends_only	medium	Friendship	Rank these photo spots, favourite first.	Beach | Restaurant | An event | Mirror	
+WK-R-066	rank	friends_only	medium	Entertainment	Rank these shows to binge together, top first.	Crime drama | Reality TV | Anime | Sitcoms	
+WK-R-067	rank	friends_only	medium	Friendship	Rank these gifts from a friend, best first.	Clothes | Food | A gadget | A handwritten note	
+WK-R-068	rank	friends_only	medium	Friendship	Rank these events to attend together, top first.	Wedding | Concert | Football match | Festival	
+WK-R-069	rank	friends_only	medium	Friendship	Rank these ways to spend ₦20k together, best first.	Food | Movies | Games | Drinks	
+WK-R-070	rank	friends_only	medium	Friendship	Rank these friendship moments, most special first.	First meeting | Funniest day | Toughest day | Best trip	
+WK-R-071	rank	friends_only	hard	Friendship	Rank these talents you wish you had, top first.	Singing | Dancing | Cooking | Comedy	
+WK-R-072	rank	friends_only	hard	Friendship	Rank these street foods, favourite first.	Suya | Boli and fish | Roasted corn | Akara	
+WK-R-073	rank	friends_only	hard	Friendship	Rank these nightlife spots, favourite first.	Club | Lounge | Rooftop bar | Karaoke bar	
+WK-R-074	rank	friends_only	hard	Friendship	Rank what you'd do for a friend, easiest first.	Lend money | Help move house | A ride at 2 am | Keep a secret	
+WK-R-075	rank	friends_only	hard	Friendship	Rank these sports to watch, favourite first.	Football | Basketball | Boxing | Athletics	
+WK-R-076	rank	friends_only	hard	Friendship	Rank these weekend wake-up times, best first.	Before 8 | 8 to 10 | 10 to noon | After noon	
+WK-R-077	rank	friends_only	hard	Friendship	Rank what you use social media for, most first.	Gist | Memes | News | Shopping	
+WK-R-078	rank	friends_only	hard	Friendship	Rank these ways to keep memories, best first.	Photos | Videos | Voice notes | A journal	

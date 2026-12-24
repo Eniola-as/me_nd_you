@@ -188,6 +188,9 @@ class MinimumTests(SimpleTestCase):
 
 
 class ModelTests(TestCase):
+    def setUp(self):
+        WhoKnowsQuestion.objects.all().delete()  # Not the 240 loaded by game 0024.
+
     def test_a_question_is_sweet_and_active_unless_told_otherwise(self):
         question = WhoKnowsQuestion.objects.create(
             ref="WK-A-001", round=wk.ABOUT, audience="friends_ok", difficulty=wk.MEDIUM, category="Food",
@@ -205,6 +208,9 @@ class ModelTests(TestCase):
 
 
 class LoadTests(TestCase):
+    def setUp(self):
+        WhoKnowsQuestion.objects.all().delete()  # Not the 240 loaded by game 0024.
+
     def load(self, *lines):
         out = io.StringIO()
         with redirect_stdout(out):
