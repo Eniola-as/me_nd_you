@@ -7,6 +7,7 @@
   const LABELS = {
     questions: "Questions", truth: "Truth or Dare", challenge: "Challenge",
     spicy: "Spicy Only", mixed: "Mixed Mode", would: "Would You Rather", emoji: "Emoji Decoder",
+    who_knows: "Who Knows Who Best",
   };
   // The couple's comfort level (play.comfort): the lower of the two settings.
   const LEVEL_LABELS = { sweet: "Sweet", spicy: "Spicy" };

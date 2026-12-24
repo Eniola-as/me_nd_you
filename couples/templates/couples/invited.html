@@ -1,0 +1,21 @@
+{% extends "accounts/base.html" %}
+{% block title %}You're invited{% endblock %}
+{% block content %}
+  {% if error %}
+    <h1>This link has stopped working</h1>
+    <p>{{ error }} Ask the person who sent it for a new one: each link works once, for 7 days.</p>
+    <a class="button secondary" href="/">See what Me &amp; You is</a>
+  {% else %}
+    <h1>{{ inviter }} invited you to play</h1>
+    <p>Me &amp; You is a private space for {% if friends %}two friends{% else %}the two of you{% endif %}: games, a question a day and chat.
+      Only you and {{ inviter }} can see what's in it. It's free.</p>
+    <ul>
+      <li>Answer privately, then see both answers together.</li>
+      <li>Find out who knows who best.</li>
+      <li>Play at the same time, or whenever you each can.</li>
+    </ul>
+    <a class="button" href="/accounts/register/">Create an account to join</a>
+    <a class="button secondary" href="/accounts/login/?next=/space/">I already have an account</a>
+    <p class="help-text" style="text-align: center">Nothing is joined until you tap Accept.</p>
+  {% endif %}
+{% endblock %}

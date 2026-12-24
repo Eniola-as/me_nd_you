@@ -9,6 +9,7 @@ from asgiref.sync import async_to_sync
 from channels.testing import WebsocketCommunicator
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from django.utils.html import strip_tags
@@ -33,6 +34,9 @@ def sign_up_data(**overrides):
 
 
 class SignUpConsentTests(TestCase):
+    def setUp(self):
+        cache.clear()  # Earlier tests' sign-ups count toward the limit.
+
     def test_the_form_has_four_separate_required_boxes(self):
         html = Client().get("/accounts/register/").content.decode()
         for box in BOXES:

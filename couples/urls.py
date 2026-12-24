@@ -6,6 +6,7 @@ urlpatterns = [
     path("space/", views.space, name="space"),
     path("spaces/", views.spaces_hub, name="spaces"),
     path("invite/", views.invitation_page, name="invitation_page"),
+    path("invite/welcome/", views.invitation_welcome, name="invitation_welcome"),
 ]
 
 # Under /s/<space_id>/ (me_nd_you/urls.py).

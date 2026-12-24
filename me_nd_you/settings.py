@@ -206,6 +206,10 @@ if TESTING:
 # Default primary key
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# "Your turn" alerts for Who Knows Who Best. Built, and off: the owner
+# decided on no notifications for it in v1 (2026-12-11, WHO_KNOWS_PLAN §7).
+WHO_KNOWS_ALERTS = config("WHO_KNOWS_ALERTS", default=False, cast=bool)
+
 # Daily Question depth (owner, 2026-12-01; play.daily): depth 2 unlocks after
 # this many days both answered at depth 1, depth 3 after this many more at 2.
 DAILY_DEPTH_UNLOCK = (10, 10)

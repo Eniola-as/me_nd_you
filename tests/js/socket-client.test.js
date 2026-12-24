@@ -182,3 +182,20 @@ test("onGiveUp runs once it stops retrying", () => {
   sockets.at(-1).fail(); // Third failure: no attempts left.
   assert.equal(gaveUp, 1);
 });
+
+test("onDrop says when the connection is lost; retry() tries again at once after giving up", () => {
+  let dropped = 0;
+  let gaveUp = 0;
+  const { client, sockets, runTimers } = setup({ maxAttempts: 1, onDrop: () => dropped++, onGiveUp: () => gaveUp++ });
+  client.connect();
+  sockets.at(-1).fail();
+  assert.equal(dropped, 1);
+  runTimers();
+  sockets.at(-1).fail();
+  assert.deepEqual([dropped, gaveUp], [2, 1]);
+  const before = sockets.length;
+  client.retry();
+  assert.equal(sockets.length, before + 1);
+  client.retry(); // Already trying: nothing more.
+  assert.equal(sockets.length, before + 1);
+});

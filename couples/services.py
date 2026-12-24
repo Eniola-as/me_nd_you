@@ -43,7 +43,7 @@ class AlreadyInCouple(InvitationError):
 
 
 class CoupleFull(InvitationError):
-    message = "This couple already has two members."
+    message = "This space already has two people in it."
 
 
 class NotInCouple(InvitationError):
@@ -225,6 +225,16 @@ def invitation_for(user, raw_token):
         raise CoupleFull()
     current = _can_join(user, couple, others, switch=True)
     return (SWITCH if current else JOIN), name, couple.kind
+
+
+def invitation_preview(raw_token):
+    """(inviter's name, the space's kind) for someone holding the link who
+    hasn't signed in yet, so the page can say who invited them. Raises
+    InvalidInvitation or CoupleFull; changes nothing."""
+    invitation = _usable_invitation(raw_token, timezone.now())
+    if Membership.objects.active().filter(couple=invitation.couple).count() >= len(MEMBER_SLOTS):
+        raise CoupleFull()
+    return invitation.created_by.name_in(invitation.couple), invitation.couple.kind
 
 
 def redeem_invitation(user, raw_token, switch=False):

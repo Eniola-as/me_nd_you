@@ -228,3 +228,14 @@ test("the Daily-answer reveal: the answer, the guess and whether it counted", ()
   assert.equal(reveal.total, "Team +2");
   assert.equal(reveal.next, "Next");
 });
+
+test("the last question and the round's list say what was answered, for whoever wasn't there", () => {
+  const about = { text: "Go-to order?", round: "about", options, subject: "partner", answer: 0, guess: 2, my_points: 0,
+    partner_points: 0, team_points: 0 };
+  assert.equal(panel({ ...base, previous: about }, names).previous,
+    "Last one: Go-to order? Ben said Jollof, you guessed Pepper soup. Team +0");
+  const predict = { text: "Best snack?", round: "predict", options, my_answer: 1, partner_answer: 0, my_points: 1,
+    partner_points: 0, team_points: 1 };
+  const end = panel({ ...base, phase: "round_over", results: [predict], team_score: 1, stars: { round: 1 } }, names).end;
+  assert.deepEqual(end.results, ["Best snack? Ben said Jollof, you said Suya. +1"]);
+});

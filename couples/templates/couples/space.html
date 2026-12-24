@@ -31,7 +31,7 @@
     <h2>Invite your {{ mate }}</h2>
     {% if new_invite_url %}
       <p>Send this link to your {{ mate }}. It works once and expires in 7 days. It won't be shown again.</p>
-      <p class="invite-url">{{ new_invite_url }}</p>
+      {% include "couples/_send_invite.html" %}
     {% elif pending_invitation %}
       <p>An invitation link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>
     {% endif %}

@@ -50,6 +50,7 @@
 
     return {
       connect: () => socket.connect(),
+      retry: () => socket.retry(),
       act,
       get version() {
         return version;

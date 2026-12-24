@@ -125,7 +125,7 @@
           <strong>You</strong>
           <p>{{ day.my_answer }}</p>
         </div>
-        <p>Waiting for {{ partner_in_sentence }}. You'll both see the answers once they've answered.</p>
+        <p data-waiting>Waiting for {{ partner_in_sentence }}. You'll both see the answers once they've answered.</p>
       {% elif day.open %}
         {% if day.partner_answered %}<p>{{ partner }} has answered. Your turn.</p>{% endif %}
         <form method="post">
@@ -152,6 +152,7 @@
       const scheme = location.protocol === "https:" ? "wss" : "ws";
       let socket;
       function connect() {
+        if (socket) socket.removeEventListener("close", dropped);
         socket = new WebSocket(scheme + "://" + location.host + "{{ space_ws }}chat/");
         socket.addEventListener("message", function (event) {
           let data;
@@ -167,7 +168,29 @@
           if (!writing) location.reload();
         });
       }
+      // The phone slept or the network dropped: connect again when it's back,
+      // and look once for anything that happened meanwhile.
+      let tries = 0;
+      function again() {
+        if (socket && socket.readyState <= 1) return;
+        connect();
+        socket.addEventListener("close", dropped);
+        socket.addEventListener("open", function () {
+          tries = 0;
+          if (document.querySelector("[data-waiting]")) location.reload();
+        });
+      }
+      function dropped() {
+        if (document.hidden || tries >= 6) return;
+        tries += 1;
+        setTimeout(again, Math.min(1000 * 2 ** tries, 30000));
+      }
       connect();
+      socket.addEventListener("close", dropped);
+      window.addEventListener("online", again);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) again();
+      });
     })();
   </script>
 {% endblock %}

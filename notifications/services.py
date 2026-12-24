@@ -19,6 +19,10 @@ DONE_NOT_YET = "done_not_yet"
 DONE_CONFIRMED = "done_confirmed"
 # About the card on screen in a turn-based game; read once it moves on.
 TURN_KINDS = (TRUTH_ANSWERED, DONE_CLAIMED, DONE_NOT_YET, DONE_CONFIRMED)
+# A turn-based game waits for the other: Who Knows Who Best, Would You Rather.
+YOUR_TURN = "your_turn"
+# The person who was invited has joined the space.
+JOINED = "partner_joined"
 MODE_REQUESTED = "mode_requested"
 MODE_SWITCHED = "mode_switched"
 # The other member changed the space's day (its time zone). In-app only,
@@ -42,6 +46,8 @@ PUSH_TEXT = {
     DONE_CLAIMED: "Your partner says they did it. Did they?",
     DONE_NOT_YET: "Your partner says not yet.",
     DONE_CONFIRMED: "Your partner confirmed it.",
+    YOUR_TURN: "Your partner played. Your turn.",
+    JOINED: "Your partner joined your space. Time to play.",
     MODE_REQUESTED: "Your partner wants to switch games.",
     MODE_SWITCHED: "Your game changed.",
 }
@@ -153,6 +159,8 @@ def describe(note, partner_name):
         DONE_CLAIMED: f"{partner_name} says they did it in {label}",
         DONE_NOT_YET: f"{partner_name} says not yet in {label}",
         DONE_CONFIRMED: f"{partner_name} confirmed it in {label}",
+        YOUR_TURN: f"{partner_name} played in {label}. Your turn.",
+        JOINED: f"{partner_name} joined your space",
         MODE_REQUESTED: f"{partner_name} wants to switch to {label}",
         MODE_SWITCHED: f"Now playing {label}",
         DAILY_ANSWERED: f"{partner_name} answered the Daily Question. Your turn.",
@@ -175,12 +183,12 @@ def url_for(kind, mode="", space_id=None):
     space = f"/s/{space_id}/"
     if kind == CHAT:
         return f"{space}?chat=1"
-    if kind == MODE_REQUESTED:
+    if kind in (MODE_REQUESTED, JOINED):
         return f"{space}modes/"
     if kind == DAY_ZONE_CHANGED:
         return f"{space}settings/#space-day"
     if kind in DAILY_KINDS:
         return f"{space}daily/"
-    if kind in (ANSWERED, REVEALED, *TURN_KINDS, MODE_SWITCHED) and mode:
+    if kind in (ANSWERED, REVEALED, YOUR_TURN, *TURN_KINDS, MODE_SWITCHED) and mode:
         return f"{space}play/?mode={mode}"
     return space

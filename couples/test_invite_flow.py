@@ -149,7 +149,7 @@ class PastingALinkTests(InviteSetup):
     def test_signed_out_visitors_can_paste_a_link_on_the_invite_page(self):
         client = Client()
         response = client.post("/invite/", {"link": f"https://x/invite/#{self.token}"})
-        self.assertRedirects(response, "/accounts/login/?next=/space/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/invite/welcome/", fetch_redirect_response=False)
         make_user("ben@example.com")
         page = client.post("/accounts/login/?next=/space/",
                            {"username": "ben@example.com", "password": PASSWORD}, follow=True)

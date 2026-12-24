@@ -19,6 +19,9 @@
       :root {
         --accent: #ff4c61;
         --accent-hover: #ff6e7c;
+        /* Filled buttons: a shade deeper, so white text on them is readable
+           (4.5:1); the accent colour itself is unchanged. */
+        --accent-fill: #de3148;
       }
       * {
         box-sizing: border-box;
@@ -94,8 +97,8 @@
         width: 100%;
         padding: 14px;
         margin-top: 18px;
-        background: var(--accent);
-        border: 1px solid var(--accent);
+        background: var(--accent-fill);
+        border: 1px solid var(--accent-fill);
         color: #fff;
         font: inherit;
         font-size: 16px;
@@ -107,10 +110,12 @@
       @media (hover: hover) and (pointer: fine) {
         button:hover,
         .button:hover {
-          background: var(--accent-hover);
+          background: #c92a40;
         }
       }
-      .secondary {
+      .secondary,
+      .button.secondary {
+        border-color: var(--accent);
         background: rgba(255, 255, 255, 0.05);
         color: #fff;
       }

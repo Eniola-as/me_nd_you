@@ -40,6 +40,29 @@
     return team ? `Team +${o.team_points}` : `You +${o.my_points} · ${partner} +${o.partner_points}`;
   }
 
+  // What was picked, in one short line, for "Last one" and the round's list:
+  // whoever wasn't there for the reveal still sees the answers.
+  function answersLine(o, partner) {
+    const pick = (id) => label(o.options, id);
+    if (o.daily) {
+      if (!o.answer_text) return "";
+      return o.subject === "you" ? `You said ${o.answer_text}, ${partner} guessed ${o.guess_text}`
+        : `${partner} said ${o.answer_text}, you guessed ${o.guess_text}`;
+    }
+    if (o.round === "about") {
+      if (o.answer == null) return ""; // Forgotten: the couple switched games.
+      const same = o.answer === o.guess;
+      return o.subject === "you" ? `You said ${pick(o.answer)}, ${partner} guessed ${same ? "it" : pick(o.guess)}`
+        : `${partner} said ${pick(o.answer)}, you guessed ${same ? "it" : pick(o.guess)}`;
+    }
+    if (o.round === "predict") {
+      if (o.my_answer == null) return "";
+      return `${partner} said ${pick(o.partner_answer)}, you said ${pick(o.my_answer)}`;
+    }
+    if (!o.partner_order) return "";
+    return `${partner} put ${pick(o.partner_order[0])} first, you put ${pick(o.my_order[0])} first`;
+  }
+
   // "How sure?" (round 3, the bet round): 1 to 3 of your hearts on this
   // guess, or none if nothing is picked. More than you have left can't be picked.
   function heartsStep(state) {
@@ -136,8 +159,12 @@
     if (state.bet_round && state.hearts_left != null) view.bar += ` · ♥ ${state.hearts_left} left`;
     if (state.phase === "round_over") {
       view.end = screens.endView(state, names, best, shelf);
-      view.end.results = (state.results || []).map((r) => (team ? `${r.text} ${r.team_points ? `+${r.team_points}` : "–"}`
-        : `${r.text} you +${r.my_points} · ${partner} +${r.partner_points}`));
+      view.end.results = (state.results || []).map((r) => {
+        const said = answersLine(r, partner);
+        const scored = team ? (r.team_points ? `+${r.team_points}` : "–")
+          : `you +${r.my_points} · ${partner} +${r.partner_points}`;
+        return `${r.text} ${said ? `${said}. ` : ""}${scored}`;
+      });
       return view;
     }
     const c = state.current;
@@ -169,7 +196,10 @@
     view.waiting = state.mine ? `Sent. Waiting for ${partner}…` : state.partner_done ? `${partner} has answered.` : "";
     if (c.daily && c.role === "subject") view.waiting = `${partner} is guessing what you answered.`;
     const p = state.previous;
-    if (p) view.previous = `Last one: ${p.text} · ${pointsLine(p, partner, team)}`;
+    if (p) {
+      const said = answersLine(p, partner);
+      view.previous = `Last one: ${p.text} ${said ? `${said}.` : "·"} ${pointsLine(p, partner, team)}`;
+    }
     return view;
   }
 

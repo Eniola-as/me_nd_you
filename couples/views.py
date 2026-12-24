@@ -60,8 +60,24 @@ def invitation_page(request):
     if token and len(token) <= MAX_TOKEN_LENGTH:
         request.session[PENDING_INVITE] = token
     if not request.user.is_authenticated:
-        return redirect("/accounts/login/?next=/space/")
+        return redirect("/invite/welcome/")
     return redirect("/space/")
+
+
+@require_http_methods(["GET"])
+def invitation_welcome(request):
+    """Who invited you, for someone who hasn't signed in: opening a link used
+    to land on a bare sign-in form. Create an account comes first, since
+    most people with a link are new."""
+    if request.user.is_authenticated or not request.session.get(PENDING_INVITE):
+        return redirect("/space/" if request.user.is_authenticated else "/invite/")
+    try:
+        inviter, kind = services.invitation_preview(request.session[PENDING_INVITE])
+    except services.InvitationError as error:
+        request.session.pop(PENDING_INVITE, None)
+        return render(request, "couples/invited.html", {"error": str(error)})
+    # "Your partner" / "Your friend" when they haven't chosen a name yet.
+    return render(request, "couples/invited.html", {"inviter": inviter, "friends": kind == FRIENDS})
 
 
 # What can be done without a space: start one, or join one.
@@ -156,6 +172,12 @@ def space_page(request):
     })
 
 
+def _new_invite(request, couple):
+    """Make this space's invitation link; the space page shows it once."""
+    token = services.create_invitation(request.user, couple)
+    request.session[NEW_INVITE_URL] = request.build_absolute_uri(f"/invite/#{token}")
+
+
 def _pending_invite(request):
     """What the waiting invitation would do, checked afresh on every view:
     {"state": JOIN | ALREADY_MEMBER | SWITCH, "inviter": name, "kind": the space's}, or
@@ -198,6 +220,8 @@ def _accept_invite(request):
                                 "you're still in the same space as before. Please try again.")
         return None
     request.session.pop(PENDING_INVITE, None)
+    # Whoever sent the invitation hears that it worked.
+    notifications.notify_partner(user, joined.pk, notifications.JOINED)
     if previous is not None:
         previous.refresh_from_db()
     if previous is not None and previous.closed_at is not None:
@@ -218,17 +242,18 @@ def _handle_action(request, couple):
     try:
         if action == "create_couple":
             created = services.create_couple(user)
+            _new_invite(request, created)  # Ready to send, one tap less.
             messages.success(request, "Your couple space is ready. Invite your partner.")
             return created
         if action == "create_friends":
             created = services.create_space(user, FRIENDS)
+            _new_invite(request, created)  # Ready to send, one tap less.
             messages.success(request, "Your friends space is ready. Invite your friend.")
             return created
         if couple is None and action not in SPACELESS_ACTIONS:
             return None
         elif action == "create_invite":
-            token = services.create_invitation(user, couple)
-            request.session[NEW_INVITE_URL] = request.build_absolute_uri(f"/invite/#{token}")
+            _new_invite(request, couple)
         elif action == "revoke_invites":
             services.revoke_invitations(user, couple)
             messages.success(request, "The invitation link no longer works.")

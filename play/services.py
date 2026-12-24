@@ -14,6 +14,7 @@ from functools import partial
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -238,6 +239,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
         insight_counting.count_round(room, action, previous_state, new_state)
         _notify_answers(room, user, action, previous_state, new_state)
         _notify_turns(room, user, action, new_state)
+        _notify_plays(room, user, membership.slot, action, previous_state, new_state)
     return room
 
 
@@ -344,6 +346,29 @@ def _notify_turns(room, user, action, after):
         for member in Membership.objects.active().filter(couple_id=couple_id).select_related("user"):
             for kind in notifications.TURN_KINDS:
                 notifications.mark_read(member.user, kind=kind, couple_id=couple_id)
+
+
+def _notify_plays(room, user, slot, action, before, after):
+    """Would You Rather and Who Knows Who Best, played at different times:
+    "<name> played. Your turn." once the game waits for the other player,
+    and "revealed" for whoever played first. One of each at most while
+    unread (notifications), so a whole visit is one alert; never a pick, an
+    answer or a guess."""
+    if room.game not in (games.PickRevealGame.key, games.WhoKnowsGame.key):
+        return
+    if room.game == games.WhoKnowsGame.key and not settings.WHO_KNOWS_ALERTS:
+        return  # The owner's decision for v1.
+    if action not in ("pick", "submit", "judge", "next", "reset"):
+        return
+    couple_id, mode = room.couple_id, room.variant
+    for kind in (notifications.YOUR_TURN, notifications.REVEALED):  # They're here, playing.
+        notifications.mark_read(user, kind=kind, couple_id=couple_id, mode=mode)
+    if action not in ("pick", "submit"):
+        return
+    if before.get("phase") != "revealed" and after.get("phase") in ("revealed", "reveal"):
+        notifications.notify_partner(user, couple_id, notifications.REVEALED, mode)
+    elif set(after.get("picks") or after.get("submissions") or {}) == {str(slot)}:
+        notifications.notify_partner(user, couple_id, notifications.YOUR_TURN, mode)
 
 
 def add_custom_card(question):

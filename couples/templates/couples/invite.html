@@ -1,5 +1,6 @@
 {% extends "accounts/base.html" %}
 {% block title %}Invitation{% endblock %}
+{% block head_extra %}{% include "accounts/_share.html" with share_title="You're invited to play Me & You" share_text="Someone wants to play with you. Tap to see who." %}{% endblock %}
 {% block content %}
   <h1>Join a space</h1>
   <p id="invite-status" hidden>Opening your invitation…</p>

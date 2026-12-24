@@ -50,7 +50,7 @@
   </div>
   <div class="tour-step" hidden>
     <p>Notifications tell you when someone in your space messages you, answers or wants to switch games. They only say
-      what happened, never what anyone wrote. You can turn them on for this device below.</p>
+      what happened, never what anyone wrote. You can turn them on for this device in Settings.</p>
   </div>
   <div class="tour-step" hidden>
     <p>You can be in one couple space and up to five friends spaces. Joining another couple space closes
@@ -105,6 +105,8 @@
     } catch (e) {
       seen = false;
     }
-    if (!seen) window.addEventListener("load", start);
+    // Not over an invitation waiting for an answer: that comes first.
+    const waiting = {% if invite and not invite.error %}true{% else %}false{% endif %};
+    if (!seen && !waiting) window.addEventListener("load", start);
   })();
 </script>

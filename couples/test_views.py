@@ -116,13 +116,13 @@ class CouplePageTests(TestCase):
         self.assertIn("/invite/", first)
         second = self.client.get(page_of(self.ann, "/space/")).content.decode()
         self.assertNotIn("http://testserver/invite/", second)
-        self.assertEqual(Invitation.objects.count(), 1)
+        self.assertEqual(Invitation.objects.filter(revoked_at__isnull=True).count(), 1)  # Only one works at a time.
 
     def test_revoke_invitation(self):
         self.client.post("/space/", {"action": "create_couple"})
         self.client.post(page_of(self.ann, "/space/"), {"action": "create_invite"})
         self.client.post(page_of(self.ann, "/space/"), {"action": "revoke_invites"})
-        self.assertIsNotNone(Invitation.objects.get().revoked_at)
+        self.assertFalse(Invitation.objects.filter(revoked_at__isnull=True).exists())
 
     def test_actions_require_post_and_sign_in(self):
         self.assertEqual(Client().post("/space/", {"action": "create_couple"}).status_code, 302)
@@ -136,10 +136,10 @@ class InvitationLinkTests(TestCase):
         self.couple = services.create_couple(self.ann)
         self.token = services.create_invitation(self.ann, self.couple)
 
-    def test_signed_out_visitor_is_sent_to_sign_in_without_the_token_in_the_url(self):
+    def test_signed_out_visitor_is_welcomed_without_the_token_in_the_url(self):
         client = Client()
         response = client.post("/invite/", {"token": self.token})
-        self.assertRedirects(response, "/accounts/login/?next=/space/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/invite/welcome/", fetch_redirect_response=False)
         self.assertNotIn(self.token, response["Location"])
 
     def test_opening_the_link_does_not_join_until_accepted(self):
@@ -200,7 +200,7 @@ class FragmentInvitationTests(TestCase):
 
     def test_new_links_put_the_token_in_the_fragment(self):
         token = self.new_link()
-        self.assertEqual(Invitation.objects.get().token_hash, services.hash_token(token))
+        self.assertEqual(Invitation.objects.latest("created_at").token_hash, services.hash_token(token))
 
     def test_invite_page_holds_no_token_and_sets_the_csrf_cookie(self):
         response = Client().get("/invite/")
@@ -213,7 +213,7 @@ class FragmentInvitationTests(TestCase):
         token = self.new_link()
         visitor = Client()
         response = visitor.post("/invite/", {"token": token})
-        self.assertRedirects(response, "/accounts/login/?next=/space/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/invite/welcome/", fetch_redirect_response=False)
         self.assertNotIn(token, response["Location"])
         ben = signed_in(self.ben)
         self.assertRedirects(ben.post("/invite/", {"token": token}), "/space/", fetch_redirect_response=False)

@@ -412,7 +412,7 @@
         width: 100%;
         min-height: 48px;
         padding: 14px 32px;
-        background: #ff4c61;
+        background: #de3148;
         border: none;
         border-radius: 12px;
         color: #fff;
@@ -647,6 +647,26 @@
       #emoji-howto p {
         margin: 10px 0;
       }
+      #connection-line:not([hidden]) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        max-width: 400px;
+        margin: 0 auto 12px;
+        padding: 8px 14px;
+        border-radius: 12px;
+        background: #222;
+        color: #ddd;
+        font-size: 14px;
+      }
+      #connection-line button {
+        flex: none;
+        width: auto;
+        min-height: 44px;
+        margin: 0;
+        padding: 8px 16px;
+      }
       #turn-banner {
         font-size: 17px;
         font-weight: 600;
@@ -831,7 +851,7 @@
         overflow-wrap: anywhere;
       }
       .pick-options button[aria-pressed="true"] {
-        background: var(--accent);
+        background: #de3148;
         color: #fff;
       }
       #pick-status,
@@ -947,6 +967,8 @@
   <body data-game="{{ game }}" data-play-mode="{{ mode_state.mode }}">
     <h2>Let’s Play!</h2>
     <div id="mode-title">...loading</div>
+    <p id="connection-line" role="status" hidden><span id="connection-text"></span>
+      <button type="button" id="connectionRetry" hidden>Try again</button></p>
     {% include "game/_mode_banner.html" %}
     {% include "game/_comfort_level.html" %}
     {% if setting_line %}<p class="comfort-line" id="setting-line">{{ setting_line }}</p>{% endif %}
@@ -1257,8 +1279,8 @@
 
     <dialog id="guide-modal" aria-labelledby="guide-title">
       <h3 id="guide-title">How to Play</h3>
-      <p>1. Take turns reading questions</p>
-      <p>2. Both {{ mate }}s must answer honestly</p>
+      <p>1. {% if game == "answer_reveal" %}Each answer privately. You see both answers once you've both written one{% elif game == "pick_reveal" %}Each pick privately. You see both picks once you've both chosen{% else %}Take turns with the cards{% endif %}</p>
+      <p>2. Be honest, and skip anything either of you doesn't fancy</p>
       <p>3. Add your own questions anytime</p>
       <button type="button">Got it!</button>
     </dialog>
@@ -1478,11 +1500,26 @@
       // The server holds the deck and the current card; this page sends Next
       // and Reset requests and shows the state it receives.
       let shownKey = null;
+      // The connection line: nothing while all is well.
+      function showConnection(text, canRetry) {
+        document.getElementById("connection-text").textContent = text;
+        document.getElementById("connectionRetry").hidden = !canRetry;
+        document.getElementById("connection-line").hidden = !text;
+      }
+      document.getElementById("connectionRetry").addEventListener("click", () => {
+        showConnection("Reconnecting…", false);
+        room.retry();
+      });
+      window.addEventListener("online", () => room.retry());
+
       const room = createRoomClient({
         url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}{{ space_ws }}room/${game}/${encodeURIComponent(mode)}/`,
         onState: turnBased ? renderTurns : answering ? renderAnswers : picking ? renderPicks
           : mixed ? renderMixed : decoding ? renderEmoji : knowing ? renderWhoKnows : renderRoomState,
+        onDrop: () => showConnection("Reconnecting…", false),
+        onGiveUp: () => showConnection("You're offline. Your game is safe.", true),
         onOpen() {
+          showConnection("", false);
           if (decoding) emojiCues.rebase(); // Nothing that happened meanwhile plays late.
         },
         onError(error) {

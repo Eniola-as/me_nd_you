@@ -9,6 +9,8 @@
     // Called after every successful (re)connection, once queued messages
     // have been sent.
     onOpen = () => {},
+    // Called when an open connection, or a try at one, is lost.
+    onDrop = () => {},
     // Called when reconnecting stops after maxAttempts failures.
     onGiveUp = () => {},
     WebSocketImpl = root.WebSocket,
@@ -44,7 +46,9 @@
       // An error is always followed by close, so reconnecting happens there.
       socket.onclose = () => {
         socket = null;
-        if (!stopped) scheduleReconnect();
+        if (stopped) return;
+        onDrop();
+        scheduleReconnect();
       };
     }
 
@@ -86,6 +90,13 @@
       }
     }
 
+    // "Try again" after giving up, or straight away while waiting to.
+    function retry() {
+      if (socket || stopped) return;
+      attempts = 0;
+      if (!retryPending) connect();
+    }
+
     // Close on purpose (e.g. the page is being left) without reconnecting.
     function close() {
       stopped = true;
@@ -99,6 +110,7 @@
     return {
       connect,
       close,
+      retry,
       send,
       get queueLength() {
         return queue.length;
