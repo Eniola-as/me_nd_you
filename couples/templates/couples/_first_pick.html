@@ -1,0 +1,32 @@
+{% comment %}
+  Sweet or Spicy, asked once on day one, each on their own page (owner,
+  2026-12-24; play.comfort). Nothing is picked for them, and until they pick
+  they have Sweet. Nothing here says what the other picked, or whether.
+{% endcomment %}
+{% if not membership.comfort_picked and space.kind != "friends" %}
+  <style>
+    .first-pick { margin: 14px 0 20px; padding: 16px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.05); }
+    .first-pick fieldset { border: none; margin: 0; padding: 0; }
+    .first-pick legend { padding: 0; font-size: 20px; font-weight: 600; color: #fff; }
+    .first-pick label { display: flex; gap: 12px; align-items: center; margin: 10px 0 0; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; cursor: pointer; }
+    .first-pick label:has(input:checked) { border-color: var(--accent); background: rgba(255, 76, 97, 0.15); }
+    .first-pick label:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+    .first-pick input[type="radio"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+    .first-pick strong { display: block; color: #fff; }
+    .first-pick small { display: block; color: #bbb; font-size: 14px; }
+  </style>
+  <form method="post" class="first-pick" id="first-pick">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="set_comfort" />
+    <input type="hidden" name="first" value="1" />
+    <fieldset>
+      <legend>How do you want to play?</legend>
+      <label><input type="radio" name="level" value="sweet" required />
+        <span><strong>Sweet</strong><small>Warm, funny and deep questions. Nothing spicy.</small></span></label>
+      <label><input type="radio" name="level" value="spicy" required />
+        <span><strong>Spicy</strong><small>All of that, plus flirty and spicy ones. Some are about sex.</small></span></label>
+    </fieldset>
+    <p class="help-text">We never show your pick. You two play at the gentler of your picks, and at Sweet until you've both picked. If you both pick Spicy, spicy cards start to appear.</p>
+    <button type="submit">Save my pick</button>
+  </form>
+{% endif %}

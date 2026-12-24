@@ -5,7 +5,7 @@ nothing for the person who is playing."""
 
 import uuid
 
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
 from chat.tests import make_couple
 from notifications import services as notifications
@@ -38,7 +38,6 @@ class YourTurnTests(TestCase):
         self.act(self.ann, "next")
         self.assertEqual(self.unread(self.ann), [])
 
-    @override_settings(WHO_KNOWS_ALERTS=True)  # Off until the owner turns it on.
     def test_who_knows_who_best(self):
         make_bank()
         modes.start(self.ann, self.couple, "who_knows")

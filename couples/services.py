@@ -14,6 +14,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from chat.services import notify_chat_closed
+from game.levels import SWEET
 from play.games import get_game
 from play.groups import room_group_name
 from play.models import GameRoom
@@ -139,6 +140,12 @@ def _can_join(user, couple, others, switch=False):
     return current
 
 
+def _first_level(kind):
+    """A new member of a couple space is asked Sweet or Spicy on day one, and
+    has Sweet until they pick (owner, 2026-12-24). Friends are never asked."""
+    return {} if kind == FRIENDS else {"comfort": SWEET, "comfort_picked": False}
+
+
 def create_space(user, kind=COUPLE):
     """Start a space of this kind with this user as its first member."""
     with transaction.atomic():
@@ -150,7 +157,7 @@ def create_space(user, kind=COUPLE):
         couple = Couple.objects.create(kind=kind)
         try:
             with transaction.atomic():
-                Membership.objects.create(couple=couple, user=user, slot=MEMBER_SLOTS[0], space_kind=kind)
+                Membership.objects.create(couple=couple, user=user, slot=MEMBER_SLOTS[0], space_kind=kind, **_first_level(kind))
         except IntegrityError:  # Joined another couple space at the same moment.
             raise AlreadyInCouple() from None
     return couple
@@ -283,7 +290,8 @@ def redeem_invitation(user, raw_token, switch=False):
 def _add_member(couple, user, slot):
     try:
         with transaction.atomic():
-            Membership.objects.create(couple=couple, user=user, slot=slot, space_kind=couple.kind)
+            Membership.objects.create(couple=couple, user=user, slot=slot, space_kind=couple.kind,
+                                      **_first_level(couple.kind))
     except IntegrityError:
         # Lost a race; the outer transaction rolls back the claim (and any
         # closure), so the invitation stays usable.

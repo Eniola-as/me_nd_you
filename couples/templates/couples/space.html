@@ -33,6 +33,7 @@
 
   {% include "couples/_invite.html" %}
 
+  {% if partner %}{% include "couples/_first_pick.html" %}{% endif %}
   {% if partner %}
     <p>You and <strong>{{ partner_name }}</strong> share this space.
       {# Filled in by the chat connection: "Online", "Playing Questions", "Last seen 5 min ago". #}
@@ -55,6 +56,7 @@
       {% endif %}
     </form>
     {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
+    {% include "couples/_first_pick.html" %}
   {% endif %}
   {% if today %}
     <a class="today" href="{{ space_url }}daily/">
@@ -66,7 +68,7 @@
   {% for game in own_pace_turns %}
     <a class="today turn" href="{{ space_url }}play/?mode={{ game.mode }}"><strong>{{ game.label }}</strong><span>Your turn</span></a>
   {% endfor %}
-  {% if partner and not taste.answered %}
+  {% if partner and not taste.answered and membership.comfort_picked %}
     <a class="today turn" href="{{ space_url }}topics/"><strong>What do you like to talk about?</strong><span>Only you see it</span></a>
   {% endif %}
   <a class="button{% if not partner %} secondary{% endif %}" href="{{ space_url }}modes/">{% if partner %}Games{% else %}See the games{% endif %}</a>

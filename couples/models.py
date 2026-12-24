@@ -98,6 +98,10 @@ class Membership(models.Model):
     # db_default too: the old version still serving during a deploy can
     # still add members.
     comfort = models.CharField(max_length=10, choices=LEVELS, default=SPICY, db_default=SPICY)
+    # Whether this member has picked their level. A new member of a couple
+    # space is asked on day one (owner, 2026-12-24) and has Sweet until they
+    # pick; members from before that keep what they had and aren't asked.
+    comfort_picked = models.BooleanField(default=True, db_default=True)
     # "Save our answers": Questions answers are kept only while both members
     # have it on (play.history). Off by default; the partner sees it.
     save_answers = models.BooleanField(default=False, db_default=False)

@@ -15,6 +15,7 @@ from django.test import Client, TestCase
 from accounts.consents import CONSENT_KINDS, record_consents
 from chat.tests import make_couple
 from couples import services as couples
+from couples.for_tests import both_pick
 from couples.models import Membership
 from game.models import CustomQuestion
 from notifications import services as notifications
@@ -135,6 +136,7 @@ class ActionsComeBackTests(Setup):
 
 class SpacePageTests(Setup):
     def test_the_space_page_keeps_only_the_essentials(self):
+        both_pick(self.couple)  # Until then it asks Sweet or Spicy, once.
         html = self.page("/space/")
         for kept in (f'href="{self.here}modes/"', f'class="button secondary" href="{self.here}settings/"',
                      'id="notifications-bell"',

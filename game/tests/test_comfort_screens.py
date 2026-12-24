@@ -1,6 +1,6 @@
 """The comfort level on screen (owner, 2026-10-28, 2026-11-26 and
 2026-11-28): each partner has their own "Keep it sweet" switch in Settings,
-off by default; if either has it on, both play Sweet. Only then do the mode
+off here, where both have picked Spicy (FirstPickTests: before they have); if either has it on, both play Sweet. Only then do the mode
 menu and the play page say "Playing at: Sweet" (never whose setting it is)
 and is Spicy Only's tile locked, with an explanation; a new custom
 question's level defaults to the couple's. Also the logo plum in the
@@ -15,7 +15,7 @@ from django.test import Client, TestCase
 
 from accounts.consents import CONSENT_KINDS, record_consents
 from couples import services as couples
-from couples.for_tests import page_of
+from couples.for_tests import both_pick, page_of
 from couples.models import Membership
 from game.levels import SPICY, SWEET
 from play import comfort
@@ -45,6 +45,7 @@ class ScreenSetup(TestCase):
     def setUp(self):
         cache.clear()
         self.couple, (self.ann, self.ben) = make_couple("ann@example.com", "ben@example.com")
+        both_pick(self.couple)
         patcher = mock.patch("play.modes.notify")
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -60,6 +61,49 @@ class ScreenSetup(TestCase):
 
 SHOWN = '<p class="comfort-line" id="comfort-line">Playing at:'
 HIDDEN = '<p class="comfort-line" id="comfort-line" hidden>Playing at:'
+
+
+class FirstPickTests(ScreenSetup):
+    """Sweet or Spicy, asked once on day one (owner, 2026-12-24)."""
+
+    ASKED = "How do you want to play?"
+
+    def setUp(self):
+        super().setUp()
+        self.couple.memberships.update(comfort=SWEET, comfort_picked=False)
+        self.here = f"/s/{self.couple.pk}/"
+
+    def pick(self, user, level):
+        return client_for(user).post(self.here, {"action": "set_comfort", "first": "1", "level": level}, follow=True)
+
+    def test_each_is_asked_on_their_own_with_nothing_picked_for_them(self):
+        html = client_for(self.ann).get(self.here).content.decode()
+        form = html[html.index('id="first-pick"'):]
+        form = form[:form.index("</form>")]
+        self.assertIn(self.ASKED, form)
+        self.assertEqual(form.count('type="radio"'), 2)
+        self.assertNotIn("checked", form)
+        self.pick(self.ann, SPICY)
+        self.assertNotContains(client_for(self.ann).get(self.here), self.ASKED)
+        self.assertContains(client_for(self.ben).get(self.here), self.ASKED)
+
+    def test_the_answer_says_nothing_about_the_other(self):
+        told = [self.pick(self.ann, SPICY).content.decode(), self.pick(self.ben, SPICY).content.decode()]
+        for html in told:
+            self.assertIn("Saved. You can change it any time in Settings.", html)
+            self.assertNotIn("You&#x27;re playing at", html)
+        self.assertEqual(comfort.couple_level(self.couple.pk), SPICY)
+
+    def test_settings_counts_as_picking_and_the_menu_leads_back_to_the_question(self):
+        self.assertContains(client_for(self.ann).get(f"{self.here}modes/"), "Pick Sweet or Spicy")
+        client_for(self.ann).post(self.here, {"action": "set_comfort", "level": SWEET})
+        self.assertNotContains(client_for(self.ann).get(self.here), self.ASKED)
+        self.assertNotContains(client_for(self.ann).get(f"{self.here}modes/"), "Pick Sweet or Spicy")
+
+    def test_friends_are_never_asked(self):
+        type(self.couple).objects.filter(pk=self.couple.pk).update(kind="friends")
+        self.assertNotContains(client_for(self.ann).get(self.here), self.ASKED)
+        self.assertNotContains(client_for(self.ann).get(f"{self.here}modes/"), "Pick Sweet or Spicy")
 
 
 class SpacePageTests(ScreenSetup):

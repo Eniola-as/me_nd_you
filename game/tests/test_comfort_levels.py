@@ -98,14 +98,16 @@ class BankLevelTests(TestCase):
 
 
 class MemberSettingTests(TestCase):
-    def test_new_members_start_at_spicy_with_keep_it_sweet_off(self):
-        # Owner, 2026-11-28: everything allowed by default (couples 0011).
+    def test_new_members_of_a_couple_space_are_asked_and_have_sweet_until_they_pick(self):
+        # Owner, 2026-12-24 (2026-11-28: everything allowed by default).
         users = [get_user_model().objects.create_user(email=e, password="a-long-passphrase-1")
                  for e in ("ann@example.com", "ben@example.com")]
         couple = couples.create_couple(users[0])
         couples.redeem_invitation(users[1], couples.create_invitation(users[0], couple))
-        self.assertEqual(list(Membership.objects.filter(couple=couple).values_list("comfort", flat=True)),
-                         [levels.SPICY, levels.SPICY])
+        self.assertEqual(set(Membership.objects.filter(couple=couple).values_list("comfort", "comfort_picked")),
+                         {(levels.SWEET, False)})
+        friends = couples.create_space(users[0], "friends")
+        self.assertTrue(Membership.objects.get(couple=friends).comfort_picked)  # Never asked.
 
     def test_the_database_default_is_spicy_too(self):
         # For rows added by code that doesn't set it (the old version during a deploy).

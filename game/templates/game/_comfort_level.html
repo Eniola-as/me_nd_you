@@ -13,4 +13,7 @@
     }
   </style>
   <p class="comfort-line" id="comfort-line"{% if mode_state.level != "sweet" %} hidden{% endif %}>Playing at: <strong id="comfort-level">{{ level_label }}</strong></p>
+  {% if request.membership and not request.membership.comfort_picked and request.space.kind != "friends" %}
+    <p class="comfort-line"><a href="{{ space_url }}#first-pick" style="color: var(--accent); display: inline-block; padding: 8px 0">Pick Sweet or Spicy</a></p>
+  {% endif %}
 {% endif %}

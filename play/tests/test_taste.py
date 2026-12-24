@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from accounts.export import export_for
 from chat.tests import make_couple, with_chat_key
+from couples.for_tests import both_pick
 from couples.models import Couple, Membership
 from game.models import Question
 from play import daily, services, taste
@@ -76,6 +77,7 @@ class TasteTests(TestCase):
         self.assertContains(ann.get(url), 'name="stage" value="together" checked')
         self.assertNotContains(ben.get(url), 'value="together" checked')
         self.assertNotContains(ben.get(url), 'value="less" checked')
+        both_pick(self.couple)  # Asked one thing at a time: Sweet or Spicy comes first.
         self.assertContains(ben.get(f"/s/{self.couple.pk}/"), "What do you like to talk about?")
         self.assertNotContains(ann.get(f"/s/{self.couple.pk}/"), "What do you like to talk about?")
         self.assertEqual(export_for(self.ben)["spaces"][0]["your_stage_and_topics"]["less"], [])

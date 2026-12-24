@@ -141,9 +141,9 @@ def set_level(user, couple, level):
         members = list(Membership.objects.active().select_for_update().filter(couple=couple).order_by("slot"))
         before = lowest(member.comfort for member in members)
         mine = next(member for member in members if member.user_id == user.pk)
-        if mine.comfort != level:
-            mine.comfort = level
-            mine.save(update_fields=["comfort"])
+        if mine.comfort != level or not mine.comfort_picked:
+            mine.comfort, mine.comfort_picked = level, True
+            mine.save(update_fields=["comfort", "comfort_picked"])
         after = lowest(member.comfort for member in members)
         if after != before:
             _follow(couple, before, after)

@@ -362,7 +362,7 @@ def _notify_plays(room, user, slot, action, before, after):
     if room.game not in (games.PickRevealGame.key, games.WhoKnowsGame.key):
         return
     if room.game == games.WhoKnowsGame.key and not settings.WHO_KNOWS_ALERTS:
-        return  # The owner's decision for v1.
+        return
     if action not in ("pick", "submit", "judge", "next", "reset"):
         return
     couple_id, mode = room.couple_id, room.variant

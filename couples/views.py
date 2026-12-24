@@ -305,7 +305,9 @@ def _handle_action(request, couple):
                 messages.error(request, str(error))
         elif action == "set_comfort":
             level = comfort.set_level(user, couple, request.POST.get("level"))
-            messages.success(request, f"Saved. You're playing at {modes.LEVEL_LABELS[level]}.")
+            # The first pick: the same words whatever either of them picked.
+            messages.success(request, "Saved. You can change it any time in Settings." if request.POST.get("first")
+                             else f"Saved. You're playing at {modes.LEVEL_LABELS[level]}.")
         elif action == "set_explicit":
             # "Saved." only: never whether the space now gets them.
             comfort.set_explicit(user, couple, request.POST.get("explicit") == "on")

@@ -25,3 +25,8 @@ def page_of(user, old):
     assert space is not None, f"{user} has no space"
     page = old.removeprefix("/").removeprefix("space/")
     return f"/s/{space.pk}/{page}"
+
+
+def both_pick(couple, level="spicy"):
+    """Both have answered "How do you want to play?" (play.comfort)."""
+    couple.memberships.update(comfort=level, comfort_picked=True)

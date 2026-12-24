@@ -10,7 +10,7 @@ import json
 import uuid
 from unittest import mock
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils.html import escape
 
 from accounts.export import export_for
@@ -237,7 +237,14 @@ class PlayTests(TestCase):
         with self.assertRaises(services.Invalid):
             self.act(subject, room, "submit", answer=1)
 
-    def test_nobody_is_notified_about_any_of_it(self, _):
-        before = Notification.objects.count()
+    def test_alerts_say_whose_turn_it_is_and_never_what_was_said(self, _):
+        # On since 2026-12-24 (owner); at most one of each kind waits.
         self.play_round(self.room())
-        self.assertEqual(Notification.objects.count(), before)
+        self.assertLessEqual(set(Notification.objects.values_list("kind", flat=True)), {"your_turn", "answers_revealed"})
+        waiting = Notification.objects.filter(read_at__isnull=True)
+        self.assertEqual(waiting.count(), waiting.values("user", "kind").distinct().count())
+
+    @override_settings(WHO_KNOWS_ALERTS=False)
+    def test_the_switch_stops_them(self, _):
+        self.play_round(self.room())
+        self.assertEqual(Notification.objects.count(), 0)

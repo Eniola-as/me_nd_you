@@ -158,10 +158,11 @@ class ComfortSetup(TestCase):
 
 
 class CoupleLevelTests(ComfortSetup):
-    def test_new_partners_play_everything(self):
-        # "Keep it sweet" starts off for both (owner, 2026-11-28).
-        self.assertEqual(set(self.couple.memberships.values_list("comfort", flat=True)), {SPICY})
-        self.assertEqual(comfort.couple_level(self.couple.pk), SPICY)
+    def test_new_partners_play_sweet_until_both_pick_spicy(self):
+        # Asked on day one (owner, 2026-12-24); before, everyone started at Spicy.
+        self.assertEqual(comfort.couple_level(self.couple.pk), SWEET)
+        self.assertEqual(comfort.set_level(self.ann, self.couple, SPICY), SWEET)
+        self.assertEqual(comfort.set_level(self.ben, self.couple, SPICY), SPICY)
 
     def test_the_lower_setting_wins_whoever_holds_it(self):
         for levels_by_slot, expected in [((SPICY, SWEET), SWEET), ((SWEET, SPICY), SWEET),
@@ -273,7 +274,8 @@ class CustomQuestionLevelTests(ComfortSetup):
                                 content_type="application/json")
 
     def test_a_new_question_defaults_to_the_couples_level(self):
-        # Spicy by default in a couple space; Sweet while "Keep it sweet" is on.
+        # Spicy once both have picked it; Sweet while "Keep it sweet" is on.
+        set_comfort(self.couple, SPICY, SPICY)
         self.assertEqual(self.post(text="One").status_code, 201)
         self.assertEqual(CustomQuestion.objects.get(text="One").level, SPICY)
         set_comfort(self.couple, SPICY, SWEET)
