@@ -44,7 +44,7 @@ class SignUpConsentTests(TestCase):
         self.assertIn("I confirm I&#x27;m 18 or older.", html)
         self.assertIn('href="/privacy/"', html)
         self.assertNotIn('href="/terms/"', html)  # Deferred for the beta.
-        self.assertNotIn("checked", html)  # Nothing is ticked for you.
+        self.assertNotIn(" checked", html)  # Nothing is ticked for you.
 
     @override_settings(EMAIL_PROVIDER="brevo")
     def test_the_four_boxes_say_exactly_what_was_approved(self):

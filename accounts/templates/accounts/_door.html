@@ -1,0 +1,70 @@
+{% comment %}
+  The look of the pages before there's a space, and of the three quick picks
+  (owner, 2026-12-24): the front page, sign up, sign in, the dare. One thing
+  at a time on a phone; on a laptop, the cards stand beside it.
+{% endcomment %}
+<style>
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  [hidden] { display: none !important; }
+  .door-title { margin: 0 0 14px; font-size: 27px; line-height: 1.15; }
+  .door-sub { margin: 0 0 18px; font-size: 16px; text-align: center; color: #ccc; }
+  .door-logo { margin: 0 0 14px; text-align: center; font-size: 17px; font-weight: 600; color: var(--accent); }
+  .door-links { margin: 16px 0 0; text-align: center; font-size: 15px; color: #ccc; }
+  .door-links a { display: inline-block; padding: 12px 0; color: #ff8492; }
+  /* Only where the app was opened from the home screen. */
+  .door-again { display: none; }
+  @media (display-mode: standalone) { .door-again { display: block; } }
+  /* The fan of cards. */
+  .fan { position: relative; height: 214px; margin: 2px 0 14px; }
+  .fan span { position: absolute; left: 50%; top: 18px; display: flex; align-items: center; justify-content: center; width: 136px; height: 184px; margin-left: -68px; border: 7px solid #f6e9e4; border-radius: 16px; background: #f6e9e4; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
+  .fan span:nth-child(1) { transform: rotate(-16deg) translateX(-34px); background: #7d2a37; }
+  .fan span:nth-child(2) { transform: rotate(14deg) translateX(34px); background: #c23b4d; }
+  .fan svg { width: 58%; fill: #de3148; }
+  .door-side { display: none; }
+  @media (min-width: 900px) {
+    .card.door { display: grid; grid-template-columns: 1fr 1fr; max-width: 960px; min-height: 560px; padding: 0; overflow: hidden; }
+    .card.door > .messages { grid-column: 1 / -1; margin: 16px 16px 0; }
+    .door-side { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 34px; border-right: 1px solid rgba(255, 255, 255, 0.08); background: #1b1214; text-align: center; }
+    .door-side .fan { width: 300px; height: 240px; }
+    .door-side strong { margin: 14px 0 4px; font-size: 30px; color: var(--accent); }
+    .door-side p { max-width: 280px; margin: 0; }
+    .door-main { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 40px 44px; }
+    .door-main .fan, .door-main > .door-logo { display: none; }
+    .door-main .door-title, .door-main .door-sub, .door-main .door-links { text-align: left; }
+    .door-front .door-title { font-size: 44px; line-height: 1.08; }
+  }
+  /* One step at a time (js/steps.js). Without JavaScript they all show. */
+  .bars { display: flex; align-items: center; gap: 6px; margin: 0 0 18px; font-size: 13px; color: #aaa; }
+  .bars i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
+  .bars i.on { background: var(--accent); }
+  .bars span { margin-left: 6px; }
+  .step-title:focus { outline: none; }
+  .back { display: block; width: auto; min-height: 44px; margin: 10px auto 0; padding: 0 16px; border: none; background: none; color: #bbb; font-size: 15px; }
+  @media (hover: hover) and (pointer: fine) { .back:hover { background: none; color: #fff; } }
+  /* This or that. */
+  .pick { margin: 0; padding: 0; border: none; min-width: 0; }
+  .pick legend { display: block; width: 100%; padding: 0; }
+  .pick .ask { display: block; margin-bottom: 12px; text-align: center; font-size: 17px; color: #ccc; }
+  .pick .about { display: flex; align-items: center; justify-content: center; min-height: 132px; margin-bottom: 12px; padding: 18px; border-radius: 20px; background: #f6e9e4; color: #241a1d; font-size: 28px; font-weight: 600; line-height: 1.15; text-align: center; }
+  .steps-on .pick .about { animation: turn-up 0.45s ease-out; }
+  @keyframes turn-up { from { transform: perspective(900px) rotateY(-90deg); } to { transform: none; } }
+  .this-that { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .this-that label { display: flex; align-items: center; justify-content: center; min-height: 140px; margin: 0; padding: 16px; border: 3px solid transparent; border-radius: 20px; background: #2b2326; color: #fff; font-size: 20px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+  .this-that label.b { background: var(--accent-fill); }
+  .this-that label:has(input:checked) { border-color: #fff; }
+  .this-that label:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
+  .this-that label:active { transform: scale(0.97); }
+  .this-that u { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 22px; background: #0d0d0d; color: #ddd; font-size: 15px; line-height: 42px; text-align: center; text-decoration: none; pointer-events: none; }
+  .who { display: block; margin: 0 0 12px; padding: 18px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px; background: rgba(255, 255, 255, 0.05); cursor: pointer; }
+  .who:has(input:checked) { border-color: var(--accent); background: rgba(255, 76, 97, 0.15); }
+  .who:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
+  .who strong { display: block; font-size: 20px; color: #fff; }
+  .who small { font-size: 15px; color: #bbb; }
+  /* How a guess went. */
+  .went { display: grid; gap: 9px; margin: 0 0 16px; padding: 0; list-style: none; }
+  .went li { padding: 12px 16px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; background: rgba(255, 255, 255, 0.05); font-size: 17px; }
+  .went li.right { border-color: #5cc88c; }
+  .went small { display: block; margin-bottom: 2px; font-size: 13px; color: #aaa; }
+  .seed { display: block; width: 240px; max-width: 80%; height: auto; margin: 0 auto 6px; }
+  @media (prefers-reduced-motion: reduce) { .steps-on .pick .about { animation: none; } .this-that label:active { transform: none; } }
+</style>

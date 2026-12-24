@@ -91,6 +91,17 @@ def consent_box_labels():
     }
 
 
+# What each box shows first: a name and one plain line (owner, 2026-12-24).
+# The full wording above folds open under it, and is what's agreed to.
+CONSENT_BOX_SHORT = {
+    "confirm_age": ("I'm 18 or older", "Me & You is for adults only."),
+    "agree_terms": ("I've read the privacy notice", "And I know this is a beta, so things may change."),
+    "agree_sensitive": ("Keep the private things I share",
+                        "Answers and messages, even about our sex life, only to run the app for the two of us."),
+    "agree_transfer": ("Store it in the USA", "On Render and Neon in Oregon, outside Nigeria."),
+}
+
+
 def add_consent_boxes(form, kinds):
     """Add a required checkbox for each consent kind in `kinds`."""
     labels = consent_box_labels()
@@ -100,11 +111,15 @@ def add_consent_boxes(form, kinds):
             form.fields[name] = forms.BooleanField(
                 label=label, required=True,
                 error_messages={"required": "Please tick this box to continue."},
+                widget=forms.CheckboxInput(attrs={"aria-describedby": f"id_{name}-full"}),
             )
 
 
 def consent_box_fields(form):
-    return [form[name] for name in CONSENT_BOX_KINDS if name in form.fields]
+    boxes = [form[name] for name in CONSENT_BOX_KINDS if name in form.fields]
+    for box in boxes:
+        box.short = CONSENT_BOX_SHORT[box.name]
+    return boxes
 
 
 def ticked_consents(form):

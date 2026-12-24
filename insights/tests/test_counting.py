@@ -166,7 +166,11 @@ class VisitSourceTests(TestCase):
 
     def test_the_landing_page_carries_the_source_to_sign_up_and_sign_in(self):
         response = self.client.get("/?ref=tiktok")
-        self.assertContains(response, 'href="/accounts/register/?from=tiktok"')
+        # Play first, sign up after (couples.starter): the picks carry it on.
+        self.assertContains(response, 'href="/start/?from=tiktok"')
+        self.assertContains(self.client.get("/start/?from=tiktok"), '<input type="hidden" name="from" value="tiktok"', html=False)
+        done = self.client.post("/start/", {"who": "couple", "q0": "a", "q1": "a", "q2": "b", "from": "tiktok"})
+        self.assertRedirects(done, "/accounts/register/?from=tiktok", fetch_redirect_response=False)
         self.assertContains(response, 'href="/accounts/login/?from=tiktok"')
 
     def test_carried_links_are_not_counted_as_new_visits(self):
@@ -178,7 +182,7 @@ class VisitSourceTests(TestCase):
 
     def test_sign_in_carries_it_on_to_sign_up(self):
         response = self.client.get("/accounts/login/?from=instagram")
-        self.assertContains(response, 'href="/accounts/register/?from=instagram"')
+        self.assertContains(response, 'href="/start/?from=instagram"')
 
     def test_a_ref_link_straight_to_sign_up_counts_and_carries(self):
         response = self.client.get("/accounts/register/?ref=x")

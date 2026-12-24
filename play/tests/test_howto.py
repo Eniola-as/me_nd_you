@@ -6,6 +6,7 @@ from django.test import Client, TestCase
 from chat.tests import make_couple
 from couples.for_tests import both_pick
 from play import howto, modes
+from play.models import CoupleMode
 
 
 class StepsTests(TestCase):
@@ -24,6 +25,7 @@ class StepsTests(TestCase):
         client.force_login(ann)
         for mode in howto.STEPS:
             with self.subTest(mode):
+                CoupleMode.objects.update_or_create(couple=space, defaults={"mode": mode})  # The game they're both in.
                 html = client.get(f"/s/{space.pk}/play/?mode={mode}").content.decode()
                 how = html[html.index('id="guide-modal"'):]
                 self.assertEqual(how[:how.index("</ol>")].count("<li"), 3)

@@ -1,0 +1,38 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}You planted a seed{% endblock %}
+{% block head_extra %}{% include "accounts/_door.html" %}{% endblock %}
+{% block content %}
+  <p class="door-logo">Me &amp; You</p>
+  <div data-steps>
+    <section data-step>
+      <h1 class="door-title step-title" tabindex="-1">You planted a seed</h1>
+      {% include "couples/_seed.html" %}
+      <p class="door-sub">It sprouts when they join. Then it grows a leaf for every day you both answer.</p>
+      <div data-with-script hidden>
+        <label for="dare-name">What do you call them?</label>
+        <input type="text" id="dare-name" maxlength="40" autocomplete="off" />
+        <small class="help-text">Only used to write your message. We never save it.</small>
+        <button type="button" data-next>Next</button>
+      </div>
+    </section>
+    <section data-step>
+      <h1 class="door-title step-title" tabindex="-1">{% if dare %}Dare <span id="dare-who">them</span>{% else %}Invite <span id="dare-who">them</span>{% endif %}</h1>
+      {% if new_invite_url %}
+        <p id="dare-text" class="door-sub"></p>
+        {% include "couples/_send_invite.html" %}
+      {% else %}
+        <p class="door-sub">Make a link on your space's page, then send it to them.</p>
+        <a class="button" href="{{ space_url }}">Go to my space</a>
+      {% endif %}
+      <button type="button" class="secondary" data-next data-with-script hidden>Next</button>
+    </section>
+    <section data-step id="welcome-install">
+      <h1 class="door-title step-title" tabindex="-1">Know the second it sprouts</h1>
+      <p class="door-sub">Put Me &amp; You on your phone. Then turn on alerts in Settings, and it tells you when they've joined.</p>
+      {% include "accounts/_install_guide.html" %}
+      <a class="button" href="{{ space_url }}">Go to my space</a>
+    </section>
+  </div>
+  <script src="{% static 'js/steps.js' %}" defer></script>
+{% endblock %}

@@ -1,7 +1,7 @@
 {% comment %}
-  A short welcome tour on the space page: shown once per device (browser
-  storage), skippable at every step (Skip or Esc), and replayable from the
-  "How Me & You works" link. A native modal dialog, so focus and Esc work
+  How Me & You works, in five short steps, from the link on the space page.
+  It no longer opens by itself (owner, 2026-12-24): the three quick picks
+  are the welcome now. Every step can be skipped (Skip or Esc). A native modal dialog, so focus and Esc work
   for keyboards and screen readers. Pure help: it changes nothing.
 {% endcomment %}
 <style>
@@ -68,7 +68,6 @@
 </dialog>
 <script nonce="{{ request.csp_nonce }}">
   (function () {
-    const TOUR_SEEN = "meYouTourSeen-v1";
     const dialog = document.getElementById("tour");
     const steps = [...dialog.querySelectorAll(".tour-step")];
     const next = document.getElementById("tour-next");
@@ -90,11 +89,6 @@
     }
 
     function finish() {
-      try {
-        localStorage.setItem(TOUR_SEEN, "1");
-      } catch (e) {
-        // Storage blocked (e.g. private browsing): it may show again.
-      }
       if (dialog.open) dialog.close();
     }
 
@@ -109,15 +103,5 @@
     dialog.addEventListener("cancel", finish); // Esc counts as skipping.
     const replay = document.getElementById("tour-replay");
     if (replay) replay.addEventListener("click", start);
-
-    let seen = false;
-    try {
-      seen = localStorage.getItem(TOUR_SEEN) === "1";
-    } catch (e) {
-      seen = false;
-    }
-    // Once both are here, and never over an invitation waiting for an answer.
-    const waiting = {% if not partner or invite and not invite.error %}true{% else %}false{% endif %};
-    if (!seen && !waiting) window.addEventListener("load", start);
   })();
 </script>

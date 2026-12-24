@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from game.levels import LEVELS, SPICY, SWEET
 
@@ -179,3 +180,25 @@ class Invitation(models.Model):
 
     def __str__(self):
         return f"Invitation to {self.couple}"
+
+
+class Picks(models.Model):
+    """Three quick picks (couples.starter): one person's three answers, and
+    the other's guess at them ("" until they guess). Deleted with the space."""
+
+    couple = models.ForeignKey(Couple, on_delete=models.CASCADE, related_name="picks")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    picks = models.CharField(max_length=10)
+    guess = models.CharField(max_length=10, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    guessed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["couple", "author"], name="one_set_of_picks_each")]
+
+    @property
+    def guess_is_old(self):
+        return bool(self.guessed_at) and self.guessed_at < timezone.now() - timedelta(days=7)
+
+    def __str__(self):
+        return f"Three picks in {self.couple}"

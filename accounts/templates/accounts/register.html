@@ -1,43 +1,56 @@
 {% extends "accounts/base.html" %}
+{% load static %}
 {% block title %}Create an account{% endblock %}
-{% block head_extra %}{% include "accounts/_share.html" %}{% endblock %}
+{% block card_class %} door{% endblock %}
+{% block head_extra %}{% include "accounts/_share.html" %}{% include "accounts/_door.html" %}{% endblock %}
 {% block content %}
-  <h1>Create an account <span class="beta-label">Beta</span></h1>
-  <p class="help-text" style="text-align: center">Me &amp; You is in beta: it may sometimes be unavailable or
-    change. The <a href="/privacy/" target="_blank" style="color: var(--accent)">beta privacy notice</a> explains its limits.</p>
-  {% if not email_enabled %}
-    <p role="status">Email delivery is disabled for this beta. You can play without verifying your email, but password recovery is unavailable, so keep your password safe.</p>
-  {% endif %}
-  <form method="post">
-    {% csrf_token %}
-    <label for="{{ form.display_name.id_for_label }}">Your name</label>
-    {{ form.display_name }}
-    <small class="help-text">What the people you share a space with will see. Your email stays private.</small>
-    {% for error in form.display_name.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
-    <label for="{{ form.email.id_for_label }}">Email</label>
-    {{ form.email }}
-    {% for error in form.email.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
-    <label for="{{ form.password1.id_for_label }}">Password</label>
-    {{ form.password1 }}
-    <small class="help-text">At least 8 characters; not a common password or your email.</small>
-    {% for error in form.password1.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
-    <label for="{{ form.password2.id_for_label }}">Confirm password</label>
-    {{ form.password2 }}
-    {% for error in form.password2.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
-    <section aria-labelledby="signup-safety-heading">
-      <h2 id="signup-safety-heading">Playing safely</h2>
-      <ul>
-        <li>Adults 18+ only.</li>
-        <li>Prompts and dares are optional; either of you can skip or stop at any time.</li>
-        <li>This is a game, not relationship, medical or psychological advice.</li>
-      </ul>
-    </section>
-    {% include "accounts/_consent_boxes.html" %}
-    <input type="hidden" name="next" value="{{ next }}" />
-    {% if request.visit_source %}<input type="hidden" name="from" value="{{ request.visit_source }}" />{% endif %}
-    <button type="submit">Create account</button>
-  </form>
-  <p class="links">Already have an account? <a href="/accounts/login/">Sign in</a>
-    {% if not request.session.pending_invite %}<br />Have an invite? <a href="/invite/">Join with your link</a>{% endif %}</p>
-  {% include "accounts/_install_guide.html" %}
+  {% if made %}{% include "accounts/_door_side.html" with side="Your three picks are sealed. Save them, then send the dare." %}{% else %}{% include "accounts/_door_side.html" %}{% endif %}
+  <div class="door-main">
+    <p class="door-logo">Me &amp; You <span class="beta-label">Beta</span></p>
+    <h1 class="sr">Create an account</h1>
+    <form method="post" data-steps>
+      {% csrf_token %}
+      <section data-step data-count>
+        <h2 class="door-title step-title" style="color: #fff" tabindex="-1">{% if made %}Save your three picks{% else %}Create an account{% endif %}</h2>
+        <label for="{{ form.display_name.id_for_label }}">Your name</label>
+        {{ form.display_name }}
+        <small class="help-text">What the people you share a space with will see. Your email stays private.</small>
+        {% for error in form.display_name.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
+        <label for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}
+        {% for error in form.email.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
+        <label for="{{ form.password1.id_for_label }}">Password</label>
+        {{ form.password1 }}
+        <small class="help-text">At least 8 characters; not a common password or your email.</small>
+        {% for error in form.password1.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
+        <label for="{{ form.password2.id_for_label }}">The same password again</label>
+        {{ form.password2 }}
+        {% for error in form.password2.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
+        {% if not email_enabled %}<p class="help-text" role="status">We can't reset passwords yet, so keep it somewhere safe.</p>{% endif %}
+        <button type="button" data-next data-with-script hidden>Next</button>
+      </section>
+      <section data-step data-count aria-labelledby="agree-title">
+        <h2 class="door-title step-title" id="agree-title" style="color: #fff" tabindex="-1">Four things to agree</h2>
+        {% include "accounts/_consent_boxes.html" %}
+        <p class="consent-safe">Adults 18+ only. Every card is optional: either of you can skip or stop at any time.<br />It's a game, not relationship, medical or psychological advice.</p>
+        <p class="help-text" style="text-align: center">Me &amp; You is in beta: it may sometimes be unavailable or change.
+          The <a href="/privacy/" target="_blank" style="color: #ff8492">beta privacy notice</a> explains its limits.</p>
+      </section>
+      <input type="hidden" name="next" value="{{ next }}" />
+      {% if request.visit_source %}<input type="hidden" name="from" value="{{ request.visit_source }}" />{% endif %}
+      <button type="submit" data-end>Create my account</button>
+    </form>
+    <p class="door-links">Already have an account? <a href="/accounts/login/">Sign in</a>
+      {% if not request.session.pending_invite %}<br />Have an invite? <a href="/invite/">Join with your link</a>{% endif %}</p>
+  </div>
+  <script src="{% static 'js/steps.js' %}" defer></script>
+  <script nonce="{{ request.csp_nonce }}">
+    (function () {
+      const one = document.getElementById("{{ form.password1.id_for_label }}");
+      const two = document.getElementById("{{ form.password2.id_for_label }}");
+      const check = () => two.setCustomValidity(two.value && one.value !== two.value ? "These two passwords don't match yet." : "");
+      one.addEventListener("input", check);
+      two.addEventListener("input", check);
+    })();
+  </script>
 {% endblock %}

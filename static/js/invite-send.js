@@ -27,11 +27,33 @@
     }
   }
 
+  // "Ada, I bet you can't…", or without a name as it is.
+  function message(words, name) {
+    name = (name || "").trim();
+    return name ? `${name}, ${words}` : words;
+  }
+
   function wire(doc, nav) {
     const box = doc.getElementById("invite-send");
     const field = doc.getElementById("invite-url");
     if (!box || !field) return;
     const url = field.textContent.trim();
+    // Their name, typed on the welcome page, goes into the message on this
+    // device and nowhere else.
+    const nameBox = doc.getElementById("dare-name");
+    const whatsapp = doc.getElementById("invite-whatsapp");
+    const text = () => message(box.dataset.message || "Come and play Me & You with me", nameBox ? nameBox.value : "");
+    function renamed() {
+      whatsapp.href = "https://wa.me/?text=" + encodeURIComponent(`${text()}: ${url}`);
+      const who = doc.getElementById("dare-who");
+      if (who) who.textContent = nameBox.value.trim() || "them";
+      const shown = doc.getElementById("dare-text");
+      if (shown) shown.textContent = `\u201c${text()}\u201d`;
+    }
+    if (nameBox) {
+      nameBox.addEventListener("input", renamed);
+      renamed();
+    }
     const said = doc.getElementById("invite-sent");
     const share = doc.getElementById("invite-share");
     doc.getElementById("invite-copy").addEventListener("click", async () => {
@@ -42,7 +64,7 @@
       share.hidden = false;
       share.addEventListener("click", async () => {
         try {
-          await nav.share({ title: "Me & You", text: "Come and play Me & You with me.", url });
+          await nav.share({ title: "Me & You", text: `${text()}.`, url });
         } catch (e) {
           // Closed the share sheet: nothing to say.
         }
@@ -50,5 +72,5 @@
     }
   }
 
-  return { copy, wire };
+  return { copy, message, wire };
 });

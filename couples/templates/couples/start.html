@@ -1,0 +1,25 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Three quick picks{% endblock %}
+{% block card_class %} door{% endblock %}
+{% block head_extra %}{% include "accounts/_share.html" %}{% include "accounts/_door.html" %}{% endblock %}
+{% block content %}
+  {% include "accounts/_door_side.html" with side="Three quick picks. Then dare your person to guess them." %}
+  <div class="door-main">
+    <p class="door-logo">Me &amp; You</p>
+    <h1 class="sr">Three quick picks</h1>
+    <form method="post" action="/start/" data-steps>
+      {% csrf_token %}
+      {% if request.visit_source %}<input type="hidden" name="from" value="{{ request.visit_source }}" />{% endif %}
+      <fieldset class="pick" data-step data-tap>
+        <legend><span class="door-title step-title" style="display: block; text-align: center" tabindex="-1">Who's going to guess?</span></legend>
+        <label class="who"><input class="sr" type="radio" name="who" value="couple" required /><strong>My partner</strong><small>For the two of you</small></label>
+        <label class="who"><input class="sr" type="radio" name="who" value="friends" required /><strong>A friend</strong><small>Friendly questions, nothing romantic</small></label>
+      </fieldset>
+      {% include "couples/_three.html" with ask="Which one is you?" %}
+      <button type="submit" data-end>Seal my three</button>
+    </form>
+    <p class="door-links">Whoever you send your link to sees these three, so they can guess.</p>
+  </div>
+  <script src="{% static 'js/steps.js' %}" defer></script>
+{% endblock %}

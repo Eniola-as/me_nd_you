@@ -26,6 +26,7 @@ from game.views import ClientRateThrottle
 from insights import counting as insight_counting
 from insights import sources as insight_sources
 
+from couples import starter
 from couples.access import space_member_required
 from couples.notices import send_closure_notices
 
@@ -97,11 +98,16 @@ def register(request):
         insight_counting.count_signup(request.visit_source)
         login(request, user)  # Starts a fresh session (new session key).
         emails.send_verification_email(request, user)  # A failure doesn't stop sign-up.
-        return redirect(_next_url(request))
+        from couples.views import begin_from_picks  # It imports this module.
+
+        # From the three picks (/start/): straight to their new space.
+        return redirect(begin_from_picks(request) or _next_url(request))
     if form.existing_user is not None:
         emails.send_signup_alert(request, form.existing_user)
     return render(request, "accounts/register.html", {
         "form": form, "next": _next_url(request), "email_enabled": settings.EMAIL_ENABLED,
+        # Three quick picks waiting to be saved (/start/, couples.starter).
+        "made": bool(starter.made(request.session)) and not request.session.get("pending_invite"),
     })
 
 

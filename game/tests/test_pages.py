@@ -42,9 +42,9 @@ class LandingPageTests(TestCase):
         page = Client().get("/")
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, 'href="/accounts/login/"')
-        self.assertContains(page, 'href="/accounts/register/"')
+        self.assertContains(page, 'href="/start/"')  # Play first; the account comes after.
         self.assertContains(page, "Sign in")
-        self.assertContains(page, "Create account")
+        self.assertContains(page, "How well do they know you?")
 
     def test_landing_page_keeps_the_app_install_links(self):
         page = Client().get("/")

@@ -109,10 +109,10 @@ class JoiningThroughSignInTests(InviteSetup):
         self.assertEqual(the_space(ben), self.ann_couple)
 
     def test_sign_in_and_sign_up_offer_to_join_with_an_invite(self):
-        for url in ["/accounts/login/", "/accounts/register/"]:
+        for url, words in [("/accounts/login/", "Sent a link?"), ("/accounts/register/", "Have an invite?")]:
             with self.subTest(url=url):
                 page = Client().get(url).content.decode()
-                self.assertIn("Have an invite?", page)
+                self.assertIn(words, page)
                 self.assertIn('href="/invite/"', page)
 
     def test_sign_in_mentions_a_waiting_invitation(self):

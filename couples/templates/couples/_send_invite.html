@@ -2,12 +2,14 @@
 {% comment %}
   Sending a new invitation link: WhatsApp, the phone's own share sheet
   (where there is one) or Copy. The link goes only where the person sends
-  it; it still shows, for anyone without JavaScript.
+  it; it still shows, for anyone without JavaScript. With three quick picks
+  made (couples.starter), the message is a dare.
 {% endcomment %}
+{% if dare or three.mine %}{% firstof "I bet you can't get 3 out of 3 about me" as message %}{% elif space.kind == "friends" %}{% firstof "Think you know me? Come and play Me & You with me" as message %}{% else %}{% firstof "I made us a private space on Me & You. Come and play with me" as message %}{% endif %}
 <p class="invite-url" id="invite-url">{{ new_invite_url }}</p>
-<div id="invite-send" data-kind="{{ space.kind }}">
+<div id="invite-send" data-kind="{{ space.kind }}" data-message="{{ message }}">
   <a class="button" id="invite-whatsapp" target="_blank" rel="noopener noreferrer"
-     href="https://wa.me/?text={% filter urlencode:"" %}{% if space.kind == "friends" %}Think you know me? Come and play Me & You with me: {% else %}I made us a private space on Me & You. Come and play with me: {% endif %}{{ new_invite_url }}{% endfilter %}">Send on WhatsApp</a>
+     href="https://wa.me/?text={{ message|urlencode:"" }}%3A%20{{ new_invite_url|urlencode:"" }}">Send {% if dare or three.mine %}the dare {% endif %}on WhatsApp</a>
   <button type="button" class="secondary" id="invite-share" hidden>Share another way</button>
   <button type="button" class="secondary" id="invite-copy">Copy the link</button>
   <p class="help-text" id="invite-sent" role="status" aria-live="polite" style="text-align: center"></p>

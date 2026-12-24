@@ -1,6 +1,6 @@
 """The first five minutes (jury round 1, 2026-12-24): a new space has its
 link ready to send, someone who opens it sees who invited them before
-signing up, the tour never covers an invitation, and whoever sent the link
+signing up, and whoever sent the link
 hears that it worked."""
 
 import re
@@ -76,13 +76,6 @@ class OpeningTests(TestCase):
     def test_without_a_link_there_is_nothing_to_welcome(self):
         self.assertRedirects(Client().get("/invite/welcome/"), "/invite/", fetch_redirect_response=False)
         self.assertRedirects(signed_in(self.ben).get("/invite/welcome/"), "/space/", fetch_redirect_response=False)
-
-    def test_the_tour_waits_until_the_invitation_is_answered(self):
-        ben = signed_in(self.ben)
-        ben.post("/invite/", {"token": self.token})
-        self.assertContains(ben.get("/spaces/"), "const waiting = true")
-        ben.post("/spaces/", {"action": "accept_invite"})  # Both are here now.
-        self.assertContains(ben.get("/space/", follow=True), "const waiting = false")
 
     def test_joining_tells_whoever_sent_the_link(self):
         ben = signed_in(self.ben)

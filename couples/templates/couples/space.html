@@ -42,6 +42,15 @@
     .soft { display: block; width: 100%; margin: 0; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px; background: rgba(255, 255, 255, 0.05); color: #fff; font: inherit; font-size: 16px; font-weight: 600; text-align: left; text-decoration: none; }
     .soft small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: #aaa; overflow-wrap: anywhere; }
     .soft svg { display: block; width: 20px; height: 20px; margin-bottom: 6px; fill: var(--accent); }
+    .waiting { margin: 0 0 16px; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.05); }
+    .waiting h2 { margin: 0 0 4px; font-size: 18px; color: #fff; }
+    .waiting ul { margin: 0; padding: 0; list-style: none; }
+    .waiting li > a, .waiting li > span, .waiting summary { position: relative; display: block; min-height: 44px; padding: 11px 0 11px 34px; color: #fff; text-decoration: none; list-style: none; }
+    .waiting summary::-webkit-details-marker { display: none; }
+    .waiting li > a::before, .waiting li > span::before, .waiting summary::before { content: ""; position: absolute; left: 0; top: 13px; width: 20px; height: 20px; border: 2px solid #888; border-radius: 50%; }
+    .waiting .done > :first-child, .waiting .done > :first-child summary { color: #aaa; }
+    .waiting .done > ::before, .waiting .done summary::before { content: "\2713"; border-color: #5cc88c; background: #5cc88c; color: #0d0d0d; font-size: 14px; font-weight: 700; line-height: 20px; text-align: center; }
+    .waiting small { display: block; font-size: 13px; color: #aaa; }
     @media (hover: hover) and (pointer: fine) { button.soft:hover { background: rgba(255, 76, 97, 0.15); } }
   </style>
 {% endblock %}
@@ -72,7 +81,7 @@
   {% include "couples/_invite.html" %}
 
   {% if not partner %}
-    <h2 style="text-align: center; font-size: 24px">Invite your {{ mate }}</h2>
+    <h2 style="text-align: center; font-size: 24px">{% if three.mine %}Dare your {{ mate }}{% else %}Invite your {{ mate }}{% endif %}</h2>
     {% if new_invite_url %}
       <p style="text-align: center">Send this link to your {{ mate }}. It works once and expires in 7 days. It won't be shown again.</p>
       {% include "couples/_send_invite.html" %}
@@ -88,6 +97,25 @@
         <button type="submit" name="action" value="revoke_invites" class="secondary">Cancel the link</button>
       {% endif %}
     </form>
+    <section class="waiting" aria-labelledby="waiting-title" style="margin-top: 18px">
+      <h2 id="waiting-title">While you wait</h2>
+      <ul>
+        <li class="done"><span>Plant your seed</span></li>
+        {% if three.mine %}<li class="done"><a href="{{ space_url }}three/">Pick your three<small>Whoever opens your link guesses them first</small></a></li>
+        {% else %}<li><a href="{{ space_url }}three/">Make it a dare<small>Three quick picks for them to guess</small></a></li>{% endif %}
+        <li{% if pending_invitation %} class="done"{% endif %}><span>Send the link</span></li>
+        <li data-done-when="installed"><details><summary>Put it on your phone<small>So it's one tap away</small></summary>{% include "accounts/_install_guide.html" %}</details></li>
+        <li data-done-when="alerts"><a href="{{ space_url }}settings/#alerts">Turn on alerts<small>So you know when they've joined</small></a></li>
+        <li><a href="{{ space_url }}modes/">Look round the games</a></li>
+      </ul>
+    </section>
+    <script nonce="{{ request.csp_nonce }}">
+      (function () {
+        const done = { installed: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+                       alerts: "Notification" in window && Notification.permission === "granted" };
+        for (const item of document.querySelectorAll("[data-done-when]")) item.classList.toggle("done", done[item.dataset.doneWhen]);
+      })();
+    </script>
     {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
   {% endif %}
   {% include "couples/_first_pick.html" %}
@@ -97,6 +125,9 @@
       <strong>{{ today.question }}</strong>
       <span>{% if today.state == "both" %}You've both answered. See them{% elif today.state == "waiting" %}Sent. Waiting for {{ partner_name }}{% elif today.partner_answered %}{{ partner_name }} has answered. Your turn{% else %}Answer it{% endif %}</span>
     </a>
+  {% endif %}
+  {% if three_news %}
+    <a class="turn" href="{{ space_url }}three/"><span><strong>{% if three.todo == "guess" %}Guess {{ partner_name }}'s three picks{% elif three.todo == "pick" %}Your three for {{ partner_name }} to guess{% else %}{{ partner_name }} got {{ three.about_me.score }} out of {{ three.about_me.out_of }} about you{% endif %}</strong><small>{% if three.todo %}Your turn{% else %}See which{% endif %}</small></span></a>
   {% endif %}
   {% for game in own_pace_turns %}
     <a class="turn" href="{{ space_url }}play/?mode={{ game.mode }}">{% include "game/_art.html" with mode=game.mode %}<span><strong>{{ game.label }}</strong><small>Your turn</small></span></a>

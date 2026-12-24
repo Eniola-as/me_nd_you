@@ -73,6 +73,7 @@ class DataExportTests(TestCase):
             "your_save_answers_choice": '"Save our answers" choice', "your_chat_read_up_to": "how far you've read",
             "your_daily_answers_in_who_knows_choice": '"Use my saved Daily answers in Who Knows Who Best" choice',
             "your_stage_and_topics": "what you like to talk about",
+            "three_quick_picks": "your three quick picks and the guesses at them",
             "your_notes": "your notes and replies in Moments", "dates": "and its dates",
             "custom_questions": "its custom questions", "game_rooms": "your game progress",
             "saved_answers": "your saved answers",

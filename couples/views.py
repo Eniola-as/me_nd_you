@@ -9,12 +9,13 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
 from accounts.views import rate_limited
+from insights import sources as insight_sources
 from notifications import services as notifications
 from game.levels import suggest
 from play import comfort, daily, history, modes, taste
 from play.tree import tree
 
-from . import services
+from . import services, starter
 from .access import landing_space, open_memberships, space_member_required, space_url
 from .models import COUPLE, FRIENDS
 from .notices import closure_notice_for, send_closure_notices
@@ -25,6 +26,8 @@ logger = logging.getLogger(__name__)
 # never goes back into a URL or a page.
 PENDING_INVITE = "pending_invite"
 NEW_INVITE_URL = "new_invite_url"
+# The space just joined from a dare: its next page is "It sprouted".
+SPROUTED = "sprouted"
 
 
 # Real tokens are 43 characters; anything far longer is not kept.
@@ -73,12 +76,73 @@ def invitation_welcome(request):
     if request.user.is_authenticated or not request.session.get(PENDING_INVITE):
         return redirect("/space/" if request.user.is_authenticated else "/invite/")
     try:
-        inviter, kind = services.invitation_preview(request.session[PENDING_INVITE])
+        token = request.session[PENDING_INVITE]
+        inviter, kind = services.invitation_preview(token)
+        picks = starter.of_invitation(token)
     except services.InvitationError as error:
         request.session.pop(PENDING_INVITE, None)
         return render(request, "couples/invited.html", {"error": str(error)})
     # "Your partner" / "Your friend" when they haven't chosen a name yet.
-    return render(request, "couples/invited.html", {"inviter": inviter, "friends": kind == FRIENDS})
+    page = {"inviter": inviter, "friends": kind == FRIENDS}
+    if picks:  # They made it a dare: guess first, sign up after.
+        guess = starter.guess_for(request.session, token)
+        page |= {"dare": True, "questions": starter.questions(), "result": starter.result(picks, guess) if guess else None}
+    return render(request, "couples/invited.html", page)
+
+
+@rate_limited("invite_link")
+@require_http_methods(["POST"])
+def invitation_guess(request):
+    """A guess at the inviter's three picks, before any account. One go: it
+    waits in this visit, and is saved only if they join."""
+    token = request.session.get(PENDING_INVITE)
+    letters = starter.from_form(request.POST)
+    if token and letters and starter.guess_for(request.session, token) is None:
+        starter.keep_guess(request.session, token, letters)
+    return redirect("/invite/welcome/")
+
+
+@rate_limited("invite_link")
+@require_http_methods(["GET", "POST"])
+def start_page(request):
+    """/start/: who's going to guess, then three quick picks, then sign up.
+    The picks wait in this visit until there's an account to keep them."""
+    if request.user.is_authenticated:
+        return redirect("/space/")
+    if request.method == "POST":
+        letters = starter.from_form(request.POST)
+        kind = FRIENDS if request.POST.get("who") == FRIENDS else COUPLE
+        if letters is None:
+            return redirect("/start/")
+        starter.keep_made(request.session, kind, letters)
+        source = insight_sources.normalize(request.POST["from"]) if request.POST.get("from") else None
+        return redirect("/accounts/register/" + (f"?from={source}" if source else ""))
+    return render(request, "couples/start.html", {"questions": starter.questions()})
+
+
+def begin_from_picks(request):
+    """Someone who made their picks has just signed up: their space, their
+    picks and a link to send, ready. The page to go to, or None."""
+    made = starter.made(request.session)
+    if made is None or request.session.get(PENDING_INVITE):
+        return None
+    try:
+        space = _new_space(request, made[0])
+    except services.InvitationError:
+        return None
+    return space_url(space, "welcome/")
+
+
+def _new_space(request, kind):
+    """A space with its invitation link ready to send, one tap less; and the
+    three picks made on the way here, if any."""
+    created = services.create_space(request.user, kind)
+    made = starter.made(request.session)
+    if made and made[0] == kind:
+        starter.save_picks(request.user, created, made[1])
+        request.session.pop(starter.MADE, None)
+    _new_invite(request, created)
+    return created
 
 
 # What can be done without a space: start one, or join one.
@@ -134,7 +198,53 @@ def _spaceless_post(request):
         messages.error(request, "Open your space to do that.")
         return redirect("/spaces/")
     joined = _handle_action(request, None)
-    return redirect(space_url(joined) if joined else "/spaces/")
+    return redirect(_home_of(request, joined) if joined else "/spaces/")
+
+
+def _home_of(request, space):
+    """A space's own page; or, right after joining from a dare, "It sprouted"."""
+    if request.session.pop(SPROUTED, None) == str(space.pk):
+        return space_url(space, "three/?joined=1")
+    return space_url(space)
+
+
+@space_member_required
+@ensure_csrf_cookie
+@require_http_methods(["GET"])
+def welcome_page(request):
+    """/s/<id>/welcome/: right after signing up from the three picks. Your
+    seed, the dare to send, and putting it on your phone. Only while there's
+    nobody else yet."""
+    space = request.space
+    if services.partner_in(request.user, space):
+        return redirect(space_url(space))
+    return render(request, "couples/welcome.html", {
+        "new_invite_url": request.session.pop(NEW_INVITE_URL, None),
+        "dare": starter.state(request.user, space)["mine"] is not None,
+    })
+
+
+@space_member_required
+@rate_limited("space_action")
+@require_http_methods(["GET", "POST"])
+def three_page(request):
+    """/s/<id>/three/: three quick picks, yours and theirs."""
+    user, space = request.user, request.space
+    here = space_url(space, "three/")
+    if request.method == "POST":
+        letters = starter.from_form(request.POST)
+        if letters is None:
+            messages.error(request, "Tap one for each of the three.")
+        elif request.POST.get("action") == "guess":
+            starter.save_guess(user, space, letters)
+        else:
+            starter.save_picks(user, space, letters)
+        return redirect(here)
+    partner_name = _partner_name(user, space)
+    return render(request, "couples/three.html", {
+        "questions": starter.questions(), "three": starter.state(user, space),
+        "partner_name": partner_name, "joined": bool(partner_name) and request.GET.get("joined") == "1",
+    })
 
 
 @space_member_required
@@ -151,10 +261,11 @@ def space_page(request):
         # The same forms on this space's Settings page come back there; nothing else.
         if now_in == couple and request.POST.get("next") == settings_page:
             return redirect(settings_page)
-        return redirect(space_url(now_in))
+        return redirect(_home_of(request, now_in))
 
     user = request.user
     partner = services.partner_in(user, couple)
+    three = starter.state(user, couple)
     notifications.mark_read(user, kind=notifications.THOUGHT, couple_id=couple.pk)
     return render(request, "couples/space.html", {
         "today": daily.glance(user, couple) if partner else None,
@@ -162,6 +273,11 @@ def space_page(request):
         "own_pace_turns": [game for game in modes.own_pace(user, couple) if game["your_turn"]],
         "membership": request.membership,
         "partner": partner,
+        "three": three,
+        # Until it's played through, and the week after a guess comes in.
+        "three_news": bool(partner) and (
+            bool(three["mine"] or three["theirs"]) and three["todo"] is not None
+            or bool(three["mine"] and three["mine"].guessed_at and not three["mine"].guess_is_old)),
         "partner_name": _partner_name(user, couple),
         "pending_invitation": services.pending_invitation(user, couple),
         # Shown once, right after it was created.
@@ -226,7 +342,13 @@ def _accept_invite(request):
         messages.error(request, "Something went wrong while joining. Nothing has changed: "
                                 "you're still in the same space as before. Please try again.")
         return None
-    request.session.pop(PENDING_INVITE, None)
+    guess = starter.guess_for(request.session, token)
+    if guess:
+        starter.save_guess(user, joined, guess)
+    for waiting in (PENDING_INVITE, starter.GUESSED, starter.MADE):
+        request.session.pop(waiting, None)
+    if starter.state(user, joined)["theirs"]:
+        request.session[SPROUTED] = str(joined.pk)
     # Whoever sent the invitation hears that it worked.
     notifications.notify_partner(user, joined.pk, notifications.JOINED)
     if previous is not None:
@@ -248,13 +370,11 @@ def _handle_action(request, couple):
     user, action = request.user, request.POST.get("action")
     try:
         if action == "create_couple":
-            created = services.create_couple(user)
-            _new_invite(request, created)  # Ready to send, one tap less.
+            created = _new_space(request, COUPLE)
             messages.success(request, "Your couple space is ready. Invite your partner.")
             return created
         if action == "create_friends":
-            created = services.create_space(user, FRIENDS)
-            _new_invite(request, created)  # Ready to send, one tap less.
+            created = _new_space(request, FRIENDS)
             messages.success(request, "Your friends space is ready. Invite your friend.")
             return created
         if couple is None and action not in SPACELESS_ACTIONS:

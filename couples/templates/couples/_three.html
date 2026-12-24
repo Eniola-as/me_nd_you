@@ -1,0 +1,11 @@
+{# The three questions (couples.starter), one step each. `ask` is the line above them. #}
+{% for q in questions %}
+  <fieldset class="pick" data-step data-count data-tap>
+    <legend><span class="ask">{{ ask }}</span><span class="about step-title" tabindex="-1">{{ q.about }}</span></legend>
+    <div class="this-that">
+      <label><input class="sr" type="radio" name="{{ q.name }}" value="a" required />{{ q.a }}</label>
+      <u aria-hidden="true">or</u>
+      <label class="b"><input class="sr" type="radio" name="{{ q.name }}" value="b" required />{{ q.b }}</label>
+    </div>
+  </fieldset>
+{% endfor %}

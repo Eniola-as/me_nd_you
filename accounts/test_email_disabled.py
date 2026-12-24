@@ -43,12 +43,11 @@ class DisabledEmailBetaTests(TestCase):
 
     def test_signup_explains_email_and_recovery_limits(self):
         page = Client().get("/accounts/register/")
-        self.assertContains(page, "Email delivery is disabled for this beta.")
-        self.assertContains(page, "password recovery is unavailable")
+        self.assertContains(page, "We can't reset passwords yet, so keep it somewhere safe.")
 
     def test_login_does_not_offer_an_unavailable_reset_link(self):
         page = Client().get("/accounts/login/")
-        self.assertContains(page, "Password recovery is unavailable")
+        self.assertContains(page, "We can't reset passwords yet.")
         self.assertNotContains(page, 'href="/accounts/password/reset/"')
 
     def test_password_reset_pages_are_explicitly_unavailable(self):

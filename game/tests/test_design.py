@@ -10,7 +10,8 @@ from django.test import Client, TestCase
 
 from couples import services
 
-INSTALL_PAGES = ["/", "/accounts/login/", "/accounts/register/"]
+# Sign-in; also after signing up and on a new space (couples/test_starter.py).
+INSTALL_PAGES = ["/accounts/login/"]
 
 
 class DesignFixTests(TestCase):
@@ -161,8 +162,10 @@ class OnboardingTests(TestCase):
         self.assertIn('id="tour-skip"', self.html)
         self.assertLessEqual(self.html.count('class="tour-step"'), 5)
 
-    def test_it_shows_once_per_device_and_can_be_replayed(self):
-        self.assertIn('TOUR_SEEN = "meYouTourSeen-v1"', self.html)
+    def test_it_opens_from_its_link_and_never_by_itself(self):
+        # The three quick picks are the welcome now (owner, 2026-12-24).
+        self.assertNotIn("TOUR_SEEN", self.html)
+        self.assertNotIn('addEventListener("load", start)', self.html)
         self.assertIn('id="tour-replay"', self.html)
 
     def test_it_covers_invites_private_answers_receipts_notifications_and_switching(self):

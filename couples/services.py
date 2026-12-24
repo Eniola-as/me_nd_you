@@ -216,6 +216,11 @@ def _usable_invitation(raw_token, now, lock=False):
     return invitation
 
 
+def usable_invitation(raw_token):
+    """The invitation behind a link that still works, else InvalidInvitation."""
+    return _usable_invitation(raw_token, timezone.now())
+
+
 def invitation_for(user, raw_token):
     """What accepting this invitation would do for this user, without
     changing anything: (JOIN | ALREADY_MEMBER | SWITCH, inviter's name, the

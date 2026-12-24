@@ -1,10 +1,40 @@
 {% extends "accounts/base.html" %}
+{% load static %}
 {% block title %}You're invited{% endblock %}
+{% block card_class %}{% if dare %} door{% endif %}{% endblock %}
+{% block head_extra %}{% if dare %}{% include "accounts/_door.html" %}{% endif %}{% endblock %}
 {% block content %}
   {% if error %}
     <h1>This link has stopped working</h1>
     <p>{{ error }} Ask the person who sent it for a new one: each link works once, for 7 days.</p>
     <a class="button secondary" href="/">See what Me &amp; You is</a>
+  {% elif dare %}
+    {% include "accounts/_door_side.html" with side="Games, questions and dares for the two of you." %}
+    <div class="door-main">
+      <p class="door-logo">Me &amp; You</p>
+      {% if result %}
+        <h1 class="door-title">{{ result.score }} out of {{ result.out_of }}. {% if result.score == 3 %}You know {{ inviter }}{% elif result.score == 2 %}Not bad{% elif result.score == 1 %}It's a start{% else %}Time to talk more{% endif %}</h1>
+        {% include "couples/_went.html" with went=result whose=inviter %}
+        <p class="door-sub">Can {{ inviter }} guess you?</p>
+        <a class="button" href="/accounts/register/">Join and pick my three</a>
+        <p class="door-links"><a href="/accounts/login/?next=/space/">I already have an account</a></p>
+        <p class="help-text" style="text-align: center">A private space for {% if friends %}two friends{% else %}the two of you{% endif %}, free. Nothing is joined until you tap Accept.</p>
+      {% else %}
+        <form method="post" action="/invite/guess/" data-steps data-nobacks>
+          {% csrf_token %}
+          <div data-step>
+            <h1 class="door-title step-title" tabindex="-1">{{ inviter }} bets you can't get 3 out of 3</h1>
+            {% include "accounts/_fan.html" %}
+            <p class="door-sub">Guess what {{ inviter }} picked. No sign-up to play.</p>
+            <button type="button" data-next data-with-script hidden>I'll take that bet</button>
+          </div>
+          {% include "couples/_three.html" with ask="What did they pick?" %}
+          <button type="submit" data-end>See how I did</button>
+        </form>
+        <p class="door-links"><a href="/accounts/login/?next=/space/">I already have an account</a></p>
+      {% endif %}
+    </div>
+    <script src="{% static 'js/steps.js' %}" defer></script>
   {% else %}
     <h1>{{ inviter }} invited you to play</h1>
     <p>Me &amp; You is a private space for {% if friends %}two friends{% else %}the two of you{% endif %}: games, a question a day and chat.

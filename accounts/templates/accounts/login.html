@@ -1,34 +1,54 @@
 {% extends "accounts/base.html" %}
 {% block title %}Sign in{% endblock %}
-{% block head_extra %}{% include "accounts/_share.html" %}{% endblock %}
+{% block card_class %} door{% endblock %}
+{% block head_extra %}{% include "accounts/_share.html" %}{% include "accounts/_door.html" %}
+  <style>
+    .home-line { margin-top: 14px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; }
+    .home-line > summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 12px 14px; font-size: 15px; list-style: none; }
+    .home-line > summary::-webkit-details-marker { display: none; }
+    .home-line > summary svg { flex: none; width: 24px; height: 24px; fill: none; stroke: #ff8492; stroke-width: 1.8; stroke-linecap: round; }
+    .home-line .install-guide { margin: 0; border: none; border-radius: 0; background: none; }
+    @media (display-mode: standalone) { .home-line { display: none; } }
+  </style>
+{% endblock %}
 {% block content %}
-  <h1>Sign in</h1>
-  {% if request.session.pending_invite %}
-    <p class="messages" role="status">You have an invitation waiting. Sign in or create an account to see your invitation.</p>
-  {% endif %}
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {% if form.non_field_errors %}
-      <ul class="errors" role="alert">
-        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
-        {% if beta_reset_hint %}<li>Had a beta account? We reset the beta database, so please create a new account.</li>{% endif %}
-      </ul>
+  {% include "accounts/_door_side.html" %}
+  <div class="door-main">
+    <p class="door-logo">Me &amp; You <span class="beta-label">Beta</span></p>
+    <h1 class="door-title">Welcome back</h1>
+    {% if request.session.pending_invite %}
+      <p class="messages" role="status">You have an invitation waiting. Sign in or create an account to see your invitation.</p>
     {% endif %}
-    <label for="{{ form.username.id_for_label }}">Email</label>
-    {{ form.username }}
-    <label for="{{ form.password.id_for_label }}">Password</label>
-    {{ form.password }}
-    <input type="hidden" name="next" value="{{ next }}" />
-    <button type="submit">Sign in</button>
-  </form>
-  <p class="links">
-    {% if email_enabled %}
-      <a href="/accounts/password/reset/">Forgot your password?</a><br />
-    {% else %}
-      Password recovery is unavailable while email delivery is disabled.<br />
-    {% endif %}
-    New here? <a href="/accounts/register/{% if request.visit_source %}?from={{ request.visit_source }}{% endif %}">Create an account</a><br />
-    {% if not request.session.pending_invite %}Have an invite? <a href="/invite/">Join with your link</a>{% endif %}
-  </p>
-  {% include "accounts/_install_guide.html" %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <ul class="errors" role="alert">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+          {% if beta_reset_hint %}<li>Had a beta account? We reset the beta database, so please create a new account.</li>{% endif %}
+        </ul>
+      {% endif %}
+      <label for="{{ form.username.id_for_label }}">Email</label>
+      {{ form.username }}
+      <label for="{{ form.password.id_for_label }}">Password</label>
+      {{ form.password }}
+      <input type="hidden" name="next" value="{{ next }}" />
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="door-links">
+      {% if email_enabled %}
+        <a href="/accounts/password/reset/">Forgot your password?</a><br />
+      {% endif %}
+      {% if request.session.pending_invite %}
+        New here? <a href="/accounts/register/">Create an account</a>
+      {% else %}
+        New here? <a href="/start/{% if request.visit_source %}?from={{ request.visit_source }}{% endif %}">Play first, sign up after</a><br />
+        Sent a link? <a href="/invite/">Open it here</a>
+      {% endif %}
+    </p>
+    {% if not email_enabled %}<p class="help-text" style="text-align: center">We can't reset passwords yet.</p>{% endif %}
+    <details class="home-line">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M12 7v7M9 11l3 3 3-3" /></svg>Put Me &amp; You on your home screen</summary>
+      {% include "accounts/_install_guide.html" %}
+    </details>
+  </div>
 {% endblock %}

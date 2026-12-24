@@ -1,0 +1,35 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Three quick picks{% endblock %}
+{% block head_extra %}{% include "accounts/_door.html" %}{% endblock %}
+{% block content %}
+  {% if joined %}
+    <h1 class="door-title">It sprouted</h1>
+    {% include "couples/_seed.html" with sprouted=True %}
+    <p class="door-sub">This one is yours together. It grows a leaf for every day you both answer.</p>
+  {% else %}
+    <h1{% if three.todo %} class="sr"{% endif %}>Three quick picks</h1>
+  {% endif %}
+  {% if three.about_them %}
+    <h2>You got {{ three.about_them.score }} out of {{ three.about_them.out_of }} about {{ partner_name }}</h2>
+    {% include "couples/_went.html" with went=three.about_them whose=partner_name %}
+  {% endif %}
+  {% if three.about_me %}
+    <h2>{{ partner_name }} got {{ three.about_me.score }} out of {{ three.about_me.out_of }} about you</h2>
+    {% include "couples/_went.html" with went=three.about_me whose="You" %}
+  {% endif %}
+  {% if three.todo %}
+    {% if three.todo == "pick" and partner_name %}<h2>Your turn: three for {{ partner_name }} to guess</h2>{% endif %}
+    <form method="post" data-steps>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="{{ three.todo }}" />
+      {% if three.todo == "guess" %}{% include "couples/_three.html" with ask="What did they pick?" %}{% else %}{% include "couples/_three.html" with ask="Which one is you?" %}{% endif %}
+      <button type="submit" data-end>{% if three.todo == "guess" %}See how I did{% else %}Seal my three{% endif %}</button>
+    </form>
+    <p class="door-links"><a href="{{ space_url }}">{% if joined %}Skip to our space{% else %}Not now{% endif %}</a></p>
+    <script src="{% static 'js/steps.js' %}" defer></script>
+  {% else %}
+    {% if not three.about_me %}<p class="door-sub">Your three are sealed. {% if partner_name %}{{ partner_name }} hasn't guessed yet.{% else %}Whoever opens your link guesses them first.{% endif %}</p>{% endif %}
+    <a class="button" href="{{ space_url }}">Go to {% if partner_name %}our{% else %}my{% endif %} space</a>
+  {% endif %}
+{% endblock %}

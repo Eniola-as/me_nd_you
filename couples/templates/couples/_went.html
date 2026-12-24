@@ -1,0 +1,4 @@
+{# How a guess went (couples.starter.result). `whose` is whose picks they were. #}
+<ul class="went">
+  {% for row in went.rows %}<li{% if row.right %} class="right"{% endif %}><small>{{ row.about }}</small>{% if row.right %}{{ row.picked }} <span class="sr">(right)</span>{% else %}{{ whose }} picked: {{ row.picked }}{% endif %}</li>{% endfor %}
+</ul>

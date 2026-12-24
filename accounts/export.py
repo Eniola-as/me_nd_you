@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from chat import crypto
 from chat.models import ChatMessage, ChatReaction
+from couples import starter
 from couples.models import CLOSED_SPACE_RETENTION, FRIENDS, Membership
 from game.levels import SWEET, lowest
 from game.models import CustomQuestion
@@ -118,6 +119,8 @@ def _space(user, membership):
     # Your wins, thank-yous and replies, and the space's dates (Moments).
     space["your_notes"] = notes.export_for(user, couple)
     space["dates"] = moments.export_for(couple)
+    # Three quick picks (couples.starter).
+    space["three_quick_picks"] = starter.export_for(user, couple)
     space["chat_messages"] = [
         # A reply: only the id of the message it answers (never its text).
         {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at), "reply_to": m.replies_to}
