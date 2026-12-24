@@ -16,6 +16,7 @@ import logging
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
 from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
@@ -96,6 +97,9 @@ def purge_due(now=None):
             # invitations go with it.
             couple.delete()
         spaces += 1
+    # Visits that ran out, with what waited in them: three quick picks made
+    # without signing up (couples.starter), an invitation never answered.
+    Session.objects.filter(expire_date__lt=now).delete()
     if accounts or spaces:
         logger.info("Purged %s deleted accounts and %s closed couple spaces.", accounts, spaces)
     return {"accounts": accounts, "couple_spaces": spaces}

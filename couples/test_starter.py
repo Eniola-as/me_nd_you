@@ -204,3 +204,18 @@ class TogetherTests(Base):
         page = signed_in(cat).get(f"/s/{space.pk}/").content.decode()
         self.assertIn("Dare your partner", page)
         self.assertNotIn("Make it a dare", page)
+
+    def test_picks_nobody_signed_up_with_go_when_the_visit_runs_out(self):
+        from datetime import timedelta
+
+        from django.contrib.sessions.models import Session
+        from django.utils import timezone
+
+        from accounts.deletion import purge_due
+
+        visitor = Client()
+        visitor.post("/start/", {"who": "couple", **ABA})
+        purge_due()
+        self.assertEqual(Session.objects.count(), 1)
+        purge_due(now=timezone.now() + timedelta(days=15))
+        self.assertEqual(Session.objects.count(), 0)

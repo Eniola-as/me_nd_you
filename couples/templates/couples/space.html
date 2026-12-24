@@ -90,7 +90,7 @@
     {% endif %}
     <form method="post">
       {% csrf_token %}
-      <button type="submit" name="action" value="create_invite"{% if new_invite_url %} class="secondary"{% endif %}>
+      <button type="submit" name="action" value="create_invite"{% if new_invite_url or pending_invitation %} class="secondary"{% endif %}>
         {% if pending_invitation %}Create a new link{% else %}Create an invitation link{% endif %}
       </button>
       {% if pending_invitation %}

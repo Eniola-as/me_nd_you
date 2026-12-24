@@ -325,9 +325,9 @@ POLICY_VERSION = "beta-2026-12-24-2"
 # half is his approved wording of 13 December). Re-date both to the day it ships.
 POLICY_WHATS_NEW = (
     "a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn that on, hearts you can "
-    "put on a guess in the last round of both guessing games, two games that keep what you write until the game ends (Same "
-    "Wavelength and Two Truths and a Lie), Moments for wins, thank-yous and dates, and telling us "
-    "privately what you like to talk about"
+    "put on a guess in the last round of both guessing games, three games that keep what you write or draw until the game ends "
+    "(Same Wavelength, Two Truths and a Lie, and the drawing game), Moments for wins, thank-yous, photos and dates, three quick "
+    "picks that anyone with your invitation link can guess, and telling us privately what you like to talk about"
 )
 # Temporary beta notice shown after replacing the PostgreSQL database. Set to
 # false after users have had time to create accounts on the new database.
