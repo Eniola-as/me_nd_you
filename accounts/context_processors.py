@@ -22,6 +22,14 @@ def time_zone_capture(request):
     return {"time_zone_capture": capture}
 
 
+def trail(request):
+    """Whether the page notes buttons and errors (static/js/trail.js): only
+    for someone who has agreed to the notice that says so."""
+    from insights.steps import allowed
+
+    return {"trail_on": lambda: allowed(request)}
+
+
 def database_reset_notice(request):
     if not settings.DATABASE_RESET_NOTICE:
         return {"database_reset_notice": False}

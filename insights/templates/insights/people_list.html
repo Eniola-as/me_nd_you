@@ -1,0 +1,17 @@
+{% extends "insights/admin/base.html" %}
+{% block content %}
+<h1>People</h1>
+<section class="card">
+  <h2><label for="email">Someone wrote to you?</label></h2>
+  <form method="post" class="find">{% csrf_token %}<input id="email" name="email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" placeholder="Their email address" required><button class="btn main">Find them</button></form>
+  {% if missing %}<p class="soft" role="alert">No steps are kept for that address. They may not have an account, or haven't been here in 30 days.</p>{% endif %}
+  <p class="soft">Only this shows you who a person is, so you can help them. Every look-up is noted{% if lookups %} ({{ lookups }} so far){% endif %}.</p>
+</section>
+{% if people %}<table class="list">
+  <thead><tr><th>Person</th><th>How far they got</th><th class="wide">Last step</th><th>Last here</th></tr></thead>
+  <tbody>{% for r in people %}<tr>
+    <td><a href="{% url 'insights_person' r.code %}"><b>Person {{ r.code }}</b><small>{{ r.state }}</small></a></td>
+    <td><span class="dots" role="img" aria-label="{{ r.n }} of 7 steps">{% for on in r.far %}<i{% if on %} class="on"{% endif %}></i>{% endfor %}</span><small>{{ r.n }} of 7</small></td>
+    <td class="wide">{{ r.last }}</td><td>{{ r.at|date:"j M H:i" }}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<p class="card list">Nobody yet. People show up here once they agree to the new privacy notice.</p>{% endif %}
+{% endblock %}

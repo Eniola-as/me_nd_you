@@ -168,6 +168,8 @@ def send_text(user_id, body, url, tag):
 
 
 def _send_all(subscriptions, payload):
+    from insights.counting import count_push
+
     for subscription in subscriptions:
         if not valid_endpoint(subscription.endpoint):
             PushSubscription.objects.filter(pk=subscription.pk).delete()
@@ -183,8 +185,10 @@ def _send_all(subscriptions, payload):
                 ttl=TTL_SECONDS,
                 timeout=TIMEOUT_SECONDS,
             )
+            count_push("sent")
         except WebPushException as error:
             status = getattr(error.response, "status_code", None)
+            count_push("off" if status in GONE else "failed")
             if status in GONE:
                 PushSubscription.objects.filter(pk=subscription.pk).delete()
             else:

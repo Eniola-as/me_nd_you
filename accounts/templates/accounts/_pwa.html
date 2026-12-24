@@ -1,4 +1,4 @@
-{% comment %}
+{% load static %}{% comment %}
   Registers the service worker for the whole site (it's served from the
   root: game.views.service_worker). Included once on every page.
 {% endcomment %}
@@ -11,3 +11,4 @@
     });
   }
 </script>
+{% if user.is_authenticated and trail_on %}<script src="{% static 'js/trail.js' %}" data-trail="on"></script>{% endif %}

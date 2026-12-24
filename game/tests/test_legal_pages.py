@@ -525,13 +525,15 @@ class WhoKnowsNoticeTests(TestCase):
         self.assertIn(
             "On your device only: whether vibration and game sounds are on, whether you've seen \"How to play\", "
             "and, for the add-to-home-screen card, how many cards and rounds you've played and when you tapped "
-            "\"Not now\". These stay in your browser and are never sent to us.", text)
+            "\"Not now\". Your phone's private chat key is there too. These stay in your browser and are never sent to us.", text)
 
     def test_one_new_version_everyone_agrees_to(self):
         self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-24-3")  # The day it ships: re-date if later.
         self.assertEqual(settings.POLICY_WHATS_NEW,
                          "a short version at the top of the privacy notice, terms of use, emails to reset a forgotten "
-                         "password (sent by Brevo, in the European Union), and a line on our two cookies. If you last "
+                         "password (sent by Brevo, in the European Union), a line on our two cookies, chat messages "
+                         "that are end-to-end encrypted, so that only the two of you can open them, and a note of which "
+                         "screens and buttons you use, under a code and never what you write, so we can fix problems. If you last "
                          "agreed before 24 December, also: a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn "
                          "that on, hearts you can put on a guess in the last round of both guessing games, three games "
                          "that keep what you write or draw until the game ends (Same Wavelength, Two Truths and a Lie, and "

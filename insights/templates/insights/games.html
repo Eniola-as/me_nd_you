@@ -1,0 +1,13 @@
+{% extends "insights/admin/base.html" %}
+{% block content %}
+<h1>Games</h1>
+<h2>Rounds played, last 7 days</h2>
+{% if g.games %}<ol class="rows bright">{% for r in g.games %}<li><span>{{ r.name }}</span><span class="bar"><i style="width:{{ r.w }}%"></i><b>{{ r.rounds }}</b></span><small>{% if r.finished is not None %}{{ r.finished }}% finished a round{% endif %}</small></li>{% endfor %}</ol>
+{% else %}<p class="card">No rounds this week.</p>{% endif %}
+{% if g.unplayed and g.games %}<p class="soft" style="padding-top:12px">Not opened this week: {{ g.unplayed|join:", " }}.</p>{% endif %}
+<section class="card" style="margin-top:12px"><h2>Skipped the most</h2>
+  {% if g.skipped %}<p class="soft">More than half the people who saw these skipped them. Open one to reword or remove it.</p>
+  <ul class="rows">{% for c in g.skipped %}<li><a class="back" href="{% url 'admin:game_question_change' c.pk %}">{{ c.text }}</a><small>{{ c.n }} of {{ c.shown }} skipped</small></li>{% endfor %}</ul>
+  {% else %}<p class="soft">No question is skipped by more than half the people who see it.</p>{% endif %}
+</section>
+{% endblock %}

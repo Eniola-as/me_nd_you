@@ -1,0 +1,22 @@
+{% extends "insights/admin/base.html" %}
+{% block content %}
+<h1>Today</h1>
+<h2>Needs you</h2>
+{% if t.needs %}<ul class="need">
+  {% for n in t.needs %}<li><i class="mark {{ n.kind }}" aria-hidden="true">{{ n.icon }}</i><div><b>{{ n.title }}</b><small>{{ n.note }}</small></div><a class="btn" href="{{ n.href }}">{{ n.go }}</a></li>
+  {% endfor %}
+</ul>{% else %}<p class="card">Nothing needs you right now.</p>{% endif %}
+<h2>This week</h2>
+<div class="grid">
+  {% for tile in t.tiles %}<div class="tile"><span>{{ tile.title }}</span><b>{{ tile.value }}</b>
+    <small{% if tile.change.up is False %} class="down"{% endif %}>{% if tile.change.up %}▲ {% elif tile.change.up is False %}▼ {% endif %}{{ tile.change.text }}</small>
+    <svg class="spark" viewBox="0 0 104 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ tile.spark.points }}"/></svg></div>
+  {% endfor %}
+</div>
+<h2>From first visit to first game, last 7 days</h2>
+<ol class="rows">
+  {% for f in t.funnel %}<li{% if f.worst %} class="worst"{% endif %}><span>{{ f.name }}</span><span class="bar"><i style="width:{{ f.w }}%"></i><b>{{ f.n }}</b></span><small>{% if f.lost %}{{ f.lost }} left here{% if f.worst %}, the biggest drop{% endif %}{% endif %}</small></li>
+  {% endfor %}
+</ol>
+<p class="soft" style="padding-top:10px">The first two count page opens, so one person can be in them twice. The rest count people.</p>
+{% endblock %}

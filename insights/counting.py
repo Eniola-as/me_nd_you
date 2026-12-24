@@ -1,4 +1,5 @@
 import datetime
+import logging
 
 from django.db import IntegrityError, transaction
 from django.db.models import F
@@ -6,8 +7,10 @@ from django.utils import timezone
 
 from play.games.play_style import STYLES
 
-from . import sources
+from . import sources, steps
 from .models import ActivityDay, Counter
+
+logger = logging.getLogger(__name__)
 
 ACTIVE_SESSION_KEY = "insights:active_on"
 
@@ -46,11 +49,23 @@ def is_round(game, action, before, after):
     return before.get("phase") != "round_over" and after.get("phase") == "round_over"
 
 
-def count_round(room, action, before, after):
+def count_card(action, before):
+    """A card the app wrote was put down: played, or skipped. Totals per
+    card, to find the ones people avoid. Never someone's own question."""
+    card = before.get("current")
+    if not isinstance(card, dict) or card.get("custom") or not str(card.get("key", "")).isascii():
+        return
+    if action == "skip" or action in ("next", "choose", "draw"):
+        bump(timezone.now().date(), f"card_{'skipped' if action == 'skip' else 'played'}:{card.get('key')}"[:60])
+
+
+def count_round(room, action, before, after, user=None):
     """A committed game change: one round under its game and mode, if it
     played one."""
+    count_card(action, before)
     if is_round(room.game, action, before, after):
         today = timezone.now().date()
+        steps.note_round(user, room.variant)
         bump(today, f"rounds:{room.game}:{room.variant}")
         # Emoji Decoder's style, Race or Team up (counted from insights 0002).
         if after.get("style") in STYLES:
@@ -66,3 +81,11 @@ def count_signup(value):
     """A sign-up that carried a source from a ?ref= visit."""
     if value is not None:
         bump(timezone.now().date(), f"signups_from:{sources.normalize(value)}")
+
+
+def count_push(outcome):
+    """A push that went out, found notifications turned off, or failed."""
+    try:
+        bump(timezone.now().date(), f"push:{outcome}")
+    except Exception:  # Counting must never stop the next push.
+        logger.exception("Couldn't count a push.")

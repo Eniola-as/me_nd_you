@@ -1,0 +1,12 @@
+{% extends "insights/admin/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'insights_people' %}">‹ People</a>
+<h1>Person {{ p.code }}</h1>
+{% if p.row %}<p class="soft">{{ p.row.state }}. Last here {{ p.row.at|date:"j M H:i" }}.</p>{% endif %}
+<div class="two">
+  {% if p.far %}<section class="card"><h2>How far they got</h2><ol class="steps">{% for name, on in p.far %}<li><span>{{ name }}</span><small>{% if on %}✓ Yes{% else %}Not yet{% endif %}</small></li>{% endfor %}</ol></section>{% endif %}
+  <section class="card"><h2>Their steps, newest first</h2>
+    {% for day, rows in p.days %}<h2>{{ day|date:"l j F" }}</h2><ol class="steps">{% for s in rows %}<li{% if s.bad %} class="bad"{% endif %}><span>{% if s.bad %}✕ {% endif %}{{ s.words }}</span><small>{{ s.at|date:"H:i" }}</small></li>{% endfor %}</ol>{% empty %}<p class="soft">Nothing in the last 30 days.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

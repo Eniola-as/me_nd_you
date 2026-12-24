@@ -24,7 +24,7 @@ from play.models import StyleRecord
 from play.tests.test_services import make_couple
 
 TODAY = timezone.now().date()
-PAGES = ("/insights/", "/insights/people/", "/insights/growth/", "/insights/play/")
+PAGES = ("/insights/numbers/", "/insights/numbers/people/", "/insights/numbers/growth/", "/insights/numbers/play/")
 PASSWORD = "a-long-passphrase-1"
 
 
@@ -85,7 +85,7 @@ class AccessTests(TestCase):
 
     def test_unknown_insights_addresses_are_plain_404s_even_for_the_operator(self):
         client = operator_client()
-        self.assertEqual(client.get("/insights/people/extra/").status_code, 404)
+        self.assertEqual(client.get("/insights/numbers/people/extra/").status_code, 404)
 
 
 class LayoutTests(TestCase):
@@ -115,10 +115,10 @@ class LayoutTests(TestCase):
 
     def test_each_page_has_its_sections(self):
         sections = {
-            "/insights/": ("Right now", "At a glance", "Highlights"),
-            "/insights/people/": ("People", "Coming back", "Visits", "Installed app", "Notifications"),
-            "/insights/growth/": ("From visit to playing", "Where visitors came from", "Invitations", "Spaces"),
-            "/insights/play/": ("Games", "Rounds by game", "Emoji Decoder, by style", "Daily Question"),
+            "/insights/numbers/": ("Right now", "At a glance", "Highlights"),
+            "/insights/numbers/people/": ("People", "Coming back", "Visits", "Installed app", "Notifications"),
+            "/insights/numbers/growth/": ("From visit to playing", "Where visitors came from", "Invitations", "Spaces"),
+            "/insights/numbers/play/": ("Games", "Rounds by game", "Emoji Decoder, by style", "Daily Question"),
         }
         for page, headings in sections.items():
             html = self.client.get(page).content.decode()
@@ -129,7 +129,7 @@ class LayoutTests(TestCase):
     def test_the_daily_charts_follow_the_range(self):
         put(ago(1), "users_new", 3)
         for days in (7, 30):
-            html = flat(self.client.get(f"/insights/people/?range={days}").content.decode())
+            html = flat(self.client.get(f"/insights/numbers/people/?range={days}").content.decode())
             chart = html.split("<p>New sign-ups per day</p>")[1].split("</details>")[0]
             with self.subTest(days=days):
                 self.assertEqual(chart.count('class="bar"'), days)
@@ -139,7 +139,7 @@ class LayoutTests(TestCase):
 
     def test_backfilled_days_stay_marked(self):
         put(ago(3), "totals:backfilled", 1)
-        html = flat(self.client.get("/insights/people/").content.decode())
+        html = flat(self.client.get("/insights/numbers/people/").content.decode())
         self.assertIn("may undercount", html)
         self.assertIn('class="bar backfilled"', html)
 
@@ -334,7 +334,7 @@ class HomeScreenOpenTests(TestCase):
         put(ago(9), "opens:home_screen", 4)
         data = figures.build(days=7)
         self.assertEqual(data["installed"]["total"], 5)
-        html = flat(operator_client().get("/insights/people/?range=7").content.decode())
+        html = flat(operator_client().get("/insights/numbers/people/?range=7").content.decode())
         self.assertIn("Opens from the home screen per day", html)
         since = Milestone.objects.get(key=Milestone.HOME_SCREEN_AND_STYLES).date
         self.assertIn(f"iPhone installs made before {since.day} {since:%b %Y} aren't counted until re-added.", html)
@@ -364,7 +364,7 @@ class StyleCounterTests(TestCase):
         put(ago(1), "rounds_style:emoji_decoder:race", 3)
         styles = figures.build()["styles"]
         self.assertEqual([(s["name"], s["value"]) for s in styles], [("Team up", 7), ("Race", 3)])
-        html = flat(operator_client().get("/insights/play/").content.decode())
+        html = flat(operator_client().get("/insights/numbers/play/").content.decode())
         since = Milestone.objects.get(key=Milestone.HOME_SCREEN_AND_STYLES).date
         self.assertIn(f"Counted from {since.day} {since:%b %Y}.", html)
 

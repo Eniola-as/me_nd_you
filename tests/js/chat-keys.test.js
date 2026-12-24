@@ -222,7 +222,7 @@ test("a message moved, swapped or changed by the server doesn't open", async () 
   ada.chat.send("yes");
   tola.chat.send("no");
   await settle();
-  const [first, second] = server.messages;
+  const [first, second] = [1, 2].map((slot) => server.messages.find((m) => m.slot === slot)); // Either may land first.
   [first.data, second.data] = [second.data, first.data];
   const again = server.phone(2, { store: tola.store });
   await settle();
@@ -231,7 +231,7 @@ test("a message moved, swapped or changed by the server doesn't open", async () 
   first.slot = 2; // Passed off as Tola's.
   const third = server.phone(2, { store: tola.store });
   await settle();
-  assert.equal(third.texts()[0], "This message can't be shown.");
+  assert.equal(third.texts()[server.messages.indexOf(first)], "This message can't be shown.");
 });
 
 test("once locked, a chat never goes back, even if the server says nobody can open it", async () => {

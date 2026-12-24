@@ -17,6 +17,7 @@ from django.db import transaction
 from django.db.models import Count, Max, Min
 from django.utils import timezone
 
+from . import steps
 from .counting import ROUND_ACTIONS
 from .models import ActivityDay, Counter
 
@@ -126,6 +127,7 @@ def run_due(now=None):
         _save_day(date, backfilled=live_from is not None and date < live_from)
         saved += 1
         date += ONE_DAY
+    steps.forget(now)
     ActivityDay.objects.filter(date__lt=today - datetime.timedelta(days=ACTIVITY_DAYS_KEPT)).delete()
     Counter.objects.filter(date__lt=today - datetime.timedelta(days=COUNTERS_KEPT)).delete()
     return saved

@@ -247,7 +247,7 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
         new_state = history.on_action(room, action, previous_state, new_state)
         new_state = _record_round(room, previous_state, new_state)
         _commit(room, new_state, kind=action, actor=user, payload=payload, request_id=request_id)
-        insight_counting.count_round(room, action, previous_state, new_state)
+        insight_counting.count_round(room, action, previous_state, new_state, user)
         _notify_answers(room, user, action, previous_state, new_state)
         _notify_turns(room, user, action, new_state)
         _notify_plays(room, user, membership.slot, action, previous_state, new_state)

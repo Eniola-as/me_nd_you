@@ -123,6 +123,7 @@ TEMPLATES = [
                 "accounts.context_processors.email_delivery",
                 "accounts.context_processors.database_reset_notice",
                 "accounts.context_processors.time_zone_capture",
+                "accounts.context_processors.trail",
             ],
         },
     },
@@ -350,6 +351,10 @@ POLICY_WHATS_NEW = (
     "(Same Wavelength, Two Truths and a Lie, and the drawing game), Moments for wins, thank-yous, photos and dates, three quick "
     "picks that anyone with your invitation link can guess, and telling us privately what you like to talk about"
 )
+# The database plan's size (Neon's free plan), for the admin site's Health page.
+# Times there, until the owner's own zone is known.
+OWNER_TIME_ZONE = config("OWNER_TIME_ZONE", default="Africa/Lagos")
+DATABASE_LIMIT_MB = config("DATABASE_LIMIT_MB", default=512, cast=int)
 # Temporary beta notice shown after replacing the PostgreSQL database. Set to
 # false after users have had time to create accounts on the new database.
 DATABASE_RESET_NOTICE = config("DATABASE_RESET_NOTICE", default=True, cast=bool)

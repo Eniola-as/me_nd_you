@@ -19,7 +19,7 @@ from couples import starter
 from couples.models import CLOSED_SPACE_RETENTION, FRIENDS, Membership
 from game.levels import SWEET, lowest
 from game.models import CustomQuestion
-from insights.models import ActivityDay
+from insights.models import ActivityDay, Step
 from play import daily, history, moments, notes, taste
 from play.comfort import card_allowed, mode_allowed
 from play.games import get_game
@@ -210,6 +210,11 @@ def export_for(user):
         "daily_question_pushes": [
             {"kind": p.kind, "sent_at": _time(p.sent_at)}
             for p in DailyPush.objects.filter(user=user).order_by("sent_at", "pk")
+        ],
+        # The screens and buttons you used (kept 30 days), for fixing problems.
+        "screens_and_buttons": [
+            {"at": _time(s.at), "screen": s.screen, "what": s.what or s.kind, "device": s.phone}
+            for s in Step.objects.filter(trail__user=user)
         ],
         # The days you used the app (kept 35 days), for usage counting.
         "activity_days": [

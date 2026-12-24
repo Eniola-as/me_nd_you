@@ -23,7 +23,7 @@ from django.conf.urls.static import static
 import couples.urls
 import game.urls
 import notifications.urls
-from insights.views import insights_no_slash, insights_page
+from insights import views as insights
 from accounts.views import daily_trigger, privacy_notice, purge_trigger, rate_limited, settings_page, space_settings_page, terms_of_use
 
 # Everything that acts on a space names it: /s/<id>/… pages and
@@ -52,10 +52,17 @@ urlpatterns = [
     path("settings/", settings_page, name="settings"),
     path("internal/purge/", purge_trigger, name="purge_trigger"),
     path("internal/daily/", daily_trigger, name="daily_trigger"),
-    path("insights/", insights_page, name="insights"),
-    path("insights", insights_no_slash),
-    re_path(r"^insights/(?P<page>people|growth|play)/$", insights_page),
-    re_path(r"^insights/(?P<page>people|growth|play)$", insights_no_slash),
+    path("api/trail/", insights.trail, name="trail"),
+    path("insights/", insights.today, name="insights"),
+    path("insights/stuck/", insights.stuck, name="insights_stuck"),
+    path("insights/stuck/<int:problem_id>/", insights.problem, name="insights_problem"),
+    path("insights/people/", insights.people, name="insights_people"),
+    path("insights/people/<str:code>/", insights.person, name="insights_person"),
+    path("insights/games/", insights.games, name="insights_games"),
+    path("insights/health/", insights.health, name="insights_health"),
+    re_path(r"^insights/numbers/(?:(?P<page>people|growth|play)/)?$", insights.numbers, name="insights_numbers"),
+    # Without the slash: a 404 like any other address, unless it's the owner.
+    re_path(r"^insights(?:/[^/].*)?(?<!/)$", insights.no_slash),
     path("s/<uuid:space_id>/", include(space_urlpatterns)),
     path("api/s/<uuid:space_id>/", include(space_api_urlpatterns)),
     path("", include("couples.urls")),

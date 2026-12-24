@@ -156,8 +156,9 @@ class VisitSourceTests(TestCase):
         for ref in ("facebook", "", "<script>", "x" * 500):
             self.client.get("/", {"ref": ref})
         self.assertEqual(count("visits_from:other"), 4)
-        self.assertEqual(set(Counter.objects.values_list("metric", flat=True)),
-                         {"visits_from:other", "page_views:signed_out"})
+        # (How long pages took is written in batches, so it may be there too.)
+        self.assertEqual(set(Counter.objects.exclude(metric__startswith="page_ms:").values_list("metric", flat=True)),
+                         {"visits_from:other", "page_views:signed_out", "door:landing"})
 
     def test_a_signed_in_ref_visit_counts_though_it_redirects(self):
         self.client.force_login(make_user())

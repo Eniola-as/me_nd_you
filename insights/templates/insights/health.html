@@ -1,0 +1,12 @@
+{% extends "insights/admin/base.html" %}
+{% block content %}
+<h1>Health</h1>
+<div class="grid health">{% for m in h.meters %}<section class="card meter{% if m.watch %} watch{% endif %}"><h2>{{ m.title }}</h2><b>{{ m.value }}</b><span class="track" aria-hidden="true"><i style="width:{{ m.pct }}%"></i></span><small>{% if m.watch %}▲ Watch.{% else %}✓ Fine.{% endif %} {{ m.note }}</small></section>{% endfor %}</div>
+<section class="card"><h2>Latest update</h2>
+  {% if h.release %}<p class="soft">Went live {{ h.release.at|date:"j M" }} at {{ h.release.at|date:"H:i" }}. {% if h.new_since %}New problems since then:{% else %}No new problems since then.{% endif %}</p>
+  {% for p in h.new_since %}<a class="back" href="{% url 'insights_problem' p.id %}">{{ p.screen }}: {{ p.what }}</a>{% endfor %}
+  {% else %}<p class="soft">It shows here once the app runs on Render.</p>{% endif %}
+</section>
+<section class="card"><h2>All the numbers</h2><p class="soft">Every total over 7 or 30 days: people, growth and play.</p><a class="btn" href="{% url 'insights_numbers' %}">Open the numbers</a></section>
+<section class="card"><h2>Questions and accounts</h2><p class="soft">Reword a question, or look after an account.</p><a class="btn" href="{% url 'admin:index' %}">Edit them</a></section>
+{% endblock %}

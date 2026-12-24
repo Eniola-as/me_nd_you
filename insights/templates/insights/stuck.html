@@ -1,0 +1,16 @@
+{% extends "insights/admin/base.html" %}
+{% block content %}
+<h1>Where people get stuck</h1>
+<nav class="chips" aria-label="Show">{% for c in chips %}<a href="?kind={{ c.key }}"{% if c.current %} aria-current="true"{% endif %}>{{ c.label }} {{ c.n }}</a>{% endfor %}</nav>
+{% if problems %}<table>
+  <thead><tr><th>What happened</th><th>Kind</th><th class="n">How many</th><th class="wide">Phones</th><th class="wide">Since</th><th>State</th></tr></thead>
+  <tbody>{% for p in problems %}
+    <tr><td><a href="{% url 'insights_problem' p.id %}"><b>{{ p.what }}</b><small>{{ p.screen }}</small></a></td>
+      <td><span class="kind"><i class="mark {{ p.kind }}" aria-hidden="true">{{ p.icon }}</i>{{ p.label }}</span></td>
+      <td class="n">{{ p.how_many }}</td>
+      <td class="wide">{{ p.phones }}</td><td class="wide">{{ p.since|date:"j M H:i" }}</td>
+      <td><span class="state {{ p.state }}">{{ p.state_label }}</span></td></tr>{% endfor %}
+  </tbody>
+</table>{% else %}<p class="card">Nobody has got stuck here in the last 30 days.</p>{% endif %}
+<p class="soft" style="padding-top:14px">Broken is an error. Left halfway is something begun and not finished. Nothing happened is three quick taps with no result. Lost connection is two drops in a few minutes.</p>
+{% endblock %}

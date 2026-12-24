@@ -1,0 +1,34 @@
+{% extends "insights/admin/base.html" %}
+{% block content %}
+<a class="back" href="{% url 'insights_stuck' %}">‹ Where people get stuck</a>
+<h1>{{ p.title }}</h1>
+<p class="soft"><span class="kind"><i class="mark {{ p.kind }}" aria-hidden="true">{{ p.icon }}</i>{{ p.label }}</span> {{ p.screen }}. {{ p.how_many }}{% if p.tries %}, {{ p.tries }} time{{ p.tries|pluralize }}{% endif %}, since {{ p.since|date:"j M H:i" }}. <span class="state {{ p.state }}">{{ p.state_label }}</span></p>
+<div class="two">
+  <section class="card"><h2>The steps before it</h2>
+    {% if p.lines %}<p class="soft">The latest time it happened.</p><ol class="steps">{% for l in p.lines %}<li{% if l.bad %} class="bad"{% endif %}><span>{% if l.bad %}✕ {% endif %}{{ l.words }}{% if l.times > 1 %}, {{ l.times }} times{% endif %}</span><small>{{ l.clock }}</small></li>{% endfor %}</ol>
+    {% else %}<p class="soft">This one is counted from totals, so there are no steps to show.</p>{% endif %}
+  </section>
+  <section class="card">
+    {% if p.hits %}<h2>Who it hits</h2><dl>{% for name, n in p.hits %}<dt>{{ name }}</dt><dd>{{ n }}</dd>{% endfor %}</dl>{% endif %}
+    <h2>What to do</h2>
+    <p class="soft">Copy this and send it to Claude. It holds the steps, the error and the phone, and nothing anyone wrote.</p>
+    <form method="post" class="buttons">{% csrf_token %}
+      <button type="button" class="btn main" id="copy" hidden>Copy for Claude</button>
+      {% if p.state != "looking" and p.state != "fixed" %}<button class="btn" name="state" value="looking">I'm looking</button>{% endif %}
+      {% if p.state != "fixed" %}<button class="btn" name="state" value="fixed">Mark as fixed</button>{% endif %}
+      {% if p.state != "ignored" %}<button class="btn" name="state" value="ignored">Not a problem</button>{% endif %}
+      {% if p.state == "ignored" or p.state == "fixed" %}<button class="btn" name="state" value="new">Open it again</button>{% endif %}
+    </form>
+    <details><summary>See what gets copied</summary><pre id="words">{{ p.copy }}</pre></details>
+    <p class="soft">Marked as fixed, it comes back by itself if it happens again.</p>
+  </section>
+</div>
+<script nonce="{{ request.csp_nonce }}">
+  const copy = document.getElementById("copy");
+  copy.hidden = !(navigator.clipboard && navigator.clipboard.writeText);
+  copy.addEventListener("click", () => {
+    navigator.clipboard.writeText(document.getElementById("words").textContent)
+      .then(() => { copy.textContent = "Copied"; }, () => { copy.textContent = "Couldn't copy"; });
+  });
+</script>
+{% endblock %}

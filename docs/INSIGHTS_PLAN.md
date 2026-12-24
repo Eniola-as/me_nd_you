@@ -154,3 +154,25 @@ New figures, as approved:
 3. Figures and SVG charts.
 4. Privacy-notice line in the next policy version (with the owner's
    final wording).
+
+## 8. Admin site and where people get stuck (owner, 24 Dec 2026)
+
+The owner approved the drawing of a new admin site at `/insights/` ("where each
+users get stuck should be recorded so we will be able to fix bug").
+
+- **Pages:** Today (what needs you, four numbers, first visit to first game),
+  Stuck, one problem, People, one person, Games, Health. The earlier pages of
+  totals moved to `/insights/numbers/`, unchanged. Access is as in section 1.
+- **What is noted** (`insights/steps.py`, `static/js/trail.js`): for someone
+  signed in who agreed to the notice that says so (`beta-2026-12-24-3`): the
+  screens they open, the buttons they press by the button's own name in the
+  code, errors, kind of phone, and when. Under a code (Trail), never beside a
+  name or email. Never anything written, drawn or sent, and no IP address.
+- **Stuck** means: Broken (an error), Nothing happened (three quick taps that
+  change nothing), Lost connection (two drops in three minutes), Left halfway
+  (worked out: sign-up opens without a sign-up, a link unopened for a day, a
+  game opened by three or more people who finished no round).
+- **Kept** 30 days, or until the account goes. In the person's own download.
+- **Looking someone up** needs their email address, and each look-up is noted.
+- A problem marked as fixed comes back by itself if it happens again.
+- At most 400 steps a person a day.

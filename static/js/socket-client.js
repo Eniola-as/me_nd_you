@@ -47,6 +47,8 @@
       socket.onclose = () => {
         socket = null;
         if (stopped) return;
+        // A game or the chat lost its connection (static/js/trail.js).
+        if (root.dispatchEvent && root.CustomEvent && !(root.document && root.document.hidden)) root.dispatchEvent(new root.CustomEvent("me-you-dropped"));
         onDrop();
         scheduleReconnect();
       };

@@ -58,7 +58,7 @@ class WhoSeesItTests(TestCase):
     def test_a_superuser_sees_the_page(self):
         client = Client()
         client.force_login(make_user("op@example.com", is_superuser=True))
-        response = client.get("/insights/")
+        response = client.get("/insights/numbers/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "<h1>Insights</h1>", html=False)
         self.assertEqual(client.get("/insights").status_code, 301)
@@ -66,15 +66,15 @@ class WhoSeesItTests(TestCase):
     def test_the_superuser_page_is_read_only(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(make_user("op@example.com", is_superuser=True))
-        self.assertEqual(client.post("/insights/").status_code, 405)
-        self.assertNotContains(client.get("/insights/"), "<form")
+        self.assertEqual(client.post("/insights/numbers/").status_code, 405)
+        self.assertNotContains(client.get("/insights/numbers/"), "<form")
 
 
 class HeadersTests(TestCase):
     def setUp(self):
         cache.clear()
         self.client.force_login(make_user("op@example.com", is_superuser=True))
-        self.response = self.client.get("/insights/")
+        self.response = self.client.get("/insights/numbers/")
 
     def test_not_indexed(self):
         self.assertContains(self.response, '<meta name="robots" content="noindex, nofollow">', html=False)
