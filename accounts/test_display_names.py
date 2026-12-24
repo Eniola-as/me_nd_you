@@ -100,3 +100,10 @@ class ProfileTests(TestCase):
         get_user_model().objects.filter(pk=self.ann.pk).update(display_name="")
         page = signed_in(self.ann).get("/spaces/").content.decode()
         self.assertIn('href="/settings/#settings-account"', page)
+
+
+class SignUpCursorTests(TestCase):
+    def test_the_cursor_starts_in_the_first_box(self):
+        page = self.client.get("/accounts/register/").content.decode()
+        self.assertEqual(page.count(" autofocus"), 1)
+        self.assertLess(page.index(" autofocus"), page.index('name="email"'))

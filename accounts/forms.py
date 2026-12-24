@@ -155,6 +155,9 @@ class RegistrationForm(BaseUserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Django puts the cursor in the email box; the name comes first here.
+        self.fields["email"].widget.attrs.pop("autofocus", None)
+        self.fields["display_name"].widget.attrs["autofocus"] = True
         add_consent_boxes(self, list(CONSENT_BOX_KINDS.values()))
 
     def consent_boxes(self):
