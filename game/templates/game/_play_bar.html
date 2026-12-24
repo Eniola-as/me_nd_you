@@ -1,0 +1,9 @@
+{% comment %}
+  The bar on top of every game's page: back to the games, the game's name, and
+  its ⋯ menu (`menu`: the id of the page's menu dialog, opened by its script).
+{% endcomment %}
+<header class="play-bar">
+  <a href="{{ space_url }}modes/"><span aria-hidden="true">‹</span> Games</a>
+  <h1 id="mode-title">{{ name }}</h1>
+  <button type="button" id="gameMenuBtn" aria-label="Game menu">⋯</button>
+</header>

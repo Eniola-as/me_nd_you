@@ -89,5 +89,8 @@ class PageTests(TestCase):
         html = signed_in(ann).get(f"/s/{space.pk}/play/?mode=emoji").content.decode()
         self.assertIn("window.emojiImages.draw(", html)
         self.assertNotIn("window.emojiImages.render(", html)
-        self.assertNotIn("emoji/noto/1", html)  # No <img> or preload of any image.
+        # No <img> or preload of any image: only the small picture in "How to play".
+        how = html[html.index('id="guide-modal"'):]
+        how = how[:how.index("</dialog>")]
+        self.assertEqual(html.count("emoji/noto/1"), how.count("emoji/noto/1"))
         self.assertNotIn('rel="preload" href="/static/emoji', html)

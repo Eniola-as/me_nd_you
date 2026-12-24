@@ -1,0 +1,249 @@
+{% comment %}
+  What every game's page shares (owner, 2026-12-24: "Your flip, more room"):
+  the bar, the two seats, one main button, the ⋯ menu's sheet and How to play.
+{% endcomment %}
+<style>
+  .play-bar {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) 76px;
+    align-items: center;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 0 12px;
+  }
+  .play-bar a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: #bbb;
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .play-bar h1 {
+    margin: 0;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .play-bar #gameMenuBtn {
+    justify-self: end;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #ddd;
+    font-size: 26px;
+    line-height: 1;
+  }
+  /* The game's name is on the bar: the banner shows only for a switch request or its news. */
+  .mode-banner:not(:has(button)):not(:has(.mode-notice:not(:empty))) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .seats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    margin: 0 0 14px;
+  }
+  .seats[hidden] {
+    display: none;
+  }
+  .seat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .seat i {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: #3a3234;
+    font-style: normal;
+    font-weight: 600;
+  }
+  .seat div {
+    min-width: 0;
+  }
+  .seat b,
+  .seat small {
+    display: block;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .seat b {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .seat small {
+    color: #bbb;
+    font-size: 13px;
+  }
+  .seat.is-now i {
+    border-color: var(--accent);
+  }
+  .seat.is-done i {
+    background: #de3148;
+  }
+  .seat.is-done small {
+    color: #ff9aa6;
+  }
+  /* The ⋯ menu: a sheet from the bottom on phones. */
+  dialog.sheet {
+    width: min(440px, 100vw);
+    max-width: none;
+    margin: auto auto 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-bottom: none;
+    border-radius: 22px 22px 0 0;
+    background: #1b1819;
+    text-align: left;
+  }
+  @media (min-width: 600px) {
+    dialog.sheet {
+      margin: auto;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+    }
+  }
+  dialog.sheet h2 {
+    margin: 0 0 6px;
+    color: #fff;
+    font-size: 18px;
+    text-align: left;
+  }
+  dialog.sheet .sheet-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 50px;
+    margin: 0;
+    padding: 0 2px;
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    background: none;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
+    text-decoration: none;
+  }
+  dialog.sheet .sheet-row.is-danger {
+    color: #ff7182;
+  }
+  /* How to play. */
+  dialog.how {
+    width: min(400px, 92vw);
+    max-height: 92dvh;
+    padding: 0;
+    overflow: auto;
+    border-radius: 22px;
+    background: #131011;
+    text-align: left;
+  }
+  dialog.how .art {
+    display: block;
+    width: 100%;
+    height: 168px;
+    background: #1b1819;
+  }
+  .how-body {
+    padding: 18px;
+  }
+  .how-body h2 {
+    margin: 0 0 8px;
+    color: var(--accent);
+    font-size: 25px;
+    line-height: 1.15;
+    text-align: left;
+  }
+  .how-body ol {
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .how-body ol li {
+    position: relative;
+    counter-increment: step;
+    padding: 9px 0 9px 42px;
+    color: #eee;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+  .how-body ol li::before {
+    content: counter(step);
+    position: absolute;
+    top: 7px;
+    left: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #3a2226;
+    color: #ff8492;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 28px;
+    text-align: center;
+  }
+  .how-body details {
+    margin: 0 0 12px;
+    color: #ddd;
+    font-size: 15px;
+  }
+  .how-body summary {
+    min-height: 44px;
+    padding: 12px 0;
+    color: #bbb;
+    cursor: pointer;
+  }
+  .how-body h3 {
+    margin: 8px 0 4px;
+    color: var(--accent);
+    font-size: 15px;
+  }
+  .how-body ul {
+    margin: 0;
+    padding-left: 20px;
+    line-height: 1.45;
+  }
+  .how-body > button {
+    display: block;
+    width: 100%;
+    min-height: 50px;
+    margin: 0;
+    border: none;
+    border-radius: 12px;
+    background: #de3148;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .how-body > p {
+    margin: 10px 0 0;
+    color: #aaa;
+    font-size: 14px;
+    text-align: center;
+  }
+</style>

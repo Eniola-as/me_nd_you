@@ -5,7 +5,7 @@
 // holds the other player's picks before the reveal.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { panel, facing, rankTap, payloadFor } = require("../../static/js/who-knows.js");
+const { panel, facing, rankTap, payloadFor, sideBySide } = require("../../static/js/who-knows.js");
 
 const names = { partner: "Ben" };
 const options = [{ id: 0, text: "Jollof" }, { id: 1, text: "Suya" }, { id: 2, text: "Pepper soup" }];
@@ -100,13 +100,20 @@ test("the About me reveal: the answer, the guess and who scored", () => {
   const view = panel({ ...base, phase: "reveal", outcome }, names);
   assert.equal(view.reveal.title, "Go-to order at a buka?");
   assert.deepEqual(view.reveal.cards, [
-    { heading: "Ben's answer", rows: [{ text: "Jollof" }], note: "You guessed Jollof", right: true },
+    { heading: "Ben's answer", rows: [{ text: "Jollof" }], note: "You guessed Jollof", right: true,
+      guess: { who: "You guessed", text: "Jollof" } },
+  ]);
+  // On the page: the guess and the answer, side by side.
+  assert.deepEqual(sideBySide(view.reveal.cards), [
+    { heading: "You guessed", rows: [{ text: "Jollof" }], right: true, note: "Right" },
+    { heading: "Ben's answer", rows: [{ text: "Jollof" }], right: null, note: "" },
   ]);
   assert.equal(view.reveal.total, "Team +2");
   const missed = panel({ ...race, phase: "reveal", outcome: { ...outcome, subject: "you", guess: 2, right: false,
     my_points: 0, partner_points: 0 } }, names);
   assert.deepEqual(missed.reveal.cards, [
-    { heading: "Your answer", rows: [{ text: "Jollof" }], note: "Ben guessed Pepper soup", right: false },
+    { heading: "Your answer", rows: [{ text: "Jollof" }], note: "Ben guessed Pepper soup", right: false,
+      guess: { who: "Ben guessed", text: "Pepper soup" } },
   ]);
   assert.equal(missed.reveal.total, "You +0 · Ben +0");
   assert.equal(view.reveal.next, "Next");
@@ -204,8 +211,10 @@ test("waiting for Got it: both see the answer and the guess; only the person it'
   const guessing = panel({ ...base, phase: "judging", current: dailyCurrent, judging }, names);
   assert.equal(guessing.screen, "reveal");
   assert.deepEqual(guessing.reveal.cards, [
-    { heading: "Ben's answer", rows: [{ text: "A quiet beach" }], note: "You guessed “Somewhere warm”", right: null },
+    { heading: "Ben's answer", rows: [{ text: "A quiet beach" }], note: "You guessed “Somewhere warm”", right: null,
+      guess: { who: "You guessed", text: "Somewhere warm" } },
   ]);
+  assert.equal(sideBySide(guessing.reveal.cards)[0].note, ""); // Nobody has said yet.
   assert.equal(guessing.reveal.total, "");
   assert.equal(guessing.judge, null);
   assert.equal(guessing.reveal.waiting, "Waiting for Ben to say if you got it…");
@@ -223,7 +232,8 @@ test("the Daily-answer reveal: the answer, the guess and whether it counted", ()
     answer_text: "A quiet beach", guess_text: "a quiet beach!", my_points: 2, partner_points: 0, team_points: 2 };
   const reveal = panel({ ...base, phase: "reveal", current: dailyCurrent, outcome }, names).reveal;
   assert.deepEqual(reveal.cards, [
-    { heading: "Ben's answer", rows: [{ text: "A quiet beach" }], note: "You guessed “a quiet beach!”", right: true },
+    { heading: "Ben's answer", rows: [{ text: "A quiet beach" }], note: "You guessed “a quiet beach!”", right: true,
+      guess: { who: "You guessed", text: "a quiet beach!" } },
   ]);
   assert.equal(reveal.total, "Team +2");
   assert.equal(reveal.next, "Next");

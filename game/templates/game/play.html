@@ -22,6 +22,7 @@
 
     {% include "accounts/_font.html" %}
     {% include "accounts/_press.html" %}
+    {% include "game/_play_style.html" %}
     <style>
       :root {
         --bg: #0d0d0d;
@@ -53,9 +54,23 @@
         color: var(--accent);
         font-size: 28px;
       }
-      #mode-title {
-        font-size: 16px;
-        margin-bottom: 20px;
+      [hidden] {
+        display: none !important;
+      }
+      /* The card, then the two of you and what there is to do; side by side
+         on a laptop. */
+      .play {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        width: 100%;
+        max-width: 440px;
+      }
+      .play > * {
+        min-width: 0;
+      }
+      .card-wrap {
+        position: relative;
       }
       .flip-container {
         display: block;
@@ -66,9 +81,9 @@
         color: inherit;
         font: inherit;
         perspective: 1200px;
-        width: 90%;
-        max-width: 400px;
-        height: 250px;
+        width: 100%;
+        height: clamp(250px, 42vh, 330px);
+        transition: height 0.3s ease;
       }
       .flip-container:hover {
         background: none;
@@ -77,7 +92,7 @@
       .flip-container:focus-visible {
         outline: 3px solid var(--accent-hover);
         outline-offset: 4px;
-        border-radius: 16px;
+        border-radius: 20px;
       }
       .flipper {
         display: block;
@@ -86,7 +101,6 @@
         height: 100%;
         transform-style: preserve-3d;
         transition: transform 0.6s ease;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
       }
       .flip-container.flipped .flipper {
         transform: rotateY(180deg);
@@ -97,22 +111,117 @@
         height: 100%;
         top: 0;
         left: 0;
-        border-radius: 16px;
-        background: var(--glass);
-        border: 1px solid var(--border);
-        backdrop-filter: blur(14px);
+        border-radius: 20px;
+        background: #1b1819;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px;
-        font-size: 20px;
+        padding: 40px 24px 26px;
+        font-size: clamp(20px, 6vw, 25px);
+        font-weight: 500;
+        line-height: 1.28;
         text-align: center;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+        -webkit-backface-visibility: hidden;
         backface-visibility: hidden;
       }
+      .side.is-long {
+        font-size: 19px;
+      }
       .back {
+        flex-direction: column;
+        gap: 10px;
         background: var(--accent);
-        color: #222;
+        border-color: var(--accent);
+        color: #1f0e11;
+        font-size: 19px;
+        font-weight: 600;
         transform: rotateY(180deg);
+      }
+      .back svg {
+        width: 40%;
+        max-width: 150px;
+        max-height: 62%;
+      }
+      /* Both have answered: the card makes room for the two answers. */
+      body[data-moment="revealed"] .flip-container {
+        height: 170px;
+      }
+      body[data-moment="revealed"] .side {
+        padding: 34px 18px 14px;
+        font-size: 19px;
+      }
+      /* An answer as a small card of its own, that turns over like the big one. */
+      .pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .answer-box.mini {
+        position: relative;
+        min-height: 180px;
+        height: 100%;
+        padding: 14px;
+        border-radius: 20px;
+        border-color: rgba(255, 76, 97, 0.6);
+        background: #2a1d20;
+        text-align: center;
+        transform-style: preserve-3d;
+      }
+      .pair > div {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .pair > div .mini {
+        flex: 1;
+      }
+      .answer-box.mini h3 {
+        margin: 0 0 14px;
+        color: #ff8492;
+        text-align: center;
+      }
+      .answer-box.mini p {
+        font-size: 17px;
+        line-height: 1.35;
+      }
+      .answer-box.mini::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: 20px;
+        background: var(--accent);
+        transform: rotateY(180deg) translateZ(1px);
+        -webkit-backface-visibility: hidden;
+        backface-visibility: hidden;
+        pointer-events: none;
+      }
+      #wk-reveal-cards .answer-box.mini {
+        margin: 0;
+        text-align: center;
+      }
+      #wk-reveal-cards .mini li {
+        justify-content: center;
+        font-size: 17px;
+      }
+      #emoji-reveal #wk-reveal-cards .mini h3 {
+        margin-bottom: 14px;
+      }
+      .mini.turning,
+      #reveal .mini,
+      #pick-reveal .mini {
+        animation: turn-over 0.6s ease backwards;
+      }
+      @keyframes turn-over {
+        from {
+          transform: perspective(900px) rotateY(180deg);
+        }
+        to {
+          transform: perspective(900px) rotateY(0deg);
+        }
       }
       /* Emoji Decoder: the puzzle is the emoji, so it fills the card. */
       body[data-game="emoji_decoder"] .front.emoji-face {
@@ -128,7 +237,6 @@
       body[data-game="emoji_decoder"] {
         padding-bottom: 96px;
       }
-      body[data-game="emoji_decoder"] #mode-title,
       body[data-game="emoji_decoder"] .buttons,
       body[data-game="emoji_decoder"]:not([data-emoji-screen="game"]) #flip-container,
       body[data-game="emoji_decoder"]:not([data-emoji-screen="game"]) #card-kind,
@@ -138,6 +246,9 @@
       body[data-game="emoji_decoder"] .flip-container {
         height: clamp(130px, 40vw, 180px);
       }
+      body[data-game="emoji_decoder"] .side {
+        padding: 20px;
+      }
       body[data-game="emoji_decoder"] #emoji-panel {
         margin-top: 10px;
       }
@@ -146,7 +257,6 @@
       body[data-game="who_knows"] {
         padding-bottom: 96px;
       }
-      body[data-game="who_knows"] #mode-title,
       body[data-game="who_knows"] .buttons,
       body[data-game="who_knows"] #emoji-final,
       body[data-game="who_knows"]:not([data-emoji-screen="game"]) #flip-container,
@@ -155,6 +265,9 @@
       }
       body[data-game="who_knows"] .flip-container {
         height: clamp(130px, 40vw, 180px);
+      }
+      body[data-game="who_knows"] .side {
+        padding: 20px;
       }
       body[data-game="who_knows"] #emoji-panel {
         margin-top: 10px;
@@ -260,8 +373,7 @@
         font-weight: 600;
       }
       #emoji-top {
-        width: 90%;
-        max-width: 400px;
+        width: 100%;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -311,9 +423,8 @@
         font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
-      #emojiSoundBtn,
-      #emojiHelpBtn,
-      #emojiMenuBtn {
+      #emojiSoundBtn {
+        width: 44px;
         flex: none;
         min-width: 44px;
         min-height: 44px;
@@ -541,15 +652,6 @@
         margin-top: 12px;
         text-align: left;
       }
-      /* The ⋯ menu: the page's dialog, its buttons one under another. */
-      #emoji-menu .warning-buttons {
-        flex-direction: column;
-      }
-      #emoji-menu button {
-        flex: none;
-        width: 100%;
-        min-height: 48px;
-      }
       #emoji-end summary {
         min-height: 44px;
         padding: 12px 0;
@@ -557,13 +659,44 @@
         color: #ddd;
       }
       .buttons {
-        margin-top: 25px;
         display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 12px;
+        flex-direction: column;
+        gap: 10px;
         width: 100%;
-        max-width: 400px;
+        margin-top: 14px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .two > button {
+        width: 100%;
+      }
+      .two:not(:has(> button:not([hidden]))) {
+        display: none;
+      }
+      /* One main button at a time, and a quiet way past a card. */
+      button.is-main {
+        flex: none;
+        width: 100%;
+        min-height: 50px;
+        background: #de3148;
+        border-color: #de3148;
+        border-radius: 12px;
+        font-weight: 600;
+      }
+      button.is-quiet {
+        flex: none;
+        align-self: center;
+        width: auto;
+        min-height: 44px;
+        padding: 8px 14px;
+        border-color: transparent;
+        background: none;
+        color: #bbb;
+        font-size: 15px;
+        text-decoration: underline;
       }
       button {
         flex: 1 1 120px;
@@ -606,46 +739,68 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        gap: 15px;
+        gap: 14px;
+      }
+      #add-modal-title {
+        color: #fff;
+        font-size: 22px;
+        font-weight: 600;
       }
       #add-modal textarea {
+        display: block;
         width: 100%;
-        padding: 10px;
-        border-radius: 10px;
-        font-size: 16px;
-        border: none;
-        resize: vertical;
-        height: 80px;
-      }
-      #add-modal .modal-buttons {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
+        height: 200px;
+        padding: 26px;
+        resize: none;
+        text-align: center;
+        line-height: 1.3;
       }
       .close-btn {
         flex: none;
+        position: absolute;
+        top: -14px;
+        right: -12px;
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
         background: none;
         border: none;
-        color: #aaa;
-        font-size: 20px;
-        position: absolute;
-        top: -15px;
-        right: -10px;
-        padding: 8px;
+        color: #bbb;
+        font-size: 18px;
         cursor: pointer;
       }
-      #guide-modal,
-      #emoji-howto {
-        text-align: center;
+      /* Two choices as one switch: Sweet or Spicy, Truth or Dare. */
+      #add-modal fieldset {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 0;
+        padding: 4px;
+        border: none;
+        border-radius: 14px;
+        background: #1e1e1e;
       }
-      #guide-modal h3,
-      #emoji-howto h3 {
-        color: var(--accent);
-        margin-bottom: 20px;
+      #add-modal fieldset label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        border-radius: 11px;
+        color: #bbb;
+        font-weight: 600;
+        cursor: pointer;
       }
-      #guide-modal p,
-      #emoji-howto p {
-        margin: 10px 0;
+      #add-modal fieldset input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #add-modal fieldset input:checked + label {
+        background: #de3148;
+        color: #fff;
+      }
+      #add-modal fieldset input:focus-visible + label {
+        outline: 3px solid var(--accent-hover);
+        outline-offset: 2px;
       }
       #connection-line:not([hidden]) {
         display: flex;
@@ -668,24 +823,63 @@
         padding: 8px 16px;
       }
       #turn-banner {
+        margin: 0 0 12px;
         font-size: 17px;
         font-weight: 600;
-        color: #ff4c61;
-        margin: 0 0 12px;
+        color: #fff;
+        text-align: center;
       }
-
+      /* What the card is, on the card itself; gone while it's face down. */
       #card-kind {
+        position: absolute;
+        top: 16px;
+        left: 12px;
+        right: 12px;
+        z-index: 1;
+        margin: 0;
+        color: #ff8492;
         font-size: 14px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: #aaa;
-        margin: 0 0 10px;
+        font-weight: 600;
+        text-align: center;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
       }
-
-      /* "hidden" must win over the display rules below. */
-      #add-modal [hidden] {
+      .card-wrap:has(.flipped) #card-kind {
+        opacity: 0;
+      }
+      #done-panel {
+        display: grid;
+        gap: 10px;
+      }
+      #done-status {
+        margin: 0;
+        text-align: center;
+      }
+      #done-status:empty,
+      #truth-status:empty {
         display: none;
       }
+      #truth-status {
+        margin: 0;
+        color: #ddd;
+        text-align: center;
+      }
+      .play-notes {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-top: 10px;
+      }
+      .play-notes .comfort-line {
+        margin-bottom: 0;
+      }
+      .help {
+        margin: 8px 0 0;
+        color: #aaa;
+        font-size: 14px;
+        text-align: center;
+      }
+
       #new-category-choice label {
         display: block;
         font-size: 14px;
@@ -699,29 +893,20 @@
         font: inherit;
         font-size: 16px;
       }
-      #add-modal fieldset {
-        border: none;
-        padding: 0;
-        margin: 10px 0 0;
-        display: flex;
-        gap: 16px;
+      #feedback,
+      #remaining-counter {
+        margin: 12px 0 0;
         color: #ddd;
+        font-size: 14px;
+        text-align: center;
       }
-
-      #feedback {
-        min-height: 1.4em;
-        margin: 10px 0 0;
-        color: #ddd;
+      #feedback:empty {
+        display: none;
+      }
+      #remaining-counter {
+        color: #aaa;
       }
       /* Questions mode: private answers, revealed when both have answered. */
-      #answer-panel,
-      #truth-panel,
-      #done-panel,
-      #emoji-panel {
-        width: 90%;
-        max-width: 400px;
-        margin-top: 20px;
-      }
       #answer-panel label,
       #truth-panel label,
       #emoji-panel label {
@@ -779,6 +964,13 @@
         color-scheme: dark;
         transition: border-color 0.2s ease;
       }
+      #add-modal textarea {
+        padding: 26px;
+        border: 1px solid var(--accent);
+        border-radius: 20px;
+        background: #1b1819;
+        font-size: 21px;
+      }
       #answer-text::placeholder,
       #truth-text::placeholder,
       #add-modal textarea::placeholder {
@@ -805,14 +997,31 @@
         color: #aaa;
       }
       #answer-status {
-        min-height: 1.4em;
         margin: 8px 0 0;
         color: #ddd;
+        text-align: center;
+      }
+      #answer-form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #truth-form {
+        display: grid;
+        gap: 10px;
+      }
+      #answer-form .help,
+      #truth-form .help {
+        margin: 0;
+      }
+      #reveal-partner-reactions .reaction-picker {
+        justify-content: center;
+      }
+      #answer-status:empty {
+        display: none;
       }
       #reveal {
         display: grid;
-        gap: 10px;
-        margin-top: 8px;
       }
       #reveal[hidden] {
         display: none;
@@ -833,13 +1042,12 @@
         white-space: pre-wrap;
         overflow-wrap: anywhere;
       }
-      /* Questions: how deep they go, chosen by either of them for both. */
+      /* Questions: how deep they go, chosen by either of them for both (in the menu). */
       #depth-row {
         display: flex;
         gap: 6px;
-        width: 90%;
-        max-width: 400px;
-        margin-top: 14px;
+        width: 100%;
+        padding: 0 0 14px;
       }
       #depth-row button {
         flex: 1;
@@ -857,11 +1065,6 @@
         color: #fff;
       }
       /* Would You Rather: private picks, revealed when both have picked. */
-      #pick-panel {
-        width: 90%;
-        max-width: 400px;
-        margin-top: 20px;
-      }
       .pick-options {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -869,6 +1072,7 @@
       }
       .pick-options button {
         flex: none;
+        width: 100%;
         min-width: 0;
         min-height: 64px;
         overflow-wrap: anywhere;
@@ -877,40 +1081,46 @@
         background: #de3148;
         color: #fff;
       }
-      #pick-guess {
-        margin-bottom: 14px;
+      .pick-options button {
+        border-color: rgba(255, 255, 255, 0.16);
+        border-radius: 14px;
       }
-      #pick-guess .pick-options button {
-        min-height: 48px;
-        padding: 8px;
-        font-size: 0.9rem;
+      .pick-options button[aria-pressed="true"] {
+        border: 2px solid var(--accent);
+        background: rgba(255, 76, 97, 0.2);
+      }
+      .pick-hint {
+        margin: 2px 0 12px;
+        font-size: 17px;
+        font-weight: 600;
+        text-align: center;
+      }
+      #pick-panel .is-main {
+        margin-top: 12px;
+      }
+      #pick-change {
+        display: block;
+        margin: 6px auto 0;
       }
       #pick-status,
       #pick-knows,
       #pick-result {
-        min-height: 1.4em;
-        margin: 8px 0 0;
+        margin: 10px 0 0;
         color: #ddd;
+        text-align: center;
       }
-      .pick-options[hidden],
-      #pick-reveal[hidden] {
-        display: none;
+      #pick-result,
+      #pick-reveal #pick-result {
+        color: #fff;
+        font-size: 17px;
+        font-weight: 600;
       }
       /* The previous question (its text only) and the warning before Next. */
       #previous-question {
-        width: 90%;
-        max-width: 400px;
+        width: 100%;
         margin-top: 14px;
         color: #aaa;
         font-size: 14px;
-      }
-      /* Saved answers (Questions only): a quiet link, like the previous question. */
-      #saved-answers-link {
-        margin: 10px 0 0;
-        font-size: 14px;
-      }
-      #saved-answers-link a {
-        color: var(--accent);
       }
       #previous-question summary {
         min-height: 44px;
@@ -923,12 +1133,18 @@
         overflow-wrap: anywhere;
       }
       #next-warning {
-        width: 90%;
-        max-width: 400px;
-        margin-top: 20px;
+        width: 100%;
+        margin-top: 14px;
       }
       #next-warning p {
         margin: 0 0 10px;
+      }
+      .warning-buttons button {
+        min-height: 48px;
+      }
+      #done-panel button,
+      #truth-form button {
+        min-height: 50px;
       }
       .warning-buttons {
         display: flex;
@@ -945,129 +1161,115 @@
       }
       @media (max-width: 480px) {
         body {
-          padding: 16px 12px;
+          padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 96px;
         }
         h2 {
           font-size: clamp(22px, 7vw, 28px);
           text-align: center;
         }
-        #mode-title,
-        #turn-banner,
-        #feedback,
-        #remaining-counter {
-          max-width: 100%;
-          overflow-wrap: anywhere;
-          text-align: center;
+      }
+      @media (min-width: 900px) {
+        .play-bar,
+        .play {
+          max-width: 860px;
         }
-        .flip-container,
-        #answer-panel,
-        #truth-panel,
-        #done-panel,
-        #pick-panel,
-        #emoji-panel,
-        #previous-question,
-        #next-warning {
-          width: 100%;
+        .play {
+          grid-template-columns: 420px minmax(0, 1fr);
+          gap: 36px;
+          align-items: center;
         }
         .flip-container {
-          height: clamp(200px, 62vw, 250px);
+          height: 460px;
         }
         .side {
-          padding: 16px;
-          font-size: 18px;
-          overflow-wrap: anywhere;
+          padding: 44px 36px 36px;
+          font-size: 31px;
         }
-        .answer-row {
-          flex-wrap: wrap;
+        .side.is-long {
+          font-size: 23px;
         }
-        .answer-row button {
-          flex: 1 1 100%;
+        body[data-moment="revealed"] .flip-container {
+          height: 340px;
         }
-        .buttons {
-          gap: 8px;
+        body[data-moment="revealed"] .side {
+          font-size: 25px;
         }
-        .buttons button {
-          flex-basis: 130px;
-          min-width: 0;
-          overflow-wrap: anywhere;
+        body[data-game="emoji_decoder"] .flip-container,
+        body[data-game="who_knows"] .flip-container {
+          height: 300px;
         }
-        .pick-options {
-          gap: 8px;
+        /* A screen without the card: one column, in the middle. */
+        body[data-emoji-screen]:not([data-emoji-screen="game"]) .play {
+          grid-template-columns: minmax(0, 440px);
+          justify-content: center;
+          gap: 0;
         }
       }
     </style>
   </head>
   <body data-game="{{ game }}" data-play-mode="{{ mode_state.mode }}">
-    <h2 role="heading" aria-level="1">Let’s Play!</h2>
-    <div id="mode-title">...loading</div>
+    {% include "game/_play_bar.html" with name=mode_state.label %}
     <p id="connection-line" role="status" hidden><span id="connection-text"></span>
       <button type="button" id="connectionRetry" hidden>Try again</button></p>
     {% include "game/_mode_banner.html" %}
-    {% include "game/_comfort_level.html" %}
-    {% if setting_line %}<p class="comfort-line" id="setting-line">{{ setting_line }}</p>{% endif %}
-    {% include "notifications/_link.html" %}
-    <p id="turn-banner" role="status" hidden></p>
-    <p id="card-kind" hidden></p>
+    <main class="play">
+    <div class="play-card">
     <div id="emoji-top" hidden>
       <p id="emoji-bar"><span id="emoji-where"></span><span id="emoji-score-line"><strong id="emoji-scores"></strong><small id="emoji-best" hidden></small></span></p>
       <p id="emoji-timer" aria-label="Seconds left" hidden></p>
-      <button type="button" id="emojiHelpBtn" class="secondary" aria-label="How to play">?</button>
       <button type="button" id="emojiSoundBtn" class="secondary" aria-pressed="true">🔊</button>
-      <button type="button" id="emojiMenuBtn" class="secondary" aria-label="Game menu">⋯</button>
     </div>
     <p id="emoji-final" role="status" hidden></p>
 
-    <button
-      type="button"
-      class="flip-container"
-      id="flip-container"
-      aria-describedby="flip-hint"
-    >
-      <span class="flipper">
-        <span class="side front" id="card-front">Loading...</span>
-        <span class="side back" id="card-back" aria-hidden="true"></span>
-      </span>
-    </button>
+    <div class="card-wrap">
+      <p id="card-kind" hidden></p>
+      <button
+        type="button"
+        class="flip-container"
+        id="flip-container"
+        aria-describedby="flip-hint"
+      >
+        <span class="flipper">
+          <span class="side front" id="card-front">Loading...</span>
+          <span class="side back" id="card-back" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#de3148" d="M12 21C5 15 2.5 12 2.5 8.5a5 5 0 0 1 9.5-2.3 5 5 0 0 1 9.5 2.3C21.5 12 19 15 12 21z"/></svg>{{ mode_state.label }}</span>
+        </span>
+      </button>
+    </div>
     <p id="flip-hint" class="visually-hidden">Tap the card to flip it.</p>
     <p id="card-status" class="visually-hidden" role="status"></p>
+    </div>
 
-    {% if mode_state.mode == "questions" %}
-      <div id="depth-row" role="group" aria-label="How deep the questions go, for both of you">
-        <button type="button" data-depth="" aria-pressed="true">Any</button>
-        <button type="button" data-depth="light" aria-pressed="false">Light</button>
-        <button type="button" data-depth="personal" aria-pressed="false">Personal</button>
-        <button type="button" data-depth="deep" aria-pressed="false">Deep</button>
-      </div>
-    {% endif %}
+    <div class="play-side">
+    {% include "game/_seats.html" %}
+    <p id="turn-banner" role="status" hidden></p>
     <section id="answer-panel" aria-label="Your answers" hidden>
       <form id="answer-form">
-        <label for="answer-text">Your answer. Your {{ mate }} sees it once you've both answered.</label>
-        <textarea id="answer-text" maxlength="500" rows="3" placeholder="Type your answer..."></textarea>
-        <div class="answer-row">
-          <span id="answer-count" aria-live="off">0/500</span>
-          <button type="submit" id="answerBtn">Save answer</button>
-        </div>
+        <label for="answer-text" class="visually-hidden">Your answer</label>
+        <textarea id="answer-text" maxlength="500" rows="2" placeholder="Type your answer..."></textarea>
+        <button type="submit" id="answerBtn" class="is-main">Save my answer</button>
+        <p class="help" id="answer-help">Your {{ mate }} sees it once you've both answered. <span id="answer-count" aria-live="off">0/500</span></p>
       </form>
       <p id="answer-status" role="status"></p>
-      <div id="reveal" hidden>
-        <div class="answer-box">
-          <h3>You</h3><p id="reveal-mine"></p><div id="reveal-mine-reactions"></div>
+      <div id="reveal" class="pair" hidden>
+        <div>
+          <div class="answer-box mini"><h3>You</h3><p id="reveal-mine"></p></div>
+          <div id="reveal-mine-reactions"></div>
         </div>
-        <div class="answer-box">
-          <h3 id="reveal-partner-name">Your {{ mate }}</h3><p id="reveal-partner"></p><div id="reveal-partner-reactions"></div>
+        <div>
+          <div class="answer-box mini"><h3 id="reveal-partner-name">Your {{ mate }}</h3><p id="reveal-partner"></p></div>
+          <div id="reveal-partner-chips"></div>
         </div>
       </div>
+      <div id="reveal-partner-reactions"></div>
     </section>
 
     <section id="truth-panel" aria-label="Your truth" hidden>
       <form id="truth-form">
-        <label for="truth-text">Your answer. Your {{ mate }} sees it as soon as you send it, and you can't change it after.</label>
-        <textarea id="truth-text" maxlength="500" rows="3" placeholder="Type your answer..."></textarea>
-        <div class="answer-row">
-          <span id="truth-count" aria-live="off">0/500</span>
-          <button type="submit" id="truthSendBtn">Send</button>
-          <button type="button" id="truthAloudBtn">Said it out loud</button>
-        </div>
+        <label for="truth-text" class="visually-hidden">Your answer</label>
+        <textarea id="truth-text" maxlength="500" rows="2" placeholder="Type your answer..."></textarea>
+        <button type="submit" id="truthSendBtn" class="is-main">Send my answer</button>
+        <button type="button" id="truthAloudBtn">Said it out loud</button>
+        <p class="help">Your {{ mate }} sees it as soon as you send it, and you can't change it after. <span id="truth-count" aria-live="off">0/500</span></p>
       </form>
       <p id="truth-status" role="status"></p>
       <div id="truth-answer" class="answer-box" hidden>
@@ -1075,41 +1277,34 @@
       </div>
     </section>
 
-    {% if mode_state.mode == "questions" %}
-      <p id="saved-answers-link"><a href="{{ space_url }}answers/">Saved answers</a></p>
-    {% endif %}
-
     <section id="done-panel" aria-label="Done" hidden>
       <p id="done-status" role="status"></p>
-      <div class="warning-buttons">
-        <button type="button" id="doneBtn" hidden>Done</button>
-        <button type="button" id="confirmYesBtn" hidden>Yes, they did it</button>
-        <button type="button" id="confirmNotYetBtn" hidden>Not yet</button>
-      </div>
+      <button type="button" id="doneBtn" class="is-main" hidden>I did it</button>
+      <button type="button" id="confirmYesBtn" class="is-main" hidden>Yes, they did it</button>
+      <button type="button" id="confirmNotYetBtn" hidden>Not yet</button>
     </section>
-
-    <details id="previous-question" hidden>
-      <summary>Previous question</summary>
-      <p id="previous-text"></p>
-    </details>
 
     <section id="pick-panel" aria-label="Your pick" hidden>
       <div id="pick-guess">
-        <p class="pick-hint">First, what will <span id="pick-guess-name">your {{ mate }}</span> pick? (You can skip this.)</p>
+        <p class="pick-hint">First, what will <span id="pick-guess-name">your {{ mate }}</span> pick?</p>
         <div class="pick-options">
           <button type="button" id="guessA" aria-pressed="false">Option A</button>
           <button type="button" id="guessB" aria-pressed="false">Option B</button>
         </div>
+        <button type="button" id="pick-on" class="is-main">Skip the guess</button>
       </div>
-      <p class="pick-hint" id="pick-own-hint">Now your own pick. Your {{ mate }} sees it once you've both picked.</p>
-      <div class="pick-options" id="pick-own">
+      <p class="pick-hint" id="pick-own-hint" hidden>Now your own pick</p>
+      <div class="pick-options" id="pick-own" hidden>
         <button type="button" id="pickA" aria-pressed="false">Option A</button>
         <button type="button" id="pickB" aria-pressed="false">Option B</button>
       </div>
       <p id="pick-status" role="status"></p>
+      <button type="button" id="pick-change" class="is-quiet" hidden>Change my guess</button>
       <div id="pick-reveal" hidden>
-        <div class="answer-box"><h3>You</h3><p id="pick-mine"></p></div>
-        <div class="answer-box"><h3 id="pick-partner-name">Your {{ mate }}</h3><p id="pick-partner"></p></div>
+        <div class="pair">
+          <div class="answer-box mini"><h3>You</h3><p id="pick-mine"></p></div>
+          <div class="answer-box mini"><h3 id="pick-partner-name">Your {{ mate }}</h3><p id="pick-partner"></p></div>
+        </div>
         <p id="pick-result"></p>
         <p id="pick-knows"></p>
       </div>
@@ -1228,33 +1423,6 @@
       </section>
     </section>
 
-    {% if style_rules %}
-      <dialog id="emoji-howto" aria-labelledby="emoji-howto-title">
-        <h3 id="emoji-howto-title">How to play</h3>
-        {% for style, lines in style_rules.items %}
-          <div data-rules="{{ style }}" hidden>
-            {% for line in lines %}<p>{{ line }}</p>{% endfor %}
-          </div>
-        {% endfor %}
-        <button type="button" id="emojiHowToOk" class="emoji-primary">Got it</button>
-      </dialog>
-      <dialog id="emoji-menu" aria-label="Game menu">
-        <div class="warning-buttons">
-          <button type="button" id="emojiMenuHowTo">How to play</button>
-          <button type="button" id="emojiMenuReset">Start over and change how you play</button>
-          <button type="button" id="emojiMenuGames">Switch game</button>
-          <button type="button" id="emojiMenuClose" class="secondary">Close</button>
-        </div>
-      </dialog>
-    {% endif %}
-    <dialog id="emoji-confirm" aria-labelledby="emoji-confirm-text">
-      <p id="emoji-confirm-text"></p>
-      <div class="warning-buttons">
-        <button type="button" id="emojiConfirmYes" class="emoji-primary">Yes</button>
-        <button type="button" id="emojiConfirmNo" class="secondary">Cancel</button>
-      </div>
-    </dialog>
-
     <div id="next-warning" class="answer-box" role="alertdialog" aria-labelledby="next-warning-text" hidden>
       <p id="next-warning-text"></p>
       <div class="warning-buttons">
@@ -1264,24 +1432,54 @@
     </div>
 
     <div class="buttons">
-      <button type="button" id="nextBtn">Next Question</button>
-      <button type="button" id="truthBtn" hidden>Truth</button>
-      <button type="button" id="dareBtn" hidden>Dare</button>
-      <button type="button" id="drawBtn" hidden>Draw a challenge</button>
-      <button type="button" id="skipBtn" hidden>Skip</button>
-      <button type="button" id="switchBtn">Switch Mode</button>
-      <button type="button" id="addBtn">Add Question</button>
-      <button type="button" id="resetBtn">Reset</button>
+      <div class="two">
+        <button type="button" id="truthBtn" class="is-main" hidden>Truth</button>
+        <button type="button" id="dareBtn" class="is-main" hidden>Dare</button>
+      </div>
+      <button type="button" id="drawBtn" class="is-main" hidden>Draw a challenge</button>
+      <button type="button" id="nextBtn">Next card</button>
+      <button type="button" id="skipBtn" class="is-quiet" hidden>Skip this one</button>
     </div>
 
     <p id="feedback" role="status"></p>
-
-    <div
-      id="remaining-counter"
-      style="margin-top: 10px; font-size: 14px; color: #aaa"
-    >
-      Remaining: <span id="remaining-count">...</span>
+    <details id="previous-question" hidden>
+      <summary>Previous question</summary>
+      <p id="previous-text"></p>
+    </details>
+    <p id="remaining-counter"><span id="remaining-count">...</span> cards left</p>
+    <div class="play-notes">
+    {% include "game/_comfort_level.html" %}
+    {% if setting_line %}<p class="comfort-line" id="setting-line">{{ setting_line }}</p>{% endif %}
+    {% include "notifications/_link.html" %}
     </div>
+    </div>
+    </main>
+
+    <dialog id="game-menu" class="sheet" aria-labelledby="game-menu-title">
+      <h2 id="game-menu-title">Game menu</h2>
+      {% if not style_rules %}<button type="button" id="addBtn" class="sheet-row">Write your own card</button>{% endif %}
+      {% if mode_state.mode == "questions" %}
+        <a class="sheet-row" href="{{ space_url }}answers/">Saved answers</a>
+        <p class="sheet-row" id="depth-label">How deep the questions go, for both of you</p>
+        <div id="depth-row" role="group" aria-labelledby="depth-label">
+          <button type="button" data-depth="" aria-pressed="true">Any</button>
+          <button type="button" data-depth="light" aria-pressed="false">Light</button>
+          <button type="button" data-depth="personal" aria-pressed="false">Personal</button>
+          <button type="button" data-depth="deep" aria-pressed="false">Deep</button>
+        </div>
+      {% endif %}
+      <button type="button" id="howBtn" class="sheet-row">How to play</button>
+      <a id="switchBtn" class="sheet-row" href="{{ space_url }}modes/">Switch game</a>
+      <button type="button" id="resetBtn" class="sheet-row is-danger">{% if style_rules %}Start over and change how you play{% else %}Start this game again{% endif %}</button>
+      <button type="button" id="menuCloseBtn" class="sheet-row">Close</button>
+    </dialog>
+    <dialog id="emoji-confirm" aria-labelledby="emoji-confirm-text">
+      <p id="emoji-confirm-text"></p>
+      <div class="warning-buttons">
+        <button type="button" id="emojiConfirmYes" class="emoji-primary">Yes</button>
+        <button type="button" id="emojiConfirmNo" class="secondary">Cancel</button>
+      </div>
+    </dialog>
 
     <dialog id="add-modal" aria-labelledby="add-modal-title">
       <form>
@@ -1290,10 +1488,10 @@
           class="close-btn"
           aria-label="Close"
         >✖</button>
-        <label id="add-modal-title" for="new-question">Your question</label>
+        <label id="add-modal-title" for="new-question">Write your own card</label>
         <textarea
           id="new-question"
-          placeholder="Write a question for you both..."
+          placeholder="Something only the two of you would ask..."
           required
         ></textarea>
         <div id="new-category-choice"{% if mode_state.mode != "mixed" %} hidden{% endif %}>
@@ -1321,19 +1519,12 @@
           <input type="radio" name="new-level" id="new-level-spicy" value="spicy"{% if mode_state.level == "spicy" %} checked{% endif %} />
           <label for="new-level-spicy">Spicy</label>
         </fieldset>
-        <div class="modal-buttons">
-          <button type="submit">Add</button>
-        </div>
+        <p class="help">You'll both get it, some time later in this game.</p>
+        <button type="submit" class="is-main">Add it to the pile</button>
       </form>
     </dialog>
 
-    <dialog id="guide-modal" aria-labelledby="guide-title">
-      <h3 id="guide-title">How to Play</h3>
-      <p>1. {% if game == "answer_reveal" %}Each answer privately. You see both answers once you've both written one{% elif game == "pick_reveal" %}Each pick privately. You see both picks once you've both chosen{% else %}Take turns with the cards{% endif %}</p>
-      <p>2. Be honest, and skip anything either of you doesn't fancy</p>
-      <p>3. Add your own questions anytime</p>
-      <button type="button">Got it!</button>
-    </dialog>
+    {% include "game/_how.html" with how_mode=mode_state.mode how_name=mode_state.label %}
 
     {% include "accounts/_footer.html" %}
 
@@ -1342,6 +1533,8 @@
     <script src="{% static 'js/card.js' %}"></script>
     <script src="{% static 'js/prompt-form.js' %}"></script>
     <script src="{% static 'js/turn-answers.js' %}"></script>
+    <script src="{% static 'js/how-to.js' %}"></script>
+    <script src="{% static 'js/play-seats.js' %}"></script>
     <script src="{% static 'js/play-style-screens.js' %}"></script>
     <script src="{% static 'js/emoji-decoder.js' %}"></script>
     <script src="{% static 'js/who-knows.js' %}"></script>
@@ -1395,7 +1588,7 @@
       function showFeedback(message) {
         feedback.textContent = message;
       }
-      const FINISHED_MESSAGE = "🎉 All questions finished. Click Reset.";
+      const FINISHED_MESSAGE = "🎉 That was the last card.";
       // A short pulse (phones that support it) when answers or picks are
       // revealed, or a dare or challenge is confirmed, while you're here.
       const keyMoment = window.meYouFeedback
@@ -1453,6 +1646,7 @@
         document.getElementById("nextStay").focus();
       }
       document.getElementById("nextBtn").addEventListener("click", (e) => {
+        if (e.currentTarget.dataset.restart) return room.act("reset"); // The deck is done.
         const warning = nextWarningText();
         if (!warning) return room.act("next");
         showWarning(warning, ["Next anyway", "Stay on this question"], () => room.act("next"), e.currentTarget);
@@ -1481,16 +1675,21 @@
       document
         .getElementById("drawBtn")
         .addEventListener("click", (e) => drawAfterWarning(() => room.act("draw"), e.currentTarget));
-      document.getElementById("switchBtn").addEventListener("click", () => {
-        window.location.href = "{{ space_url }}modes/";
+      // The ⋯ menu: everything that isn't this card. Any choice in it closes it.
+      const gameMenu = document.getElementById("game-menu");
+      const gameMenuBtn = document.getElementById("gameMenuBtn");
+      gameMenuBtn.addEventListener("click", () => gameMenu.showModal());
+      gameMenu.addEventListener("click", (e) => {
+        if (e.target === gameMenu || e.target.closest("button, a")) gameMenu.close();
       });
-      document.getElementById("addBtn").addEventListener("click", openModal);
+      const addBtn = document.getElementById("addBtn");
+      if (addBtn) addBtn.addEventListener("click", openModal);
       // In Mixed Mode the Truth/Dare choice follows the chosen category.
       const newCategory = document.getElementById("new-category");
       newCategory.addEventListener("change", () => {
         document.getElementById("new-kind-choice").hidden = !promptForm.promptControls(mode, newCategory.value).showKind;
       });
-      document.getElementById("resetBtn").addEventListener("click", (e) => {
+      document.getElementById("resetBtn").addEventListener("click", () => {
         if (styled) {
           // Back to round 1 and the start screen, where the style can change.
           emojiAsk("Start over? You'll both go back to round 1 and can pick Race or Team up again.",
@@ -1499,7 +1698,7 @@
         }
         // One tap by either player would clear the card for both.
         showWarning("Start again with a fresh deck? What's on this card goes, for both of you.",
-          ["Start again", "Keep playing"], () => room.act("reset"), e.currentTarget);
+          ["Start again", "Keep playing"], () => room.act("reset"), gameMenuBtn);
       });
 
       function openModal() {
@@ -1674,7 +1873,6 @@
       let emojiNudged = null; // The deadline already nudged about.
       let emojiConfirmed = null; // What "Yes" does in the confirm box,
       let emojiConfirmKind = null; // and which question it is.
-      let emojiStartAfterHowTo = false; // Start once "How to play" is read.
       let emojiFromChoice = false; // This game was started from the choice screen, seen here.
       let pendingGuess = null; // { id, text, card, stale } until the server answers.
 
@@ -1721,14 +1919,14 @@
 
       if (decoding) {
         emojiPanel.hidden = false;
-        for (const id of ["nextBtn", "addBtn", "remaining-counter"]) emojiEl(id).hidden = true;
+        for (const id of ["nextBtn", "remaining-counter"]) emojiEl(id).hidden = true;
         setInterval(emojiTick, 250);
         // With a phone's keyboard open: the puzzle from its top (the timer and
         // the emoji) down to the guess box, or at least the box if it's tight.
         const keepGuessInView = () => {
           if (document.activeElement !== emojiGuess) return;
           const visible = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-          (cardKind.hidden ? emojiEl("emoji-top") : cardKind).scrollIntoView({ block: "start" });
+          emojiEl("emoji-top").scrollIntoView({ block: "start" });
           if (emojiGuess.getBoundingClientRect().bottom > visible) emojiGuess.scrollIntoView({ block: "end" });
         };
         emojiGuess.addEventListener("focus", () => setTimeout(keepGuessInView, 300));
@@ -1736,51 +1934,9 @@
       }
       if (knowing) {
         emojiPanel.hidden = false;
-        for (const id of ["nextBtn", "addBtn", "remaining-counter"]) emojiEl(id).hidden = true;
+        for (const id of ["nextBtn", "remaining-counter"]) emojiEl(id).hidden = true;
       }
-      if (styled) {
-        // "How to play": the first time on this device, for the style being
-        // played; "?" or the ⋯ menu opens it again.
-        const showHowTo = (startAfter) => {
-          const playing = decoding ? emojiState : wkState;
-          const style = playing ? playing.style : "race";
-          for (const rules of document.querySelectorAll("#emoji-howto [data-rules]")) {
-            rules.hidden = rules.dataset.rules !== style;
-          }
-          emojiStartAfterHowTo = startAfter;
-          emojiEl("emoji-howto").showModal();
-        };
-        emojiEl("emojiHowToOk").addEventListener("click", () => {
-          window.playStyleScreens.markHowTo(emojiStorage(), game);
-          emojiEl("emoji-howto").close();
-          if (emojiStartAfterHowTo) room.act("start");
-          emojiStartAfterHowTo = false;
-        });
-        emojiEl("emojiStartBtn").addEventListener("click", () => {
-          if (window.playStyleScreens.seenHowTo(emojiStorage(), game)) room.act("start");
-          else showHowTo(true);
-        });
-        emojiEl("emojiHelpBtn").addEventListener("click", () => showHowTo(false));
-        window.emojiShowHowTo = showHowTo;
-
-        // The ⋯ menu: how to play, start over (back to "How do you want to
-        // play?"), or another game. Nothing of the setup on the game screen.
-        const menu = emojiEl("emoji-menu");
-        emojiEl("emojiMenuBtn").addEventListener("click", () => menu.showModal());
-        emojiEl("emojiMenuClose").addEventListener("click", () => menu.close());
-        emojiEl("emojiMenuHowTo").addEventListener("click", () => {
-          menu.close();
-          showHowTo(false);
-        });
-        emojiEl("emojiMenuReset").addEventListener("click", () => {
-          menu.close();
-          emojiAsk("Start over? You'll both go back to round 1 and can pick Race or Team up again.",
-            () => room.act("reset"));
-        });
-        emojiEl("emojiMenuGames").addEventListener("click", () => {
-          window.location.href = "{{ space_url }}modes/";
-        });
-      }
+      if (styled) emojiEl("emojiStartBtn").addEventListener("click", () => room.act("start"));
 
       function emojiAsk(text, yes, kind = null) {
         emojiEl("emoji-confirm-text").textContent = text;
@@ -1877,6 +2033,13 @@
         else el.textContent = text;
       }
 
+      // Race: each one's points beside their name. Team up: one score, on the bar.
+      function drawPoints(view, state, names) {
+        emojiEl("emoji-scores").textContent = view.team ? view.scores : "";
+        window.playSeats.draw(document, window.playSeats.seats("points", state), names.partner || "Your partner");
+        emojiEl("seats").hidden = view.team || !["game", "reveal", "ready"].includes(view.screen);
+      }
+
       function emojiList(id, lines) {
         emojiEl(id).replaceChildren(...lines.map((line) => {
           const item = document.createElement("li");
@@ -1925,13 +2088,6 @@
         // The game's bar (round, scores, ?, mute, ⋯) only while it's being played:
         // the choice, and a round's or the game's end, have their own.
         emojiEl("emoji-top").hidden = ["choose", "round_end", "game_end"].includes(view.screen);
-        // Someone who hasn't seen "How to play" here: when the game starts
-        // without their tap (the other started it), it opens then.
-        if (previousScreen === "choose" && view.screen === "game" && !emojiEl("emoji-howto").open
-            && !window.playStyleScreens.seenHowTo(emojiStorage(), game)) {
-          window.emojiShowHowTo(false);
-        }
-
         if (state.current && state.current.key !== previousKey) {
           emojiGuess.value = "";
           cardFront.classList.add("emoji-face");
@@ -1941,7 +2097,7 @@
           cardFront.classList.remove("emoji-face");
         }
         emojiEl("emoji-where").textContent = view.where || "Emoji Decoder";
-        emojiEl("emoji-scores").textContent = view.scores;
+        drawPoints(view, state, names);
         emojiEl("emoji-best").textContent = view.best;
         emojiEl("emoji-best").hidden = !view.best;
         cardKind.textContent = view.kind;
@@ -2105,6 +2261,7 @@
       let wkPicks = {}; // This page's taps, until Send.
       const wkDrafts = {}; // By question, for one left half done.
       let wkFromChoice = false;
+      let wkTurned = null; // The question whose answers have turned over here.
       let pendingWk = null; // { id, card, payload, stale } until the server answers.
 
       function wkView() {
@@ -2222,12 +2379,8 @@
         document.body.dataset.emojiScreen = view.screen;
         for (const id of WK_ALL) emojiEl(id).hidden = id !== WK_SCREENS[view.screen];
         emojiEl("emoji-top").hidden = ["choose", "round_end", "game_end"].includes(view.screen);
-        if (previousScreen === "choose" && view.screen === "game" && !emojiEl("emoji-howto").open
-            && !window.playStyleScreens.seenHowTo(emojiStorage(), game)) {
-          window.emojiShowHowTo(false);
-        }
         emojiEl("emoji-where").textContent = view.where || "Who Knows Who Best";
-        emojiEl("emoji-scores").textContent = view.scores;
+        drawPoints(view, state, message.names || {});
         emojiEl("emoji-best").textContent = view.best;
         emojiEl("emoji-best").hidden = !view.best;
         cardKind.textContent = view.question ? view.question.kind : "";
@@ -2293,9 +2446,15 @@
       // The reveal's cards: a heading, the answer or the order down the
       // page (Rank It marks each place ✓ or ✗), then how the guess did.
       function wkDrawReveal(reveal) {
-        emojiEl("wk-reveal-cards").replaceChildren(...reveal.cards.map((card) => {
+        // One answer each: two small cards that turn over side by side, once.
+        const cards = window.whoKnows.sideBySide(reveal.cards);
+        const pair = cards.length === 2 && cards.every((card) => card.rows.length === 1);
+        const turning = pair && wkTurned !== wkKey;
+        if (pair) wkTurned = wkKey;
+        emojiEl("wk-reveal-cards").className = pair ? "pair" : "";
+        emojiEl("wk-reveal-cards").replaceChildren(...cards.map((card) => {
           const box = document.createElement("section");
-          box.className = "answer-box";
+          box.className = `answer-box${pair ? " mini" : ""}${turning ? " turning" : ""}`;
           const heading = document.createElement("h3");
           heading.textContent = card.heading;
           const list = document.createElement("ol");
@@ -2324,11 +2483,27 @@
           note.className = card.right ? "wk-note is-right" : "wk-note";
           const ranked = card.rows.some((row) => "right" in row); // Its rows already show each ✗.
           // Not yet said (waiting for Got it): no mark.
+          note.hidden = !card.note;
           note.textContent = `${card.note}${card.right ? " ✓" : ranked || card.right === null ? "" : " ✗"}`;
           box.append(heading, list, note);
           return box;
         }));
         emojiEl("wk-reveal-total").textContent = reveal.total;
+      }
+
+      // Who is doing what under the card, and what the next button is.
+      const nextBtn = document.getElementById("nextBtn");
+      function drawPlay(kind, state, partner) {
+        window.playSeats.draw(document, window.playSeats.seats(kind, state), partner);
+        document.body.dataset.moment = state.phase === "revealed" ? "revealed" : "";
+        const next = window.playSeats.next(kind, state);
+        // In turns, whoever's turn it is draws the next card; Next only starts a new deck.
+        nextBtn.hidden = turnBased && !next.restart;
+        nextBtn.textContent = kind === "turns" && !next.main && !state.drawn_by_you ? "Move on" : next.label;
+        nextBtn.className = next.main ? "is-main" : "is-quiet";
+        if (next.restart) nextBtn.dataset.restart = "1";
+        else delete nextBtn.dataset.restart;
+        cardFront.classList.toggle("is-long", Boolean(state.current) && state.current.text.length > 130);
       }
 
       function renderRoomState({ state }) {
@@ -2402,10 +2577,13 @@
           const mine = answerReactionTaps[target] ? answerReactionTaps[target].emoji : on.me;
           const key = `${answerCard}:${target}`;
           answerReactionDrafts[key] = answerReactionDrafts[key] || {};
-          document.getElementById(`reveal-${target}-reactions`).replaceChildren(
-            tools.chips({ mine, partner: on.partner }),
-            tools.picker(mine, (emoji) => reactToAnswer(target, emoji), answerReactionDrafts[key]),
-          );
+          // Under each answer, its reactions; the emoji to tap are for the other's answer.
+          const under = document.getElementById(target === "mine" ? "reveal-mine-reactions" : "reveal-partner-chips");
+          under.replaceChildren(tools.chips({ mine, partner: on.partner }));
+          if (target === "partner") {
+            document.getElementById("reveal-partner-reactions").replaceChildren(
+              tools.picker(mine, (emoji) => reactToAnswer(target, emoji), answerReactionDrafts[key]));
+          }
         }
       }
 
@@ -2427,7 +2605,7 @@
           if (button.getAttribute("aria-pressed") === "true") return;
           const change = () => room.act("depth", { depth: button.dataset.depth });
           const warning = nextWarningText(); // The question on screen may go.
-          if (warning) showWarning(warning, ["Change anyway", "Stay on this question"], change, button);
+          if (warning) showWarning(warning, ["Change anyway", "Stay on this question"], change, gameMenuBtn);
           else change();
         });
       }
@@ -2441,6 +2619,7 @@
         const partner = (names && names.partner) || "Your partner";
         const current = state.current;
         lastAnswerState = { state, partner };
+        drawPlay("question", state, partner);
         // The previous question's text only; its answers were deleted on Next.
         const previous = document.getElementById("previous-question");
         previous.hidden = !state.previous;
@@ -2470,19 +2649,22 @@
         keyMoment(`answers:${current.key}`, state.phase, "revealed");
         answerForm.hidden = revealed;
         reveal.hidden = !revealed;
+        document.getElementById("reveal-partner-reactions").hidden = !revealed;
         document.getElementById("reveal-partner-name").textContent = partner;
         if (revealed) {
           document.getElementById("reveal-mine").textContent = state.my_answer || "";
           document.getElementById("reveal-partner").textContent = state.partner_answer || "";
           renderAnswerReactions(state.reactions);
-          answerStatus.textContent = "You've both answered.";
+          answerStatus.textContent = "";
           markAnswersSeen();
         } else if (state.my_answer) {
-          answerBtn.textContent = "Update answer";
+          answerBtn.textContent = "Change my answer";
+          answerBtn.className = "is-quiet";
           answerStatus.textContent = `Your answer is saved. Waiting for ${partner}.`;
         } else {
-          answerBtn.textContent = "Save answer";
-          answerStatus.textContent = state.partner_answered ? `${partner} has answered.` : "";
+          answerBtn.textContent = "Save my answer";
+          answerBtn.className = "is-main";
+          answerStatus.textContent = ""; // "Has answered" is beside their name.
         }
       }
 
@@ -2514,10 +2696,25 @@
       function setGuess(choice) {
         pickGuess = pickGuess === choice ? null : choice; // A second tap takes it back.
         for (const [key, button] of Object.entries(guessButtons)) button.setAttribute("aria-pressed", String(key === pickGuess));
+        drawPickStep();
         const mine = pendingPick ? pendingPick.choice : pickSaved;
         if (mine) sendPick(mine); // Already picked: the new guess goes with it.
       }
       let pickSaved = null;
+      // One question at a time: what they'd pick, then your own.
+      let pickOwn = false;
+      const pickOn = document.getElementById("pick-on");
+      const pickChange = document.getElementById("pick-change");
+      function drawPickStep() {
+        const revealed = Boolean(lastPickState && lastPickState.state.phase === "revealed");
+        document.getElementById("pick-guess").hidden = revealed || pickOwn;
+        document.getElementById("pick-own-hint").hidden = document.getElementById("pick-own").hidden = revealed || !pickOwn;
+        pickOn.textContent = pickGuess ? "Next: your own pick" : "Skip the guess";
+        pickChange.hidden = revealed || !pickOwn;
+        pickChange.textContent = pickGuess ? "Change my guess" : "Guess theirs first";
+      }
+      pickOn.addEventListener("click", () => { pickOwn = true; drawPickStep(); pickButtons.a.focus(); });
+      pickChange.addEventListener("click", () => { pickOwn = false; drawPickStep(); guessButtons.a.focus(); });
       guessButtons.a.addEventListener("click", () => setGuess("a"));
       guessButtons.b.addEventListener("click", () => setGuess("b"));
 
@@ -2537,6 +2734,7 @@
         const { state, names } = message;
         const partner = (names && names.partner) || "Your partner";
         lastPickState = { state, partner };
+        drawPlay("would", state, partner);
         const current = state.current;
         pickPanel.hidden = !current || state.finished;
         if (!current) return;
@@ -2549,6 +2747,7 @@
           guessButtons.a.textContent = optionLabel("a");
           guessButtons.b.textContent = optionLabel("b");
           pickGuess = state.my_guess;
+          pickOwn = Boolean(state.my_pick); // Already picked, before a reload.
         }
         pickSaved = state.my_pick;
         if (pendingPick) {
@@ -2570,12 +2769,10 @@
         }
 
         const revealed = state.phase === "revealed";
-        document.getElementById("pick-guess").hidden = revealed;
-        document.getElementById("pick-own-hint").hidden = revealed;
+        drawPickStep();
         document.getElementById("pick-guess-name").textContent = partner;
         document.getElementById("pick-knows").textContent = revealed ? knowsLine(state, partner) : "";
         keyMoment(`picks:${current.key}`, state.phase, "revealed");
-        document.getElementById("pick-own").hidden = revealed;
         pickReveal.hidden = !revealed;
         document.getElementById("pick-partner-name").textContent = partner;
         if (revealed) {
@@ -2583,11 +2780,11 @@
           document.getElementById("pick-partner").textContent = optionLabel(state.partner_pick);
           document.getElementById("pick-result").textContent =
             state.my_pick === state.partner_pick ? "You picked the same!" : "You picked differently.";
-          pickStatus.textContent = "You've both picked.";
+          pickStatus.textContent = "";
         } else if (state.my_pick) {
           pickStatus.textContent = `Your pick is saved. Waiting for ${partner}.`;
         } else {
-          pickStatus.textContent = state.partner_picked ? `${partner} has picked.` : "";
+          pickStatus.textContent = "";
         }
       }
 
@@ -2603,13 +2800,9 @@
 
       const drawBtn = document.getElementById("drawBtn");
       if (challengeTurns) {
-        document.getElementById("nextBtn").hidden = true;
-        for (const el of [drawBtn, skipBtn, turnBanner]) el.hidden = false;
+        nextBtn.hidden = true;
       } else if (turnBased) {
-        document.getElementById("nextBtn").hidden = true;
-        for (const el of [truthBtn, dareBtn, skipBtn, turnBanner]) el.hidden = false;
-      } else if (mixed) {
-        skipBtn.hidden = false; // For the player whose truth, dare or challenge it is.
+        nextBtn.hidden = true;
       }
 
       // Mixed: show the panel for this card's type, and whose card it is.
@@ -2632,8 +2825,11 @@
         const label = turnAnswers.turnLabel(state, partner);
         cardKind.textContent = label || "";
         cardKind.hidden = !label;
-        skipBtn.disabled = !(state.current && state.drawn_by_you && state.remaining > 0 && !state.response
+        if (!["question", "would"].includes(state.type)) drawPlay("turns", state, partner);
+        skipBtn.hidden = !(state.current && state.drawn_by_you && state.remaining > 0 && !state.response
           && state.done !== "confirmed");
+        if (!skipBtn.hidden) nextBtn.hidden = true; // One way past your own card.
+        else nextBtn.hidden = false;
         if (!nextWarningText()) hideNextWarning(); // Finished, or moved on.
       }
 
@@ -2766,9 +2962,9 @@
         renderTruth(state, partner);
         remainingCountSpan.textContent = state.remaining;
         if (state.finished && !state.current) {
-          turnBanner.textContent = "No cards left. Press Reset to play again.";
+          turnBanner.textContent = "No cards left.";
         } else if (state.finished) {
-          turnBanner.textContent = "That was the last card. Press Reset to play again.";
+          turnBanner.textContent = "That was the last card.";
         } else if (state.draws === 0) {
           turnBanner.textContent = state.first_turn_yours
             ? "Coin toss: you go first. Pick Truth or Dare."
@@ -2792,11 +2988,19 @@
           }
         }
 
-        truthBtn.disabled = !state.your_turn || state.truths_left === 0;
-        dareBtn.disabled = !state.your_turn || state.dares_left === 0;
+        drawPlay("turns", state, partner);
+        // Nothing to pick while they wait for you to say whether it counts.
+        const toConfirm = state.done === "claimed" && !state.drawn_by_you;
+        truthBtn.hidden = dareBtn.hidden = !state.your_turn || state.finished || toConfirm;
+        // Drawing over a card they're still on is allowed (it asks first), but it isn't the main thing.
+        truthBtn.className = dareBtn.className = window.playSeats.open(state) ? "" : "is-main";
+        truthBtn.disabled = state.truths_left === 0;
+        dareBtn.disabled = state.dares_left === 0;
+        // The banner is for the coin toss and whose turn it is; a card on the table speaks for itself.
+        turnBanner.hidden = window.playSeats.open(state) || (Boolean(current) && !state.your_turn && !state.finished);
         const kindLeft = current && (current.kind === "truth" ? state.truths_left : state.dares_left);
         // An answered truth or a confirmed dare stays (the server refuses to skip it too).
-        skipBtn.disabled = !(current && state.drawn_by_you && kindLeft > 0 && !state.response
+        skipBtn.hidden = !(current && state.drawn_by_you && kindLeft > 0 && !state.response
           && state.done !== "confirmed");
       }
 
@@ -2804,7 +3008,7 @@
       function renderChallengeTurns(state, partner) {
         remainingCountSpan.textContent = state.remaining;
         if (state.finished && !state.current) {
-          turnBanner.textContent = "No challenges left. Press Reset to play again.";
+          turnBanner.textContent = "No challenges left.";
         } else if (state.draws === 0) {
           turnBanner.textContent = state.first_turn_yours
             ? "Coin toss: you go first. Draw a challenge."
@@ -2825,8 +3029,11 @@
             card.showQuestion(current.text);
           }
         }
-        drawBtn.disabled = !state.your_turn || state.remaining === 0;
-        skipBtn.disabled = !(current && state.drawn_by_you && state.remaining > 0 && state.done !== "confirmed");
+        drawPlay("turns", state, partner);
+        drawBtn.className = window.playSeats.open(state) ? "" : "is-main";
+        drawBtn.hidden = !state.your_turn || state.remaining === 0 || (state.done === "claimed" && !state.drawn_by_you);
+        turnBanner.hidden = window.playSeats.open(state) || (Boolean(current) && !state.your_turn && !state.finished);
+        skipBtn.hidden = !(current && state.drawn_by_you && state.remaining > 0 && state.done !== "confirmed");
       }
 
       const modeMap = {
@@ -2840,38 +3047,16 @@
         who_knows: "Who Knows Who Best",
       };
 
-      cardBack.textContent = modeMap[mode] || "Game Mode";
-      document.getElementById("mode-title").textContent =
-        modeMap[mode] || "Game Mode";
-
-      // Show guide on first visit
-      function showGuide() {
-        if (styled) return; // Race / Team up games have their own "How to play".
-        const seen = `hasSeenGuide:${game}`; // Each way of playing has its own.
-        let hasSeenGuide = false;
-        try {
-          hasSeenGuide = Boolean(localStorage.getItem(seen));
-          localStorage.setItem(seen, "true");
-        } catch (e) {
-          // Storage blocked: it shows again next time.
-        }
-        if (!hasSeenGuide) document.getElementById("guide-modal").showModal();
-      }
-
-      function closeGuide() {
-        document.getElementById("guide-modal").close();
-      }
-
       // Wired here rather than with inline handler attributes, which the
       // Content-Security-Policy doesn't allow.
       document.querySelector("#add-modal form").addEventListener("submit", submitQuestion);
       document.querySelector("#add-modal .close-btn").addEventListener("click", closeModal);
-      document.querySelector("#guide-modal button").addEventListener("click", closeGuide);
+      const openHowTo = window.howTo.setUp(document, mode, emojiStorage());
+      document.getElementById("howBtn").addEventListener("click", openHowTo);
 
       // Add to initialization
       document.addEventListener("DOMContentLoaded", () => {
         room.connect();
-        showGuide();
       });
     </script>
     {% include "accounts/_pwa.html" %}

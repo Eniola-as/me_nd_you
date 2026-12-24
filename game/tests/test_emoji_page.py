@@ -111,12 +111,12 @@ class PageTests(TestCase):
                      "The last puzzle is worth double. Beat your best round!"]:
             self.assertIn(line, how)
         self.assertIn("Got it", how)
-        self.assertIn("meyou-how-to-play-", (Path(settings.BASE_DIR) / "static" / "js" / "play-style-screens.js")
+        self.assertIn("meyou-how-to-play-", (Path(settings.BASE_DIR) / "static" / "js" / "how-to.js")
                       .read_text(encoding="utf-8"))  # Kept on this device only.
 
     def test_setup_lives_in_the_menu_not_on_the_game_screen(self, _):
         html = self.client.get(f"/s/{self.space.pk}/play/?mode=emoji").content.decode()
-        menu = html[html.index('id="emoji-menu"'):]
+        menu = html[html.index('id="game-menu"'):]
         menu = menu[:menu.index("</dialog>")]
         for item in ("How to play", "Start over and change how you play", "Switch game"):
             self.assertIn(item, menu)
@@ -140,7 +140,7 @@ class PageTests(TestCase):
                                                          'body[data-game="who_knows"]')), selector)
         self.assertRegex(style, r'body\[data-game="emoji_decoder"\] \{\s*padding-bottom: 96px;')  # Room for chat.
         questions = self.questions_page()
-        for shared in ("Let’s Play!", 'id="mode-title"', 'id="switchBtn"', 'id="resetBtn"', 'id="nextBtn"'):
+        for shared in ('id="howBtn"', 'id="mode-title"', 'id="switchBtn"', 'id="resetBtn"', 'id="nextBtn"'):
             self.assertIn(shared, questions)
 
     def test_game_sounds_only_on_emoji_decoder_with_a_mute_button(self, _):

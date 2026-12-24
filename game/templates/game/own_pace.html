@@ -3,7 +3,7 @@
   {% comment %}
     Same Wavelength, Draw & Guess, Two Truths and a Lie, and Ayo: games played
     at your own pace, together or apart. The page looks like game/play.html,
-    which the older games play on: the same card, bar, menu, fields and
+    which the older games play on: the same bar, card, seats, menu and
     buttons. static/js/own-pace.js draws the screen the server says this
     player is on; the server decides everything.
   {% endcomment %}
@@ -20,6 +20,7 @@
     <meta name="theme-color" content="#111111" />
     {% include "accounts/_font.html" %}
     {% include "accounts/_press.html" %}
+    {% include "game/_play_style.html" %}
     <style>
       :root {
         --bg: #0d0d0d;
@@ -89,55 +90,24 @@
       h2:focus-visible {
         outline: none;
       }
-      .own-now {
-        width: 100%;
-        max-width: 400px;
-        margin: 0 auto 14px;
-        padding: 10px 14px;
-        border-radius: 12px;
-        background: var(--glass);
-        border: 1px solid var(--border);
-        color: #ddd;
-        font-size: 14px;
-        text-align: center;
-      }
-      /* This game isn't the space's current one: its banner shows only for a switch request. */
-      .mode-banner:not(:has(button)),
-      .mode-banner .mode-now {
-        display: none;
-      }
       .own-top,
       .own-screen,
+      #seats,
       #own-feedback {
         width: 100%;
-        max-width: 400px;
+        max-width: 440px;
       }
       .own-top {
         display: flex;
         justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        margin: 0 0 8px;
-      }
-      .own-top p {
-        flex: 1;
-        margin: 0;
-      }
-      #own-where {
-        display: block;
-        font-size: 13px;
-        color: #aaa;
+        gap: 12px;
+        margin: 0 2px 10px;
+        color: #bbb;
+        font-size: 15px;
       }
       #own-score {
-        font-size: 18px;
+        color: #fff;
         font-weight: 600;
-      }
-      .own-top button {
-        flex: none;
-        min-width: 44px;
-        min-height: 44px;
-        padding: 0 10px;
-        font-size: 18px;
       }
       /* One screen at a time: what matters in the middle, its one main button low down. */
       .own-screen {
@@ -149,16 +119,18 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        min-height: clamp(130px, 40vw, 180px);
+        min-height: clamp(140px, 42vw, 190px);
         margin: 0 0 14px;
         padding: 20px;
-        border-radius: 16px;
-        background: var(--glass);
-        border: 1px solid var(--border);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        border-radius: 20px;
+        background: #1b1819;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
         color: white;
-        font-size: 20px;
-        font-weight: 400;
+        font-size: 22px;
+        font-weight: 500;
+        line-height: 1.3;
+        text-wrap: balance;
       }
       .moment {
         flex: 1;
@@ -456,75 +428,110 @@
         font-size: 13px;
         overflow-wrap: anywhere;
       }
-      /* Ayo: the board on the same glass card. */
-      .ayo-board {
-        margin: 10px 0 0;
-        padding: 14px 10px;
-        border-radius: 16px;
-        background: var(--glass);
-        border: 1px solid var(--border);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      /* Ayo: a carved wooden board, two rows of six round hollows, and the grey
+         nickernut seeds it's traditionally played with (owner, 2026-12-24). */
+      .own-board {
+        margin: 0 0 6px;
       }
-      .ayo-board > small {
-        display: block;
-        color: #aaa;
-        font-size: 13px;
+      .ayo-side {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin: 0 4px 10px;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .ayo-board + .ayo-side {
+        margin: 12px 4px 10px;
+      }
+      .ayo-side b {
+        flex: none;
+        color: #ffe0b8;
+        font-size: 15px;
+      }
+      .ayo-board {
+        padding: 8.5% 4.5% 9%;
+        border-radius: 13% / 20%;
+        background: url("{% static 'icons/ayo-board.svg' %}") center / 100% 100% no-repeat;
+        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
       }
       .ayo-row {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 6px;
-        margin: 8px 0;
+        gap: 1.2%;
+      }
+      .ayo-row.mine {
+        margin-top: 4%;
       }
       .ayo-pit {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: space-between;
+        gap: 3px;
+        width: 100%;
         min-width: 0;
-        min-height: 76px;
-        padding: 6px 2px 4px;
-        border-radius: 24px;
-        border: 1px solid var(--border);
-        background: #1e1e1e;
-        color: #fff;
+        padding: 0;
+        border: none;
+        border-radius: 14px;
+        background: none;
+        color: #fff3e2;
+      }
+      .theirs .ayo-pit {
+        flex-direction: column-reverse;
       }
       .ayo-pit b {
         font-size: 15px;
+        line-height: 1.2;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
       }
       .ayo-pit:disabled {
         opacity: 1;
       }
-      button.ayo-pit:not(:disabled) {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 1px var(--accent);
+      @media (hover: hover) and (pointer: fine) {
+        button.ayo-pit:not(:disabled):hover {
+          background: none;
+          color: #fff;
+        }
+        button.ayo-pit:not(:disabled):hover .ayo-hole {
+          filter: brightness(1.25);
+        }
       }
-      .ayo-seeds {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 3px;
-        justify-content: center;
-        align-content: center;
-        flex: 1;
-        max-width: 40px;
-      }
-      .ayo-seeds i {
-        width: 8px;
-        height: 8px;
+      .ayo-hole {
+        position: relative;
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
         border-radius: 50%;
-        background: #ffd9de;
+        background: radial-gradient(circle at 50% 36%, #2a150a 0, #4a2813 60%, #7a4926 100%);
+        box-shadow: 0 0 0 1.5px #5a3218, inset 0 5px 8px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(209, 154, 99, 0.7);
       }
-      .ayo-pit.won {
-        background: rgba(255, 76, 97, 0.3);
+      button.ayo-pit:not(:disabled) .ayo-hole {
+        box-shadow: 0 0 0 2.5px #ffc857, inset 0 5px 8px rgba(0, 0, 0, 0.55), 0 0 12px rgba(255, 200, 87, 0.45);
+      }
+      .ayo-pit.won .ayo-hole {
+        box-shadow: 0 0 0 2.5px var(--accent), inset 0 5px 8px rgba(0, 0, 0, 0.55);
+      }
+      .ayo-hole i {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: 25%;
+        height: 22%;
+        margin: -11% 0 0 -12.5%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 36% 30%, #e6e9dd 0, #a9afa2 48%, #6d746a 100%);
+        box-shadow: 1px 1.5px 2px rgba(0, 0, 0, 0.55);
+        transform: rotate(var(--turn));
       }
       @media (prefers-reduced-motion: no-preference) {
-        .ayo-pit.sown .ayo-seeds {
-          animation: ayo-drop 0.35s calc(var(--step, 0) * 90ms) backwards;
+        .ayo-hole i.sown {
+          animation: ayo-drop 0.28s calc(var(--step, 0) * 220ms) ease-in backwards;
         }
         @keyframes ayo-drop {
           from {
-            transform: translateY(-10px);
-            opacity: 0.2;
+            transform: translateY(-34px) rotate(var(--turn));
+            opacity: 0;
           }
         }
       }
@@ -576,9 +583,34 @@
         min-height: 48px;
         margin-top: 10px;
       }
+      /* On a laptop, the board or the drawing pad sits beside the words. */
+      @media (min-width: 900px) {
+        body[data-game="ayo"] .play-bar,
+        body[data-game="ayo"] .own-screen:has(> .own-board),
+        .own-screen:has(> .own-pad) {
+          max-width: 860px;
+        }
+        .own-screen:has(> .own-board),
+        .own-screen:has(> .own-pad) {
+          display: grid;
+          grid-template-columns: 540px minmax(0, 1fr);
+          grid-auto-rows: min-content;
+          column-gap: 36px;
+          align-content: center;
+          min-height: 0;
+        }
+        .own-screen > .own-board,
+        .own-screen > .own-pad {
+          grid-column: 1;
+          grid-row: 1 / span 12;
+        }
+        .own-screen:has(> .own-board, > .own-pad) > :not(.own-board, .own-pad) {
+          grid-column: 2;
+        }
+      }
       @media (max-width: 480px) {
         body {
-          padding: 16px 12px 96px;
+          padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 96px;
         }
         h2 {
           font-size: clamp(22px, 7vw, 28px);
@@ -591,29 +623,26 @@
     </style>
   </head>
   <body data-game="{{ game }}" data-own-pace="{{ game_mode }}">
-    <h2 role="heading" aria-level="1">Let’s Play!</h2>
+    {% include "game/_play_bar.html" with name=game_name %}
     <p id="connection-line" role="status" hidden><span id="connection-text"></span>
       <button type="button" id="connectionRetry" hidden>Try again</button></p>
-    <p class="own-now">Now playing: <strong>{{ game_name }}</strong></p>
     {% include "game/_mode_banner.html" %}
-    {% include "notifications/_link.html" %}
-    <div class="own-top">
-      <p><span id="own-where" role="status">{{ game_name }}</span><span id="own-score"></span></p>
-      <button type="button" id="own-help" aria-label="How to play">?</button>
-      <button type="button" id="own-menu-open" aria-label="Game menu">⋯</button>
-    </div>
+    <p id="own-top" class="own-top" hidden><span id="own-where" role="status"></span><span id="own-score"></span></p>
+    {% include "game/_seats.html" %}
     <section id="own-screen" class="own-screen" data-game="{{ game }}" data-name="{{ game_name }}"
              data-ws="{{ space_ws }}room/{{ game }}/{{ game_mode }}/" data-modes="{{ space_url }}modes/">
       <p class="own-lead">Loading…</p>
     </section>
     <p id="own-feedback" role="alert"></p>
     <a id="own-nudge" class="own-link" href="{{ space_url }}settings/#settings-notifications" hidden>Get an alert when it's your turn</a>
-    <a class="own-link" href="{{ space_url }}modes/">Back to games</a>
+    {% include "notifications/_link.html" %}
 
-    <dialog id="own-menu" aria-label="Game menu">
-      <button type="button" id="own-menu-help">How to play</button>
-      <button type="button" id="own-restart-open">Start over</button>
-      <button type="button" class="primary">Close</button>
+    <dialog id="game-menu" class="sheet" aria-labelledby="game-menu-title">
+      <h2 id="game-menu-title">Game menu</h2>
+      <button type="button" id="howBtn" class="sheet-row">How to play</button>
+      <a class="sheet-row" href="{{ space_url }}modes/">Switch game</a>
+      <button type="button" id="resetBtn" class="sheet-row is-danger">Start this game again</button>
+      <button type="button" class="sheet-row">Close</button>
     </dialog>
     <dialog id="own-restart" aria-labelledby="own-restart-title">
       <h3 id="own-restart-title">Start over?</h3>
@@ -626,11 +655,7 @@
       <button type="button" id="own-ask-yes" class="primary"></button>
       <button type="button" id="own-ask-no">Keep playing</button>
     </dialog>
-    <dialog id="own-howto" aria-labelledby="own-howto-title">
-      <h3 id="own-howto-title">How to play</h3>
-      {% for line in rules %}<p>{{ line }}</p>{% endfor %}
-      <button type="button" id="own-howto-ok" class="primary">Got it</button>
-    </dialog>
+    {% include "game/_how.html" with how_mode=game_mode how_name=game_name more=rules %}
 
     {% include "accounts/_footer.html" %}
     <script src="{% static 'js/socket-client.js' %}"></script>
@@ -638,6 +663,8 @@
     <script src="{% static 'js/confetti.js' %}"></script>
     <script src="{% static 'js/result-card.js' %}"></script>
     {% if game == "draw_guess" %}<script src="{% static 'js/sketch.js' %}"></script>{% endif %}
+    <script src="{% static 'js/how-to.js' %}"></script>
+    <script src="{% static 'js/play-seats.js' %}"></script>
     <script src="{% static 'js/own-pace.js' %}"></script>
     {% include "accounts/_pwa.html" %}
     {% include "accounts/_install_nudge.html" %}

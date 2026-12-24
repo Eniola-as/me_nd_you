@@ -1,0 +1,5 @@
+{# The two of you, under the card: who is doing what, or the points (static/js/play-seats.js). #}
+<div id="seats" class="seats" role="group" aria-label="The two of you" hidden>
+  <div id="seat-you" class="seat"><i aria-hidden="true">{{ request.user.display_name|default:"You"|slice:":1"|upper }}</i><div><b>You</b><small id="seat-you-line"></small></div></div>
+  <div id="seat-partner" class="seat"><i id="seat-partner-letter" aria-hidden="true"></i><div><b id="seat-partner-name"></b><small id="seat-partner-line"></small></div></div>
+</div>

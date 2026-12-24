@@ -20,9 +20,13 @@
       .filter(Boolean).join(" · ");
   }
 
+  // The two of you (static/js/play-seats.js): a line each, and "now" on whoever has something to do.
+  const who = (you, youTone, partner, partnerTone) => ({ you: { line: you, tone: youTone }, partner: { line: partner, tone: partnerTone } });
+  const points = (n) => `${n} point${n === 1 ? "" : "s"}`;
+
   // Same Wavelength.
   function wave(s, partner) {
-    const top = { where: "Same Wavelength", score: "" };
+    const top = { where: "", score: "" };
     if (s.screen === "choose") {
       return { ...top, title: "Same Wavelength", parts: [
         { p: `Ten prompts. Say what you think ${partner} will say. Every match is a point for the two of you.` },
@@ -30,7 +34,10 @@
       ], buttons: [{ label: "Start", act: ["start"] }] };
     }
     const c = s.current;
-    top.score = `Matches so far: ${s.score}`;
+    top.score = `${s.score} match${s.score === 1 ? "" : "es"}`;
+    const theirs = `${s.partner_answered || 0} of ${s.total} sent`;
+    top.seats = s.screen === "waiting" ? who("All sent", "done", theirs, "now")
+      : who(s.screen === "answer" ? "Your turn" : "Sent", s.screen === "answer" ? "now" : "done", theirs, s.partner_answered ? "done" : "");
     const lastGame = s.last_game ? [{ p: "From your last game, before the new one." }] : [];
     if (s.screen === "answer") {
       return { ...top, where: `Prompt ${c.prompt + 1} of ${s.total}`, card: c.text, form: {
@@ -53,11 +60,11 @@
       return { ...top, title: s.waiting_votes ? "Nearly there" : "All ten sent", nudge: true, parts: [
         { p: s.waiting_votes ? `A close one is waiting for ${partner} to say if it counts.`
           : `Now it's ${partner}'s turn. We'll show the matches as they answer.` },
-        { p: s.partner_answered && !s.waiting_votes ? `${partner} has answered ${s.partner_answered} of ${s.total}.` : "" }],
+      ],
         buttons: s.open_vote != null ? [{ label: "Don't count it, and finish", secondary: true,
           act: ["vote", { prompt: s.open_vote, count: false }] }] : [] };
     }
-    return { ...top, where: "Same Wavelength", score: "", title: s.score >= 7 ? "One brain, two people" : s.score >= 4 ? "Getting close" : "Plenty to learn yet",
+    return { ...top, seats: null, where: "", score: "", title: s.score >= 7 ? "One brain, two people" : s.score >= 4 ? "Getting close" : "Plenty to learn yet",
       big: `${s.score} of ${s.total}`, stars: STARS(s.stars || 0), celebrate: s.score >= 4,
       parts: [{ p: s.new_best ? "New best for the two of you!" : "" }, { p: newsLine(s.news) }],
       details: { label: "See every prompt", rows: (s.results || []).map((r) => ({
@@ -72,11 +79,12 @@
   const writingAhead = (s, page) => Boolean(page.writeAhead || page.word) && s.phase === "playing" && s.written === page.round
     && (!page.word || s.offers.some((offer) => offer.key === page.word));
   function truths(s, partner, page = {}) {
-    const top = { where: `Round ${s.number} of ${s.rounds}`, score: `You ${s.my_score} · ${partner} ${s.partner_score}` };
     const c = s.current;
     const writing = s.screen === "write" || writingAhead(s, page);
+    const top = { where: `Round ${s.number} of ${s.rounds}`, score: "",
+      seats: who(points(s.my_score), writing || s.screen === "guess" ? "now" : "", points(s.partner_score), s.screen === "waiting" ? "now" : "") };
     if (s.screen === "choose") {
-      return { where: "Two Truths and a Lie", score: "", title: "Two Truths and a Lie", parts: [
+      return { where: "", score: "", title: "Two Truths and a Lie", parts: [
         { p: `Write three things about yourself: two true, one a lie. ${partner} has to catch the lie. Three rounds.` },
       ], buttons: [{ label: "Start", act: ["start"] }] };
     }
@@ -103,7 +111,7 @@
         buttons: s.can_write_ahead ? [{ label: "Write my next three now", page: { writeAhead: true, round: s.written }, secondary: true }] : [] };
     }
     const title = s.winner === "you" ? "You win!" : s.winner === "partner" ? `${partner} wins!` : "It's a tie!";
-    return { ...top, where: "Two Truths and a Lie", score: "", title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
+    return { ...top, seats: null, where: "", title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
       parts: [{ p: newsLine(s.news) }],
       details: { label: "How your lies did", rows: (s.results || []).map((r) => ({ text: r.lie, who: r.caught ? "Caught" : "Got away", good: !r.caught })) },
       share: { game: "Two Truths and a Lie", score: `${s.my_score} : ${s.partner_score}`, of: "", line: "lies caught" },
@@ -118,15 +126,18 @@
     return !last ? left : last.close ? `So close! One letter out. ${left}` : `Not that one. ${left}`;
   }
   function drawing(s, partner, page = {}) {
-    const top = { where: `Drawing ${s.number} of ${s.rounds}`, score: `You two: ${s.score}` };
+    const drawingNow = s.screen === "write" || writingAhead(s, page);
+    const top = { where: `Drawing ${s.number} of ${s.rounds}`, score: `${s.score} right so far`,
+      seats: drawingNow ? who("Drawing", "now", "Waiting", "") : s.screen === "guess" ? who("Guessing", "now", "Drew this", "done")
+        : s.screen === "waiting" ? who("Sent", "done", "Their turn", "now") : null };
     const c = s.current;
     if (s.screen === "choose") {
-      return { where: "Draw & Guess", score: "", title: "Draw & Guess", parts: [
+      return { where: "", score: "", title: "Draw & Guess", parts: [
         { p: `Pick a word, draw it, and ${partner} guesses what it is. Three drawings each, one score for the two of you.` },
         { p: "Draw together, or draw now and let them guess later." },
       ], buttons: [{ label: "Start", act: ["start"] }] };
     }
-    if (s.screen === "write" || writingAhead(s, page)) {
+    if (drawingNow) {
       const round = s.written;
       const word = (s.offers || []).find((offer) => offer.key === page.word);
       if (!word) {
@@ -155,7 +166,7 @@
       return { ...top, title: `Over to ${partner}`, nudge: true, parts: [{ p: "Your game is safe here until then." }],
         buttons: s.can_write_ahead ? [{ label: "Draw my next one now", page: { writeAhead: true, round: s.written }, secondary: true }] : [] };
     }
-    return { ...top, where: "Draw & Guess", score: "", small: s.score === s.total ? "Perfect!" : s.score >= 3 ? "Nice drawing, you two" : "Modern art",
+    return { ...top, where: "", score: "", small: s.score === s.total ? "Perfect!" : s.score >= 3 ? "Nice drawing, you two" : "Modern art",
       big: `${s.score} of ${s.total}`, stars: STARS(s.stars || 0), celebrate: s.score >= 3,
       parts: [{ p: s.new_best ? "New best for the two of you!" : "" }, { p: newsLine(s.news) }],
       gallery: (s.results || []).map((r) => ({ strokes: r.strokes, word: r.word, label: `${r.yours ? "Your" : `${partner}'s`} drawing of ${r.word}`,
@@ -164,32 +175,49 @@
       buttons: [{ label: "Play again", act: ["new_game"] }] };
   }
 
-  // Ayo: 0 to 5 are this player's pits, left to right; 6 to 11 the other's.
+  // Ayo: 0 to 5 are this player's holes, left to right; 6 to 11 the other's.
   const seeds = (n) => `${n} seed${n === 1 ? "" : "s"}`;
+  // Why a move won: what its last seed made, and what the holes before it held.
+  function why(last) {
+    const [first, ...before] = last.amounts || [];
+    if (!first) return "";
+    const whose = last.by_you ? "Your" : "Their";
+    const list = before.length > 1 ? `${before.slice(0, -1).join(", ")} and ${before[before.length - 1]}` : `${before[0]}`;
+    return `${whose} last seed made ${first}${before.length ? `, and the hole${before.length > 1 ? "s" : ""} before it held ${list}` : ""}.`;
+  }
   function ayo(s, partner) {
-    const top = { where: "Ayo", score: `You ${s.my_score} · ${partner} ${s.partner_score}` };
+    const top = { where: "", score: "" };
     if (s.screen === "choose") {
-      return { ...top, score: "", title: "Ayo", parts: [
+      return { ...top, title: "Ayo", parts: [
         { p: "The old seed game. Sow your seeds round the board, and win the ones that land right." },
         { p: "Most seeds wins. Make a move whenever you like: it waits for you." },
       ], buttons: [{ label: "Start", act: ["start"] }] };
     }
     const last = s.last;
-    const said = !last ? "" : last.by_you
-      ? `You sowed ${seeds(last.path.length)}${last.gain ? ` and won ${last.gain}` : ""}.`
-      : `${partner} sowed ${seeds(last.path.length)}${last.gain ? ` and won ${last.gain} of yours` : ""}.`;
-    const board = { pits: s.pits, playable: s.playable, last, partner, act: (pit) => ["sow", { pit }] };
+    const said = !last ? "" : last.by_you ? `You sowed ${seeds(last.path.length)}.`
+      : `${partner} sowed ${seeds(last.path.length)}${last.gain ? ` and won ${last.gain}. ${why(last)}` : "."}`;
+    const board = { pits: s.pits, playable: s.playable, last, partner, won: [s.my_score, s.partner_score], act: (pit) => ["sow", { pit }] };
     if (s.screen === "end") {
       const title = s.winner === "you" ? "You win!" : s.winner === "partner" ? `${partner} wins!` : "It's a tie!";
-      return { ...top, score: "", title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
+      return { ...top, title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
         board: last ? board : null, parts: [{ p: said }, { p: newsLine(s.news) }],
         share: { game: "Ayo", score: `${s.my_score} : ${s.partner_score}`, of: "", line: "seeds won" },
         buttons: [s.last_game ? { label: "On to the new game", act: ["next"] } : { label: "Play again", act: ["new_game"] }] };
     }
-    return { ...top, title: s.screen === "play" ? "Your move" : `${partner}'s move`, board, celebrate: false,
-      nudge: s.screen !== "play",
-      parts: [{ p: said }, { p: s.screen === "play" ? "Tap one of your pits to sow it." : "Your game is safe here until then." }],
-      buttons: [{ label: "Give up this game", act: ["give_up"], secondary: true, ask: `${partner} wins this one if you give up.` }] };
+    const won = s.screen !== "play" && last && last.by_you && last.gain;
+    return { ...top, board, celebrate: false, nudge: s.screen !== "play",
+      title: s.screen === "play" ? "Your move" : won ? `You won ${seeds(last.gain)}` : `${partner}'s move`,
+      parts: s.screen === "play" ? [{ p: said }, { p: "Tap one of your glowing holes to pick up its seeds." }]
+        : [{ p: won ? why(last) : said }, { p: `${won ? `It's ${partner}'s move now. ` : ""}Your game is safe here until then.` }],
+      buttons: [{ label: "Give up this game", act: ["give_up"], quiet: true, ask: `${partner} wins this one if you give up.` }] };
+  }
+
+  // Where up to twelve seeds lie in a round hole, from its middle, in hundredths of its width.
+  const ring = (n, r, turn) => Array.from({ length: n }, (_, i) => [Math.cos(turn + (i * 2 * Math.PI) / n) * r, Math.sin(turn + (i * 2 * Math.PI) / n) * r]);
+  function lie(n) {
+    const few = { 1: [[0, 0]], 2: [[-12, 3], [12, -3]], 3: [[-12, 9], [12, 8], [0, -12]], 4: [[-13, -12], [13, -13], [-12, 12], [13, 12]],
+      5: [[-16, -14], [16, -14], [-16, 16], [16, 15], [0, 0]] };
+    return few[n] || [[0, 0], ...ring(6, 21, 0.3), ...ring(5, 12, 0)].slice(0, n);
   }
 
   const GAMES = { wavelength: wave, two_truths: truths, ayo, draw_guess: drawing };
@@ -213,7 +241,7 @@
   // `tools`: {act, setPage, shareResult, askFirst, win}.
   function draw(doc, view, tools) {
     const { act, setPage, shareResult, askFirst, win } = tools;
-    const button = (b) => el(doc, "button", { type: "button", class: b.secondary ? "secondary" : "primary", textContent: b.label,
+    const button = (b) => el(doc, "button", { type: "button", class: b.quiet ? "link-button" : b.secondary ? "secondary" : "primary", textContent: b.label,
       on: ["click", () => (b.page ? setPage(b.page) : b.ask ? askFirst(b) : act(...b.act))] });
     const row = (r) => el(doc, "li", { class: r.good ? "is-right" : "" },
       el(doc, "span", { textContent: r.text }), el(doc, "span", { class: "mark", textContent: r.who }));
@@ -245,24 +273,32 @@
         el(doc, "ul", { id: "own-tried", class: "own-tried", "aria-label": "Guesses so far" }));
     }
     if (view.board) {
-      const { pits, playable, last, partner, act: sow } = view.board;
+      const { pits, playable, last, partner, won, act: sow } = view.board;
       const pit = (i) => {
         const mine = i < 6;
         const step = last ? last.path.lastIndexOf(i) : -1;
-        const mark = `${last && last.taken.includes(i) ? " won" : ""}${step >= 0 ? " sown" : ""}`;
+        const mark = `${last && last.taken.includes(i) ? " won" : ""}${last && last.pit === i ? " from" : ""}`;
         const node = el(doc, mine ? "button" : "div", { class: `ayo-pit${mark}`, ...(mine
           ? { type: "button", disabled: !playable.includes(i), on: ["click", () => act(...sow(i))] } : { role: "img" }),
-          "aria-label": `${mine ? "Your" : `${partner}'s`} pit ${mine ? i + 1 : i - 5}: ${seeds(pits[i])}` });
-        node.append(el(doc, "span", { class: "ayo-seeds", "aria-hidden": "true" }, ...Array.from({ length: Math.min(pits[i], 12) }, () => el(doc, "i"))),
-          el(doc, "b", { textContent: String(pits[i]), "aria-hidden": "true" }));
-        if (step >= 0) node.style.setProperty("--step", String(Math.min(step, 24)));
+          "aria-label": `${mine ? "Your" : `${partner}'s`} hole ${mine ? i + 1 : i - 5}: ${seeds(pits[i])}` });
+        const spots = lie(Math.min(pits[i], 12));
+        const hole = el(doc, "span", { class: "ayo-hole", "aria-hidden": "true" }, ...spots.map(([x, y], n) => {
+          const seed = el(doc, "i", { class: step >= 0 && n === spots.length - 1 ? "sown" : "" });
+          // Never quite the same twice, but the same each time this board is drawn.
+          const turn = (i * 53 + n * 97) % 180;
+          for (const [name, value] of [["--x", `${50 + x + (turn % 5) - 2}%`], ["--y", `${50 + y + (turn % 7) / 2 - 1.5}%`], ["--turn", `${turn}deg`],
+            ["--step", String(Math.min(step, 30))]]) seed.style.setProperty(name, value);
+          return seed;
+        }));
+        node.append(hole, el(doc, "b", { textContent: String(pits[i]), "aria-hidden": "true" }));
         return node;
       };
-      moment.append(el(doc, "div", { class: "ayo-board", role: "group", "aria-label": "The board" },
-        el(doc, "small", { textContent: partner }),
-        el(doc, "div", { class: "ayo-row" }, ...[11, 10, 9, 8, 7, 6].map(pit)),
-        el(doc, "div", { class: "ayo-row mine" }, ...[0, 1, 2, 3, 4, 5].map(pit)),
-        el(doc, "small", { textContent: "You" })));
+      const side = (name, n) => el(doc, "p", { class: "ayo-side" }, el(doc, "span", { textContent: name }), el(doc, "b", { textContent: `${seeds(n)} won` }));
+      out.push(el(doc, "div", { class: "own-board" }, side(partner, won[1]),
+        el(doc, "div", { class: "ayo-board", role: "group", "aria-label": "The board" },
+          el(doc, "div", { class: "ayo-row theirs" }, ...[11, 10, 9, 8, 7, 6].map(pit)),
+          el(doc, "div", { class: "ayo-row mine" }, ...[0, 1, 2, 3, 4, 5].map(pit))),
+        side("You", won[0])));
     }
     for (const box of view.boxes || []) {
       moment.append(el(doc, "div", { class: "answer-box" }, el(doc, "h3", { textContent: box.who }), el(doc, "p", { textContent: box.text })));
@@ -445,6 +481,9 @@
       const view = screen(game, message.state, message.names, page);
       doc.getElementById("own-where").textContent = view.where;
       doc.getElementById("own-score").textContent = view.score;
+      doc.getElementById("own-top").hidden = !view.where && !view.score;
+      if (view.seats) win.playSeats.draw(doc, view.seats, (message.names && message.names.partner) || "Your partner");
+      else doc.getElementById("seats").hidden = true;
       const here = sameScreen(message.state, page);
       if (here === shown && view.live) refresh(doc, view.live);
       if (here === shown) return; // Nothing changed for this player: keep what's being typed.
@@ -489,20 +528,20 @@
     });
     doc.getElementById("connectionRetry").addEventListener("click", () => { line("Reconnecting…", false); room.retry(); });
     win.addEventListener("online", () => room.retry());
-    const howto = doc.getElementById("own-howto");
-    doc.getElementById("own-help").addEventListener("click", () => howto.showModal());
-    const menu = doc.getElementById("own-menu");
-    doc.getElementById("own-menu-open").addEventListener("click", () => menu.showModal());
-    menu.addEventListener("click", (event) => { if (event.target.closest("button, a")) menu.close(); });
-    doc.getElementById("own-menu-help").addEventListener("click", () => howto.showModal());
-    doc.getElementById("own-howto-ok").addEventListener("click", () => howto.close());
+    let storage = null;
+    try { storage = win.localStorage; } catch (e) { /* Blocked: the steps show again next time. */ }
+    const openHowTo = win.howTo.setUp(doc, doc.body.dataset.ownPace, storage);
+    const menu = doc.getElementById("game-menu");
+    doc.getElementById("gameMenuBtn").addEventListener("click", () => menu.showModal());
+    menu.addEventListener("click", (event) => { if (event.target === menu || event.target.closest("button, a")) menu.close(); });
+    doc.getElementById("howBtn").addEventListener("click", openHowTo);
     // Starting over clears the game for both, so it asks first.
     const restart = doc.getElementById("own-restart");
-    doc.getElementById("own-restart-open").addEventListener("click", () => restart.showModal());
+    doc.getElementById("resetBtn").addEventListener("click", () => restart.showModal());
     doc.getElementById("own-restart-no").addEventListener("click", () => restart.close());
     doc.getElementById("own-restart-yes").addEventListener("click", () => { restart.close(); page = {}; act("reset"); });
     room.connect();
   }
 
-  return { screen, draw, refresh, run, sameScreen, writingAhead };
+  return { screen, draw, refresh, run, sameScreen, writingAhead, lie };
 });

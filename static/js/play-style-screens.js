@@ -3,7 +3,7 @@
 // the game itself (the game's own), the reveal, "Ready?", the round's end
 // and the game's end. Worked out from the room's state alone
 // (play.games.guess_together); a game supplies only its game screen and its
-// rules. "How to play" shows the first time on each device.
+// rules.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
@@ -15,7 +15,6 @@
     race: { label: "Race", about: "Play against each other. First to solve it scores most." },
     team: { label: "Team up", about: "Play together. Share the tries and beat your best round." },
   };
-  const HOW_TO_KEY = "meyou-how-to-play-";
 
   function screenFor(state) {
     if (!state || state.phase === "choosing") return "choose";
@@ -194,22 +193,6 @@
     return { empty: false, lines };
   }
 
-  function seenHowTo(storage, game) {
-    try {
-      return Boolean(storage) && storage.getItem(HOW_TO_KEY + game) === "seen";
-    } catch (e) {
-      return false; // Can't tell: show it.
-    }
-  }
-
-  function markHowTo(storage, game) {
-    try {
-      if (storage) storage.setItem(HOW_TO_KEY + game, "seen");
-    } catch (e) {
-      // Not remembered on this device: it may show again.
-    }
-  }
-
-  return { STYLES, screenFor, choiceView, revealView, readyView, endView, shelfView, seenHowTo, markHowTo, hearts,
+  return { STYLES, screenFor, choiceView, revealView, readyView, endView, shelfView, hearts,
     signed, bestFor };
 });

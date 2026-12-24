@@ -1,0 +1,29 @@
+{% comment %}
+  How to play: a picture and three plain steps (play/howto.py), the first time
+  a game is opened on this device and from its ⋯ menu (static/js/how-to.js).
+  `more`: a game's finer rules, tucked under the steps; `style_rules`: the same
+  for Race and for Team up.
+{% endcomment %}
+<dialog id="guide-modal" class="how" aria-labelledby="guide-title">
+  {% include "game/_art.html" with mode=how_mode %}
+  <div class="how-body">
+    <h2 id="guide-title">{{ how_name }}</h2>
+    <ol>{% for step in how_steps %}<li>{{ step }}</li>{% endfor %}</ol>
+    {% if style_rules %}
+      <details id="emoji-howto">
+        <summary>All the rules</summary>
+        {% for style, lines in style_rules.items %}
+          <h3>{% if style == "race" %}Race{% else %}Team up{% endif %}</h3>
+          <ul>{% for line in lines %}<li>{{ line }}</li>{% endfor %}</ul>
+        {% endfor %}
+      </details>
+    {% elif more %}
+      <details>
+        <summary>All the rules</summary>
+        <ul>{% for line in more %}<li>{{ line }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    <button type="button" id="guide-ok">Got it, let's play</button>
+    <p>Find this again under ⋯</p>
+  </div>
+</dialog>

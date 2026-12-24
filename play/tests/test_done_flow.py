@@ -238,7 +238,7 @@ class RoomTests(TestCase):
         client = Client()
         client.force_login(self.ann)
         html = client.get(f"/s/{self.couple.pk}/play/?mode={self.mode}").content.decode()
-        for part in ('id="done-panel"', ">Done<", ">Yes, they did it<", ">Not yet<"):
+        for part in ('id="done-panel"', ">I did it<", ">Yes, they did it<", ">Not yet<"):
             self.assertIn(part, html)
 
 

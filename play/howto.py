@@ -1,0 +1,43 @@
+"""What each game says the first time someone opens it (owner, 2026-12-24):
+three short steps in everyday words, so anyone can play without knowing the
+game. Shown once per game on each device, and always under the game's ⋯ menu.
+The finer rules, for the games that have them, sit under these."""
+
+STEPS = {
+    "questions": ["Read the card, and type your honest answer.",
+                  "They can't see it yet, and you can't see theirs.",
+                  "When you've both answered, both cards turn over."],
+    "would": ["The card gives you two choices.",
+              "Guess what they would pick. Then tap your own.",
+              "Both picks turn over together. Were you right?"],
+    "truth": ["On your turn, tap Truth or Dare.",
+              "Truth: answer it, typed or out loud. Dare: do it, then tap \"I did it\".",
+              "They say if a dare counts. Then it's their turn."],
+    "challenge": ["On your turn, you get something to do for them.",
+                  "Do it, face to face or on a call. Then tap \"I did it\".",
+                  "They say if it counts. Then it's their turn."],
+    "mixed": ["Every card is a surprise from the other games.",
+              "The words on top say what it is, and whose turn.",
+              "Do what the card says, then tap Next card."],
+    "spicy": ["Like Questions, but bolder.",
+              "You both answer in private, then both cards turn over.",
+              "Don't like one? Skip it. Nobody has to answer."],
+    "emoji": ["The little pictures are a clue. A bee and some honey could be \"honeybee\".",
+              "Type what they mean before the clock runs out.",
+              "Race each other, or team up. A hint costs points."],
+    "who_knows": ["Each question is about one of you.",
+                  "About you? Answer it honestly. About them? Guess what they'll say.",
+                  "Guess right and you score. Most points wins."],
+    "wave": ["You both get the same clue, like \"best thing to eat on a rainy day\".",
+             "Type what you think they'll type.",
+             "Same answer? You both score. You're one team."],
+    "truths": ["Write three things about yourself. Make one of them up.",
+               "They guess which one is the lie.",
+               "Then you guess theirs. Catch the lie to score."],
+    "ayo": ["Tap one of your holes. You pick up all the seeds in it.",
+            "They drop one by one into the next holes, going round.",
+            "If your last seed lands on their side and makes 2 or 3, you win those seeds. Most seeds wins."],
+    "draw": ["Pick a word, and draw it with your finger. No letters.",
+             "They look at your drawing and guess the word.",
+             "You're one team: every right guess scores for both of you."],
+}

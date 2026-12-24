@@ -22,7 +22,7 @@ from couples.access import landing_space, space_for, space_member_required, spac
 from couples.models import FRIENDS
 from game.levels import SWEET
 from notifications import services as notifications
-from play import comfort, history, modes
+from play import comfort, history, howto, modes
 from play.games import get_game
 from play.services import add_custom_card
 
@@ -207,7 +207,7 @@ def play_page(request):
     if mode in modes.OWN_PACE:  # A lighter page of their own; the space's current mode stays as it is.
         return render(request, "game/own_pace.html", {
             **modes.page_context(request.user, request.space), "game": game, "game_mode": mode, "game_name": modes.LABELS[mode],
-            "rules": get_game(game).rules})
+            "how_steps": howto.STEPS[mode], "rules": get_game(game).rules})
     # A Race / Team up game's "How to play", for each style (play.games.play_style).
     rules = getattr(get_game(game), "rules", None)
     # Spicy Only, while explicit questions are off for this couple space: one
@@ -215,7 +215,7 @@ def play_page(request):
     setting_line = (comfort.EXPLICIT_OFF_LINE if mode == "spicy" and request.space.kind != FRIENDS
                     and not comfort.explicit_on(request.space.pk) else "")
     return render(request, "game/play.html", {**modes.page_context(request.user, request.space),
-                                              "game": game, "style_rules": rules, "setting_line": setting_line})
+                                              "game": game, "how_steps": howto.STEPS[mode], "style_rules": rules, "setting_line": setting_line})
 
 
 @require_GET

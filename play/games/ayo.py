@@ -85,8 +85,8 @@ class AyoGame:
     titles = ("Seed Sowers", "Quick Hands", "Ayo Elders")
     badge_names = {WIDE: "A harvest of 30 or more", CLOSE_ONE: "Won by three seeds or fewer"}
     rules = [
-        "The six pits at the bottom are yours. Tap one to pick up its seeds and sow them one by one, going round to the right.",
-        "If your last seed makes 2 or 3 in one of their pits, you win those seeds, and the pits just before it that also have 2 or 3.",
+        "The six holes at the bottom are yours. Tap one to pick up its seeds and sow them one by one, going round to the right.",
+        "If your last seed makes 2 or 3 in one of their holes, you win those seeds, and the holes just before it that also have 2 or 3.",
         "You can't leave them with nothing to play if there's another move, and you can't take everything they have.",
         "Most seeds wins: 25 is enough. Play together, or make a move whenever you like.",
     ]
@@ -139,16 +139,17 @@ class AyoGame:
         if state["turn"] != slot:
             raise ActionInvalid("It isn't your turn yet.")
         if isinstance(place, bool) or not isinstance(place, int) or not 0 <= place < SIDE:
-            raise ActionInvalid("Pick one of your pits.")
+            raise ActionInvalid("Pick one of your holes.")
         pit = _side(slot)[place]
         if not state["pits"][pit]:
-            raise ActionInvalid("That pit is empty.")
+            raise ActionInvalid("That hole is empty.")
         if pit not in moves(state["pits"], slot):
-            raise ActionInvalid("That would leave them nothing to play. Pick another pit.")
+            raise ActionInvalid("That would leave them nothing to play. Pick another hole.")
         pits, gain, path, taken = move(state["pits"], slot, pit)
         won = dict(state["won"], **{slot: state["won"][slot] + gain})
         new = dict(state, pits=pits, won=won, turn=_other(slot), quiet=0 if gain else state["quiet"] + 1,
-                   last={"slot": slot, "pit": pit, "path": path, "taken": taken, "gain": gain})
+                   last={"slot": slot, "pit": pit, "path": path, "taken": taken, "gain": gain,
+                         "amounts": [sow(state["pits"], pit)[0][i] for i in taken]})  # What each held, to say why.
         if max(won.values()) >= TO_WIN:
             return self._over(new)
         if new["quiet"] >= QUIET_MOVES or not moves(pits, new["turn"]):
@@ -179,7 +180,7 @@ class AyoGame:
                 "my_score": state["won"][mine], "partner_score": state["won"][theirs], "winner": None,
                 "playable": [place(pit) for pit in moves(state["pits"], mine)] if my_turn else [],
                 "last": last and {"by_you": last["slot"] == mine, "pit": place(last["pit"]), "gain": last["gain"],
-                                  "path": [place(pit) for pit in last["path"]],
+                                  "amounts": last.get("amounts", []), "path": [place(pit) for pit in last["path"]],
                                   "taken": [place(pit) for pit in last["taken"]]}}
         if state["phase"] == PLAYING:
             view["screen"] = "play" if my_turn else "waiting"

@@ -101,7 +101,8 @@
   function typedCard(subject, answer, guess, right, partner) {
     const you = subject === "you";
     return { heading: `${you ? "Your" : `${partner}'s`} answer`, rows: [{ text: answer || "" }],
-      note: `${you ? `${partner} guessed` : "You guessed"} “${guess || ""}”`, right };
+      note: `${you ? `${partner} guessed` : "You guessed"} “${guess || ""}”`, right,
+      guess: { who: you ? `${partner} guessed` : "You guessed", text: guess || "" } };
   }
 
   // The reveal as cards, one per person: whose answer (or order) it is,
@@ -116,7 +117,9 @@
       note: `${guessed(subject)} ${label(options, guess)}`, right: Boolean(right),
     });
     if (o.daily) return [typedCard(o.subject, o.answer_text, o.guess_text, Boolean(o.right), partner)];
-    if (o.round === "about") return [pick(o.subject, o.answer, o.guess, o.right)];
+    if (o.round === "about") {
+      return [{ ...pick(o.subject, o.answer, o.guess, o.right), guess: { who: guessed(o.subject), text: label(options, o.guess) } }];
+    }
     if (o.round === "predict") {
       return [pick("partner", o.partner_answer, o.my_prediction, o.my_right),
         pick("you", o.my_answer, o.partner_prediction, o.partner_right)];
@@ -142,6 +145,16 @@
     if (state.phase !== "answering" || !state.ahead) return state;
     return { ...state, current: state.ahead.current, number: state.ahead.number, mine: null, partner_done: false,
       previous: null, carrying_on: true };
+  }
+
+  // One answer and one guess at it: two small cards, side by side, the guess
+  // with how it did. Anything else (two answers, an order) stays as it is.
+  function sideBySide(cards) {
+    const [card] = cards;
+    if (cards.length !== 1 || !card.guess) return cards;
+    return [{ heading: card.guess.who, rows: [{ text: card.guess.text }], right: card.right,
+      note: card.right === null ? "" : card.right ? "Right" : "Not this time" },
+    { heading: card.heading, rows: card.rows, right: null, note: "" }];
   }
 
   // What the page shows for one state. `names`: {partner}; `best`: the
@@ -240,5 +253,5 @@
     return payload;
   }
 
-  return { panel, facing, rankTap, payloadFor, STYLES };
+  return { panel, facing, sideBySide, rankTap, payloadFor, STYLES };
 });

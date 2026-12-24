@@ -35,19 +35,6 @@ test("a game can word its own cards", () => {
   assert.equal(view.styles[1].about, "Play together. Share the tries and beat your best round.");
 });
 
-test("How to play: the first time on this device only; blocked storage shows it, and nothing breaks", () => {
-  const data = {};
-  const storage = { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = v; } };
-  assert.equal(screens.seenHowTo(storage, "emoji_decoder"), false);
-  screens.markHowTo(storage, "emoji_decoder");
-  assert.equal(screens.seenHowTo(storage, "emoji_decoder"), true);
-  assert.equal(screens.seenHowTo(storage, "another_game"), false); // Each game its own.
-  const blocked = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); } };
-  assert.equal(screens.seenHowTo(blocked, "emoji_decoder"), false);
-  assert.doesNotThrow(() => screens.markHowTo(blocked, "emoji_decoder"));
-  assert.equal(screens.seenHowTo(null, "emoji_decoder"), false);
-});
-
 test("the game's end: every round, Play again, Change how you play and Back to games", () => {
   const end = screens.endView({ ...base, phase: "round_over", round: 3, game_over: true, game_winner: "you",
     totals: { mine: 23, partner: 19 }, my_score: 8, partner_score: 7, round_winner: "you", results: [],
