@@ -4,6 +4,7 @@ import re
 from django.contrib import messages
 from django.db import DatabaseError
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
@@ -220,8 +221,17 @@ def welcome_page(request):
         return redirect(space_url(space))
     return render(request, "couples/welcome.html", {
         "new_invite_url": request.session.pop(NEW_INVITE_URL, None),
+        "pending_invitation": services.pending_invitation(request.user, space),
         "dare": starter.state(request.user, space)["mine"] is not None,
     })
+
+
+@space_member_required
+@require_http_methods(["GET"])
+def here_yet(request):
+    """/api/s/<id>/here/: whether the other person has joined, for the pages
+    that wait for them (static/js/waiting.js)."""
+    return JsonResponse({"here": services.partner_in(request.user, request.space) is not None})
 
 
 @space_member_required
@@ -313,7 +323,10 @@ def _pending_invite(request):
     except services.InvitationError as error:
         request.session.pop(PENDING_INVITE, None)
         return {"error": str(error)}
-    return {"state": state, "inviter": inviter, "kind": kind}
+    mine = services._couple_space(request.user) if state == services.SWITCH else None
+    # A couple space with nobody else in it: joining costs nobody anything.
+    return {"state": state, "inviter": inviter, "kind": kind,
+            "alone": bool(mine) and services.partner_in(request.user, mine.couple) is None}
 
 
 def _accept_invite(request):
@@ -325,6 +338,9 @@ def _accept_invite(request):
         return None
     couple_space = services._couple_space(user)  # The only kind a join can close.
     previous = couple_space.couple if couple_space else None
+    # Both started on their own: the three they picked come along.
+    waiting_alone = previous is not None and services.partner_in(user, previous) is None
+    own_picks = starter.state(user, previous)["mine"] if waiting_alone else None
     try:
         joined = services.redeem_invitation(user, token, switch=request.POST.get("confirm_switch") == "yes")
     except services.SwitchNeedsConfirmation as error:
@@ -347,13 +363,17 @@ def _accept_invite(request):
         starter.save_guess(user, joined, guess)
     for waiting in (PENDING_INVITE, starter.GUESSED, starter.MADE):
         request.session.pop(waiting, None)
+    if own_picks and joined.kind == COUPLE:
+        starter.save_picks(user, joined, own_picks.picks)
     if starter.state(user, joined)["theirs"]:
         request.session[SPROUTED] = str(joined.pk)
     # Whoever sent the invitation hears that it worked.
     notifications.notify_partner(user, joined.pk, notifications.JOINED)
     if previous is not None:
         previous.refresh_from_db()
-    if previous is not None and previous.closed_at is not None:
+    if waiting_alone and previous.closed_at is not None:
+        messages.success(request, "You've joined your partner's couple space.")
+    elif previous is not None and previous.closed_at is not None:
         send_closure_notices(request, previous)
         messages.success(request, "Your previous space is closed, and you've joined your partner's couple space.")
     elif joined.kind == FRIENDS:

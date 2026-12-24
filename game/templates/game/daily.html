@@ -133,7 +133,7 @@
           <input type="hidden" name="action" value="answer" />
           <input type="hidden" name="date" value="{{ day.date }}" />
           <label for="answer-{{ day.date }}">Your answer</label>
-          <textarea id="answer-{{ day.date }}" name="text" maxlength="1000" required></textarea>
+          <textarea id="answer-{{ day.date }}" name="text" maxlength="1000" data-draft="{{ space.pk }}-{{ day.date }}" required></textarea>
           <button type="submit">Answer</button>
         </form>
         <p class="help-text">Your answer stays hidden until {{ partner_in_sentence }} answers too.</p>
@@ -199,6 +199,22 @@
       document.addEventListener("visibilitychange", function () {
         if (!document.hidden) again();
       });
+    })();
+    // What you're writing stays on this device until it's sent, so a dropped
+    // connection or a closed tab never costs you your words.
+    (function () {
+      const KEY = "meyou-draft-";
+      const boxes = [...document.querySelectorAll("textarea[data-draft]")];
+      try {
+        const store = window.sessionStorage;
+        for (const box of boxes) {
+          const key = KEY + box.dataset.draft;
+          if (!box.value) box.value = store.getItem(key) || "";
+          box.addEventListener("input", () => store.setItem(key, box.value));
+        }
+        const open = new Set(boxes.map((box) => KEY + box.dataset.draft));
+        for (const key of Object.keys(store)) if (key.startsWith(KEY) && !open.has(key)) store.removeItem(key); // Sent, or closed.
+      } catch (e) { /* Storage blocked: nothing kept. */ }
     })();
   </script>
 {% endblock %}

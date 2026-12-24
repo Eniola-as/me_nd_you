@@ -951,7 +951,16 @@
     // Messages only count as read (and Seen by your partner) while the open
     // chat is actually on screen.
     chat.setVisible(document.visibilityState === "visible");
-    document.addEventListener("visibilitychange", () => chat.setVisible(document.visibilityState === "visible"));
+    document.addEventListener("visibilitychange", () => {
+      const visible = document.visibilityState === "visible";
+      chat.setVisible(visible);
+      // In another app, or with the screen off, they can't see it: they're
+      // not here, so their phone gets the alerts. Back again: caught up.
+      if (visible) {
+        chat.connect();
+        window.dispatchEvent(new Event("meyou:back"));
+      } else chat.disconnect();
+    });
 
     window.addEventListener("pagehide", () => chat.disconnect());
     window.addEventListener("pageshow", (e) => {

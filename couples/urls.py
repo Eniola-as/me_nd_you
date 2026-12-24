@@ -11,6 +11,11 @@ urlpatterns = [
     path("invite/guess/", views.invitation_guess, name="invitation_guess"),
 ]
 
+# Under /api/s/<space_id>/ (me_nd_you/urls.py).
+space_api_urlpatterns = [
+    path("here/", views.here_yet, name="space_here"),
+]
+
 # Under /s/<space_id>/ (me_nd_you/urls.py).
 space_urlpatterns = [
     path("", views.space_page, name="space_page"),

@@ -131,7 +131,35 @@ class GameTests(SimpleTestCase):
             view = self.view(state, 2)
             self.assertEqual((view["screen"], view["last_game"]), ("reveal", True))
             state = self.act(state, 2, "next", round=n)
+        self.assertEqual((self.view(state, 2)["screen"], len(self.view(state, 2)["results"])), ("end", 6))
+        state = self.act(state, 2, "next")
         self.assertEqual((self.view(state, 2)["screen"], state["last"]), ("write", None))
+
+    def test_whoever_drew_it_watches_the_guesses_come_in(self):
+        state = self.sketch(self.state, 1)
+        self.assertIsNone(self.view(self.sketch(self.state, 1), 1).get("watching"))
+        for n in range(3):
+            state = self.sketch(state, 1, n) if n else state
+        self.assertIsNone(self.view(state, 1).get("watching"))
+        state = self.sketch(state, 2)
+        state = self.act(state, 1, "guess", round=0, text=self.word(state, 1))
+        state = self.act(state, 1, "next", round=0)
+        self.assertEqual(self.view(state, 1)["screen"], "waiting")
+        state = self.act(state, 2, "guess", round=0, text="a purple goat")
+        seen = self.view(state, 1)["watching"]
+        self.assertEqual(([t["text"] for t in seen["tried"]], seen["over"], seen["word"]), (["a purple goat"], False, self.word(state, 2)))
+        state = self.act(state, 2, "guess", round=0, text=self.word(state, 2))
+        self.assertTrue(self.view(state, 1)["watching"]["solved"])
+
+    def test_a_written_clue_in_place_of_a_drawing(self):
+        word = self.state["offers"]["1"][0][0]
+        for bad in ("", "x" * 61, None, 3, f"it's a {word['text'].lower()}!"):
+            with self.subTest(bad), self.assertRaises(ActionInvalid):
+                self.act(self.state, 1, "sketch", round=0, word=word["key"], clue=bad)
+        state = self.act(self.state, 1, "sketch", round=0, word=word["key"], clue="qqq zzz")
+        seen = self.view(self.sketch(state, 2), 2)["current"]
+        self.assertEqual((seen["clue"], seen["strokes"]), ("qqq zzz", []))
+        self.assertNotIn("word", seen)
 
     def test_only_pen_strokes_are_taken(self):
         key = self.state["offers"]["1"][0][0]["key"]

@@ -70,7 +70,12 @@
       details: { label: "See every prompt", rows: (s.results || []).map((r) => ({
         text: `${r.text} You said ${r.my_answer}, ${partner} said ${r.partner_answer}.`, who: r.matched ? "✓" : "✗", good: r.matched })) },
       share: { game: "Same Wavelength", score: String(s.score), of: `of ${s.total}`, line: "on the same wavelength" },
-      buttons: [{ label: "Play again", act: ["new_game"] }] };
+      buttons: [playAgain(s)] };
+  }
+
+  // The other person already started a new game: this end screen waited for you.
+  function playAgain(s) {
+    return s.last_game ? { label: "On to the new game", act: ["next"] } : { label: "Play again", act: ["new_game"] };
   }
 
   // Two Truths and a Lie. `page` is {writeAhead, round} while this player is
@@ -115,7 +120,7 @@
       parts: [{ p: newsLine(s.news) }],
       details: { label: "How your lies did", rows: (s.results || []).map((r) => ({ text: r.lie, who: r.caught ? "Caught" : "Got away", good: !r.caught })) },
       share: { game: "Two Truths and a Lie", score: `${s.my_score} : ${s.partner_score}`, of: "", line: "lies caught" },
-      buttons: [{ label: "Play again", act: ["new_game"] }] };
+      buttons: [playAgain(s)] };
   }
 
   // Draw & Guess. While drawing, `page` is {word, round}: the word this player picked.
@@ -125,6 +130,8 @@
     const left = `${c.tries_left} ${c.tries_left === 1 ? "try" : "tries"} left`;
     return !last ? left : last.close ? `So close! One letter out. ${left}` : `Not that one. ${left}`;
   }
+  // The drawing itself, or the clue written in place of one.
+  const art = (c, label, play) => (c.clue ? { big: `\u201c${c.clue}\u201d` } : { paper: { strokes: c.strokes, label, play } });
   function drawing(s, partner, page = {}) {
     const drawingNow = s.screen === "write" || writingAhead(s, page);
     const top = { where: `Drawing ${s.number} of ${s.rounds}`, score: `${s.score} right so far`,
@@ -145,34 +152,45 @@
           choices: s.offers.map((offer) => ({ label: offer.text, page: { word: offer.key, round } })),
           parts: [{ p: `${partner} won't see the word until the guessing is done.` }], buttons: [] };
       }
+      const back = { label: "Pick another word", page: { writeAhead: true, round } };
+      if (page.clue) {
+        return { ...top, where: `Drawing ${round + 1} of ${s.rounds}`, card: word.text, lead: "Describe it in a few words, without using the word.",
+          form: { label: "Your clue", max: 60, button: `Send to ${partner}`, act: (clue) => ["sketch", { round, word: word.key, clue }] },
+          buttons: [{ label: "Draw it instead", page: { word: word.key, round }, quiet: true }] };
+      }
       return { ...top, where: `Drawing ${round + 1} of ${s.rounds}`, lead: `Draw: ${word.text}`,
-        pad: { back: { label: "Pick another word", page: { writeAhead: true, round }, ask: "Your drawing goes if you pick another word." },
+        pad: { back: { ...back, ask: "Your drawing goes if you pick another word." },
+          clue: { label: "Can't draw it? Write a clue", page: { word: word.key, round, clue: true }, ask: "Your drawing goes if you write a clue instead." },
           label: `Your drawing of ${word.text}`, limits: s.limits, button: `Send to ${partner}`,
           act: (strokes) => ["sketch", { round, word: word.key, strokes }] } };
     }
     if (s.screen === "guess") {
-      return { ...top, title: `What did ${partner} draw?`, paper: { strokes: c.strokes, label: `${partner}'s drawing`, play: true },
+      return { ...top, title: c.clue ? `${partner}'s clue` : `What did ${partner} draw?`, ...art(c, `${partner}'s drawing`, true),
         live: { letters: hidden(c), line: tryLine(c), tried: c.tried },
         form: { label: "Your guess", max: s.max_chars, button: "Guess", again: true, act: (text) => ["guess", { round: c.round, text }] },
         buttons: [{ label: "Show me", act: ["show", { round: c.round }], secondary: true, ask: "This shows the word, and this drawing won't score." }] };
     }
     if (s.screen === "reveal") {
       return { ...top, small: c.solved ? "You got it!" : "It was", title: c.word, celebrate: c.solved,
-        paper: { strokes: c.strokes, label: `${partner}'s drawing of ${c.word}` },
+        ...art(c, `${partner}'s drawing of ${c.word}`),
         parts: [{ p: s.last_game ? "From your last game, before the new one." : "" }],
         buttons: [{ label: "Next", act: ["next", { round: c.round }] }] };
     }
     if (s.screen === "waiting") {
-      return { ...top, title: `Over to ${partner}`, nudge: true, parts: [{ p: "Your game is safe here until then." }],
+      const w = s.watching;
+      const said = w && w.tried.map((t) => t.text).join(", ");
+      return { ...top, title: !w ? `Over to ${partner}` : w.solved ? `${partner} got it: ${w.word}` : w.over ? `${partner} didn't get ${w.word}` : `${partner} is guessing ${w.word}`,
+        nudge: true, celebrate: Boolean(w && w.solved), ...(w ? art(w, `Your drawing of ${w.word}`) : {}),
+        parts: [{ p: said ? `${partner} said: ${said}` : "" }, { p: "Your game is safe here until then." }],
         buttons: s.can_write_ahead ? [{ label: "Draw my next one now", page: { writeAhead: true, round: s.written }, secondary: true }] : [] };
     }
     return { ...top, where: "", score: "", small: s.score === s.total ? "Perfect!" : s.score >= 3 ? "Nice drawing, you two" : "Modern art",
       big: `${s.score} of ${s.total}`, stars: STARS(s.stars || 0), celebrate: s.score >= 3,
       parts: [{ p: s.new_best ? "New best for the two of you!" : "" }, { p: newsLine(s.news) }],
       gallery: (s.results || []).map((r) => ({ strokes: r.strokes, word: r.word, label: `${r.yours ? "Your" : `${partner}'s`} drawing of ${r.word}`,
-        line: r.solved ? "Guessed" : "Not guessed", guesses: r.guesses.filter((_, i) => !r.solved || i < r.guesses.length - 1).join(", ") })),
+        clue: r.clue, line: r.solved ? "Guessed" : "Not guessed", guesses: r.guesses.filter((_, i) => !r.solved || i < r.guesses.length - 1).join(", ") })),
       share: { game: "Draw & Guess", score: String(s.score), of: `of ${s.total}`, line: "drawings guessed" },
-      buttons: [{ label: "Play again", act: ["new_game"] }] };
+      buttons: [playAgain(s)] };
   }
 
   // Ayo: 0 to 5 are this player's holes, left to right; 6 to 11 the other's.
@@ -202,7 +220,7 @@
       return { ...top, title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
         board: last ? board : null, parts: [{ p: said }, { p: newsLine(s.news) }],
         share: { game: "Ayo", score: `${s.my_score} : ${s.partner_score}`, of: "", line: "seeds won" },
-        buttons: [s.last_game ? { label: "On to the new game", act: ["next"] } : { label: "Play again", act: ["new_game"] }] };
+        buttons: [playAgain(s)] };
     }
     const won = s.screen !== "play" && last && last.by_you && last.gain;
     return { ...top, board, celebrate: false, nudge: s.screen !== "play",
@@ -307,8 +325,8 @@
     for (const part of view.parts || []) if (part.p) moment.append(el(doc, "p", { class: "own-lead", textContent: part.p }));
     if (view.gallery && view.gallery.length) {
       moment.append(el(doc, "div", { class: "own-gallery" }, ...view.gallery.map((g) => {
-        const canvas = win.sketch.paper(doc, g.label, 320);
-        win.sketch.show(canvas, g.strokes);
+        const canvas = g.clue ? el(doc, "blockquote", { textContent: g.clue }) : win.sketch.paper(doc, g.label, 320);
+        if (!g.clue) win.sketch.show(canvas, g.strokes);
         return el(doc, "figure", {}, canvas, el(doc, "figcaption", {}, el(doc, "strong", { textContent: g.word }),
           el(doc, "small", { textContent: g.line }), g.guesses ? el(doc, "small", { textContent: `Also tried: ${g.guesses}` }) : ""));
       })));
@@ -376,7 +394,7 @@
   }
 
   // The pad, its colours and what goes with it.
-  function padParts(doc, { act, setPage, askFirst, win }, { label, limits, button, back, act: send }) {
+  function padParts(doc, { act, setPage, askFirst, win }, { label, limits, button, back, clue, act: send }) {
     const { COLOURS, NAMES, pad: makePad } = win.sketch;
     const go = el(doc, "button", { type: "button", class: "primary", textContent: button, disabled: true });
     const line = el(doc, "p", { class: "own-lead", role: "status" });
@@ -406,15 +424,17 @@
     go.addEventListener("click", () => act(...send(pad.strokes())));
     const other = el(doc, "button", { type: "button", class: "link-button", textContent: back.label,
       on: ["click", () => (pad.strokes().length ? askFirst(back) : setPage(back.page))] });
+    const words = el(doc, "button", { type: "button", class: "link-button", textContent: clue.label,
+      on: ["click", () => (pad.strokes().length ? askFirst(clue) : setPage(clue.page))] });
     return [pad.canvas, el(doc, "div", { class: "own-colours", role: "group", "aria-label": "Colour" }, ...colours),
-      el(doc, "div", { class: "own-tools" }, thick, rubber, undo, clear), line, el(doc, "div", { class: "own-actions" }, go, other)];
+      el(doc, "div", { class: "own-tools" }, thick, rubber, undo, clear), line, el(doc, "div", { class: "own-actions" }, go, words, other)];
   }
 
   // The parts of a guessing screen that change with each try, in place, so
   // the drawing isn't started again and the keyboard stays up.
   function refresh(doc, { letters, line, tried }) {
     doc.getElementById("own-letters").textContent = letters;
-    doc.getElementById("own-letters").setAttribute("aria-label", `The word: ${letters.split("   ").map((w) => `${w.split(" ").length} letters`).join(", ")}`);
+    doc.getElementById("own-letters").setAttribute("aria-label", `The word: ${letters.split("   ").map((w) => `${w.split(" ").length} letters${w[0] === "_" ? "" : `, starting with ${w[0]}`}`).join(", ")}`);
     doc.getElementById("own-try").textContent = line;
     doc.getElementById("own-tried").replaceChildren(...tried.map((t) => el(doc, "li", { class: t.close ? "close" : "", textContent: t.text })));
   }
@@ -422,12 +442,13 @@
   // What decides whether the screen is drawn again. A form being written on
   // stays as it is when the other plays: what's typed is never lost.
   function sameScreen(s, page) {
-    if (writingAhead(s, page)) return `writing ${page.round} ${page.word || ""}`;
-    if (s.screen === "guess" && s.current.strokes) return `guessing ${s.current.round} ${s.last_game || ""} ${s.current.strokes[0].p}`;
+    if (writingAhead(s, page)) return `writing ${page.round} ${page.word || ""} ${page.clue || ""}`;
+    if (s.screen === "guess" && s.current.strokes) return `guessing ${s.current.round} ${s.last_game || ""} ${s.current.clue || s.current.strokes[0].p}`;
     return JSON.stringify([s.screen, s.current, s.number, page, s.last_game, s.pits, s.playable, s.open_vote, s.written,
-      s.screen === "waiting" ? s.partner_answered : null]);
+      s.screen === "waiting" ? [s.partner_answered, s.watching] : null]);
   }
 
+  const KEEP_TRYING = 20000;
   function run(doc, win) {
     const box = doc.getElementById("own-screen");
     if (!box) return;
@@ -490,7 +511,7 @@
       const first = shown === null;
       keepDrafts();
       shown = here;
-      draftKey = `${message.state.number}:${view.form ? message.state.current.prompt ?? message.state.current.round : view.write ? view.write.round : ""}`;
+      draftKey = `${message.state.number}:${view.form ? (message.state.current ? message.state.current.prompt ?? message.state.current.round : `clue${page.round}`) : view.write ? view.write.round : ""}`;
       box.replaceChildren(...draw(doc, view, { act, setPage, askFirst, win,
         shareResult: win.resultCard && win.resultCard.share }));
       if (view.live) refresh(doc, view.live);
@@ -515,8 +536,15 @@
         }
         show();
         if (sent && sent.stale) again();
+        else if (sent && sent.lost) {
+          sent.lost = false;
+          if (room.version === sent.at) again(); // The connection went before it arrived.
+        }
       },
-      onDrop: () => line("Reconnecting…", false),
+      onDrop: () => {
+        if (sent && room.version === sent.at) sent.lost = true;
+        line("Reconnecting…", false);
+      },
       onGiveUp: () => line("You're offline. Your game is safe.", true),
       onOpen: () => line("", false),
       onError(error) {
@@ -528,6 +556,8 @@
     });
     doc.getElementById("connectionRetry").addEventListener("click", () => { line("Reconnecting…", false); room.retry(); });
     win.addEventListener("online", () => room.retry());
+    // On a weak network: keep trying quietly while the page is on screen.
+    win.setInterval(() => { if (doc.visibilityState === "visible") room.retry(); }, KEEP_TRYING);
     let storage = null;
     try { storage = win.localStorage; } catch (e) { /* Blocked: the steps show again next time. */ }
     const openHowTo = win.howTo.setUp(doc, doc.body.dataset.ownPace, storage);

@@ -72,13 +72,16 @@ class TwoTruthsGame:
         if action == "reset":
             return self._choosing(seed)
         last = self._to_look_through(state, slot)
-        if last and action == "next":
-            last = self._next(last, slot, payload)
-            return dict(state, last=last if last["seen"][slot] < ROUNDS else None)
+        if last and action == "next" and last["seen"][slot] < ROUNDS:
+            return dict(state, last=self._next(last, slot, payload))
+        if last and action in ("next", "new_game"):  # They've seen how it ended.
+            return dict(state, last=None)
         if (action == "start" and state["phase"] == CHOOSING) or (action == "new_game" and state["phase"] == ROUND_OVER):
             new = dict(self._choosing(seed), phase=PLAYING)
-            unseen = state["phase"] == ROUND_OVER and min(state["seen"].values()) < ROUNDS and state["sets"]["1"]
-            return dict(new, last={key: value for key, value in state.items() if key != "last"}) if unseen else new
+            # The other person keeps the finished game until they've seen its end too.
+            if state["phase"] != ROUND_OVER or not state["sets"]["1"]:
+                return new
+            return dict(new, last={"for": _other(slot), **{key: value for key, value in state.items() if key != "last"}})
         # Once it's over, whoever finished second still sees their last reveal.
         if (state["phase"] == PLAYING and action in ("write", "guess", "next", "hide")) or (
                 state["phase"] == ROUND_OVER and action == "next"):
@@ -89,8 +92,9 @@ class TwoTruthsGame:
 
     @staticmethod
     def _to_look_through(state, slot):
+        """The finished game this player hasn't seen to its end, or None."""
         last = state.get("last")
-        return last if last and last["seen"][slot] < ROUNDS else None
+        return last if last and last["for"] == slot else None
 
     def _write(self, state, slot, payload):
         mine = state["sets"][slot]
@@ -121,8 +125,12 @@ class TwoTruthsGame:
             raise ActionInvalid("Pick one of the three.")
         caught = state["sets"][_other(slot)][number]["lie"] == pick
         totals = dict(state["totals"], **{slot: state["totals"][slot] + int(caught)})
-        return dict(state, picks={**state["picks"], slot: [*state["picks"][slot], pick]}, totals=totals, scores=totals,
-                    results=[*state["results"], {"guesser": slot, "round": number, "caught": caught}])
+        new = dict(state, picks={**state["picks"], slot: [*state["picks"][slot], pick]}, totals=totals, scores=totals,
+                   results=[*state["results"], {"guesser": slot, "round": number, "caught": caught}])
+        # The last guess ends it: nobody waits on the other's Next.
+        if all(len(new["picks"][s]) == ROUNDS for s in SLOTS):
+            return dict(new, phase=ROUND_OVER, round=ROUNDS, round_scores=[{"scores": new["scores"]}])
+        return new
 
     def _hide(self, state, slot, payload):
         number = self._facing(state, slot, payload)
@@ -137,12 +145,7 @@ class TwoTruthsGame:
         seen = state["seen"][slot]
         if payload.get("round") != seen or seen >= len(state["picks"][slot]):
             raise ActionInvalid("That round is over.")
-        new = dict(state, seen={**state["seen"], slot: seen + 1})
-        if state["phase"] == ROUND_OVER:
-            return new
-        if all(len(new["picks"][s]) == ROUNDS for s in SLOTS) and max(new["seen"].values()) == ROUNDS:
-            return dict(new, phase=ROUND_OVER, round=ROUNDS, round_scores=[{"scores": new["scores"]}])
-        return new
+        return dict(state, seen={**state["seen"], slot: seen + 1})
 
     def _set_view(self, state, slot, number, revealed):
         theirs = state["sets"][_other(slot)][number]

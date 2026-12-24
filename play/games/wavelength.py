@@ -59,7 +59,7 @@ class WavelengthGame:
     shows_names = True
     uses_clock = False
     default_style = ps.TEAM
-    KEPT = ("prompts", "answers", "verdicts", "votes", "seen")
+    KEPT = ("prompts", "answers", "verdicts", "votes", "seen", "phase", "team", "round_scores")
     titles = ("In Tune", "Two of a Kind", "One Brain")  # At play_style.TITLE_MILESTONES matches.
     badge_names = {PERFECT: "All ten", SEVEN: "Seven or more"}
     rules = [
@@ -89,9 +89,9 @@ class WavelengthGame:
 
     @staticmethod
     def _to_look_through(state, slot):
-        """The finished game this player still has reveals in, or None."""
+        """The finished game this player hasn't seen to its end, or None."""
         last = state.get("last")
-        return last if last and last["seen"][slot] < len(last["prompts"]) else None
+        return last if last and last["for"] == slot else None
 
     def apply(self, state, action, actor_slot, cards, payload=None, seed=None, now=None, present=None):
         payload, slot = payload or {}, str(actor_slot)
@@ -99,16 +99,19 @@ class WavelengthGame:
         if action == "reset":
             return self._choosing(seed, state["used"])
         last = self._to_look_through(state, slot)
-        if last and action == "next":
+        if last and action == "next" and last["seen"][slot] < len(last["prompts"]):
             index = payload.get("prompt")
             if index != last["seen"][slot]:
                 raise ActionInvalid("That prompt is over.")
-            last = dict(last, seen={**last["seen"], slot: index + 1})
-            return dict(state, last=last if last["seen"][slot] < len(last["prompts"]) else None)
+            return dict(state, last=dict(last, seen={**last["seen"], slot: index + 1}))
+        if last and action in ("next", "new_game"):  # They've seen how it ended.
+            return dict(state, last=None)
         if (action == "start" and state["phase"] == CHOOSING) or (action == "new_game" and state["phase"] == ROUND_OVER):
             new = self._game(state, as_source(cards), seed)
-            unseen = state["phase"] == ROUND_OVER and min(state["seen"].values()) < len(state["prompts"])
-            return dict(new, last={key: state[key] for key in self.KEPT}) if unseen else new
+            # The other person keeps the finished game until they've seen its end too.
+            if state["phase"] != ROUND_OVER or not state["answers"]:
+                return new
+            return dict(new, last={"for": "2" if slot == "1" else "1", **{key: state[key] for key in self.KEPT}})
         # Once it's over, whoever finished second still looks through the reveals.
         if (state["phase"] == PLAYING and action in ("answer", "vote", "next")) or (
                 state["phase"] == ROUND_OVER and action == "next"):
@@ -204,10 +207,7 @@ class WavelengthGame:
         theirs = "2" if mine == "1" else "1"
         last = self._to_look_through(state, mine)
         if last:
-            index = last["seen"][mine]
-            return {**self.view(dict(state, last=None), viewer_slot), "screen": "reveal", "last_game": True,
-                    "current": self._prompt_view(last, index, mine, revealed=True),
-                    "score": sum(1 for i in range(index) if self._matched(last, i))}
+            return dict(self.view(dict(state, last=None, **{key: last[key] for key in self.KEPT}), viewer_slot), last_game=True)
         seen, total = state["seen"][mine], len(state["prompts"])
         view = {"phase": state["phase"], "total": total, "rules": self.rules, "max_chars": MAX_CHARS,
                 "screen": "choose", "current": None, "results": None, "new_best": False, "news": None,

@@ -36,6 +36,7 @@ space_urlpatterns = [
     path("settings/", space_settings_page, name="space_settings"),
 ]
 space_api_urlpatterns = [
+    *couples.urls.space_api_urlpatterns,
     *game.urls.space_api_urlpatterns,
     *notifications.urls.space_api_urlpatterns,
 ]

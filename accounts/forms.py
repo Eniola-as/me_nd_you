@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import (
     AdminUserCreationForm,
     AuthenticationForm,
@@ -98,7 +99,8 @@ CONSENT_BOX_SHORT = {
     "confirm_age": ("I'm 18 or older", "Me & You is for adults only."),
     "agree_terms": ("I've read the privacy notice", "And I know this is a beta, so things may change."),
     "agree_sensitive": ("Keep the private things I share",
-                        "Answers and messages, even about our sex life, only to run the app for the two of us."),
+                        "Answers and messages, even about our sex life, only to run the app for the two of us. "
+                        "Answers in games aren't encrypted, but they're deleted as you go."),
     "agree_transfer": ("Store it in the USA", "On Render and Neon in Oregon, outside Nigeria."),
 }
 
@@ -112,7 +114,6 @@ def add_consent_boxes(form, kinds):
             form.fields[name] = forms.BooleanField(
                 label=label, required=True,
                 error_messages={"required": "Please tick this box to continue."},
-                widget=forms.CheckboxInput(attrs={"aria-describedby": f"id_{name}-full"}),
             )
 
 
@@ -165,7 +166,8 @@ class RegistrationForm(BaseUserCreationForm):
         if self.existing_user is not None:
             raise forms.ValidationError(
                 "We couldn't create an account with these details. "
-                "If you already have one, sign in or reset your password."
+                + ("If you already have one, sign in or reset your password." if settings.EMAIL_ENABLED
+                   else "If you already have one, sign in.")
             )
         return email
 

@@ -13,7 +13,7 @@
   const OWN_PACE = ["wave", "draw", "truths", "ayo"];
   // The couple's comfort level (play.comfort): the lower of the two settings.
   const LEVEL_LABELS = { sweet: "Sweet", spicy: "Spicy" };
-  const LOCKED_MESSAGE = "Spicy Only opens when neither of you has Keep it sweet on.";
+  const LOCKED_MESSAGE = "Spicy Only opens once you both pick Spicy.";
   const banner = document.getElementById("mode-banner");
   const stateScript = document.getElementById("mode-state");
   let state = stateScript ? JSON.parse(stateScript.textContent) : { mode: null, version: 0, pending: null };
@@ -158,6 +158,9 @@
     }
     refresh();
   });
+
+  // Back on the page after a while away: whatever changed meanwhile.
+  window.addEventListener("meyou:back", refresh);
 
   renderLevel();
 

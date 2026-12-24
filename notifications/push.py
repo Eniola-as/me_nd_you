@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.db import connections
+from django.utils import timezone
 from pywebpush import WebPushException, webpush
 
 from .models import PushSubscription
@@ -89,13 +90,16 @@ def notify_user(user_id, space_id, kind, url):
     from couples.models import FRIENDS, Couple
 
     from .models import Notification
-    from .services import CHAT, PUSH_TEXT, PUSH_TEXT_FRIENDS
+    from .services import ALERT_AGAIN, CHAT, PUSH_TEXT, PUSH_TEXT_FRIENDS
 
     if not enabled():
         return
     # In this space right now: they see it there, so no alert. (In another
     # of their spaces they don't, so they still get one.)
     if presence.status(user_id, space_id)["online"]:
+        # If they leave without seeing it, the next one alerts straight away.
+        Notification.objects.filter(user_id=user_id, couple_id=space_id, kind=kind, read_at__isnull=True).update(
+            alerted_at=timezone.now() - ALERT_AGAIN)
         return
     if kind != CHAT and _night(user_id, space_id):
         Notification.objects.filter(user_id=user_id, couple_id=space_id, kind=kind, read_at__isnull=True).update(held=True)

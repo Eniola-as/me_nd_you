@@ -20,7 +20,7 @@ from couples.models import Membership
 from game.levels import SPICY, SWEET
 from play import comfort
 
-LOCKED = "Spicy Only opens when neither of you has Keep it sweet on."
+LOCKED = "Spicy Only opens once you both pick Spicy."
 PLAYING_AT = 'Playing at: <strong id="comfort-level">%s</strong>'
 
 

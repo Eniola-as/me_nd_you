@@ -219,3 +219,44 @@ class TogetherTests(Base):
         self.assertEqual(Session.objects.count(), 1)
         purge_due(now=timezone.now() + timedelta(days=15))
         self.assertEqual(Session.objects.count(), 0)
+
+
+class BothStartedTests(Base):
+    """Two people who each tapped Play before either sent a link."""
+
+    def setUp(self):
+        super().setUp()
+        self.ann, self.ben = self.named("ann@example.com", "Ann"), self.named("ben@example.com", "Ben")
+        self.space, self.other = services.create_couple(self.ann), services.create_couple(self.ben)
+        starter.save_picks(self.ann, self.space, "aba")
+        starter.save_picks(self.ben, self.other, "bbb")
+        self.client = signed_in(self.ben)
+        self.client.post("/invite/", {"token": services.create_invitation(self.ann, self.space)})
+
+    def test_joining_from_a_space_with_nobody_else_in_it_is_a_plain_yes(self):
+        page = self.client.get(f"/s/{self.other.pk}/").content.decode()
+        self.assertIn("nobody else is in it", page)
+        self.assertNotIn("your current partner lose access", page)
+        self.client.post(f"/s/{self.other.pk}/", {"action": "accept_invite", "confirm_switch": "yes"})
+        self.assertEqual(services.partner_in(self.ann, self.space), self.ben)
+        # Their own three came along, for Ann to guess.
+        self.assertEqual(Picks.objects.get(couple=self.space, author=self.ben).picks, "bbb")
+
+    def test_a_space_with_someone_in_it_still_asks_first(self):
+        cat = self.named("cat@example.com", "Cat")
+        services.redeem_invitation(cat, services.create_invitation(self.ben, self.other))
+        self.assertIn("your current partner lose access", self.client.get(f"/s/{self.other.pk}/").content.decode())
+
+    def test_the_waiting_page_learns_when_they_join(self):
+        ann, here = signed_in(self.ann), f"/api/s/{self.space.pk}/here/"
+        self.assertEqual(ann.get(here).json(), {"here": False})
+        self.client.post(f"/s/{self.other.pk}/", {"action": "accept_invite", "confirm_switch": "yes"})
+        self.assertEqual(ann.get(here).json(), {"here": True})
+        self.assertEqual(signed_in(self.named("dan@example.com", "Dan")).get(here).status_code, 404)
+
+    def test_a_link_made_earlier_can_be_shown_again_by_the_device_that_made_it(self):
+        ann = signed_in(self.ann)
+        page = ann.get(f"/s/{self.space.pk}/").content.decode()
+        pending = services.pending_invitation(self.ann, self.space)
+        self.assertIn(f'data-invite="{pending.pk}" hidden', page)
+        self.assertNotIn("/invite/#", page.replace("/invite/#…", ""))

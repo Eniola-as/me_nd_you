@@ -3,6 +3,7 @@ rolled-back change leaves none), at most one unread per kind, and shown only
 to their member while they're in that couple space. A push goes out after
 commit, only for a new notification (notifications.push)."""
 
+from datetime import timedelta
 from functools import partial
 
 from django.db import IntegrityError, transaction
@@ -43,6 +44,8 @@ DAILY_KINDS = (DAILY_ANSWERED, DAILY_REVEALED)
 IN_APP_ONLY = (DAY_ZONE_CHANGED, *DAILY_KINDS)
 
 RECENT = 20
+# While one is unread, the same thing happening again sends a new alert only after this long.
+ALERT_AGAIN = timedelta(hours=6)
 
 # Push text: no names, modes or content, since it can show on a lock screen.
 PUSH_TEXT = {
@@ -75,20 +78,30 @@ def notify(recipient_id, couple_id, kind, mode=""):
             user_id=recipient_id, couple_id=couple_id, kind=kind, mode=mode, read_at__isnull=True
         ).first()
         if waiting:
-            waiting.save(update_fields=["updated_at"])  # Back to the top of the list.
+            # Their phone may have been off or without data when the first
+            # alert went out, so a later event sends another after a while.
+            again = kind not in IN_APP_ONLY and not waiting.held and waiting.alerted_at < timezone.now() - ALERT_AGAIN
+            if again:
+                waiting.alerted_at = timezone.now()
+            waiting.save(update_fields=["updated_at", "alerted_at"])  # Back to the top of the list.
+            if again:
+                _push(recipient_id, couple_id, kind, mode)
             return False
         try:
             with transaction.atomic():
                 Notification.objects.create(user_id=recipient_id, couple_id=couple_id, kind=kind, mode=mode)
         except IntegrityError:
             return False  # Made by a simultaneous event; one is enough.
-    if kind in IN_APP_ONLY:
-        return True
+    if kind not in IN_APP_ONLY:
+        _push(recipient_id, couple_id, kind, mode)
+    return True
+
+
+def _push(recipient_id, couple_id, kind, mode):
     from . import push
 
     # At night everything but a chat message waits for the morning (push.send_held).
     transaction.on_commit(partial(push.notify_user, recipient_id, couple_id, kind, url_for(kind, mode, couple_id)))
-    return True
 
 
 def day_zone_changed(actor, couple):

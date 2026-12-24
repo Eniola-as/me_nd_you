@@ -18,7 +18,7 @@
     </section>
     <section data-step>
       <h1 class="door-title step-title" tabindex="-1">{% if dare %}Dare <span id="dare-who">them</span>{% else %}Invite <span id="dare-who">them</span>{% endif %}</h1>
-      {% if new_invite_url %}
+      {% if pending_invitation %}
         <p id="dare-text" class="door-sub"></p>
         {% include "couples/_send_invite.html" %}
       {% else %}
@@ -35,4 +35,5 @@
     </section>
   </div>
   <script src="{% static 'js/steps.js' %}" defer></script>
+  <script src="{% static 'js/waiting.js' %}" data-api="{{ space_api }}here/" data-home="{{ space_url }}" defer></script>
 {% endblock %}

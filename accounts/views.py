@@ -187,6 +187,7 @@ def _render_profile(request, form=None, space=None, **extra):
 
     return render(request, "accounts/settings.html", {
         "daily_push_hours": list(HOURS),
+        "contact_email": settings.PRIVACY_CONTACT_EMAIL,
         "time_zones": days.zone_choices(),
         "day_zone": day_zone,
         "day_zone_label": days.zone_label(day_zone) if couple else None,

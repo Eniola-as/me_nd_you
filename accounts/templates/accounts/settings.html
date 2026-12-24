@@ -331,6 +331,9 @@
 
   <section id="settings-danger">
     <h2>Leaving</h2>
+    <p class="help-text">Has someone here made you uncomfortable or unsafe? You can leave the space below, at any time and without saying why.
+      Nothing more can be sent to you in it.{% if contact_email %} To report it, write to
+      <a href="mailto:{{ contact_email }}?subject=Report%20a%20problem%20on%20Me%20%26%20You" style="color: var(--accent)">{{ contact_email }}</a>.{% endif %}</p>
     <div class="rows risky">
     {% if membership %}
       <details id="leave">

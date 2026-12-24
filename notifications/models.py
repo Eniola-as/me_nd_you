@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Now
+from django.utils import timezone
 
 
 class Notification(models.Model):
@@ -19,6 +21,8 @@ class Notification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     read_at = models.DateTimeField(null=True, blank=True)
+    # When its last alert went out, or was due (notifications.services.ALERT_AGAIN).
+    alerted_at = models.DateTimeField(default=timezone.now, db_default=Now())
     # Its push came up at night and waits for the morning (notifications.push).
     held = models.BooleanField(default=False, db_default=False)
 

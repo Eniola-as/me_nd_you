@@ -12,7 +12,16 @@
   </form>
 {% elif invite %}
   <h2>{{ invite.inviter }} invited you</h2>
-  {% if invite.state == "switch" %}
+  {% if invite.alone %}
+    <p>Join {{ invite.inviter }}'s private couple space? You started one too, and nobody else is in it, so yours
+      closes and you play in {{ invite.inviter }}'s.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="confirm_switch" value="yes" />
+      <button type="submit" name="action" value="accept_invite">Accept invitation</button>
+      <button type="submit" name="action" value="dismiss_invite" class="secondary">Not now</button>
+    </form>
+  {% elif invite.state == "switch" %}
     <p>You're already in a couple space. Joining {{ invite.inviter }}
       closes your current couple space for both of you: you and your current partner lose access to it, its games,
       custom questions and chat, straight away.

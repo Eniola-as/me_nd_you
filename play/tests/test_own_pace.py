@@ -101,6 +101,9 @@ class WavelengthTests(SimpleTestCase):
             view = self.game.view(state, 1)
             self.assertEqual((view["screen"], view["last_game"], view["current"]["prompt"], view["score"]), ("reveal", True, n, n))
             state = self.act(state, 1, "next", prompt=n)
+        end = self.game.view(state, 1)  # And how it ended, before the new one.
+        self.assertEqual((end["screen"], end["last_game"], end["score"], len(end["results"])), ("end", True, 10, 10))
+        state = self.act(state, 1, "next")
         self.assertEqual((self.game.view(state, 1)["screen"], state["last"]), ("answer", None))
 
     def test_bad_input_is_refused(self):
@@ -176,7 +179,25 @@ class TwoTruthsTests(SimpleTestCase):
             view = self.game.view(state, 2)
             self.assertEqual((view["screen"], view["current"]["round"]), ("reveal", number))
             state = self.act(state, 2, "next", round=number)
+        self.assertEqual((self.game.view(state, 2)["screen"], self.game.view(state, 2)["last_game"]), ("end", True))
+        state = self.act(state, 2, "next")
         self.assertEqual((self.game.view(state, 2)["screen"], state["last"]), ("write", None))
+
+    def test_whoever_finished_first_still_sees_the_end_after_play_again(self):
+        state = self.state
+        for number in range(3):
+            state = self.write(self.write(state, 1, number), 2, number)
+            state = self.act(state, 1, "guess", round=number, pick=0)
+            state = self.act(state, 1, "next", round=number)
+        self.assertEqual(self.game.view(state, 1)["screen"], "waiting")
+        for number in range(3):
+            state = self.act(state, 2, "guess", round=number, pick=1)
+            if number == 2:  # The last guess ends it, without a Next.
+                self.assertEqual((state["phase"], self.game.view(state, 1)["screen"]), ("round_over", "end"))
+            state = self.act(state, 2, "next", round=number)
+        state = self.act(state, 2, "new_game")
+        self.assertEqual((self.game.view(state, 1)["screen"], len(self.game.view(state, 1)["results"])), ("end", 3))
+        self.assertEqual(self.game.view(self.act(state, 1, "next"), 1)["screen"], "write")
 
     def test_hiding_a_line_hides_it_for_that_player_only(self):
         state = self.write(self.write(self.state, 1, 0), 2, 0)

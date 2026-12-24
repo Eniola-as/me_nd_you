@@ -67,7 +67,9 @@
       [...bars.querySelectorAll("i")].forEach((bar, i) => bar.classList.toggle("on", i <= place));
       said.textContent = `${place + 1} of ${counted.length}`;
       back.hidden = at === 0 || "nobacks" in block.dataset;
-      onward.hidden = true;
+      // An answered part you came back to: a tap goes on, and so does this.
+      onward.textContent = isLast() ? "Done" : "Next";
+      onward.hidden = !("tap" in steps[at].dataset && steps[at].querySelector("input:checked"));
       const end = block.querySelector("[data-end]");
       if (end) end.hidden = !isLast() || "tap" in steps[at].dataset;
       if (!focus) return;

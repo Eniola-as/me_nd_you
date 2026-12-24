@@ -6,6 +6,7 @@ from unittest import mock
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 
+from chat import presence
 from chat.tests import make_couple
 from notifications import push, services
 from notifications.models import Notification
@@ -56,3 +57,30 @@ class NightTests(TestCase):
     def test_by_day_it_goes_at_once(self):
         self.tell(services.THOUGHT, now=MORNING)
         self.assertEqual(self.bodies(), ["Your partner is thinking of you."])
+
+
+@override_settings(VAPID_PUBLIC_KEY="x", VAPID_PRIVATE_KEY="y")
+class AlertAgainTests(TestCase):
+    """A phone that was off or without data misses an alert. The one unread
+    note must not silence that kind for good (jury round 4, 2026-12-24)."""
+
+    DAY = NIGHT + datetime.timedelta(hours=10)
+    setUp, tell, bodies = NightTests.setUp, NightTests.tell, NightTests.bodies
+
+    def test_a_later_message_alerts_again_after_a_while(self):
+        self.tell(services.CHAT, now=self.DAY)
+        self.tell(services.CHAT, now=self.DAY + datetime.timedelta(hours=1))
+        self.assertEqual(len(self.bodies()), 1)  # Ten messages in a row are still one alert.
+        self.tell(services.CHAT, now=self.DAY + datetime.timedelta(hours=7))
+        self.assertEqual(len(self.bodies()), 2)
+        self.tell(services.CHAT, now=self.DAY + datetime.timedelta(hours=8))
+        self.assertEqual(len(self.bodies()), 2)
+
+    def test_one_that_came_while_they_were_here_does_not_silence_the_next(self):
+        presence.join(self.ben.pk, self.couple.pk, "a-page")
+        self.addCleanup(presence.reset)
+        self.tell(services.YOUR_TURN, now=self.DAY)
+        self.assertEqual(self.bodies(), [])
+        presence.leave(self.ben.pk, self.couple.pk, "a-page")
+        self.tell(services.YOUR_TURN, now=self.DAY + datetime.timedelta(minutes=5))
+        self.assertEqual(len(self.bodies()), 1)

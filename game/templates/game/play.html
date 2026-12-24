@@ -1771,6 +1771,8 @@
         room.retry();
       });
       window.addEventListener("online", () => room.retry());
+      // On a weak network: keep trying quietly while the page is on screen.
+      setInterval(() => { if (document.visibilityState === "visible") room.retry(); }, 20000);
 
       const room = createRoomClient({
         url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}{{ space_ws }}room/${game}/${encodeURIComponent(mode)}/`,

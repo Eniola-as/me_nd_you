@@ -1,4 +1,5 @@
 {% extends "accounts/base.html" %}
+{% load static %}
 {% block title %}Your {{ space_noun }}{% endblock %}
 {% block head_extra %}
   <style>
@@ -83,11 +84,11 @@
   {% if not partner %}
     <h2 style="text-align: center; font-size: 24px">{% if three.mine %}Dare your {{ mate }}{% else %}Invite your {{ mate }}{% endif %}</h2>
     {% if new_invite_url %}
-      <p style="text-align: center">Send this link to your {{ mate }}. It works once and expires in 7 days. It won't be shown again.</p>
-      {% include "couples/_send_invite.html" %}
+      <p style="text-align: center">Send this link to your {{ mate }}. It works once and expires in 7 days.</p>
     {% elif pending_invitation %}
-      <p style="text-align: center">An invitation link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>
+      <p style="text-align: center">Your link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>
     {% endif %}
+    {% if pending_invitation %}{% include "couples/_send_invite.html" %}{% endif %}
     <form method="post">
       {% csrf_token %}
       <button type="submit" name="action" value="create_invite"{% if new_invite_url or pending_invitation %} class="secondary"{% endif %}>
@@ -103,7 +104,7 @@
         <li class="done"><span>Plant your seed</span></li>
         {% if three.mine %}<li class="done"><a href="{{ space_url }}three/">Pick your three<small>Whoever opens your link guesses them first</small></a></li>
         {% else %}<li><a href="{{ space_url }}three/">Make it a dare<small>Three quick picks for them to guess</small></a></li>{% endif %}
-        <li{% if pending_invitation %} class="done"{% endif %}><span>Send the link</span></li>
+        <li data-done-when="sent"><span>Send the link</span></li>
         <li data-done-when="installed"><details><summary>Put it on your phone<small>So it's one tap away</small></summary>{% include "accounts/_install_guide.html" %}</details></li>
         <li data-done-when="alerts"><a href="{{ space_url }}settings/#alerts">Turn on alerts<small>So you know when they've joined</small></a></li>
         <li><a href="{{ space_url }}modes/">Look round the games</a></li>
@@ -112,10 +113,12 @@
     <script nonce="{{ request.csp_nonce }}">
       (function () {
         const done = { installed: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+                       sent: false, // js/invite-send.js ticks it once you've sent it from here.
                        alerts: "Notification" in window && Notification.permission === "granted" };
         for (const item of document.querySelectorAll("[data-done-when]")) item.classList.toggle("done", done[item.dataset.doneWhen]);
       })();
     </script>
+    <script src="{% static 'js/waiting.js' %}" data-api="{{ space_api }}here/" data-home="{{ space_url }}" defer></script>
     {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
   {% endif %}
   {% include "couples/_first_pick.html" %}

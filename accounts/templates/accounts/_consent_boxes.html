@@ -2,8 +2,8 @@
   The 18+ confirmation and consent checkboxes: one per consent, required,
   never pre-ticked. Used by sign-up and the consent page. Each box has a
   short line that says what it's about, and its full wording folds open
-  under it, word for word (owner, 2026-12-24: "Tuck it away"). The box is
-  described by the full wording, for anyone using a screen reader.
+  under it, word for word (owner, 2026-12-24: "Tuck it away"). It opens
+  and closes with the keyboard and a screen reader too.
 {% endcomment %}
 <style>
   .consent-card { margin: 0 0 10px; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.04); }
@@ -28,7 +28,7 @@
       </label>
       <details>
         <summary>Read all of it</summary>
-        <p id="{{ box.id_for_label }}-full">{{ box.label }}</p>
+        <p>{{ box.label }}</p>
       </details>
       {% for error in box.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
     </div>

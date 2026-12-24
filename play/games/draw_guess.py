@@ -30,6 +30,7 @@ from . import play_style as ps
 CHOOSING, PLAYING, ROUND_OVER = "choosing", "playing", "round_over"
 ROUNDS, OFFERS = 3, 3
 TRIES, HINT_AFTER, CLOSE_FREE, MAX_CHARS = 6, 2, 6, 40
+MAX_CLUE = 60  # A few words in place of a drawing.
 COLOURS, WIDTHS, MAX_STROKES, MAX_POINTS = 7, 3, 300, 2_600
 SLOTS = ps.SLOTS
 ALL_SIX, FIRST_TRY = "all_six", "first_try"
@@ -72,7 +73,7 @@ class DrawGuessGame:
     badge_names = {ALL_SIX: "All six guessed", FIRST_TRY: "Got one first try"}
     rules = [
         "Pick one of three words and draw it. The other person guesses what it is.",
-        "No letters or numbers in the drawing.",
+        "No letters or numbers in the drawing. Can't draw it? Write a clue instead, without the word.",
         "Six tries for each one. After two, the first letter shows. One letter out doesn't cost a try.",
         "Three drawings each and one score for the two of you. You'll both see the guesses at the end.",
         "Play together, or draw now and let them guess later.",
@@ -123,13 +124,16 @@ class DrawGuessGame:
         if action == "reset":
             return self._choosing(seed, state["used"])
         last = self._to_look_through(state, slot)
-        if last and action == "next":
-            last = self._next(last, slot, payload)
-            return dict(state, last=last if last["seen"][slot] < ROUNDS else None)
+        if last and action == "next" and last["seen"][slot] < ROUNDS:
+            return dict(state, last=self._next(last, slot, payload))
+        if last and action in ("next", "new_game"):  # They've seen how it ended.
+            return dict(state, last=None)
         if (action == "start" and state["phase"] == CHOOSING) or (action == "new_game" and state["phase"] == ROUND_OVER):
             new = self._game(state, as_source(cards), seed)
-            unseen = state["phase"] == ROUND_OVER and min(state["seen"].values()) < ROUNDS and state["drawings"]["1"]
-            return dict(new, last={key: value for key, value in state.items() if key != "last"}) if unseen else new
+            # The other person keeps the finished game until they've seen its end too.
+            if state["phase"] != ROUND_OVER or not state["drawings"]["1"]:
+                return new
+            return dict(new, last={"for": _other(slot), **{key: value for key, value in state.items() if key != "last"}})
         if (state["phase"] == PLAYING and action in ("sketch", "guess", "show", "next")) or (
                 state["phase"] == ROUND_OVER and action == "next"):
             return getattr(self, f"_{action}")(state, slot, payload)
@@ -139,8 +143,9 @@ class DrawGuessGame:
 
     @staticmethod
     def _to_look_through(state, slot):
+        """The finished game this player hasn't seen to its end, or None."""
         last = state.get("last")
-        return last if last and last["seen"][slot] < ROUNDS else None
+        return last if last and last["for"] == slot else None
 
     def _sketch(self, state, slot, payload):
         mine = state["drawings"][slot]
@@ -149,8 +154,20 @@ class DrawGuessGame:
         word = next((offer for offer in state["offers"][slot][len(mine)] if offer["key"] == payload.get("word")), None)
         if word is None:
             raise ActionInvalid("Pick one of the three words.")
-        sent = [*mine, {"word": word, "strokes": checked(payload.get("strokes"))}]
+        if "clue" in payload:  # For anyone who can't draw it: a few words instead.
+            sent = [*mine, {"word": word, "strokes": [], "clue": self._clue(payload["clue"], word)}]
+        else:
+            sent = [*mine, {"word": word, "strokes": checked(payload.get("strokes"))}]
         return dict(state, drawings={**state["drawings"], slot: sent})
+
+    @staticmethod
+    def _clue(text, word):
+        if not isinstance(text, str) or not normalise(text) or len(text.strip()) > MAX_CLUE:
+            raise ActionInvalid(f"Write a clue (up to {MAX_CLUE} characters).")
+        said = normalise(text).replace(" ", "")
+        if any(form.replace(" ", "") in said for form in accepted(word["text"], word["also"]) if form):
+            raise ActionInvalid("Your clue has the word in it. Try another one.")
+        return text.strip()
 
     @staticmethod
     def _over(guess):
@@ -174,8 +191,11 @@ class DrawGuessGame:
         new = dict(state, guesses={**state["guesses"], slot: mine})
         if not self._over(guess):
             return new
-        return dict(new, team=state["team"] + int(guess["solved"]), results=[*state["results"], {
+        new = dict(new, team=state["team"] + int(guess["solved"]), results=[*state["results"], {
             "guesser": slot, "round": number, "solved": guess["solved"], "tries": len(guess["tries"])}])
+        if len(new["results"]) == 2 * ROUNDS:  # The last guess ends it: nobody waits on the other's Next.
+            return dict(new, phase=ROUND_OVER, round_scores=[{"team": new["team"]}])
+        return new
 
     def _guess(self, state, slot, payload):
         number, guess = self._at(state, slot, payload)
@@ -200,12 +220,7 @@ class DrawGuessGame:
         finished = sum(1 for guess in state["guesses"][slot] if self._over(guess))
         if payload.get("round") != seen or seen >= finished:
             raise ActionInvalid("That drawing is over.")
-        new = dict(state, seen={**state["seen"], slot: seen + 1})
-        if state["phase"] == ROUND_OVER:
-            return new
-        if len(new["results"]) == 2 * ROUNDS and max(new["seen"].values()) == ROUNDS:
-            return dict(new, phase=ROUND_OVER, round_scores=[{"team": new["team"]}])
-        return new
+        return dict(state, seen={**state["seen"], slot: seen + 1})
 
     def _drawing_view(self, state, slot, number, revealed):
         """One of the other's drawings, as the player guessing it sees it."""
@@ -213,7 +228,7 @@ class DrawGuessGame:
         mine = state["guesses"][slot]
         guess = mine[number] if number < len(mine) else {"tries": [], "solved": False, "shown": False}
         word, used = drawing["word"]["text"], sum(1 for t in guess["tries"] if not t["close"])
-        view = {"round": number, "strokes": drawing["strokes"], "tried": guess["tries"], "tries_left": TRIES - used,
+        view = {"round": number, "strokes": drawing["strokes"], "clue": drawing.get("clue"), "tried": guess["tries"], "tries_left": TRIES - used,
                 # Only the shape of the word, and its first letter once that's earned.
                 "letters": [len(part) for part in word.split()], "first": word[0].upper() if used >= HINT_AFTER else None}
         if revealed:
@@ -251,14 +266,27 @@ class DrawGuessGame:
         elif facing is not None:
             view.update(screen="guess", number=facing + 1, current=self._drawing_view(state, mine, facing, revealed=False))
         else:
-            view.update(screen="waiting", number=min(finished + 1, ROUNDS), can_write_ahead=written < ROUNDS)
+            view.update(screen="waiting", number=min(finished + 1, ROUNDS), can_write_ahead=written < ROUNDS,
+                        watching=self._watching(state, mine))
         return view
+
+    @staticmethod
+    def _watching(state, mine):
+        """My drawing they're guessing now, or have just finished with, and
+        what they've said: watching is half the fun."""
+        theirs = state["guesses"][_other(mine)]
+        if not theirs:
+            return None
+        number, guess = len(theirs) - 1, theirs[-1]
+        drawing = state["drawings"][mine][number]
+        return {"round": number, "word": drawing["word"]["text"], "strokes": drawing["strokes"], "clue": drawing.get("clue"),
+                "tried": guess["tries"], "solved": guess["solved"], "shown": guess["shown"], "over": DrawGuessGame._over(guess)}
 
     @staticmethod
     def _gallery(state, mine):
         """Every drawing of the finished game with what was guessed."""
         return [{"yours": slot == mine, "word": drawing["word"]["text"], "strokes": drawing["strokes"],
-                 "solved": state["guesses"][_other(slot)][number]["solved"],
+                 "clue": drawing.get("clue"), "solved": state["guesses"][_other(slot)][number]["solved"],
                  "guesses": [t["text"] for t in state["guesses"][_other(slot)][number]["tries"]]}
                 for slot in (mine, _other(mine)) for number, drawing in enumerate(state["drawings"][slot])]
 
