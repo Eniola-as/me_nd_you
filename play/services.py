@@ -18,7 +18,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from accounts.consents import missing_consents
+from accounts.consents import with_consents
 from couples.models import Membership
 from couples.access import membership_in
 from game.models import EXPLICIT, PLAY_MODES, Question
@@ -85,7 +85,7 @@ def room_for(user, couple, game_key, variant):
     if membership is None:
         raise Forbidden()
     couple = membership.couple
-    if not comfort.mode_allowed(variant, comfort.couple_level(couple.pk)):
+    if not comfort.mode_open(variant, couple.pk):
         raise Locked()
     room = _active_room(couple, game_key, variant)
     if room:
@@ -102,15 +102,18 @@ def snapshot(room, user):
     """The room as this user may see it. Raises Forbidden for non-members
     and closed rooms, so a revoked player never gets another update. A
     timed game's expired puzzle or reveal is settled first."""
-    _membership(user, room)
+    membership = _membership(user, room)
     if _timed(room):
         room = settle(room.pk) or room
     room = drop_explicit(room.pk) or room
-    return _snapshot(room, user)
+    return _snapshot(room, user, membership)
 
 
-def _snapshot(room, user):
-    membership = _membership(user, room)
+def _snapshot(room, user, membership=None):
+    # A caller that has just checked passes the membership on; the room may
+    # have closed since.
+    if membership is None or room.status != GameRoom.ACTIVE:
+        membership = _membership(user, room)
     game = games.get_game(room.game)
     # Who Knows Who Best shows the next question to someone playing ahead.
     more = {"cards": cards_for(room.couple, room.variant)} if room.game == games.WhoKnowsGame.key else {}
@@ -151,8 +154,12 @@ def _next_title(solved, titles):
 
 
 def _timed(room):
+    return _timed_key(room.game)
+
+
+def _timed_key(game_key):
     try:
-        return getattr(games.get_game(room.game), "uses_clock", False)
+        return getattr(games.get_game(game_key), "uses_clock", False)
     except games.ActionInvalid:
         return False
 
@@ -207,7 +214,8 @@ def apply_action(user, room_id, action, expected_version, request_id, payload=No
     whose time ran out finds it over (Stale). "tick" (the page's timer
     reaching 0) does only that."""
     request_id = _uuid_or_none(request_id)
-    settle(room_id)
+    if _timed_key(GameRoom.objects.filter(pk=room_id).values_list("game", flat=True).first()):
+        settle(room_id)
     drop_explicit(room_id)  # The page may be behind it: then the action is Stale and it reloads.
     with transaction.atomic():
         room = GameRoom.objects.select_for_update().filter(pk=room_id).first()
@@ -324,8 +332,8 @@ def _notify_answers(room, user, action, before, after):
     elif action in ("next", "reset"):
         # The card moved on: those notifications no longer lead anywhere new.
         for member in Membership.objects.active().filter(couple_id=room.couple_id).select_related("user"):
-            for kind in (notifications.ANSWERED, notifications.REVEALED):
-                notifications.mark_read(member.user, kind=kind, couple_id=room.couple_id, mode=room.variant)
+            notifications.mark_read(member.user, kind=(notifications.ANSWERED, notifications.REVEALED),
+                                    couple_id=room.couple_id, mode=room.variant)
 
 
 def _notify_turns(room, user, action, after):
@@ -347,8 +355,7 @@ def _notify_turns(room, user, action, after):
         notifications.notify_partner(user, couple_id, verdict, mode)
     elif action in ("choose", "draw", "next", "skip", "reset"):
         for member in Membership.objects.active().filter(couple_id=couple_id).select_related("user"):
-            for kind in notifications.TURN_KINDS:
-                notifications.mark_read(member.user, kind=kind, couple_id=couple_id)
+            notifications.mark_read(member.user, kind=notifications.TURN_KINDS, couple_id=couple_id)
 
 
 def _notify_plays(room, user, slot, action, before, after):
@@ -366,8 +373,8 @@ def _notify_plays(room, user, slot, action, before, after):
     if action not in ("pick", "submit", "judge", "next", "reset"):
         return
     couple_id, mode = room.couple_id, room.variant
-    for kind in (notifications.YOUR_TURN, notifications.REVEALED):  # They're here, playing.
-        notifications.mark_read(user, kind=kind, couple_id=couple_id, mode=mode)
+    # They're here, playing.
+    notifications.mark_read(user, kind=(notifications.YOUR_TURN, notifications.REVEALED), couple_id=couple_id, mode=mode)
     if action not in ("pick", "submit"):
         return
     if before.get("phase") != "revealed" and after.get("phase") in ("revealed", "reveal"):
@@ -382,8 +389,8 @@ def _notify_own_pace(room, user, slot, action, before, after):
     come in (in Ayo that's their turn too)."""
     game, partner = games.get_game(room.game), 3 - slot
     couple_id, mode = room.couple_id, room.variant
-    for kind in (notifications.YOUR_TURN, notifications.REVEALED, notifications.GAME_OVER):
-        notifications.mark_read(user, kind=kind, couple_id=couple_id, mode=mode)
+    notifications.mark_read(user, kind=(notifications.YOUR_TURN, notifications.REVEALED, notifications.GAME_OVER),
+                            couple_id=couple_id, mode=mode)
     if action in ("start", "new_game", "reset", "hide"):
         # In Ayo the first move may be theirs, and they aren't here to see it.
         if action in ("start", "new_game") and getattr(game, "turns", False) and str(partner) == after["turn"]:
@@ -481,12 +488,12 @@ def _event_payload(kind, payload):
 def _membership(user, room):
     if room.status != GameRoom.ACTIVE or not getattr(user, "is_authenticated", False):
         raise Forbidden()
-    membership = Membership.objects.active().filter(user=user, couple_id=room.couple_id).first()
+    membership = with_consents(Membership.objects.active()).filter(user=user, couple_id=room.couple_id).first()
     # Missing a required consent (or not yet accepting a new policy
     # version) counts as no access, on connect and on every action/update.
-    if membership is None or missing_consents(user):
+    if membership is None or not membership.all_consents:
         raise Forbidden()
-    if not comfort.mode_allowed(room.variant, comfort.couple_level(room.couple_id)):
+    if not comfort.mode_open(room.variant, room.couple_id):
         raise Locked()
     return membership
 

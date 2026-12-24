@@ -106,6 +106,12 @@ def mode_allowed(mode, level):
     return mode not in MODE_LEVELS or MODE_LEVELS[mode] in allowed(level)
 
 
+def mode_open(mode, couple_id):
+    """Whether this space may play the mode now. The level is looked up only
+    for a mode that needs one, since this runs on every move and update."""
+    return mode not in MODE_LEVELS or mode_allowed(mode, couple_level(couple_id))
+
+
 def card_allowed(card_level, level):
     """Whether a question at `card_level` may be shown at `level`. A custom
     question without a level (not reviewed yet) counts as Spicy."""

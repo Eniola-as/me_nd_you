@@ -6,6 +6,9 @@ settings.POLICY_VERSION changes."""
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import BooleanField, Count, ExpressionWrapper, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
+from django.db.models.lookups import Exact
 
 from .models import Consent
 
@@ -26,6 +29,18 @@ def missing_consents(user):
         kind for kind in CONSENT_KINDS
         if not (kind in kinds_given if kind in ONE_TIME_KINDS else (kind, settings.POLICY_VERSION) in given)
     ]
+
+
+def with_consents(memberships):
+    """These memberships, each knowing in the same query whether its person
+    has given every consent (`all_consents`). For the sockets, which ask on
+    every message and every update."""
+    current = Consent.objects.filter(user=OuterRef("user")).filter(
+        Q(kind__in=ONE_TIME_KINDS)
+        | Q(kind__in=set(CONSENT_KINDS) - ONE_TIME_KINDS, policy_version=settings.POLICY_VERSION))
+    kinds = current.order_by().values("user").annotate(kinds=Count("kind", distinct=True)).values("kinds")
+    return memberships.annotate(all_consents=ExpressionWrapper(
+        Q(Exact(Coalesce(Subquery(kinds), 0), len(CONSENT_KINDS))), output_field=BooleanField()))
 
 
 def record_consents(user, kinds):

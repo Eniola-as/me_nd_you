@@ -62,7 +62,8 @@ question lists reset on every restart.
 | `ALLOWED_HOSTS` | `me-nd-you.onrender.com` (plus any custom domain) | `render.yaml` |
 | `PYTHON_VERSION` | `3.13.7` | `render.yaml` |
 | `DATABASE_URL` | The database's **internal** connection string | Dashboard |
-| `TRUSTED_PROXY_COUNT` | Number of proxies in front of the app. **Verify with Render; don't guess.** Until set, all visitors share one rate-limit bucket (`game.W001`). | Dashboard |
+| `DATABASE_POOL` | Optional: how many database connections are kept open and shared (default 8; 0 turns the pool off). PostgreSQL only. | Dashboard |
+| `TRUSTED_PROXY_COUNT` | Number of proxies in front of the app. **Verify with Render; don't guess.** Until set, all visitors share one rate-limit bucket (`game.W001`). On Render, sign-in, sign-up and invitation limits tell visitors apart by Cloudflare's `CF-Connecting-IP` instead (`accounts/limits.py`), so they don't wait for it. | Dashboard |
 | `ADMIN_URL` | A hard-to-guess path ending in `/` | Dashboard |
 | `EMAIL_PROVIDER` | Optional: `brevo`, `resend` or `postmark`. Mail goes through the provider's HTTPS API; there is no SMTP option. Without a provider, outbound email is safely disabled (`accounts.W001`); no email contents are written to logs. | Dashboard |
 | `EMAIL_API_KEY` | The provider's API key (Postmark: the server token) (`accounts.W002` if a provider is selected). | Dashboard |

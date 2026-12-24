@@ -135,15 +135,22 @@ if DATABASE_URL:
     DATABASES = {
         "default": dj_database_url.parse(
             DATABASE_URL,
-            # A new connection per request. Channels runs database work in a
-            # thread pool, where long-lived connections are not reused
-            # safely; with one Daphne process and modest traffic, the cost
-            # of reconnecting is small. Revisit (e.g. a connection pool)
-            # when traffic grows.
+            # Connections are kept in a pool (below), so none is kept per
+            # thread as well: Channels runs database work in threads of its own.
             conn_max_age=0,
             conn_health_checks=True,
         )
     }
+    # A pool of open connections (owner, 2026-12-24). Opening one costs the
+    # server more than most of the queries it then runs, and it used to
+    # happen for every page and every chat message. None is kept open while
+    # nobody is here, so the database can still go to sleep. Each is checked
+    # before use, since a sleeping database drops them. 0 turns the pool off.
+    DATABASE_POOL = config("DATABASE_POOL", default=8, cast=int)
+    if DATABASE_POOL and DATABASES["default"]["ENGINE"].endswith("postgresql"):
+        DATABASES["default"].setdefault("OPTIONS", {})["pool"] = {
+            "min_size": 0, "max_size": DATABASE_POOL, "max_idle": 120, "timeout": 20,
+        }
 else:
     DATABASES = {
         "default": {
@@ -231,6 +238,10 @@ DAILY_JOB_ON_TRAFFIC = config("DAILY_JOB_ON_TRAFFIC", default=True, cast=bool)
 # wrong. Not set by default.
 EXPLICIT_QUESTIONS_OFF = config("EXPLICIT_QUESTIONS_OFF", default=False, cast=bool)
 
+# Render serves every request through Cloudflare, which says who is asking
+# (accounts.limits). Render sets RENDER itself; nowhere else is it believed.
+BEHIND_CLOUDFLARE = config("RENDER", default=False, cast=bool)
+
 TRUSTED_PROXY_COUNT = config("TRUSTED_PROXY_COUNT", default=None, cast=lambda v: int(v) if v else None)
 
 # Django REST Framework: JSON only; the browsable HTML API is for development.
@@ -244,8 +255,12 @@ REST_FRAMEWORK = {
     # guessing other couples' secrets and spamming custom questions.
     "DEFAULT_THROTTLE_RATES": {
         "space_custom_questions": "10/min",
-        "account_login": "10/min",
-        "account_register": "5/min",
+        # Phones on one network often share an address, so these leave room
+        # for a room full of people; accounts.limits has the other limits.
+        "account_login": "20/min",
+        "account_register": "20/min",
+        # Everyone together, on the pages that hash a password.
+        "password_pages": "60/min",
         "account_profile": "20/min",
         "account_data_export": "3/hour",
         # These send mail (provider quota), so they are tighter.
@@ -254,7 +269,7 @@ REST_FRAMEWORK = {
         "space_action": "30/min",
         "space_mode": "30/min",
         "space_daily": "30/min",
-        "invite_link": "20/min",
+        "invite_link": "60/min",
         # The daily purge trigger; one shared bucket until TRUSTED_PROXY_COUNT is set.
         "purge_trigger": "5/min",
         # The Daily Question's hourly job (same token as the purge).

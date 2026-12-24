@@ -106,7 +106,10 @@ class TakenEmailTests(TestCase):
         self.assertRedirects(response, "/space/", fetch_redirect_response=False)
         self.assertEqual(self.alerts(), [])
 
-    def test_sign_up_is_limited_to_5_attempts_per_minute_per_client(self):
-        statuses = [self.register(f"x{n}@example.com" if n else "ann@example.com").status_code for n in range(6)]
-        self.assertNotIn(429, statuses[:5])
+    def test_sign_up_is_limited_to_20_attempts_per_minute_per_client(self):
+        statuses = []
+        for n in range(21):
+            self.client.logout()  # Signed out each time, as someone making accounts in bulk would be.
+            statuses.append(self.register(f"x{n}@example.com" if n else "ann@example.com").status_code)
+        self.assertNotIn(429, statuses[:20])
         self.assertEqual(statuses[-1], 429)

@@ -1,0 +1,7 @@
+{% extends "accounts/base.html" %}
+{% block title %}Too many tries{% endblock %}
+{% block content %}
+  <h1>Too many tries</h1>
+  <p>Wait a minute, then go back and try again. Nothing you've saved is lost.</p>
+  <a class="button secondary" href="{{ request.path }}">Try again</a>
+{% endblock %}

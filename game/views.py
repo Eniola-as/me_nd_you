@@ -16,7 +16,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
+from rest_framework.throttling import UserRateThrottle
 
 from couples.access import landing_space, space_for, space_member_required, space_url
 from couples.models import FRIENDS
@@ -26,23 +26,13 @@ from play import comfort, history, howto, modes
 from play.games import get_game
 from play.services import add_custom_card
 
+from accounts.limits import ClientRateThrottle
+
 from .models import CustomQuestion
 from .serializers import QuestionInputSerializer
 from .truth_or_dare import MODE as TRUTH_OR_DARE, classify
 
 logger = logging.getLogger(__name__)
-
-
-class ClientRateThrottle(SimpleRateThrottle):
-    """Per-client limit for one scope (rates are set in settings).
-
-    Clients are identified by address (see REST_FRAMEWORK["NUM_PROXIES"]).
-    Counts live in Django's default cache, which is in-memory and therefore
-    per process: a scaled deployment needs a shared cache for these to hold.
-    """
-
-    def get_cache_key(self, request, view):
-        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
 
 
 class SpaceCustomQuestionRateThrottle(UserRateThrottle):
@@ -200,9 +190,9 @@ def play_page(request):
     if current != mode:
         return redirect(space_url(request.space, f"play/?mode={current}"))
     # Opening the game shows what these said (who answered, what's playing).
-    for kind in (notifications.ANSWERED, notifications.REVEALED, notifications.YOUR_TURN, notifications.GAME_OVER, *notifications.TURN_KINDS,
-                 notifications.MODE_SWITCHED):
-        notifications.mark_read(request.user, kind=kind, couple_id=request.space.pk, mode=mode)
+    kinds = (notifications.ANSWERED, notifications.REVEALED, notifications.YOUR_TURN, notifications.GAME_OVER,
+             *notifications.TURN_KINDS, notifications.MODE_SWITCHED)
+    notifications.mark_read(request.user, kind=kinds, couple_id=request.space.pk, mode=mode)
     game = modes.MODE_GAMES[mode]
     if mode in modes.OWN_PACE:  # A lighter page of their own; the space's current mode stays as it is.
         return render(request, "game/own_pace.html", {
@@ -333,8 +323,8 @@ def daily_page(request):
         except ChatKeyMissing:
             messages.error(request, "The Daily Question isn't set up on this server yet.")
         return redirect(space_url(couple, "daily/"))
-    for kind in notifications.DAILY_KINDS:  # Opening it shows what these said.
-        notifications.mark_read(request.user, kind=kind, couple_id=couple.pk)
+    # Opening it shows what these said.
+    notifications.mark_read(request.user, kind=notifications.DAILY_KINDS, couple_id=couple.pk)
     shown = daily.page_for(request.user, couple)
     partner = shown["partner"]
     response = render(request, "game/daily.html", {
@@ -384,8 +374,8 @@ def moments_page(request):
         except ChatKeyMissing:
             messages.error(request, "Moments isn't set up on this server yet.")
         return redirect(space_url(couple, "moments/"))
-    for kind in notifications.NOTE_KINDS:  # Opening it shows what these said.
-        notifications.mark_read(user, kind=kind, couple_id=couple.pk)
+    # Opening it shows what these said.
+    notifications.mark_read(user, kind=notifications.NOTE_KINDS, couple_id=couple.pk)
     return _moments(request, open_form=request.GET.get("write", ""))
 
 

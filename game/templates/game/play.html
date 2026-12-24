@@ -1245,7 +1245,7 @@
     <section id="answer-panel" aria-label="Your answers" hidden>
       <form id="answer-form">
         <label for="answer-text" class="visually-hidden">Your answer</label>
-        <textarea id="answer-text" maxlength="500" rows="2" placeholder="Type your answer..."></textarea>
+        <textarea id="answer-text" required maxlength="500" rows="2" placeholder="Type your answer..."></textarea>
         <button type="submit" id="answerBtn" class="is-main">Save my answer</button>
         <p class="help" id="answer-help">Your {{ mate }} sees it once you've both answered. <span id="answer-count" aria-live="off">0/500</span></p>
       </form>
@@ -1266,7 +1266,7 @@
     <section id="truth-panel" aria-label="Your truth" hidden>
       <form id="truth-form">
         <label for="truth-text" class="visually-hidden">Your answer</label>
-        <textarea id="truth-text" maxlength="500" rows="2" placeholder="Type your answer..."></textarea>
+        <textarea id="truth-text" required maxlength="500" rows="2" placeholder="Type your answer..."></textarea>
         <button type="submit" id="truthSendBtn" class="is-main">Send my answer</button>
         <button type="button" id="truthAloudBtn">Said it out loud</button>
         <p class="help">Your {{ mate }} sees it as soon as you send it, and you can't change it after. <span id="truth-count" aria-live="off">0/500</span></p>
@@ -1340,7 +1340,7 @@
           <label for="emoji-guess" id="emoji-guess-label" data-race="Your guess. Your {{ mate }} never sees it."
                  data-team="Your guess. Your {{ mate }} sees it: you're a team.">Your guess.</label>
           <div class="answer-row">
-            <input type="text" id="emoji-guess" maxlength="100" autocomplete="off" autocapitalize="off"
+            <input type="text" id="emoji-guess" required maxlength="100" autocomplete="off" autocapitalize="off"
                    spellcheck="false" enterkeyhint="send" />
             <button type="submit" id="emojiGuessBtn" class="emoji-primary">Guess</button>
           </div>
@@ -1437,7 +1437,7 @@
         <button type="button" id="dareBtn" class="is-main" hidden>Dare</button>
       </div>
       <button type="button" id="drawBtn" class="is-main" hidden>Draw a challenge</button>
-      <button type="button" id="nextBtn">Next card</button>
+      <button type="button" id="nextBtn" disabled>Next card</button>
       <button type="button" id="skipBtn" class="is-quiet" hidden>Skip this one</button>
     </div>
 
@@ -2500,6 +2500,7 @@
         document.body.dataset.moment = state.phase === "revealed" ? "revealed" : "";
         const next = window.playSeats.next(kind, state);
         // In turns, whoever's turn it is draws the next card; Next only starts a new deck.
+        nextBtn.disabled = false; // The game has loaded: a tap before that would do nothing.
         nextBtn.hidden = turnBased && !next.restart;
         nextBtn.textContent = kind === "turns" && !next.main && !state.drawn_by_you ? "Move on" : next.label;
         nextBtn.className = next.main ? "is-main" : "is-quiet";

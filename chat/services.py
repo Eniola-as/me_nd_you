@@ -11,7 +11,7 @@ from channels.layers import get_channel_layer
 from django.db import transaction
 from django.utils import timezone
 
-from accounts.consents import missing_consents
+from accounts.consents import with_consents
 from couples.models import Membership
 from notifications import services as notifications
 
@@ -46,13 +46,13 @@ def membership(user, couple_id, lock=False):
     """The user's active membership of this couple, or Forbidden."""
     if not getattr(user, "is_authenticated", False):
         raise Forbidden()
-    memberships = Membership.objects.active().filter(user=user, couple_id=couple_id)
+    memberships = with_consents(Membership.objects.active()).filter(user=user, couple_id=couple_id)
     if lock:
         memberships = memberships.select_for_update()
     found = memberships.first()
     # Missing a required consent (or not yet accepting a new policy
     # version) counts as no access, on connect and on every message.
-    if found is None or missing_consents(user):
+    if found is None or not found.all_consents:
         raise Forbidden()
     return found
 

@@ -24,7 +24,7 @@ import couples.urls
 import game.urls
 import notifications.urls
 from insights.views import insights_no_slash, insights_page
-from accounts.views import daily_trigger, privacy_notice, purge_trigger, settings_page, space_settings_page
+from accounts.views import daily_trigger, privacy_notice, purge_trigger, rate_limited, settings_page, space_settings_page
 
 # Everything that acts on a space names it: /s/<id>/… pages and
 # /api/s/<id>/… APIs (the sockets: /ws/s/<id>/…). Each view checks the
@@ -40,6 +40,9 @@ space_api_urlpatterns = [
     *game.urls.space_api_urlpatterns,
     *notifications.urls.space_api_urlpatterns,
 ]
+
+# The admin's own sign-in form has the same limits as the app's.
+admin.site.login = rate_limited("account_login")(admin.site.login)
 
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),

@@ -63,7 +63,7 @@ class RegistrationTests(TestCase):
         self.assertFalse(get_user_model().objects.exists())
 
     def test_repeated_attempts_are_rate_limited(self):
-        statuses = [self.register(f"user{n}@example.com", "short").status_code for n in range(11)]
+        statuses = [self.register(f"user{n}@example.com", "short").status_code for n in range(21)]
         self.assertEqual(statuses[-1], 429)
 
 
@@ -84,7 +84,7 @@ class SignInTests(TestCase):
     def test_repeated_attempts_are_rate_limited(self):
         statuses = [
             self.client.post("/accounts/login/", {"username": "ann@example.com", "password": "wrong"}).status_code
-            for _ in range(11)
+            for _ in range(21)
         ]
         self.assertEqual(statuses[-1], 429)
 

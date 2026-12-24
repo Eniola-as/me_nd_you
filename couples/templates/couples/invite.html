@@ -14,9 +14,10 @@
     {% csrf_token %}
     <label for="invite-link">Paste the invitation link you were sent.</label>
     <input type="text" name="link" id="invite-link" autocomplete="off" autocapitalize="off" spellcheck="false"
-           placeholder="https://…/invite/#…" required />
+           placeholder="Paste the link here" required />
     <button type="submit">Continue</button>
     <p class="help-text">You'll sign in or create an account next, then see the invitation before joining.</p>
+    <p class="help-text"><a href="/">No link? Start here</a></p>
   </form>
   <script nonce="{{ request.csp_nonce }}">
     // The token is after "#", which the browser never sends to the server.

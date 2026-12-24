@@ -629,10 +629,10 @@
     {% include "game/_mode_banner.html" %}
     <p id="own-top" class="own-top" hidden><span id="own-where" role="status"></span><span id="own-score"></span></p>
     {% include "game/_seats.html" %}
-    <section id="own-screen" class="own-screen" data-game="{{ game }}" data-name="{{ game_name }}"
+    <main id="own-screen" class="own-screen" data-game="{{ game }}" data-name="{{ game_name }}"
              data-ws="{{ space_ws }}room/{{ game }}/{{ game_mode }}/" data-modes="{{ space_url }}modes/">
       <p class="own-lead">Loading…</p>
-    </section>
+    </main>
     <p id="own-feedback" role="alert"></p>
     <a id="own-nudge" class="own-link" href="{{ space_url }}settings/#settings-notifications" hidden>Get an alert when it's your turn</a>
     {% include "notifications/_link.html" %}

@@ -34,6 +34,7 @@ import json
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 
+from play import flood
 from play.groups import mode_group_name, user_group_name
 
 from . import presence
@@ -73,11 +74,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
     user_group = None
     reader_group = None
     mode_group = None
+    counted = False
 
     async def connect(self):
         from .groups import chat_group_name, chat_reader_group_name
 
         self.user = self.scope.get("user")
+        if not getattr(self.user, "is_authenticated", False) or not flood.opened(self.user.pk):
+            await self.close()
+            return
+        self.counted, self.allowance = True, flood.Allowance()
         opened = await open_chat(self.user, self.scope["url_route"]["kwargs"]["space_id"])
         if opened is None:
             await self.close()
@@ -96,6 +102,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.send_partner_presence()
 
     async def disconnect(self, close_code):
+        if self.counted:
+            self.counted = False
+            flood.closed(self.user.pk)
         for group in (self.group, self.user_group, self.reader_group, self.mode_group):
             if group:
                 await self.channel_layer.group_discard(group, self.channel_name)
@@ -110,6 +119,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data=None, bytes_data=None):
         from . import crypto, services
 
+        if not self.allowance.take():
+            await self.send_error("rate_limited", detail="That's a lot at once. Wait a moment.")
+            if self.allowance.spent:
+                await self.close(code=flood.CLOSE_CODE)
+            return
         message = _parse(text_data)
         if message is None:
             await self.send_error("invalid", detail="Unrecognised message.")

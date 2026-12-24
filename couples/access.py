@@ -28,6 +28,11 @@ def membership_in(user, couple):
     if couple is None or not getattr(user, "is_authenticated", False):
         return None
     couple_id = getattr(couple, "pk", couple)
+    # Drawing one page asks this up to 16 times: space_member_required leaves
+    # its answer here, for that request only.
+    checked = getattr(user, "_membership_for_page", None)
+    if checked is not None and checked.couple_id == couple_id:
+        return checked
     return Membership.objects.active().select_related("couple").filter(user=user, couple_id=couple_id).first()
 
 
@@ -55,7 +60,9 @@ def space_member_required(view):
     def wrapped(request, space_id, *args, **kwargs):
         membership = space_for(request.user, space_id)
         request.membership, request.space = membership, membership.couple
-        if request.method == "GET":  # Where to land next time (landing_space).
+        if request.method == "GET":
+            request.user._membership_for_page = membership
+            # Where to land next time (landing_space).
             Membership.objects.filter(pk=membership.pk).update(last_opened_at=timezone.now())
         return view(request, *args, **kwargs)
 

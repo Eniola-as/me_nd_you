@@ -10,8 +10,7 @@ from django.contrib.auth.forms import (
 
 from django.utils.safestring import mark_safe
 
-from . import emails
-
+from . import emails, limits
 from .legal import email_provider_name
 from .models import Consent, User
 
@@ -199,13 +198,20 @@ class EmailAuthenticationForm(AuthenticationForm):
     restored = False
 
     def clean(self):
+        email = self.cleaned_data.get("username")
+        if limits.account_blocked(email):
+            raise forms.ValidationError(
+                "Too many wrong passwords for this account. Wait 15 minutes and try again.", code="blocked")
         try:
-            return super().clean()
+            cleaned = super().clean()
+            limits.right_password(email)
+            return cleaned
         except forms.ValidationError:
             # Django refuses inactive accounts. One deleted by its owner can
             # still sign in within 7 days, and that cancels the deletion.
             user = self._restorable_user()
             if user is None:
+                limits.wrong_password(email)
                 raise
             from .deletion import cancel_deletion
 

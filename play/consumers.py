@@ -20,6 +20,7 @@ import json
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 
+from . import flood
 from .groups import room_group_name, user_group_name
 
 MAX_MESSAGE_CHARS = 2_000
@@ -97,10 +98,15 @@ class RoomConsumer(AsyncWebsocketConsumer):
     user_group = None
     last_version = 0
     draws = False
+    counted = False
 
     async def connect(self):
         kwargs = self.scope["url_route"]["kwargs"]
         self.user = self.scope.get("user")
+        if not getattr(self.user, "is_authenticated", False) or not flood.opened(self.user.pk):
+            await self.close()
+            return
+        self.counted, self.allowance = True, flood.Allowance()
         opened = await open_room(self.user, kwargs["space_id"], kwargs["game"], kwargs["variant"])
         if opened is None:
             await self.close()
@@ -115,6 +121,9 @@ class RoomConsumer(AsyncWebsocketConsumer):
         await self.send_state(snapshot, force=True)
 
     async def disconnect(self, close_code):
+        if self.counted:
+            self.counted = False
+            flood.closed(self.user.pk)
         if self.group:
             await self.channel_layer.group_discard(self.group, self.channel_name)
         if self.user_group:
@@ -123,6 +132,11 @@ class RoomConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data=None, bytes_data=None):
         from . import services
 
+        if not self.allowance.take():
+            await self.send_error("invalid", detail="That's a lot at once. Wait a moment.")
+            if self.allowance.spent:
+                await self.close(code=flood.CLOSE_CODE)
+            return
         limit = MAX_DRAWING_CHARS if self.draws else MAX_MESSAGE_CHARS
         if text_data is None or len(text_data) > limit:
             await self.send_error("invalid", detail="Message too large.")

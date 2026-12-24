@@ -3,6 +3,8 @@ space's own custom questions, at or below its comfort level. A friends
 space gets only the bank questions marked for friends (game.audience), and
 plays at Sweet."""
 
+from functools import cached_property
+
 from django.conf import settings
 from django.db.models import Q
 
@@ -46,16 +48,33 @@ class DatabaseCards:
 
     def __init__(self, couple, mode, level=None, explicit=None, without=None):
         self.couple, self.mode = couple, mode
-        # Topics either member doesn't want now, and stages they aren't in
-        # (play.taste): out of Questions only; the other modes' have neither.
-        self.without = (not_asked(couple) if without is None else without) if mode == "questions" else frozenset()
-        # The couple's level now, unless a level is given (play.comfort
-        # compares the cards of two levels when it changes).
-        self.level = level or couple_level(couple.pk)
-        # Explicit questions: only while both have them on (play.comfort),
-        # unless given (compared the same way when a switch changes).
-        # The emergency off switch wins over everything (settings).
-        self.explicit = (explicit_on(_pk(couple)) if explicit is None else explicit)             and not settings.EXPLICIT_QUESTIONS_OFF
+        self._given = {"level": level, "explicit": explicit, "without": without}
+
+    # What this space may be asked, looked up when a card is, since most
+    # moves (an answer, a reaction, a pick) need no card at all.
+
+    @cached_property
+    def without(self):
+        """Topics either member doesn't want now, and stages they aren't in
+        (play.taste): out of Questions only; the other modes' have neither."""
+        given = self._given["without"]
+        return (not_asked(self.couple) if given is None else given) if self.mode == "questions" else frozenset()
+
+    @cached_property
+    def level(self):
+        """The couple's level now, unless a level is given (play.comfort
+        compares the cards of two levels when it changes)."""
+        return self._given["level"] or couple_level(self.couple.pk)
+
+    @cached_property
+    def explicit(self):
+        """Explicit questions: only while both have them on (play.comfort),
+        unless given (compared the same way when a switch changes). The
+        emergency off switch wins over everything (settings)."""
+        if settings.EXPLICIT_QUESTIONS_OFF:
+            return False
+        given = self._given["explicit"]
+        return explicit_on(_pk(self.couple)) if given is None else given
 
     def _bank(self):
         # The play modes' questions only: never the Daily Question's set.

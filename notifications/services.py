@@ -156,8 +156,12 @@ def recent(user, couple):
 
 
 def mark_read(user, kind=None, couple_id=None, mode=None, ids=None):
+    """Mark this person's notifications read: of one kind, or of several at
+    once (a list or tuple of kinds)."""
     notes = Notification.objects.filter(user=user, read_at__isnull=True)
-    if kind is not None:
+    if isinstance(kind, (list, tuple)):
+        notes = notes.filter(kind__in=kind)
+    elif kind is not None:
         notes = notes.filter(kind=kind)
     if couple_id is not None:
         notes = notes.filter(couple_id=couple_id)

@@ -15,13 +15,13 @@ class ForwardedForSpoofingTests(TestCase):
                 {"username": "eve@example.com", "password": f"guess-{n}"},
                 HTTP_X_FORWARDED_FOR=forwarded_for(n),
             ).status_code
-            for n in range(11)
+            for n in range(21)
         ]
 
     def test_rotating_forwarded_for_is_still_throttled_by_default(self):
         # Uses the project's own setting: no trusted proxies configured.
         statuses = self.attempts(lambda n: f"10.0.0.{n}")
-        self.assertNotIn(429, statuses[:10])
+        self.assertNotIn(429, statuses[:20])
         self.assertEqual(statuses[-1], 429)
 
     @override_settings(REST_FRAMEWORK={**settings.REST_FRAMEWORK, "NUM_PROXIES": 1})

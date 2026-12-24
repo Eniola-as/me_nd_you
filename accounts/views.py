@@ -22,7 +22,6 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from rest_framework.throttling import UserRateThrottle
 
-from game.views import ClientRateThrottle
 from insights import counting as insight_counting
 from insights import sources as insight_sources
 
@@ -30,11 +29,12 @@ from couples import starter
 from couples.access import space_member_required
 from couples.notices import send_closure_notices
 
-from . import deletion, emails
+from . import deletion, emails, limits
 from .checks import PURGE_TOKEN_MIN_LENGTH
 from .consents import missing_consents, record_consents
 from .export import export_for
 from .legal import email_provider_name
+from .limits import ClientRateThrottle, EveryoneThrottle
 from .forms import (
     ConsentForm,
     EmailAuthenticationForm,
@@ -57,14 +57,16 @@ def rate_limited(scope):
     the same throttle as the API. Counts are per process (in-memory cache)."""
 
     throttle_class = type(f"{scope.title()}Throttle", (ClientRateThrottle,), {"scope": scope})
+    hashes_password = scope in ("account_login", "account_register")
 
     def decorator(view):
         @wraps(view)
         def wrapped(request, *args, **kwargs):
-            if request.method == "POST" and not throttle_class().allow_request(request, None):
-                return HttpResponse(
-                    "Too many attempts. Please wait a minute and try again.", status=429
-                )
+            if request.method == "POST" and not (
+                throttle_class().allow_request(request, None)
+                and (not hashes_password or EveryoneThrottle().allow_request(request, None))
+            ):
+                return render(request, "accounts/too_many.html", status=429)
             return view(request, *args, **kwargs)
 
         return wrapped
