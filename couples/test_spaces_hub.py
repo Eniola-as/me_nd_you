@@ -164,4 +164,4 @@ class HubTests(Setup):
 
     def test_each_space_page_links_to_the_hub(self):
         html = self.client.get(f"/s/{self.f.pk}/").content.decode()
-        self.assertIn('href="/spaces/">Your spaces</a>', html)
+        self.assertRegex(html, r'href="/spaces/"[^>]*>Your spaces</a>')

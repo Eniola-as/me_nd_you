@@ -1,29 +1,82 @@
 {% extends "accounts/base.html" %}
 {% load static %}
 {% block title %}Settings{% endblock %}
+{% block head_extra %}
+  <style>
+    /* On a phone the page itself is the card. */
+    @media (max-width: 480px) {
+      body { padding-top: calc(12px + env(safe-area-inset-top, 0px)); justify-content: flex-start; }
+      .card { padding: 0 4px; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+    }
+    .set h1 { margin: 2px 0 6px; font-size: 28px; font-weight: 700; text-align: left; color: var(--accent); }
+    .back { display: inline-block; padding: 12px 12px 12px 0; color: #ccc; text-decoration: none; }
+    .set h2 { margin: 26px 0 8px; font-size: 15px; font-weight: 600; color: #ff8492; }
+    .rows { overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; background: rgba(255, 255, 255, 0.05); }
+    .rows > * + * { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .rows form { margin: 0; }
+    .row, .rows summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; margin: 0; padding: 10px 14px; color: #fff; font-size: 16px; line-height: 1.3; text-decoration: none; }
+    .row > span:first-child, .rows summary > span:first-child { min-width: 0; }
+    .row small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: #aaa; }
+    .row-plain { padding: 0 14px 12px; margin: -4px 0 0; }
+    .rows .help-text { font-size: 13px; line-height: 1.4; }
+    .rows summary { cursor: pointer; list-style: none; }
+    .rows summary::-webkit-details-marker { display: none; }
+    .value { flex: none; max-width: 55%; color: #aaa; font-size: 15px; text-align: right; overflow-wrap: anywhere; }
+    .value::after, .go::after { content: "\203a"; content: "\203a" / ""; margin-left: 8px; color: #888; font-size: 20px; line-height: 0; }
+    .attention { color: #ffc857; }
+    .rows summary:focus-visible, .row:focus-visible, .row :focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+    .risky summary { color: var(--accent-hover); }
+    /* Switches: real checkboxes and buttons, drawn as one. */
+    .set input[role="switch"], .set button[role="switch"] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 48px; height: 28px; margin: 0; padding: 0; border: none; border-radius: 14px; background: #5a5255; cursor: pointer; }
+    .set input[role="switch"]::after, .set button[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.15s ease; }
+    .set input[role="switch"]:checked, .set button[role="switch"][aria-checked="true"] { background: var(--accent-fill); }
+    .set input[role="switch"]:checked::after, .set button[role="switch"][aria-checked="true"]::after { transform: translateX(20px); }
+    .set input[role="switch"]:disabled { opacity: 0.45; }
+    .set input[role="switch"]:focus-visible, .set button[role="switch"]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .set input[role="switch"]::after, .set button[role="switch"]::after { transition: none; } }
+    @media (forced-colors: active) { .set input[role="switch"] { appearance: auto; } .set button[role="switch"] { border: 2px solid; } }
+    .page { padding: 0 14px 16px; }
+    .sign-out { margin: 26px 0 0; }
+    /* A row that opens becomes the whole page, with a way back on top. In a
+       browser without :has() it opens in place instead. */
+    .page-title { display: none; }
+    @supports selector(:has(a)) {
+      .set:has(details[open]) > h1, .set:has(details[open]) > .back, .set:has(details[open]) h2,
+      .set:has(details[open]) .sign-out, .set:has(details[open]) .rows:not(:has(details[open])),
+      .set .rows:has(details[open]) > :not(details[open]) { display: none; }
+      .set .rows:has(details[open]) { border: none; border-radius: 0; background: none; }
+      .rows details[open] > summary { min-height: 44px; padding: 0; border: none; color: #ccc; }
+      .rows details[open] > summary > * { display: none; }
+      .rows details[open] > summary::before { content: "\2039  Settings"; }
+      details[open] > .page { padding: 0; }
+      details[open] > .page > .page-title { display: block; margin: 2px 0 14px; font-size: 26px; line-height: 1.15; color: var(--accent); }
+    }
+    .page select { width: 100%; padding: 14px; margin-top: 6px; border: none; border-radius: 12px; background: #1e1e1e; color: #fff; font: inherit; font-size: 16px; }
+  </style>
+{% endblock %}
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
+  <div class="set">
+  <a class="back" href="{% firstof space_url "/space/" %}">&lsaquo; Your {% firstof space_noun "spaces" %}</a>
   <h1>Settings</h1>
-  <p class="links"><a href="{% firstof space_url "/space/" %}">Back to your {% firstof space_noun "spaces" %}</a></p>
 
   {% if membership %}
     <section id="settings-game">
-      <h2>Game</h2>
+      <h2>What you two play</h2>
+      <div class="rows">
       {% if space.kind != "friends" %}{# A friends space always plays at Sweet. #}
-      <h3 id="keep-sweet">Keep it sweet</h3>
-      {% include "game/_comfort_level.html" %}
       {# Each partner's own switch; the couple plays Sweet if either is on (play.comfort). #}
       <form method="post" action="{{ space_url }}" id="keep-sweet-form">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ space_url }}settings/" />
         <input type="hidden" name="action" value="set_comfort" />
         <input type="hidden" name="level" value="spicy" />{# Sent when the switch is off. #}
-        <label style="display: flex; gap: 10px; align-items: center">
-          <input type="checkbox" role="switch" id="keep-sweet-switch" name="level" value="sweet"{% if membership.comfort == "sweet" %} checked{% endif %} style="width: auto" />
-          <span>Keep it sweet</span>
+        <label class="row" id="keep-sweet">
+          <span>Keep it sweet<small>Hide adult content. If either of you turns this on, you both play sweet.</small></span>
+          <input type="checkbox" role="switch" id="keep-sweet-switch" name="level" value="sweet"{% if membership.comfort == "sweet" %} checked{% endif %} />
         </label>
-        <p class="help-text">Hide adult content. If either of you turns this on, you both play sweet.</p>
         <noscript><button type="submit" class="secondary">Save</button></noscript>
+        {% include "game/_comfort_level.html" %}
       </form>
       {# Each person's own, private switch (play.comfort): the other never sees it. #}
       <form method="post" action="{{ space_url }}" id="explicit-form">
@@ -31,71 +84,19 @@
         <input type="hidden" name="next" value="{{ space_url }}settings/" />
         <input type="hidden" name="action" value="set_explicit" />
         <input type="hidden" name="explicit" value="off" />{# Sent when the switch is off. #}
-        <label style="display: flex; gap: 10px; align-items: center">
-          <input type="checkbox" role="switch" id="explicit-switch" name="explicit" value="on"{% if membership.explicit_ok %} checked{% endif %} style="width: auto" />
-          <span>Explicit questions — direct questions about sex, like positions and oral.</span>
+        <label class="row">
+          <span id="explicit-label">Explicit questions — direct questions about sex, like positions and oral.</span>
+          <input type="checkbox" role="switch" id="explicit-switch" name="explicit" value="on"{% if membership.explicit_ok %} checked{% endif %} />
         </label>
-        <p class="help-text">Off by default. They appear only if you both turn this on, and only while neither of you has Keep it sweet on. {{ partner_name|default:"The other person" }} isn't told what you choose, but if you both turn it on, explicit questions will start appearing. Some Spicy cards mention sex too: Keep it sweet turns those off.</p>
+        <p class="help-text row-plain">Off by default. They appear only if you both turn this on, and only while neither of you has Keep it sweet on. {{ partner_name|default:"The other person" }} isn't told what you choose, but if you both turn it on, explicit questions will start appearing. Some Spicy cards mention sex too: Keep it sweet turns those off.</p>
         <noscript><button type="submit" class="secondary">Save</button></noscript>
       </form>
-      <script nonce="{{ request.csp_nonce }}">
-        // The switches save as soon as they're flipped.
-        for (const id of ["keep-sweet-switch", "explicit-switch"]) {
-          document.getElementById(id).addEventListener("change", (event) => {
-            event.target.form.requestSubmit();
-          });
-        }
-      </script>
       {% endif %}
-      <h3 id="topics">What you like to talk about</h3>
-      <p>Pick topics you'd like more of, or not now. {{ partner_name|default:"The other person" }} never sees what you choose.</p>
-      <a class="button secondary" href="{{ space_url }}topics/">Choose topics</a>
-      <h3 id="space-day">This space's day</h3>
-      <p>Each day here starts at 4am {{ day_zone_label }} time. Either of you can change it.</p>
-      <form method="post" action="{{ space_url }}">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ space_url }}settings/" />
-        <label for="space-day-zone">Time zone</label>
-        <input type="text" id="space-day-zone" name="zone" value="{{ day_zone }}" list="time-zone-list" autocomplete="off" required />
-        <button type="submit" name="action" value="set_day_zone" class="secondary">Save</button>
-      </form>
-      {% if partner %}
-        <h3 id="save-answers">Save our answers</h3>
-        <p>Keep the cards you both answer and reveal in Questions and the Daily Question, with your reactions, so you can look back
-          at them. They're saved only while both of you have this on, and they're encrypted when stored.
-          Turning it off stops saving and keeps what's saved. Either of you can delete a saved card, or all
-          of them, for both of you.</p>
-        <p>You: {{ save_answers.mine|yesno:"on,off" }} · {{ partner_name }}: {{ save_answers.partner|yesno:"on,off" }}</p>
-        <p>{% if save_answers.mine and save_answers.partner %}Saving: your revealed answers in Questions and the Daily Question are kept.{% else %}Not saving yet: you both need to turn it on.{% endif %}</p>
-        <form method="post" action="{{ space_url }}">
-          {% csrf_token %}
-          <input type="hidden" name="next" value="{{ space_url }}settings/" />
-          {% if save_answers.mine %}
-            <button type="submit" name="action" value="save_answers_off" class="secondary">Turn off</button>
-          {% else %}
-            <button type="submit" name="action" value="save_answers_on" class="secondary">Turn on</button>
-          {% endif %}
-        </form>
-        <a class="button" href="{{ space_url }}answers/">See saved answers</a>
-        {% if daily_in_quiz %}
-          <h3 id="daily-in-quiz">Use my saved Daily answers in Who Knows Who Best</h3>
-          <p>Who Knows Who Best can ask {{ partner_name }} about your own saved Daily Question answers: only in this
-            space, and only answers you've both already seen. Short answers only (3 to 60 characters), used exactly as
-            you wrote them. Turning it off takes them out of the game at once.</p>
-          <p>You: {{ daily_in_quiz.mine|yesno:"on,off" }} · {{ partner_name }}: {{ daily_in_quiz.partner|yesno:"on,off" }}</p>
-          <form method="post" action="{{ space_url }}">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ space_url }}settings/" />
-            {% if daily_in_quiz.mine %}
-              <button type="submit" name="action" value="daily_in_quiz_off" class="secondary">Turn off</button>
-            {% else %}
-              <button type="submit" name="action" value="daily_in_quiz_on" class="secondary">Turn on</button>
-            {% endif %}
-          </form>
-        {% endif %}
-      {% endif %}
+      <a class="row" id="topics" href="{{ space_url }}topics/"><span>What you like to talk about<small>{{ partner_name|default:"The other person" }} never sees what you choose.</small></span><span class="go"></span></a>
       {% if review_questions %}
-        <h3 id="review">Review your custom questions</h3>
+        <details id="review">
+          <summary><span>Review your custom questions</span><span class="value attention">{{ review_questions|length }} to review</span></summary>
+          <div class="page"><h3 class="page-title">Review your custom questions</h3>
         <p>These were added before Sweet and Spicy existed, so they count as Spicy until you choose.
           We've made a first guess for each one.</p>
         <form method="post" action="{{ space_url }}">
@@ -110,14 +111,61 @@
           {% endfor %}
           <button type="submit" name="action" value="review_questions" class="secondary">Save these levels</button>
         </form>
+          </div>
+        </details>
+      {% endif %}
+      </div>
+      {% if space.kind != "friends" %}<script nonce="{{ request.csp_nonce }}">
+        // The switches save as soon as they're flipped.
+        for (const id of ["keep-sweet-switch", "explicit-switch"]) {
+          document.getElementById(id).addEventListener("change", (event) => {
+            event.target.form.requestSubmit();
+          });
+        }
+      </script>{% endif %}
+
+      {% if partner %}
+      <h2>What you keep</h2>
+      <div class="rows">
+        <form method="post" action="{{ space_url }}" id="save-answers">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ space_url }}settings/" />
+          <div class="row"><span id="save-answers-label">Save our answers<small>You: {{ save_answers.mine|yesno:"on,off" }} · {{ partner_name }}: {{ save_answers.partner|yesno:"on,off" }}</small>
+            <small>{% if save_answers.mine and save_answers.partner %}Saving: your revealed answers in Questions and the Daily Question are kept.{% else %}Not saving yet: you both need to turn it on.{% endif %}</small></span>
+            <button type="submit" role="switch" aria-checked="{{ save_answers.mine|yesno:"true,false" }}" aria-labelledby="save-answers-label" name="action" value="save_answers_{{ save_answers.mine|yesno:"off,on" }}"></button></div>
+        </form>
+        {% if daily_in_quiz %}
+          <form method="post" action="{{ space_url }}" id="daily-in-quiz">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ space_url }}settings/" />
+            <div class="row"><span id="daily-in-quiz-label">Use my saved Daily answers in Who Knows Who Best<small>You: {{ daily_in_quiz.mine|yesno:"on,off" }} · {{ partner_name }}: {{ daily_in_quiz.partner|yesno:"on,off" }}</small>
+              <small>Who Knows Who Best can ask {{ partner_name }} about your own saved Daily Question answers: only in this
+            space, and only answers you've both already seen. Short answers only (3 to 60 characters), used exactly as
+            you wrote them. Turning it off takes them out of the game at once.</small></span>
+              <button type="submit" role="switch" aria-checked="{{ daily_in_quiz.mine|yesno:"true,false" }}" aria-labelledby="daily-in-quiz-label" name="action" value="daily_in_quiz_{{ daily_in_quiz.mine|yesno:"off,on" }}"></button></div>
+          </form>
+        {% endif %}
+        <details>
+          <summary><span>What gets saved</span><span class="go"></span></summary>
+          <div class="page"><h3 class="page-title">What gets saved</h3>
+        <p>Keep the cards you both answer and reveal in Questions and the Daily Question, with your reactions, so you can look back
+          at them. They're saved only while both of you have this on, and they're encrypted when stored.
+          Turning it off stops saving and keeps what's saved. Either of you can delete a saved card, or all
+          of them, for both of you.</p>
+          </div>
+        </details>
+        <a class="row" href="{{ space_url }}answers/"><span>See saved answers</span><span class="go"></span></a>
+      </div>
       {% endif %}
     </section>
   {% endif %}
 
   <section id="settings-notifications">
-    <h2>Notifications</h2>
-    {% include "notifications/_push_settings.html" %}
-    <h3 id="daily-push">Daily Question</h3>
+    <h2>Reminders</h2>
+    <div class="rows">
+    <details id="daily-push">
+      <summary><span>Daily Question</span><span class="value">{% if user.daily_push %}{{ user.daily_push_hour|stringformat:"02d" }}:00{% else %}Off{% endif %}</span></summary>
+      <div class="page"><h3 class="page-title">Daily Question</h3>
     <form method="post" action="/accounts/daily-push/">
       {% csrf_token %}
       <input type="hidden" name="next" value="{% firstof space_url "/" %}settings/" />
@@ -126,20 +174,31 @@
         <span>Remind me about the Daily Question</span>
       </label>
       <label for="daily-push-hour">At</label>
-      <select id="daily-push-hour" name="hour" style="width: 100%; padding: 14px; margin-top: 6px; border: none; border-radius: 12px; background: #1e1e1e; color: #fff; font: inherit; font-size: 16px">
+      <select id="daily-push-hour" name="hour">
         {% for hour in daily_push_hours %}<option value="{{ hour }}"{% if hour == user.daily_push_hour %} selected{% endif %}>{{ hour|stringformat:"02d" }}:00</option>{% endfor %}
       </select>
       <p class="help-text">At most two Daily Question notifications a day across all your spaces: the reminder, and
         "your turn" when someone answers. Never between 22:00 and 08:00 your time; never what anyone wrote.</p>
       <button type="submit" class="secondary">Save</button>
     </form>
-    <h3>Vibration</h3>
-    <label style="display: flex; gap: 10px; align-items: center">
-      <input type="checkbox" id="vibration-toggle" checked style="width: auto" />
-      <span>Vibrate on taps and when answers are revealed (this device)</span>
+      </div>
+    </details>
+    <details id="alerts">
+      <summary><span>Notifications on this device</span><span class="go"></span></summary>
+      <div class="page"><h3 class="page-title">Notifications on this device</h3>
+    {% include "notifications/_push_settings.html" %}
+      </div>
+    </details>
+    <label class="row">
+      <span>Vibration<small>Vibrate on taps and when answers are revealed (this device)</small><small id="vibration-note">A short buzz on phones that support it. iPhones don't allow it, so
+      they only show the press.</small></span>
+      <input type="checkbox" role="switch" id="vibration-toggle" checked />
     </label>
-    <p class="help-text" id="vibration-note">A short buzz on phones that support it. iPhones don't allow it, so
-      they only show the press.</p>
+    <label class="row">
+      <span>Game sounds<small>Music and sounds in games that have them, like Emoji Decoder (this device). The same as the mute button in the game. On iPhone, the silent switch silences them too.</small></span>
+      <input type="checkbox" role="switch" id="sounds-toggle" checked />
+    </label>
+    </div>
     <script nonce="{{ request.csp_nonce }}">
       // Kept on this device only (static/js/feedback.js), on by default.
       (function () {
@@ -155,12 +214,6 @@
         toggle.addEventListener("change", () => window.meYouFeedback.setOn(toggle.checked));
       })();
     </script>
-    <h3>Game sounds</h3>
-    <label style="display: flex; gap: 10px; align-items: center">
-      <input type="checkbox" id="sounds-toggle" checked style="width: auto" />
-      <span>Music and sounds in games that have them, like Emoji Decoder (this device)</span>
-    </label>
-    <p class="help-text">The same as the mute button in the game. On iPhone, the silent switch silences them too.</p>
     <script src="{% static 'js/sound/engine.js' %}"></script>
     <script nonce="{{ request.csp_nonce }}">
       // Kept on this device only (static/js/sound/engine.js), on by default.
@@ -181,7 +234,12 @@
   </section>
 
   <section id="settings-account">
-    <h2>Account</h2>
+    <h2>You</h2>
+    <div class="rows">
+    <div class="row"><span>Signed in as<small>{{ user.email }}</small></span></div>
+    <details id="your-name"{% if form.display_name.errors %} open{% endif %}>
+      <summary><span>Your name</span><span class="value">{{ user.display_name|default:"Not set" }}</span></summary>
+      <div class="page"><h3 class="page-title">Your name</h3>
     <form method="post" action="/accounts/profile/" novalidate>
       {% csrf_token %}
       <label for="{{ form.display_name.id_for_label }}">Your name</label>
@@ -190,6 +248,11 @@
       {% for error in form.display_name.errors %}<p class="error-text" role="alert">{{ error }}</p>{% endfor %}
       <button type="submit">Save</button>
     </form>
+      </div>
+    </details>
+    <details id="time-zone">
+      <summary><span>Your time zone</span><span class="value">{{ user.time_zone|default:"Not set" }}</span></summary>
+      <div class="page"><h3 class="page-title">Your time zone</h3>
     <form method="post" action="/accounts/time-zone/">
       {% csrf_token %}
       <input type="hidden" name="set" value="1" />
@@ -199,16 +262,34 @@
       <small class="help-text">Sets when your notifications arrive. Pick a city in the same time zone as you.</small>
       <button type="submit" class="secondary">Save</button>
     </form>
+      </div>
+    </details>
+    {% if membership %}
+    <details id="space-day">
+      <summary><span>This space's day</span><span class="value">4am {{ day_zone_label }} time</span></summary>
+      <div class="page"><h3 class="page-title">This space's day</h3>
+      <p>Each day here starts at 4am {{ day_zone_label }} time. Either of you can change it.</p>
+      <form method="post" action="{{ space_url }}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ space_url }}settings/" />
+        <label for="space-day-zone">Time zone</label>
+        <input type="text" id="space-day-zone" name="zone" value="{{ day_zone }}" list="time-zone-list" autocomplete="off" required />
+        <button type="submit" name="action" value="set_day_zone" class="secondary">Save</button>
+      </form>
+      </div>
+    </details>
+    {% endif %}
+    <a class="row" href="/spaces/"><span>Your spaces</span><span class="go"></span></a>
+    </div>
     <datalist id="time-zone-list">{% for zone in time_zones %}<option value="{{ zone }}"></option>{% endfor %}</datalist>
-    <form method="post" action="/accounts/logout/">
-      {% csrf_token %}
-      <button type="submit" class="secondary">Sign out</button>
-    </form>
   </section>
 
   <section id="settings-privacy">
     <h2>Privacy &amp; data</h2>
-    <h3>Your consents</h3>
+    <div class="rows">
+    <details id="consents">
+      <summary><span>Your consents</span><span class="go"></span></summary>
+      <div class="page"><h3 class="page-title">Your consents</h3>
     <ul class="consent-list" style="padding-left: 18px; font-size: 14px; color: #ddd; line-height: 1.5">
       {% for consent in consents %}
         <li>{{ consent.get_kind_display }}<br />
@@ -218,8 +299,11 @@
       {% endfor %}
     </ul>
     <p class="help-text">The app can't work without these, so to withdraw your consent, delete your account.</p>
-
-    <h3 id="download">Download my data</h3>
+      </div>
+    </details>
+    <details id="download"{% if export_error %} open{% endif %}>
+      <summary><span>Download my data</span><span class="go"></span></summary>
+      <div class="page"><h3 class="page-title">Download my data</h3>
     <p class="help-text">A file with your account (email, name, time zone, Daily Question reminder settings and dates),
       the consents you gave, your notifications (what happened and when, never what anyone wrote), the devices you
       turned them on for, when Daily Question notifications were sent to you (kept a week), and the days you used the app (kept 35 days). And,
@@ -235,14 +319,23 @@
       {% if export_error %}<p class="error-text" role="alert">{{ export_error }}</p>{% endif %}
       <button type="submit" class="secondary">Download my data</button>
     </form>
-    <p class="links"><a href="/privacy/">Privacy notice</a></p>
+      </div>
+    </details>
+    <a class="row" href="/privacy/"><span>Privacy notice</span><span class="go"></span></a>
+    </div>
+    <form method="post" action="/accounts/logout/">
+      {% csrf_token %}
+      <button type="submit" class="secondary sign-out">Sign out</button>
+    </form>
   </section>
 
   <section id="settings-danger">
-    <h2>Danger zone</h2>
+    <h2>Leaving</h2>
+    <div class="rows risky">
     {% if membership %}
-      <details>
-        <summary class="links">Leave this {{ space_noun }}</summary>
+      <details id="leave">
+        <summary><span>Leave this {{ space_noun }}</span><span class="go"></span></summary>
+        <div class="page"><h3 class="page-title">Leave this {{ space_noun }}</h3>
         <p>
           Leaving closes this space for both of you: both of you lose access to it,
           its games, its custom questions and its chat, straight away and on every device.
@@ -256,11 +349,17 @@
             I understand that both of us lose access</label>
           <button type="submit" name="action" value="leave_couple" class="secondary">Leave and close the space</button>
         </form>
+        </div>
       </details>
     {% endif %}
     <details id="delete"{% if delete_error %} open{% endif %}>
-      <summary class="links">Delete my account</summary>
+      <summary><span>Delete my account</span><span class="go"></span></summary>
+      <div class="page"><h3 class="page-title">Delete my account</h3>
       {% include "accounts/_delete_account.html" %}
+      </div>
     </details>
+    </div>
   </section>
+  </div>
+  <script src="{% static 'js/settings-pages.js' %}" defer></script>
 {% endblock %}

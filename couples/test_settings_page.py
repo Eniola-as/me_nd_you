@@ -54,7 +54,8 @@ class SettingsPageTests(Setup):
                      ("settings-game", "settings-notifications", "settings-account", "settings-privacy",
                       "settings-danger")]
         self.assertEqual(positions, sorted(positions))
-        for heading in (">Game<", ">Notifications<", ">Account<", ">Privacy &amp; data<", ">Danger zone<"):
+        for heading in (">What you two play<", ">What you keep<", ">Reminders<", ">You<", ">Privacy &amp; data<",
+                        ">Leaving<"):
             self.assertIn(heading, html)
 
     def test_game_settings(self):
@@ -138,7 +139,7 @@ class SpacePageTests(Setup):
     def test_the_space_page_keeps_only_the_essentials(self):
         both_pick(self.couple)  # Until then it asks Sweet or Spicy, once.
         html = self.page("/space/")
-        for kept in (f'href="{self.here}modes/"', f'class="button secondary" href="{self.here}settings/"',
+        for kept in (f'href="{self.here}modes/"', f'class="gear" href="{self.here}settings/" aria-label="Settings"',
                      'id="notifications-bell"',
                      'id="tour-replay"',
                      'id="partner-status"', "Ben"):
@@ -153,7 +154,7 @@ class SpacePageTests(Setup):
         notifications.notify(self.ann.pk, self.couple.pk, notifications.CHAT)
         html = self.page("/space/")
         self.assertIn('<details id="notifications-bell"', html)
-        self.assertIn("1 new", html)
+        self.assertIn("Notifications, 1 new", html)
         self.assertIn("Ben sent you a message", html)
         self.assertIn('action="/notifications/', html)
 

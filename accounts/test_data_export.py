@@ -115,7 +115,7 @@ class DataExportTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("attachment", response.get("Content-Disposition", ""))
         self.assertContains(response, "That password isn&#x27;t right.")
-        self.assertNotContains(response, "ann@example.com")
+        self.assertNotContains(response, "chat_messages")  # The page, and nothing of the file.
 
     def test_the_account_and_consents_are_included(self):
         data = self.data()

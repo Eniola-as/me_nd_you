@@ -144,6 +144,49 @@ def own_pace(user, couple):
     return out
 
 
+# The menu's tiles, in order, with one line on each. The own-pace games say so.
+MENU = [
+    ("who_knows", "How well do you know each other?"),
+    ("questions", "Answer privately, reveal together"),
+    ("would", "Pick yours, guess theirs"),
+    ("emoji", "Race to decode the emoji"),
+    ("truth", "Take turns: tell it or do it"),
+    ("draw", "Draw it now, they guess any time"),
+    ("wave", "Say the same thing, any time"),
+    ("truths", "Catch the lie, any time"),
+    ("ayo", "Sow and capture, any time"),
+    ("challenge", "Dares you do for each other"),
+    ("mixed", "A bit of everything"),
+    ("spicy", ""),  # Its line is why it's locked (play.comfort).
+]
+
+
+def menu(user, couple):
+    """The page for picking a game: what's waiting for this member first, big;
+    then the game both are in; then the rest, always in the same order.
+    [{mode, label, note, tag, your_turn, playing, hero}]"""
+    if membership_in(user, couple) is None:
+        return []
+    now = current_mode(user, couple)
+    open_ones = {game["mode"]: game for game in own_pace(user, couple)}
+    tiles = []
+    for mode, note in MENU:
+        if mode == "spicy" and couple.kind == "friends":
+            continue
+        own = open_ones.get(mode, {})
+        playing = mode == now
+        tiles.append({"mode": mode, "label": LABELS[mode], "note": own.get("line") or note, "tag": "",
+                      "your_turn": bool(own.get("your_turn")), "playing": playing, "hero": False})
+    tiles.sort(key=lambda tile: 0 if tile["your_turn"] else 1 if tile["playing"] else 2)  # Stable: the rest keep their order.
+    first = tiles[0]
+    first["hero"] = True
+    if not first["playing"] and not first["your_turn"]:
+        first["note"] = "New here? Start with this one."  # Nothing is on yet.
+    for tile in tiles:
+        tile["tag"] = "Playing now" if tile["playing"] else ""
+    return tiles
+
+
 def current_mode(user, couple):
     """This space's current mode, or None (not a member, or nothing started)."""
     if membership_in(user, couple) is None:

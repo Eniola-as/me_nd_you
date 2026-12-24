@@ -158,7 +158,7 @@ def space_page(request):
     notifications.mark_read(user, kind=notifications.THOUGHT, couple_id=couple.pk)
     return render(request, "couples/space.html", {
         "today": daily.glance(user, couple) if partner else None,
-        "tree": tree(daily.rhythm(couple)["days_connected"]) if partner else None,
+        "tree": tree(daily.rhythm(couple)["days_connected"] if partner else 0),
         "own_pace_turns": [game for game in modes.own_pace(user, couple) if game["your_turn"]],
         "membership": request.membership,
         "partner": partner,

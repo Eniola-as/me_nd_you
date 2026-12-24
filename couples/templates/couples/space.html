@@ -2,17 +2,59 @@
 {% block title %}Your {{ space_noun }}{% endblock %}
 {% block head_extra %}
   <style>
-    .today { display: block; margin: 14px 0; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.05); color: #fff; text-decoration: none; }
-    .today small { display: block; color: #aaa; font-size: 13px; }
-    .today strong { display: block; margin: 4px 0; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
-    .today span { color: #ffc857; font-size: 14px; }
-    .today.turn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
-    .today.turn strong { font-size: 16px; margin: 0; }
+    /* On a phone the page itself is the card. */
+    @media (max-width: 480px) {
+      body { padding-top: calc(12px + env(safe-area-inset-top, 0px)); justify-content: flex-start; }
+      .card { padding: 0 4px; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+    }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* The bell folds its list open under the bar; the gear is Settings. */
+    .top { position: relative; z-index: 2; display: flex; justify-content: space-between; }
+    .top summary, .top .gear { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 12px; list-style: none; }
+    .top summary::-webkit-details-marker { display: none; }
+    .top summary:focus-visible, .top .gear:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .top svg { width: 24px; height: 24px; fill: #ddd; }
+    .top .dot { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+    .bell-list { position: absolute; top: 50px; left: 0; right: 0; max-height: 60vh; overflow-y: auto; padding: 8px 14px 14px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: #181516; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7); }
+    .pair { margin: -30px 0 14px; text-align: center; }
+    .tree { display: block; width: 220px; max-width: 70%; height: auto; margin: 0 auto; }
+    .pair-names { display: flex; justify-content: space-between; gap: 12px; margin-top: -38px; }
+    .pair-names strong { max-width: 36%; font-size: 23px; font-weight: 600; line-height: 1.15; text-align: left; overflow-wrap: anywhere; }
+    .pair-names strong:last-child { text-align: right; }
+    .pair-names .help-text { font-size: 13px; font-weight: 400; margin-top: 3px; }
+    .pair-nobody { color: var(--accent); }
+    .pair-line { margin: 10px 0 0; font-size: 13px; }
+    .today { display: block; margin: 12px 0; padding: 18px; border: 1px solid var(--accent-fill); border-radius: 20px; background: var(--accent-fill); color: #fff; text-decoration: none; }
+    .today small { display: block; font-size: 14px; }
+    .today strong { display: block; margin: 6px 0 12px; font-size: 22px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .today span { font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    /* Nothing left to do on it today: it steps back. */
+    .today.done { border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); }
+    .today.done small { color: #aaa; }
+    .turn { display: flex; align-items: center; gap: 14px; min-height: 66px; margin: 12px 0; overflow: hidden; border: 1px solid #ffc857; border-radius: 16px; background: rgba(255, 255, 255, 0.05); color: #fff; text-decoration: none; }
+    .turn .art { flex: none; width: 104px; height: 66px; background: #191516; }
+    .turn strong { display: block; font-size: 17px; font-weight: 600; line-height: 1.2; }
+    .turn small { display: block; margin-top: 2px; font-size: 14px; color: #ffc857; }
+    .turn.quiet { padding: 10px 16px; border-color: rgba(255, 255, 255, 0.14); }
+    .turn.quiet small { color: #aaa; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .two form { display: flex; margin: 0; }
+    .soft { display: block; width: 100%; margin: 0; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px; background: rgba(255, 255, 255, 0.05); color: #fff; font: inherit; font-size: 16px; font-weight: 600; text-align: left; text-decoration: none; }
+    .soft small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: #aaa; overflow-wrap: anywhere; }
+    .soft svg { display: block; width: 20px; height: 20px; margin-bottom: 6px; fill: var(--accent); }
+    @media (hover: hover) and (pointer: fine) { button.soft:hover { background: rgba(255, 76, 97, 0.15); } }
   </style>
 {% endblock %}
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
-  <h1>Your {{ space_noun }}</h1>
+  <h1 class="sr">Your {{ space_noun }}</h1>
+  <div class="top">
+    {% include "notifications/_panel.html" %}
+    <a class="gear" href="{{ space_url }}settings/" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.600-2-3.5-2.5 1a7.5 7.5 0 0 0-1.700-1L15 3.300h-4l-.4 2.600a7.5 7.5 0 0 0-1.700 1l-2.5-1-2 3.5L6.600 11a7.6 7.6 0 0 0 0 2l-2.200 1.600 2 3.5 2.5-1c.5.4 1.100.7 1.700 1l.4 2.600h4l.4-2.600c.6-.3 1.200-.6 1.700-1l2.5 1 2-3.5zM13 15.500a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" /></svg>
+    </a>
+  </div>
+  {% include "game/_tree.html" %}
   {% include "game/_mode_banner.html" %}
   {# Only while it plays Sweet: at Spicy, questions not reviewed yet play anyway. #}
   {% if review_questions and mode_state.level == "sweet" %}
@@ -21,34 +63,25 @@
         <a href="{{ space_url }}settings/#review" style="color: var(--accent)">Review now</a></span>
     </p>
   {% endif %}
-  <p class="links">
-    Signed in as {{ user.display_name|default:user.email }} · <a href="/spaces/">Your spaces</a> ·
-    <a href="{{ space_url }}settings/">Settings</a>
-  </p>
   {% if not user.display_name %}
-    <p class="messages"><a href="{{ space_url }}settings/#settings-account">Choose a name</a> so your {{ mate }} sees it instead of "Your {{ mate }}".</p>
+    <p class="messages"><a href="{{ space_url }}settings/#your-name" style="color: var(--accent)">Choose a name</a> so your {{ mate }} sees it instead of "Your {{ mate }}".</p>
   {% endif %}
 
   {% include "couples/_closure_notice.html" %}
 
   {% include "couples/_invite.html" %}
 
-  {% if partner %}{% include "couples/_first_pick.html" %}{% endif %}
-  {% if partner %}
-    <p>You and <strong>{{ partner_name }}</strong> share this space.
-      {# Filled in by the chat connection: "Online", "Playing Questions", "Last seen 5 min ago". #}
-      <span id="partner-status" class="help-text" style="display: inline"></span></p>
-  {% else %}
-    <h2>Invite your {{ mate }}</h2>
+  {% if not partner %}
+    <h2 style="text-align: center; font-size: 24px">Invite your {{ mate }}</h2>
     {% if new_invite_url %}
-      <p>Send this link to your {{ mate }}. It works once and expires in 7 days. It won't be shown again.</p>
+      <p style="text-align: center">Send this link to your {{ mate }}. It works once and expires in 7 days. It won't be shown again.</p>
       {% include "couples/_send_invite.html" %}
     {% elif pending_invitation %}
-      <p>An invitation link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>
+      <p style="text-align: center">An invitation link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>
     {% endif %}
     <form method="post">
       {% csrf_token %}
-      <button type="submit" name="action" value="create_invite">
+      <button type="submit" name="action" value="create_invite"{% if new_invite_url %} class="secondary"{% endif %}>
         {% if pending_invitation %}Create a new link{% else %}Create an invitation link{% endif %}
       </button>
       {% if pending_invitation %}
@@ -56,32 +89,37 @@
       {% endif %}
     </form>
     {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
-    {% include "couples/_first_pick.html" %}
   {% endif %}
+  {% include "couples/_first_pick.html" %}
   {% if today %}
-    <a class="today" href="{{ space_url }}daily/">
+    <a class="today{% if today.state == "both" or today.state == "waiting" %} done{% endif %}" href="{{ space_url }}daily/">
       <small>Today's question</small>
       <strong>{{ today.question }}</strong>
       <span>{% if today.state == "both" %}You've both answered. See them{% elif today.state == "waiting" %}Sent. Waiting for {{ partner_name }}{% elif today.partner_answered %}{{ partner_name }} has answered. Your turn{% else %}Answer it{% endif %}</span>
     </a>
   {% endif %}
   {% for game in own_pace_turns %}
-    <a class="today turn" href="{{ space_url }}play/?mode={{ game.mode }}"><strong>{{ game.label }}</strong><span>Your turn</span></a>
+    <a class="turn" href="{{ space_url }}play/?mode={{ game.mode }}">{% include "game/_art.html" with mode=game.mode %}<span><strong>{{ game.label }}</strong><small>Your turn</small></span></a>
   {% endfor %}
   {% if partner and not taste.answered and membership.comfort_picked %}
-    <a class="today turn" href="{{ space_url }}topics/"><strong>What do you like to talk about?</strong><span>Only you see it</span></a>
+    <a class="turn quiet" href="{{ space_url }}topics/"><span><strong>What do you like to talk about?</strong><small>Only you see it</small></span></a>
   {% endif %}
   <a class="button{% if not partner %} secondary{% endif %}" href="{{ space_url }}modes/">{% if partner %}Games{% else %}See the games{% endif %}</a>
-  {% if partner %}<a class="button secondary" href="{{ space_url }}moments/">Moments</a>
-  <form method="post">
-    {% csrf_token %}
-    <button type="submit" name="action" value="thought" class="secondary">Let {{ partner_name }} know you're thinking of them</button>
-  </form>
-  {% include "game/_tree.html" %}{% endif %}
-  {% include "notifications/_panel.html" %}
+  {% if partner %}
+    <div class="two">
+      <a class="soft" href="{{ space_url }}moments/">Moments<small>Wins, thank-yous and dates</small></a>
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" name="action" value="thought" class="soft">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2.5 12 2.5 8.5a5 5 0 0 1 9.5-2.300 5 5 0 0 1 9.5 2.300C21.5 12 19 15 12 21z" /></svg>
+          Thinking of you<small>Tells {{ partner_name }}, nothing else</small>
+        </button>
+      </form>
+    </div>
+  {% endif %}
 
-  <p class="links"><a class="button secondary" href="{{ space_url }}settings/">Settings</a></p>
-  <p class="links"><button type="button" class="link-button" id="tour-replay" style="min-height: 44px">How Me &amp; You works</button></p>
+  <p class="links"><a href="/spaces/" style="display: inline-block; padding: 12px 0">Your spaces</a> ·
+    <button type="button" class="link-button" id="tour-replay" style="min-height: 44px; font-size: inherit">How Me &amp; You works</button></p>
 {% endblock %}
 {% block after_card %}
   {% include "accounts/_install_nudge.html" %}

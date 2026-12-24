@@ -54,7 +54,7 @@ class FriendsWordingTests(TestCase):
                 self.assertNotRegex(text, r"(?i)\bpartners?\b")
                 self.assertNotRegex(text, r"(?i)couple space")
         self.assertIn("Your friends space", pages[""])
-        self.assertIn("You and Your friend share this space.", pages[""])
+        self.assertIn("You Your friend", pages[""])  # Both names, either side of the tree.
         self.assertIn("Invite your friend", pages["alone "])
 
     def test_names_sent_to_the_page_say_friend(self, _):

@@ -146,7 +146,7 @@ def old_space_page(page):
 @ensure_csrf_cookie  # The mode API needs the CSRF token for POSTs.
 def mode_select_page(request):
     return render(request, "game/mode_select.html", {**modes.page_context(request.user, request.space),
-                                                     "own_pace": modes.own_pace(request.user, request.space)})
+                                                     "games": modes.menu(request.user, request.space)})
 
 
 class SpaceActionThrottle(ClientRateThrottle):

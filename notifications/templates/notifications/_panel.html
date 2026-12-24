@@ -1,11 +1,12 @@
 {% load static %}
 {% comment %}
-  The space page's notifications, folded under the bell: what happened while
+  The space page's notifications, folded under the bell in its top bar: what happened while
   you were away (never any message or answer text). Turning alerts on for
   this device is on the Settings page (notifications/_push_settings.html).
 {% endcomment %}
 <details id="notifications-bell">
-  <summary id="notifications-title" class="links">🔔 Notifications{% if notification_unread %} <span class="beta-label" style="border-color: var(--accent); color: var(--accent)">{{ notification_unread }} new</span>{% endif %}</summary>
+  <summary id="notifications-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6v-5a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" /></svg><span class="sr">Notifications{% if notification_unread %}, {{ notification_unread }} new{% endif %}</span>{% if notification_unread %}<span class="dot"></span>{% endif %}</summary>
+  <div class="bell-list" id="notifications">
   {% if notification_items %}
     <ul class="notification-list">
       {% for item in notification_items %}
@@ -29,8 +30,12 @@
   {% else %}
     <p class="help-text">Nothing new. You'll see messages, answers and game changes from your {{ mate|default:"partner" }} here.</p>
   {% endif %}
-
+  </div>
 </details>
+<script nonce="{{ request.csp_nonce }}">
+  // The games' "2 new notifications" link leads here: open the list for it.
+  if (location.hash === "#notifications") document.getElementById("notifications-bell").open = true;
+</script>
 <style>
   .notification-list {
     list-style: none;
