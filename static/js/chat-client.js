@@ -194,6 +194,16 @@
       return true;
     }
 
+    // "Not sent": try the same message again (same id, so it can't be saved twice).
+    function retry(requestId) {
+      const p = pending.find((x) => x.requestId === requestId && x.failed);
+      if (!p || closed) return;
+      p.failed = false;
+      error = null;
+      socket.send({ type: "send", text: p.text, requestId, ...(p.replyTo ? { replyTo: p.replyTo.id } : {}) });
+      onChange();
+    }
+
     // The quote's text: the first line, shortened (as the server does).
     function preview(text) {
       const first = String(text || "").trim().split(/\r?\n/)[0].trim();
@@ -286,6 +296,7 @@
       connect: () => socket.connect(),
       disconnect,
       send,
+      retry,
       typing,
       react,
       remove,
@@ -306,7 +317,7 @@
                 : m.reactions;
               return { ...m, reactions, pending: false, failed: false, status: statusOf(m) };
             }),
-            ...pending.map((p) => ({ id: null, text: p.text, mine: true, pending: true, failed: p.failed,
+            ...pending.map((p) => ({ id: null, requestId: p.requestId, text: p.text, mine: true, pending: true, failed: p.failed,
                                      status: "sending", ...(p.replyTo ? { replyTo: p.replyTo } : {}) })),
           ],
           hasMore,

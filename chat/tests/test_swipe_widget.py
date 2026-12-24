@@ -24,15 +24,15 @@ class SwipeWidgetTests(TestCase):
         import re
         rule = re.search(r"#chat-messages li \{([^}]*)\}", self.html).group(1)
         self.assertIn("touch-action: pan-y;", rule)
-        self.assertIn('items.addEventListener("pointercancel", endSwipe)', self.html)
+        self.assertIn('list.addEventListener("pointercancel", endSwipe)', self.html)
 
     def test_only_touch_swipes(self):
         self.assertIn('if (e.pointerType === "mouse") return;', self.html)
 
     def test_the_catch_vibrates_and_letting_go_replies(self):
         self.assertIn("if (step.justCaught && window.meYouFeedback) window.meYouFeedback.pulse();", self.html)
-        self.assertIn("if (swipe.end()) {", self.html)
-        self.assertIn("chat.startReply(Number(li.dataset.id))", self.html)
+        self.assertIn("const reply = swipe.end();", self.html)
+        self.assertIn("startReply(Number(caught.dataset.id));", self.html)
 
     def test_the_arrow_shows_as_the_message_slides(self):
         self.assertIn('content: "↩"', self.html)

@@ -1,7 +1,7 @@
-"""Replying in the chat widget (owner, 2026-11-27): "Reply" next to React,
-a reply arrow on hover on computers, a "Replying to {Name}" bar with a
-short preview and an ✕ above the typing box, and a small quote on each
-reply that jumps to the original when tapped. The chat design stays."""
+"""Replying in the chat widget (owner, 2026-11-27): "Reply" in a
+message's menu and beside it on computers, a "Replying to {Name}" bar with
+a short preview and an ✕ above the typing box, and a small quote on each
+reply that jumps to the original when tapped."""
 
 from django.test import Client, TestCase
 
@@ -26,16 +26,14 @@ class ReplyWidgetTests(TestCase):
         self.assertIn('id="chat-reply-preview"', self.html)
         self.assertIn('id="chat-reply-cancel" aria-label="Cancel the reply"', self.html)
 
-    def test_reply_next_to_react_and_an_arrow_on_hover_on_computers(self):
-        self.assertIn('replyButton.textContent = "Reply"', self.html)
-        self.assertIn("meta.append(replyButton)", self.html)  # Next to React.
-        self.assertIn("chat.startReply(item.id)", self.html)
-        self.assertIn("@media (hover: hover)", self.html)
-        self.assertIn(".reply-arrow", self.html)
+    def test_reply_is_in_a_messages_menu_and_beside_it_on_computers(self):
+        self.assertIn('action("Reply", "reply"', self.html)
+        self.assertIn('tool("Reply", "reply", () => startReply(item.id))', self.html)
+        self.assertRegex(self.html, r"@media \(hover: hover\) and \(pointer: fine\) \{\s*#chat-messages li:hover \.message-tools")
 
     def test_a_quote_jumps_to_the_original_and_escape_cancels_a_reply(self):
         self.assertIn("window.meYouReply.quoteText(item.replyTo", self.html)
         self.assertIn("chat.jumpTo(item.replyTo.id)", self.html)
         # Escape cancels a reply before it closes the chat.
-        self.assertIn("if (chat.state.replyingTo) chat.cancelReply();", self.html)
+        self.assertIn("else if (chat.state.replyingTo) chat.cancelReply();", self.html)
         self.assertIn("window.meYouReply.GONE", self.html)

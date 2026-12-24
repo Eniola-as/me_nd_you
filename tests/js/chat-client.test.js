@@ -127,6 +127,23 @@ test("a refused message is marked as not sent, with the reason", () => {
   assert.equal(chat.state.error, "That's 30 messages in a minute.");
 });
 
+test("a refused message can be tried again, as the same message", () => {
+  const { chat, socket } = setup();
+  socket().receive(initial([msg(4, "Hi")]));
+  chat.startReply(4);
+  chat.send("Too fast");
+  socket().receive({ type: "error", reason: "rate_limited", requestId: "req-1", detail: "Slow down." });
+  const sent = socket().sent.length;
+  chat.retry(chat.state.items[1].requestId);
+  assert.deepEqual(socket().sent.at(-1), { type: "send", text: "Too fast", requestId: "req-1", replyTo: 4 });
+  assert.equal(chat.state.items[1].failed, false);
+  assert.equal(chat.state.error, null);
+  chat.retry("req-1"); // On its way: not sent twice.
+  assert.equal(socket().sent.length, sent + 1);
+  socket().receive({ type: "message", message: msg(9, "Too fast", true, { requestId: "req-1" }) });
+  assert.deepEqual(chat.state.items.map((i) => i.id), [4, 9]);
+});
+
 test("deleting asks the server; the message goes when the server says so", () => {
   const { chat, socket } = setup();
   socket().receive(initial([msg(1, "Oops", true), msg(2, "Reply")]));

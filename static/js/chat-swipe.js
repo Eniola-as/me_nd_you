@@ -51,5 +51,37 @@
     };
   }
 
-  return { LOCK, CATCH, MAX, createSwipe };
+  // Swipe left, anywhere: the whole list slides to show when each message was
+  // sent, and slides back on letting go (owner, 2026-12-24).
+  const PEEK = 72;
+
+  function createPeek() {
+    let origin = null;
+    let mode = null; // null until decided, then "peek" or "other".
+
+    return {
+      start(x, y) {
+        origin = { x, y };
+        mode = null;
+      },
+      // How far the list slides: 0 down to -PEEK.
+      move(x, y) {
+        if (!origin || mode === "other") return 0;
+        const dx = x - origin.x;
+        const dy = y - origin.y;
+        if (mode === null) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < LOCK) return 0;
+          mode = dx < 0 && Math.abs(dx) > Math.abs(dy) ? "peek" : "other";
+          if (mode === "other") return 0;
+        }
+        return Math.max(-PEEK, Math.min(0, dx));
+      },
+      end() {
+        origin = null;
+        mode = null;
+      },
+    };
+  }
+
+  return { LOCK, CATCH, MAX, PEEK, createSwipe, createPeek };
 });

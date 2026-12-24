@@ -94,14 +94,14 @@ class PlayPageFixTests(TestCase):
 
 
 class ChatTapTargetTests(TestCase):
-    def test_react_and_delete_are_44px_tall(self):
+    def test_the_message_menu_is_44px_tall_or_more(self):
         member = get_user_model().objects.create_user(email="ann@example.com", password="pw-for-tests-1")
         services.create_couple(member)
         client = Client()
         client.force_login(member)
         html = client.get("/modes/", follow=True).content.decode()
-        rule = re.search(r"#chat-messages \.meta button \{([^}]*)\}", html)
-        self.assertIn("min-height: 44px", rule.group(1))
+        self.assertRegex(html, r"#chat-panel #chat-menu \.reaction-picker button \{[^}]*height: 44px")
+        self.assertRegex(html, r"#chat-panel #chat-actions button \{[^}]*min-height: 48px")
 
 
 class MobileTests(TestCase):

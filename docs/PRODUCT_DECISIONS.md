@@ -72,7 +72,7 @@ custom questions) and adds optional private answers:
 ## 5. Private chat, presence and reactions (decided 2026-10-28)
 
 - **Where:** a floating icon, bottom-right, on the play page, space page and
-  mode menu. It opens a panel over the page (a full-width sheet on phones)
+  mode menu. It opens a panel over the page (the whole screen on phones)
   with an unread badge. The icon must never cover game buttons, so on phones
   the page scrolls above a strip kept for it.
 - **Who:** only the two members of the couple. Membership is checked on every
@@ -95,6 +95,14 @@ custom questions) and adds optional private answers:
   changeable or removable. On chat messages and on revealed Questions
   answers (deleted with the answers). Your own reaction shows at once and
   is undone if the server refuses it.
+- **How it feels (decided 2026-12-24, "match Instagram's chat"):** messages
+  by one person sit together, a time shows only after a pause of an hour or
+  on a new day, and Seen shows once, under your last message. Touch:
+  double-tap for a heart, hold for react, reply, copy and delete, swipe
+  right to reply, swipe left for the times. Computers: buttons beside a
+  message on hover. On phones the keyboard opens only when you tap the box,
+  and the chat fills the part of the screen above it. The bar with arrows
+  and a tick that iPhones put on the keyboard can't be removed by a web app.
 - **Encryption:** message text is encrypted at rest (Fernet), with keys from
   `CHAT_ENCRYPTION_KEYS`, never from the repo or `SECRET_KEY`. It is not
   end-to-end encryption. Reactions are not encrypted. Losing the key loses

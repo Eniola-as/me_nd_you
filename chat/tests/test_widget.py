@@ -6,7 +6,9 @@ import json
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
+from couples import services
 from couples.for_tests import page_of
+from couples.models import FRIENDS
 
 from . import PASSWORD, make_couple
 
@@ -74,9 +76,24 @@ class WidgetTests(TestCase):
         self.assertIn("function reactionPicker(current, onPick, draft = {})", html)
         self.assertIn("input.value = draft.value", html)
 
-    def test_on_phones_the_panel_is_a_full_width_sheet(self):
+    def test_on_phones_the_chat_fills_the_screen_and_the_page_behind_holds_still(self):
         html = self.client.get(page_of(self.ann, "/play/?mode=questions")).content.decode()
-        self.assertIn("@media (max-width: 600px)", html)
+        phone = html[html.index("/* The whole screen. While typing"):html.index("body.chat-open {")]
+        self.assertRegex(phone, r"#chat-panel \{\s*inset: 0;[^}]*height: 100dvh;")
+        self.assertIn("env(safe-area-inset-top, 0px)", phone)  # The name stays clear of the clock.
+        self.assertRegex(html, r"body\.chat-open \{\s*position: fixed;")
+
+    def test_the_phones_back_closes_the_chat(self):
+        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        self.assertIn('history.pushState({ chat: true }, "")', html)
+        self.assertIn('window.addEventListener("popstate"', html)
+
+    def test_friends_never_get_a_heart_as_the_quick_message(self):
+        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        self.assertIn('data-quick="❤️"', html)
+        friends = services.create_space(self.ann, FRIENDS)
+        html = self.client.get(f"/s/{friends.pk}/").content.decode()
+        self.assertIn('data-quick="👍"', html)
 
     def test_messages_are_rendered_as_text_never_html(self):
         html = self.client.get(page_of(self.ann, "/modes/")).content.decode()

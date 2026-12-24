@@ -4,7 +4,7 @@
 // "catches" (once: a short vibration), and letting go then starts a reply.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createSwipe, LOCK, MAX, CATCH } = require("../../static/js/chat-swipe.js");
+const { createSwipe, createPeek, LOCK, MAX, CATCH, PEEK } = require("../../static/js/chat-swipe.js");
 
 test("the distances", () => {
   assert.deepEqual([LOCK, CATCH, MAX], [10, 56, 64]);
@@ -70,4 +70,25 @@ test("moves without a start are ignored, including after letting go", () => {
   assert.equal(swipe.end(), true);
   assert.equal(swipe.move(90, 0).active, false); // No new touch: nothing moves.
   assert.equal(swipe.end(), false);
+});
+
+test("a swipe to the left slides the list to show the times, and no further", () => {
+  const peek = createPeek();
+  peek.start(200, 100);
+  assert.equal(peek.move(196, 100), 0);
+  assert.equal(peek.move(160, 102), -40);
+  assert.equal(peek.move(20, 102), -PEEK);
+  assert.equal(peek.move(230, 102), 0); // Back past the start.
+  peek.end();
+  assert.equal(peek.move(20, 100), 0); // No new touch: nothing moves.
+});
+
+test("a scroll or a swipe to the right never shows the times", () => {
+  const peek = createPeek();
+  peek.start(100, 100);
+  assert.equal(peek.move(96, 130), 0);
+  assert.equal(peek.move(20, 130), 0);
+  peek.start(100, 100);
+  assert.equal(peek.move(130, 100), 0);
+  assert.equal(peek.move(20, 100), 0);
 });

@@ -1,7 +1,8 @@
 {% load static %}
 {% comment %}
-  The couple's private chat: a floating icon (bottom-right) with an unread
-  badge, opening a panel over the page (a full-width sheet on phones).
+  The space's private chat: a floating icon (bottom-right) with an unread
+  badge, opening a panel over the page (the whole screen on phones).
+  How it looks and feels: owner, 2026-12-24, "match Instagram's chat".
   Include it once per page, at the end of <body>. Pass load_socket=True on
   pages that don't already load socket-client.js.
 {% endcomment %}
@@ -75,113 +76,201 @@
   #chat-dot[hidden] {
     display: none;
   }
-  #chat-typing {
-    margin: 6px 0 0;
-    font-size: 13px;
-    color: #aaa;
-    font-style: italic;
-  }
-  #chat-typing[hidden] {
-    display: none;
-  }
+  /* The open chat. Computers: a panel in the corner. Phones: the whole
+     screen, like a phone's own chat (owner, 2026-12-24; see the end). */
   #chat-panel {
     position: fixed;
     right: 16px;
     bottom: calc(84px + env(safe-area-inset-bottom, 0px));
     z-index: 1001;
-    width: 360px;
-    height: min(520px, 70vh);
+    width: 380px;
+    height: min(580px, calc(100vh - 110px));
     display: flex;
     flex-direction: column;
-    background: #161616;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 16px;
+    overflow: hidden;
+    background: #0d0d0d;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
     color: #fff;
-    font-family: "Outfit", sans-serif;
+    font: 16px/1.35 "Outfit", sans-serif;
     text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #chat-panel:focus {
+    outline: none;
+  }
+  #chat-panel [hidden] {
+    display: none;
   }
   #chat-panel[hidden] {
     display: none;
-  }
-  #chat-panel header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  #chat-panel header div {
-    flex: 1;
-    min-width: 0;
-  }
-  #chat-panel h2 {
-    margin: 0;
-    font-size: 16px;
-    color: #fff;
-  }
-  #chat-presence {
-    margin: 2px 0 0;
-    font-size: 12px;
-    color: #aaa;
-    min-height: 1em;
   }
   #chat-panel button {
     display: inline-block;
     flex: none;
     width: auto;
+    min-height: 0;
     margin: 0;
-    padding: 6px 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.06);
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+    background: none;
+    box-shadow: none;
     color: #fff;
     font: inherit;
-    font-size: 13px;
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
   }
-  @media (hover: hover) and (pointer: fine) {
-    #chat-panel button:hover {
-      background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-    }
+  #chat-panel button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+  #chat-panel svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  #chat-panel header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px 8px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  #chat-panel header > div {
+    flex: 1;
+    min-width: 0;
+  }
+  #chat-panel h2 {
+    margin: 0;
+    overflow: hidden;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #chat-presence {
+    min-height: 1.2em;
+    margin: 0;
+    color: #aaa;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .chat-face {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #3b1820;
+    color: #ffb3bc;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  #chat-face.online::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid #0d0d0d;
+    border-radius: 50%;
+    background: #3ddc84;
   }
   #chat-panel #chat-close {
+    order: 3;
     min-width: 44px;
     min-height: 44px;
-    border: none;
-    background: none;
-    font-size: 18px;
     color: #aaa;
   }
-  #chat-list {
+  #chat-close .chat-back {
+    display: none;
+  }
+  /* The other person asked to switch games: the banner is behind the chat. */
+  #chat-switch {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px 4px 16px;
+    background: #2b161a;
+    font-size: 14px;
+  }
+  #chat-switch span {
     flex: 1;
+    min-width: 0;
+  }
+  #chat-panel #chat-switch button {
+    min-height: 44px;
+    padding: 0 12px;
+    color: #ff8a98;
+    font-weight: 600;
+  }
+  #chat-list {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 12px 12px 6px;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain; /* reaching the end doesn't scroll the page behind */
-    padding: 10px 12px;
+    touch-action: pan-y;
   }
-  #chat-older {
-    display: block;
-    margin: 0 auto 8px;
-  }
-  #chat-older[hidden] {
-    display: none;
+  #chat-panel #chat-older {
+    align-self: center;
+    min-height: 44px;
+    padding: 0 14px;
+    color: #aaa;
+    font-size: 13px;
   }
   #chat-messages {
     list-style: none;
-    margin: 0;
+    margin: auto 0 0; /* A short chat sits at the bottom, by the box. */
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    transition: transform 0.2s ease-out;
+  }
+  #chat-messages:empty {
+    margin: 0; /* The first-time words are in the middle then. */
+  }
+  #chat-messages.peeking {
+    transition: none;
   }
   #chat-messages li {
-    max-width: 80%;
-    align-self: flex-start;
-    /* Swipe right to reply: sideways is ours, up and down stays the scroll. */
     position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin: 2px 0 0;
+    padding: 0 48px 0 0;
+    /* Swiping sideways is ours, up and down stays the scroll. */
     touch-action: pan-y;
-    transition: transform 0.15s ease;
+    transition: transform 0.2s ease-out;
+  }
+  #chat-messages li.first {
+    margin-top: 10px;
+  }
+  #chat-messages li.mine {
+    flex-direction: row-reverse;
+    padding: 0 0 0 48px;
   }
   #chat-messages li.swiping {
     transition: none;
@@ -189,168 +278,486 @@
   #chat-messages li::before {
     content: "↩";
     position: absolute;
-    left: -22px;
-    top: 50%;
-    transform: translateY(-50%);
+    left: -34px;
+    bottom: 8px;
     color: #ff4c61;
     opacity: var(--swipe, 0);
     pointer-events: none;
   }
-  #chat-messages li.mine {
-    align-self: flex-end;
+  #chat-messages li.chat-day,
+  #chat-messages li.chat-status {
+    display: block;
+    padding: 18px 0 8px;
+    color: #999;
+    font-size: 12px;
+    text-align: center;
+  }
+  #chat-messages li.chat-status {
+    padding: 2px 6px 0;
     text-align: right;
   }
-  #chat-messages .bubble {
-    display: inline-block;
-    padding: 8px 12px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.08);
+  #chat-panel .chat-status button {
+    min-height: 44px;
+    color: #ff8a98;
+    font-size: 13px;
+  }
+  #chat-messages .chat-face {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  #chat-messages .chat-face.blank {
+    visibility: hidden;
+  }
+  .chat-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .mine .chat-stack {
+    align-items: flex-end;
+  }
+  #chat-panel .bubble {
+    max-width: 100%;
+    padding: 9px 14px;
+    border-radius: 20px;
+    background: #262626;
+    overflow-wrap: anywhere;
     text-align: left;
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: 15px;
-    line-height: 1.35;
+    transition: transform 0.15s ease-out;
   }
-  #chat-messages li.mine .bubble {
+  #chat-panel .mine .bubble,
+  #chat-panel .bubble.mine {
     background: #de3148;
+  }
+  .theirs:not(.first) .bubble {
+    border-top-left-radius: 6px;
+  }
+  .theirs:not(.last) .bubble {
+    border-bottom-left-radius: 6px;
+  }
+  .mine:not(.first) .bubble {
+    border-top-right-radius: 6px;
+  }
+  .mine:not(.last) .bubble {
+    border-bottom-right-radius: 6px;
+  }
+  #chat-panel .bubble.big {
+    padding: 2px 4px;
+    background: none;
+    font-size: 46px;
+    line-height: 1.15;
+  }
+  #chat-messages .held .bubble {
+    transform: scale(0.96);
+  }
+  #chat-messages li.sending .bubble {
+    opacity: 0.6;
   }
   #chat-messages li.unreadable .bubble {
     font-style: italic;
     opacity: 0.7;
   }
-  #chat-messages .meta {
-    display: block;
-    margin-top: 2px;
-    font-size: 11px;
-    color: #999;
-  }
-  #chat-messages .receipt-seen {
-    color: #ff4c61;
-  }
-  #chat-messages .meta button {
-    /* Small text, but a tap target of 44px, like the rest of the app. */
-    min-height: 44px;
-    padding: 4px 0 4px 8px;
-    border: none;
-    background: none;
-    color: #999;
-    font-size: 11px;
-    text-decoration: underline;
-  }
-  /* Replies (owner, 2026-11-27): a quote above the bubble, tapped to jump. */
-  #chat-messages .quote {
-    display: block;
-    max-width: 100%;
-    margin: 0 0 2px;
-    padding: 4px 8px;
-    border: none;
-    border-left: 3px solid #ff4c61;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.05);
-    color: #bbb;
-    font-size: 12px;
-    text-align: left;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  #chat-messages li.mine .quote {
-    margin-left: auto;
-  }
-  #chat-messages .quote.gone {
-    font-style: italic;
-  }
   #chat-messages li.highlight .bubble {
-    outline: 2px solid #ff4c61;
+    outline: 2px solid #fff;
     outline-offset: 2px;
   }
-  #chat-messages .reply-arrow {
-    visibility: hidden;
-    border: none;
-    background: none;
+  /* When each one was sent: off the edge until the list is swiped left. */
+  #chat-messages time {
+    position: absolute;
+    left: calc(100% + 14px);
+    bottom: 10px;
     color: #999;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  /* Replies (owner, 2026-11-27): a quote above the bubble, tapped to jump. */
+  #chat-panel .quote {
+    display: block;
+    max-width: 100%;
+    min-height: 34px;
+    margin: 4px 0 3px;
+    padding: 6px 12px;
+    border-radius: 16px;
+    background: #1a1a1a;
+    color: #bbb;
+    font-size: 13px;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #chat-panel .quote.gone {
+    font-style: italic;
+  }
+  #chat-messages .reaction-chips {
+    align-self: flex-end;
+    margin: -8px 8px 2px 0;
+    padding: 4px 7px;
+    border: 2px solid #0d0d0d;
+    border-radius: 15px;
+    background: #262626;
     font-size: 14px;
-    min-height: 44px;
-    padding: 0 4px;
+    letter-spacing: normal;
+    line-height: 1;
+    position: relative;
+  }
+  #chat-messages .mine .reaction-chips {
+    align-self: flex-start;
+    margin: -8px 0 2px 8px;
+  }
+  #chat-messages .reaction-chips.pop {
+    animation: chat-pop 0.25s ease-out;
+  }
+  @keyframes chat-pop {
+    0% { transform: scale(0.3); }
+    70% { transform: scale(1.15); }
+  }
+  /* React, reply and more beside a message: on hover with a mouse, on focus
+     with a keyboard, and always there for screen readers. On touch screens
+     they take no room; hold, double-tap or swipe the message instead. */
+  .message-tools {
+    display: flex;
+    flex: none;
+    align-self: center;
+    color: #aaa;
+    opacity: 0;
+  }
+  .message-tools:focus-within {
+    opacity: 1;
+  }
+  #chat-panel .message-tools button {
+    width: 32px;
+    height: 32px;
+    color: #aaa;
   }
   @media (hover: hover) and (pointer: fine) {
-    #chat-messages li:hover .reply-arrow {
-      visibility: visible;
+    #chat-messages li:hover .message-tools {
+      opacity: 1;
     }
+    #chat-panel button:hover {
+      color: #fff;
+    }
+    #chat-messages li,
+    #chat-messages li.mine {
+      padding: 0;
+    }
+  }
+  @media (hover: none), (pointer: coarse) {
+    .message-tools {
+      position: absolute;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    /* Holding a message opens its menu, so it mustn't select the text;
+       Copy is in the menu. */
+    #chat-messages li {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+  }
+  #chat-typing {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin: 10px 0 0;
+  }
+  #chat-typing .chat-face {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  .chat-dots {
+    display: flex;
+    gap: 4px;
+    padding: 15px 14px;
+    border-radius: 20px;
+    background: #262626;
+  }
+  .chat-dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #999;
+    animation: chat-dot 1.2s infinite;
+  }
+  .chat-dots i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .chat-dots i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @keyframes chat-dot {
+    0%, 60%, 100% { transform: none; opacity: 0.5; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+  #chat-empty {
+    margin: auto;
+    padding: 20px;
+    color: #aaa;
+    text-align: center;
+  }
+  #chat-empty .chat-face {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 12px;
+    font-size: 32px;
+  }
+  #chat-empty strong {
+    display: block;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  #chat-empty small {
+    display: block;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  #chat-hello {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 16px;
+  }
+  #chat-panel #chat-hello button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid #444;
+    border-radius: 22px;
+  }
+  /* A new message while you're reading further up. */
+  #chat-panel #chat-down {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    min-height: 44px;
+    margin-bottom: 8px;
+    padding: 0 18px;
+    border-radius: 22px;
+    background: #262626;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    font-size: 14px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  #chat-foot {
+    position: relative;
+    flex: none;
   }
   #chat-reply {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0 12px;
-    padding: 6px 10px;
-    border-left: 3px solid #ff4c61;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.05);
-    font-size: 12px;
+    padding: 6px 6px 0 18px;
+    font-size: 13px;
   }
-  #chat-reply[hidden] {
-    display: none;
-  }
-  #chat-reply span {
+  #chat-reply > span {
+    flex: 1;
     min-width: 0;
   }
-  #chat-reply-label {
-    color: #ff8a98;
+  #chat-reply-label,
+  #chat-reply-preview {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   #chat-reply-preview {
-    flex: 1;
-    color: #bbb;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    color: #aaa;
   }
-  #chat-reply-cancel {
-    min-height: 44px;
-    border: none;
-    background: none;
-    color: #bbb;
-  }
-  #chat-empty {
-    color: #888;
-    text-align: center;
-    margin-top: 30%;
+  #chat-panel #chat-reply-cancel {
+    width: 44px;
+    height: 44px;
+    color: #aaa;
   }
   #chat-error {
     margin: 0;
-    padding: 6px 14px;
-    font-size: 13px;
+    padding: 8px 18px 0;
     color: #ff8a98;
+    font-size: 13px;
   }
-  #chat-error[hidden] {
-    display: none;
-  }
+  /* One rounded box: Send turns up once there's something to send. */
   #chat-form {
     display: flex;
-    gap: 8px;
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    align-items: flex-end;
+    margin: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 0;
+    border: 1px solid #333;
+    border-radius: 24px;
+    background: #1a1a1a;
+  }
+  #chat-form:focus-within {
+    border-color: #777;
   }
   #chat-input {
     flex: 1;
+    box-sizing: border-box;
+    width: auto;
     min-width: 0;
-    min-height: 44px;
-    max-height: 120px;
-    padding: 11px 12px;
+    height: 46px;
+    min-height: 46px;
+    max-height: 112px;
+    margin: 0;
+    padding: 12px 4px 12px 18px;
     border: none;
-    border-radius: 12px;
-    background: #262626;
+    border-radius: 24px;
+    outline: none; /* The box around it shows the focus. */
+    background: none;
+    box-shadow: none;
     color: #fff;
-    font: inherit;
-    font-size: 16px;
+    font: 16px/22px "Outfit", sans-serif;
     resize: none;
   }
+  #chat-input::placeholder {
+    color: #999;
+  }
   #chat-panel #chat-send {
-    border: none;
-    background: #de3148;
+    min-width: 48px;
+    height: 46px;
+    padding: 0 12px;
+    border-radius: 24px;
+    font-size: 22px;
+    line-height: 1;
+  }
+  #chat-panel #chat-send.ready {
+    padding: 0 18px;
+    color: #ff6e7c;
+    font-size: 16px;
     font-weight: 600;
+  }
+  /* Holding a message: it comes forward, with everything you can do to it. */
+  #chat-menu {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: safe center;
+    gap: 10px;
+    padding: 16px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.78);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    animation: chat-fade 0.15s ease-out;
+  }
+  @keyframes chat-fade {
+    from { opacity: 0; }
+  }
+  #chat-menu.mine {
+    align-items: flex-end;
+  }
+  #chat-menu .bubble {
+    flex: none;
+    max-width: 85%;
+    max-height: 40%;
+    overflow-y: auto;
+  }
+  #chat-menu .reaction-picker {
+    margin: 0;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 26px;
+    background: #262626;
+    flex-wrap: nowrap;
+    gap: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  #chat-panel #chat-menu .reaction-picker button {
+    flex: 0 1 42px;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 22px;
+    background: none;
+    font-size: 25px;
+  }
+  #chat-panel #chat-menu .reaction-picker button[aria-pressed="true"],
+  #chat-panel #chat-menu .reaction-picker button[aria-selected="true"] {
+    background: #5a2029;
+  }
+  #chat-panel #chat-menu .reaction-picker.is-open {
+    width: 300px;
+    padding: 10px;
+    border-radius: 20px;
+    gap: 8px;
+  }
+  #chat-panel #chat-menu .is-open .emoji-tabs button {
+    flex: 1 1 0;
+    height: 40px;
+    font-size: 18px;
+  }
+  #chat-menu .emoji-grid {
+    grid-auto-rows: 44px;
+    max-height: 264px;
+    overflow-y: auto;
+  }
+  #chat-menu .reaction-picker input {
+    height: 44px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    background: #1a1a1a;
+    font-size: 16px;
+  }
+  #chat-panel #chat-menu .emoji-type button {
+    flex: none;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  #chat-actions {
+    flex: none;
+    min-width: 200px;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #262626;
+  }
+  #chat-actions p {
+    margin: 0;
+    padding: 14px 16px 6px;
+    color: #ccc;
+    font-size: 14px;
+  }
+  #chat-panel #chat-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    width: 100%;
+    min-height: 48px;
     padding: 0 16px;
+    border-radius: 0;
+    text-align: left;
+  }
+  #chat-panel #chat-actions button + button {
+    border-top: 1px solid #3a3a3a;
+  }
+  #chat-panel #chat-actions button:active {
+    background: #333;
+  }
+  #chat-actions svg {
+    flex: none;
+    margin: 0;
+  }
+  #chat-panel #chat-actions .danger {
+    color: #ff8a98;
+  }
+  /* The phone asks for less motion (chat-view.js wantsCalm): nothing in
+     the chat slides, pops or bounces. */
+  #chat-panel.calm,
+  #chat-panel.calm * {
+    animation: none;
+    transition: none;
   }
   /* Reactions: chips under a message, and the quick row with "+". */
   .reaction-chips {
@@ -477,17 +884,47 @@
       padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
       justify-content: flex-start;
     }
-    /* A full-width sheet; it covers the icon until it's closed. */
+    /* The whole screen. While typing, the widget sets its top and height to
+       the part above the keyboard (liftAboveKeyboard). */
     #chat-panel {
-      left: env(safe-area-inset-left, 0px);
-      right: env(safe-area-inset-right, 0px);
-      bottom: 0;
+      inset: 0;
       width: auto;
-      height: 80vh;
-      height: min(80dvh, 640px);
-      border-radius: 16px 16px 0 0;
-      border-bottom: none;
+      height: 100vh;
+      height: 100dvh;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      animation: chat-in 0.22s ease-out;
     }
+    #chat-panel header {
+      padding: calc(6px + env(safe-area-inset-top, 0px)) 14px 6px 4px;
+    }
+    #chat-panel #chat-close {
+      order: 0;
+      color: #fff;
+    }
+    #chat-close .chat-back {
+      display: block;
+      width: 26px;
+      height: 26px;
+    }
+    #chat-close .chat-x {
+      display: none;
+    }
+    /* The keyboard covers the home bar, so no room is kept for it. */
+    #chat-panel.typing #chat-form {
+      margin-bottom: 8px;
+    }
+  }
+  @keyframes chat-in {
+    from { transform: translateX(100%); }
+  }
+  /* The page behind the full-screen chat stays where it was. */
+  body.chat-open {
+    position: fixed;
+    left: 0;
+    right: 0;
+    overflow: hidden;
   }
 </style>
 
@@ -500,45 +937,78 @@
   <span id="chat-dot" aria-hidden="true" hidden></span>
 </button>
 
-<section id="chat-panel" aria-labelledby="chat-title" hidden>
+<section id="chat-panel" role="dialog" aria-labelledby="chat-title" tabindex="-1" hidden>
   <header>
+    <button type="button" id="chat-close" aria-label="Close chat">
+      <svg class="chat-back" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+      <svg class="chat-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+    <span class="chat-face" id="chat-face" aria-hidden="true"></span>
     <div>
-      <h2 id="chat-title">Chat</h2>
+      <h2 id="chat-title"><span class="chat-sr">Chat with </span><span id="chat-name"></span></h2>
       <p id="chat-presence"></p>
     </div>
-    <button type="button" id="chat-close" aria-label="Close chat">✕</button>
   </header>
+  <div id="chat-switch" hidden>
+    <span></span>
+    <button type="button">See it</button>
+  </div>
   <div id="chat-list">
     <button type="button" id="chat-older" hidden>Load older messages</button>
+    <div id="chat-empty" hidden>
+      <span class="chat-face" aria-hidden="true"></span>
+      <strong></strong>
+      Only the two of you can open this chat.
+      <small>It says Seen under your last message once your {{ mate }} has read it.</small>
+      <div id="chat-hello">
+        <button type="button">Hey</button>
+        <button type="button">👋</button>
+        <button type="button">{% if mate == "friend" %}😂{% else %}❤️{% endif %}</button>
+      </div>
+    </div>
     <ol id="chat-messages" role="log" aria-live="polite"></ol>
-    <p id="chat-empty" hidden>No messages yet. Say hi 👋<br />
-      <small>Your messages show Sent once saved, and Seen once your {{ mate }} has read them.</small></p>
-    <p id="chat-typing" aria-live="polite" hidden></p>
+    <p id="chat-typing" aria-live="polite" hidden>
+      <span class="chat-face" aria-hidden="true"></span>
+      <span class="chat-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="chat-sr" id="chat-typing-text"></span>
+    </p>
   </div>
-  <p id="chat-error" role="alert" hidden></p>
-  <div id="chat-reply" hidden>
-    <span id="chat-reply-label"></span>
-    <span id="chat-reply-preview"></span>
-    <button type="button" id="chat-reply-cancel" aria-label="Cancel the reply">✕</button>
+  <div id="chat-foot">
+    <button type="button" id="chat-down" hidden>New message ↓</button>
+    <p id="chat-error" role="alert" hidden></p>
+    <div id="chat-reply" hidden>
+      <span><span id="chat-reply-label"></span><span id="chat-reply-preview"></span></span>
+      <button type="button" id="chat-reply-cancel" aria-label="Cancel the reply">✕</button>
+    </div>
+    <form id="chat-form">
+      <label class="chat-sr" for="chat-input">Message</label>
+      <textarea id="chat-input" maxlength="1000" rows="1" placeholder="Message…" enterkeyhint="send"></textarea>
+      <button type="submit" id="chat-send" data-quick="{% if mate == "friend" %}👍{% else %}❤️{% endif %}"></button>
+    </form>
   </div>
-  <form id="chat-form">
-    <label class="chat-sr" for="chat-input">Message</label>
-    <textarea id="chat-input" maxlength="1000" rows="1" placeholder="Message…"></textarea>
-    <button type="submit" id="chat-send">Send</button>
-  </form>
+  <div id="chat-menu" role="dialog" aria-modal="true" aria-label="This message" hidden></div>
+  <p class="chat-sr" id="chat-note" role="status"></p>
 </section>
+<template id="chat-icons">
+  <svg data-icon="react" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8.500 14.500a4.500 4.500 0 0 0 7 0M9 9.500v.1M15 9.500v.1" /></svg>
+  <svg data-icon="reply" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7 4 12l6 5M4 12h10a6 6 0 0 1 6 6" /></svg>
+  <svg data-icon="more" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12v.1M12 12v.1M19 12v.1" /></svg>
+  <svg data-icon="copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></svg>
+  <svg data-icon="delete" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" /></svg>
+</template>
 
 {% if load_socket %}<script src="{% static 'js/socket-client.js' %}"></script>{% endif %}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
 <script src="{% static 'js/chat-client.js' %}"></script>
 <script src="{% static 'js/chat-reply.js' %}"></script>
 <script src="{% static 'js/chat-swipe.js' %}"></script>
+<script src="{% static 'js/chat-view.js' %}"></script>
 <script nonce="{{ request.csp_nonce }}">
   (function () {
     const fab = document.getElementById("chat-fab");
     const badge = document.getElementById("chat-badge");
     const panel = document.getElementById("chat-panel");
-    const title = document.getElementById("chat-title");
+    const name = document.getElementById("chat-name");
     const list = document.getElementById("chat-list");
     const older = document.getElementById("chat-older");
     const items = document.getElementById("chat-messages");
@@ -550,6 +1020,12 @@
     const presenceLine = document.getElementById("chat-presence");
     const dot = document.getElementById("chat-dot");
     const typingLine = document.getElementById("chat-typing");
+    const switchLine = document.getElementById("chat-switch");
+    const down = document.getElementById("chat-down");
+    const menu = document.getElementById("chat-menu");
+    const note = document.getElementById("chat-note");
+    const VIEW = window.meYouChatView;
+    if (VIEW.wantsCalm(window)) panel.classList.add("calm");
     const MODE_NAMES = {
       questions: "Questions",
       truth: "Truth or Dare",
@@ -567,8 +1043,9 @@
     // This page, for the partner's presence line.
     let where = fab.dataset.chatWhere || null;
     if (where === "play") where = `play:${new URLSearchParams(location.search).get("mode")}`;
-    const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+    const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
     let open = false;
+    let stick = true; // At the newest message: stay there as more arrive.
 
     const chat = createChatClient({
       url: `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}{{ space_ws }}chat/`,
@@ -579,46 +1056,85 @@
     });
     window.chatWidget = chat; // For the browser tests.
 
+    const phone = window.matchMedia("(max-width: 600px)");
+    let pageTop = null; // How far down the page behind was, while it's held still.
+
     function setOpen(value) {
+      if (value === open) return;
       open = value;
+      closeMenu();
       panel.hidden = !value;
       fab.setAttribute("aria-expanded", String(value));
+      holdPage(value && phone.matches);
       chat.setOpen(value);
       if (value) {
-        list.scrollTop = list.scrollHeight;
-        input.focus();
+        stick = true;
+        toNewest();
+        // A computer is ready to type. On a phone the keyboard waits for a
+        // tap, so you see the messages first.
+        if (phone.matches) panel.focus({ preventScroll: true });
+        else input.focus();
+        // The phone's own Back (or a swipe from the edge) closes the chat.
+        if (phone.matches && !(history.state && history.state.chat)) history.pushState({ chat: true }, "");
       } else {
-        fab.focus();
+        input.blur();
+        fab.focus({ preventScroll: true });
+        if (history.state && history.state.chat) history.back();
       }
       liftAboveKeyboard();
     }
+    window.addEventListener("popstate", () => {
+      if (open && phone.matches && !(history.state && history.state.chat)) setOpen(false);
+    });
+
+    // The page behind can't scroll or be pushed about by the keyboard.
+    function holdPage(hold) {
+      if (hold && pageTop === null) {
+        pageTop = window.scrollY;
+        document.body.style.top = `${-pageTop}px`;
+        document.body.classList.add("chat-open");
+      } else if (!hold && pageTop !== null) {
+        document.body.classList.remove("chat-open");
+        document.body.style.top = "";
+        window.scrollTo({ top: pageTop, behavior: "instant" });
+        pageTop = null;
+      }
+    }
+
+    function toNewest() {
+      list.scrollTop = list.scrollHeight;
+    }
 
     // On phones the keyboard covers the bottom of the screen without
-    // resizing the page (iOS Safari), which would hide the message box. Keep
-    // the sheet's bottom on top of the keyboard, and its height within the
-    // space left above it.
-    const phone = window.matchMedia("(max-width: 600px)");
+    // resizing the page, and an iPhone also pushes the page up, which would
+    // take the name off the top. So while you type, the chat fills exactly
+    // the part you can see (chat-view.js), and its box sits on the keyboard.
     function liftAboveKeyboard() {
       const view = window.visualViewport;
-      if (!view || !open || !phone.matches) {
-        panel.style.bottom = panel.style.maxHeight = "";
-        return;
-      }
-      const keyboard = Math.max(0, window.innerHeight - view.height - view.offsetTop);
-      panel.style.bottom = keyboard ? `${keyboard}px` : "";
-      panel.style.maxHeight = keyboard ? `${view.height - 8}px` : "";
-      if (keyboard && document.activeElement === input) list.scrollTop = list.scrollHeight;
+      const at = document.activeElement;
+      const place = view && open && phone.matches ? VIEW.fit({
+        page: window.innerHeight, height: view.height, top: view.offsetTop, scale: view.scale,
+        typing: panel.contains(at) && /^(INPUT|TEXTAREA)$/.test(at.tagName),
+      }) : null;
+      panel.classList.toggle("typing", Boolean(place));
+      panel.style.top = place ? `${place.top}px` : "";
+      panel.style.bottom = place ? "auto" : "";
+      panel.style.height = place ? `${place.height}px` : "";
+      if (stick) toNewest();
     }
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", liftAboveKeyboard);
       window.visualViewport.addEventListener("scroll", liftAboveKeyboard);
     }
+    panel.addEventListener("focusin", liftAboveKeyboard);
+    panel.addEventListener("focusout", () => setTimeout(liftAboveKeyboard, 50));
 
     fab.addEventListener("click", () => setOpen(!open));
     document.getElementById("chat-close").addEventListener("click", () => setOpen(false));
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || !open) return;
-      if (chat.state.replyingTo) chat.cancelReply(); // A reply first, then the panel.
+      if (!menu.hidden) closeMenu(); // The message's menu first, then a reply, then the chat.
+      else if (chat.state.replyingTo) chat.cancelReply();
       else setOpen(false);
     });
     document.getElementById("chat-reply-cancel").addEventListener("click", () => {
@@ -626,32 +1142,105 @@
       input.focus();
     });
     older.addEventListener("click", () => chat.loadOlder());
+    let askedBefore = null; // The oldest message when earlier ones were last asked for.
+    list.addEventListener("scroll", () => {
+      stick = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+      if (stick) down.hidden = true;
+      const first = chat.state.items[0];
+      if (open && first && chat.state.hasMore && list.scrollTop < 60 && askedBefore !== first.id) {
+        askedBefore = first.id;
+        chat.loadOlder();
+      }
+    }, { passive: true });
+    down.addEventListener("click", () => {
+      stick = true;
+      down.hidden = true;
+      toNewest();
+    });
+    for (const b of document.querySelectorAll("#chat-hello button")) {
+      b.addEventListener("click", () => chat.send(b.textContent));
+    }
+
+    // The box grows with what you type, up to four lines. With nothing in
+    // it the button sends one quick emoji; otherwise it says Send.
+    function fitInput() {
+      input.style.height = "";
+      if (input.scrollHeight > input.clientHeight) input.style.height = `${Math.min(112, input.scrollHeight)}px`;
+      const ready = Boolean(input.value.trim());
+      sendButton.classList.toggle("ready", ready);
+      sendButton.textContent = ready ? "Send" : sendButton.dataset.quick;
+      sendButton.setAttribute("aria-label", ready ? "Send" : `Send ${sendButton.dataset.quick}`);
+    }
+    // Tapping Send must not put the keyboard away.
+    let wasTyping = false;
+    sendButton.addEventListener("pointerdown", (e) => {
+      wasTyping = document.activeElement === input;
+      e.preventDefault();
+    });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (chat.send(input.value)) input.value = "";
+      stick = true;
+      if (!chat.send(input.value.trim() || sendButton.dataset.quick)) return;
+      input.value = "";
+      fitInput();
+      if (wasTyping) input.focus({ preventScroll: true });
+      toNewest();
     });
-    input.addEventListener("input", () => chat.typing());
+    input.addEventListener("input", () => {
+      fitInput();
+      if (stick) toNewest();
+      if (input.value.trim()) chat.typing();
+    });
     input.addEventListener("keydown", (e) => {
       // Enter sends; Shift+Enter starts a new line.
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
-        form.requestSubmit();
+        wasTyping = true;
+        if (input.value.trim()) form.requestSubmit(); // Never the quick emoji by accident.
       }
     });
 
-    // Phones: swipe a message right to reply (static/js/chat-swipe.js). The
-    // list keeps touch-action: pan-y, so up and down stays the browser's
-    // scroll, which cancels a swipe. A mouse never swipes.
+    // Touch: swipe a message right to reply, swipe left anywhere for the
+    // times (static/js/chat-swipe.js), double-tap for a heart, hold for
+    // everything else. The list keeps touch-action: pan-y, so up and down
+    // stays the browser's scroll, which cancels all of these. A mouse does
+    // none of them: it has the buttons beside each message.
+    const HOLD_MS = 420;
+    const DOUBLE_MS = 320;
     const swipe = window.meYouSwipe.createSwipe();
+    const peek = window.meYouSwipe.createPeek();
+    let touching = null; // { li, bubble, x, y, moved, hold }
     let swiping = null; // The message being swiped.
-    items.addEventListener("pointerdown", (e) => {
+    let lastTap = { id: null, at: 0 };
+    let redraw = false; // Something changed while a finger was down.
+    list.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse") return;
+      if (touching || !e.isPrimary) return;
+      if (e.target.closest("button, input, textarea")) return;
       const li = e.target.closest("li[data-id]");
-      if (!li || e.target.closest("button, input, textarea")) return;
+      touching = { li, bubble: li && e.target.closest(".bubble"), x: e.clientX, y: e.clientY, moved: false };
       swiping = li;
-      swipe.start(e.clientX, e.clientY);
+      if (li) swipe.start(e.clientX, e.clientY);
+      peek.start(e.clientX, e.clientY);
+      if (touching.bubble) {
+        li.classList.add("held");
+        touching.hold = setTimeout(() => {
+          const id = Number(li.dataset.id);
+          endSwipe();
+          if (window.meYouFeedback) window.meYouFeedback.pulse();
+          openMenu(id);
+        }, HOLD_MS);
+      }
     });
-    items.addEventListener("pointermove", (e) => {
+    list.addEventListener("pointermove", (e) => {
+      if (!touching) return;
+      if (!touching.moved && Math.hypot(e.clientX - touching.x, e.clientY - touching.y) >= window.meYouSwipe.LOCK) {
+        touching.moved = true;
+        letGo();
+      }
+      const back = peek.move(e.clientX, e.clientY);
+      items.classList.toggle("peeking", back < 0);
+      items.style.transform = back ? `translateX(${back}px)` : "";
       if (!swiping) return;
       const step = swipe.move(e.clientX, e.clientY);
       swiping.classList.toggle("swiping", step.active);
@@ -659,47 +1248,109 @@
       swiping.style.setProperty("--swipe", String(step.offset / window.meYouSwipe.MAX));
       if (step.justCaught && window.meYouFeedback) window.meYouFeedback.pulse();
     });
-    function endSwipe() {
-      if (!swiping) return;
-      const li = swiping;
-      swiping = null;
-      li.classList.remove("swiping");
-      li.style.transform = "";
-      li.style.removeProperty("--swipe");
-      if (swipe.end()) {
-        chat.startReply(Number(li.dataset.id));
-        input.focus();
-      }
+    function letGo() {
+      clearTimeout(touching.hold);
+      if (touching.li) touching.li.classList.remove("held");
     }
-    items.addEventListener("pointerup", endSwipe);
-    items.addEventListener("pointercancel", endSwipe);
+    // The finger is up (or the browser took over to scroll): everything
+    // slides back. Returns the message to reply to, if the swipe caught.
+    function endSwipe() {
+      if (!touching) return null;
+      letGo();
+      const li = swiping;
+      touching = swiping = null;
+      peek.end();
+      items.classList.remove("peeking");
+      items.style.transform = "";
+      if (li) {
+        li.classList.remove("swiping");
+        li.style.transform = "";
+        li.style.removeProperty("--swipe");
+      }
+      const reply = swipe.end();
+      if (redraw) render();
+      return reply ? li : null;
+    }
+    list.addEventListener("pointerup", (e) => {
+      if (!touching) return;
+      const { li, bubble, moved } = touching;
+      const caught = endSwipe();
+      if (caught) {
+        startReply(Number(caught.dataset.id));
+        return;
+      }
+      if (moved || !bubble) return;
+      const id = Number(li.dataset.id);
+      if (lastTap.id === id && e.timeStamp - lastTap.at < DOUBLE_MS) {
+        lastTap = { id: null, at: 0 };
+        const item = itemOf(id);
+        if (item && !(item.reactions && item.reactions.mine === "❤️")) react(id, "❤️");
+      } else {
+        lastTap = { id, at: e.timeStamp };
+      }
+    });
+    list.addEventListener("pointercancel", endSwipe);
+    // A long press is our menu, not the browser's.
+    list.addEventListener("contextmenu", (e) => {
+      if (window.matchMedia("(pointer: coarse)").matches) e.preventDefault();
+    });
+
+    const itemOf = (id) => chat.state.items.find((item) => item.id === id);
+    function startReply(id) {
+      chat.startReply(id);
+      input.focus({ preventScroll: true });
+    }
+    let popped = null; // The message whose reaction was just picked.
+    function react(id, emoji) {
+      popped = emoji ? id : null;
+      chat.react(id, emoji);
+    }
+
+    // The other person asked for another game: its banner is on the page
+    // behind, so on a phone the chat says so too.
+    const banner = document.getElementById("mode-banner");
+    function showSwitch() {
+      const asked = banner && banner.querySelector('[data-mode-action="accept"]');
+      switchLine.hidden = !(asked && phone.matches);
+      if (asked) switchLine.querySelector("span").textContent = banner.querySelector(".mode-pending").textContent.trim();
+    }
+    if (banner && window.MutationObserver) new MutationObserver(showSwitch).observe(banner, { childList: true, subtree: true });
+    switchLine.querySelector("button").addEventListener("click", () => setOpen(false));
+    showSwitch();
+
+    let drawn = ""; // What the list shows, so it's only rebuilt when that changes.
+    let newestId = null;
+    let oldestId = null;
 
     function render() {
       const state = chat.state;
-      const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-      const partner = state.partner || "your partner";
-      title.textContent = `Chat with ${partner}`;
+      const partner = state.partner || "Your {{ mate }}";
+      name.textContent = partner;
+      for (const face of panel.querySelectorAll("header .chat-face, #chat-empty .chat-face, #chat-typing .chat-face")) {
+        face.textContent = VIEW.initial(state.partner);
+      }
 
       badge.hidden = state.unread === 0;
       badge.textContent = state.unread > 9 ? "9+" : String(state.unread);
       fab.setAttribute("aria-label", state.unread ? `Chat, ${state.unread} unread` : "Chat");
 
-      older.hidden = !state.hasMore;
       empty.hidden = state.items.length > 0 || !state.connected;
-      items.replaceChildren(...state.items.map(renderItem));
+      empty.querySelector("strong").textContent = partner;
+      if (touching) redraw = true; // Not under a finger: endSwipe draws it.
+      else renderList(state);
 
       presenceLine.textContent = describePresence(state.presence);
       dot.hidden = !state.presence.online;
+      document.getElementById("chat-face").classList.toggle("online", state.presence.online);
       // The space page shows the same next to the partner's name.
       const partnerStatus = document.getElementById("partner-status");
       if (partnerStatus) partnerStatus.textContent = presenceLine.textContent ? `(${presenceLine.textContent})` : "";
       typingLine.hidden = !state.partnerTyping;
-      typingLine.textContent = `${state.partner || "Your partner"} is typing…`;
+      document.getElementById("chat-typing-text").textContent = state.partnerTyping ? `${partner} is typing…` : "";
 
       errorLine.hidden = !(state.error || state.closed);
       errorLine.textContent = state.closed ? "Chat is no longer available." : state.error || "";
       input.disabled = sendButton.disabled = state.closed;
-      if (atBottom) list.scrollTop = list.scrollHeight;
 
       const replyBar = document.getElementById("chat-reply");
       replyBar.hidden = !state.replyingTo;
@@ -708,7 +1359,55 @@
           window.meYouReply.replyBarLabel(state.replyingTo, state.partner);
         document.getElementById("chat-reply-preview").textContent = state.replyingTo.preview;
       }
+      if (stick) toNewest();
       showJump(state.jump);
+    }
+
+    function renderList(state) {
+      redraw = false;
+      older.hidden = !state.hasMore;
+      if (menuFor !== null && !itemOf(menuFor)) closeMenu(); // Deleted meanwhile.
+      const rows = VIEW.layout(state.items);
+      const now = JSON.stringify([state.partner, state.items, rows]);
+      if (now === drawn) return;
+      drawn = now;
+      const first = state.items.length ? state.items[0].id : null;
+      const last = state.items.length ? state.items[state.items.length - 1] : null;
+      const fromBottom = list.scrollHeight - list.scrollTop;
+      const lines = [];
+      state.items.forEach((item, i) => {
+        if (rows[i].when) lines.push(textLine("chat-day", rows[i].when));
+        lines.push(renderItem(item, rows[i]));
+        if (item.pending && item.failed) lines.push(retryLine(item));
+      });
+      // Only under your last message, and only while it's the last one.
+      if (last && last.mine && !last.failed) {
+        lines.push(textLine("chat-status", { sending: "Sending…", sent: "Sent", seen: "Seen" }[last.status]));
+      }
+      items.replaceChildren(...lines);
+      popped = null;
+      if (first !== oldestId && !stick) list.scrollTop = list.scrollHeight - fromBottom; // Earlier ones came in above.
+      oldestId = first;
+      if (last && last.id && last.id !== newestId) {
+        if (!stick && !last.mine && newestId !== null) down.hidden = false;
+        newestId = last.id;
+      }
+    }
+
+    function textLine(className, text) {
+      const li = document.createElement("li");
+      li.className = className;
+      li.textContent = text;
+      return li;
+    }
+    function retryLine(item) {
+      const li = textLine("chat-status", "");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "Not sent. Try again";
+      b.addEventListener("click", () => chat.retry(item.requestId));
+      li.append(b);
+      return li;
     }
 
     // A tapped quote: scroll to the original and highlight it for a moment,
@@ -846,101 +1545,135 @@
     // The play page reacts to revealed answers with the same picker.
     window.meYouReactions = { picker: reactionPicker, chips: reactionChips };
 
-    let reactingTo = null;
-    const reactionDrafts = {}; // Message id -> the "+" box's draft.
+    const icon = (which) => document.getElementById("chat-icons").content
+      .querySelector(`[data-icon="${which}"]`).cloneNode(true);
 
-    // "Delete", then "Delete for both? Yes / No", inside the panel.
-    let confirmingDelete = null;
-    function deleteControls(id) {
-      const button = (label, onClick) => {
+    // One message's menu: react, reply, copy, and for your own, delete.
+    let menuFor = null; // Its id while open.
+    let backTo = null; // What had the focus.
+    function openMenu(id) {
+      const item = itemOf(id);
+      if (!item) return;
+      menuFor = id;
+      backTo = document.activeElement;
+      const bubble = document.createElement("div");
+      bubble.className = ["bubble", item.mine ? "mine" : "", VIEW.isBigEmoji(item.text) ? "big" : ""].join(" ").trim();
+      bubble.textContent = item.text;
+      const actions = document.createElement("div");
+      actions.id = "chat-actions";
+      const action = (label, which, onClick) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.textContent = label;
+        b.append(label);
+        if (which) b.append(icon(which));
         b.addEventListener("click", onClick);
+        actions.append(b);
         return b;
       };
-      if (confirmingDelete !== id) {
-        return [button("Delete", () => { confirmingDelete = id; render(); })];
+      action("Reply", "reply", () => {
+        closeMenu();
+        startReply(id);
+      });
+      if (navigator.clipboard && !item.unreadable) {
+        action("Copy", "copy", () => {
+          closeMenu();
+          navigator.clipboard.writeText(item.text).then(() => { note.textContent = "Copied"; }, () => {});
+        });
       }
-      const question = document.createElement("span");
-      question.textContent = " Delete for both?";
-      return [
-        question,
-        button("Yes", () => { confirmingDelete = null; chat.remove(id); }),
-        button("No", () => { confirmingDelete = null; render(); }),
-      ];
+      if (item.mine) {
+        // "Delete", then "Delete for both?", inside the chat.
+        action("Delete", "delete", () => {
+          const question = document.createElement("p");
+          question.textContent = "Delete for both?";
+          actions.replaceChildren(question);
+          action("Yes, delete it", "delete", () => {
+            closeMenu();
+            chat.remove(id);
+          }).className = "danger";
+          action("Keep it", null, closeMenu).focus();
+        }).className = "danger";
+      }
+      const picker = reactionPicker(item.reactions && item.reactions.mine, (emoji) => {
+        closeMenu();
+        react(id, emoji);
+      });
+      menu.className = item.mine ? "mine" : "";
+      menu.replaceChildren(picker, bubble, actions);
+      menu.hidden = false;
+      picker.querySelector("button").focus({ preventScroll: true });
     }
+    function closeMenu() {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      menu.replaceChildren();
+      menuFor = null;
+      if (open) (backTo && backTo.isConnected ? backTo : panel).focus({ preventScroll: true });
+      backTo = null;
+    }
+    menu.addEventListener("click", (e) => {
+      if (e.target === menu) closeMenu();
+    });
+    menu.addEventListener("keydown", (e) => {
+      // Tab stays inside while it's open.
+      if (e.key !== "Tab") return;
+      const all = [...menu.querySelectorAll("button:not(:disabled), input")];
+      const edge = e.shiftKey ? all[0] : all[all.length - 1];
+      if (document.activeElement === edge) {
+        e.preventDefault();
+        (e.shiftKey ? all[all.length - 1] : all[0]).focus();
+      }
+    });
 
-    function renderItem(item) {
+    function renderItem(item, row) {
       const li = document.createElement("li");
-      li.className = [item.mine ? "mine" : "theirs", item.unreadable ? "unreadable" : ""].join(" ").trim();
+      li.className = [item.mine ? "mine" : "theirs", row.first ? "first" : "", row.last ? "last" : "",
+        item.unreadable ? "unreadable" : "", item.pending ? "sending" : ""].filter(Boolean).join(" ");
       if (item.id) li.dataset.id = item.id;
+      if (!item.mine) {
+        const face = document.createElement("span");
+        face.className = row.last ? "chat-face" : "chat-face blank";
+        face.setAttribute("aria-hidden", "true");
+        face.textContent = VIEW.initial(chat.state.partner);
+        li.append(face);
+      }
+      const stack = document.createElement("div");
+      stack.className = "chat-stack";
       if (item.replyTo) {
         const quote = document.createElement("button");
         quote.type = "button";
         quote.className = item.replyTo.gone ? "quote gone" : "quote";
         quote.textContent = window.meYouReply.quoteText(item.replyTo, chat.state.partner);
         if (!item.replyTo.gone) quote.addEventListener("click", () => chat.jumpTo(item.replyTo.id));
-        li.append(quote);
+        stack.append(quote);
       }
-      const bubble = document.createElement("span");
-      bubble.className = "bubble";
+      const bubble = document.createElement("div");
+      bubble.className = VIEW.isBigEmoji(item.text) ? "bubble big" : "bubble";
       bubble.textContent = item.text;
-      const meta = document.createElement("span");
-      meta.className = "meta";
-      if (item.pending) {
-        meta.textContent = item.failed ? "Not sent" : "Sending…";
-      } else {
-        meta.textContent = timeFormat.format(new Date(item.sentAt));
-        if (item.status) {
-          // Your own messages: Sent once saved, Seen once your partner has read it.
-          const status = document.createElement("span");
-          status.className = `receipt receipt-${item.status}`;
-          status.textContent = item.status === "seen" ? " · Seen" : " · Sent";
-          meta.append(status);
-        }
-        const reactButton = document.createElement("button");
-        reactButton.type = "button";
-        reactButton.textContent = "React";
-        reactButton.addEventListener("click", () => {
-          reactingTo = reactingTo === item.id ? null : item.id;
-          render();
-        });
-        meta.append(reactButton);
-        const replyButton = document.createElement("button");
-        replyButton.type = "button";
-        replyButton.textContent = "Reply";
-        replyButton.addEventListener("click", () => {
-          chat.startReply(item.id);
-          input.focus();
-        });
-        meta.append(replyButton);
-        if (item.mine) meta.append(...deleteControls(item.id));
+      stack.append(bubble);
+      if (item.reactions && (item.reactions.mine || item.reactions.partner)) {
+        const chips = reactionChips(item.reactions);
+        if (popped === item.id) chips.classList.add("pop");
+        stack.append(chips);
       }
-      li.append(bubble);
+      li.append(stack);
       if (!item.pending) {
-        // Computers: a reply arrow beside the message while hovering.
-        const arrow = document.createElement("button");
-        arrow.type = "button";
-        arrow.className = "reply-arrow";
-        arrow.setAttribute("aria-label", "Reply");
-        arrow.textContent = "↩";
-        arrow.addEventListener("click", () => {
-          chat.startReply(item.id);
-          input.focus();
-        });
-        li.append(arrow);
-      }
-      if (item.reactions && (item.reactions.mine || item.reactions.partner)) li.append(reactionChips(item.reactions));
-      li.append(meta);
-      if (!item.pending && reactingTo === item.id) {
-        reactionDrafts[item.id] = reactionDrafts[item.id] || {};
-        li.append(reactionPicker(item.reactions && item.reactions.mine, (emoji) => {
-          reactingTo = null;
-          delete reactionDrafts[item.id];
-          chat.react(item.id, emoji);
-          render();
-        }, reactionDrafts[item.id]));
+        const tools = document.createElement("span");
+        tools.className = "message-tools";
+        const tool = (label, which, onClick) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("aria-label", label);
+          b.append(icon(which));
+          b.addEventListener("click", onClick);
+          tools.append(b);
+        };
+        tool("Reply", "reply", () => startReply(item.id));
+        tool("React, copy and more", "react", () => openMenu(item.id));
+        li.append(tools);
+        const time = document.createElement("time");
+        time.dateTime = item.sentAt;
+        time.textContent = timeFormat.format(new Date(item.sentAt));
+        li.append(time);
       }
       return li;
     }
@@ -967,6 +1700,9 @@
       if (e.persisted) chat.connect();
     });
 
+    // Reloaded with the chat open: it starts closed, so Back isn't left on it.
+    if (history.state && history.state.chat) history.replaceState(null, "");
+    fitInput();
     chat.connect();
     // Opened from a "sent you a message" notification: open the chat.
     if (new URLSearchParams(location.search).has("chat")) {
