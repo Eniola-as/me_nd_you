@@ -41,6 +41,7 @@
     <p><strong>Play together:</strong> pick a game and you're both in it, each on your own phone.</p>
     <p><strong>Play when you like:</strong> some games wait for you, so you can take turns over days.</p>
     <p><strong>Skip anything.</strong> Nothing here has to be answered.</p>
+    {% if space.kind != "friends" and mode_state.level == "spicy" %}<p><strong>Cards can get spicy,</strong> and some are about sex. If you'd rather not, turn on Keep it sweet in <a href="{{ space_url }}settings/" style="color: var(--accent)">Settings</a>. One of you is enough.</p>{% endif %}
   </div>
   <div class="tour-step" hidden>
     <p>Your spaces are private: one couple space, and up to five friends spaces. To play together, send an

@@ -2,7 +2,7 @@
 keeps the owner's files word for word; only what a player is shown changes.
 
 - "s*x", "s*xual" and "s**y" are written out: the stars hid nothing.
-- Ten cards that could out someone, push them to undress or send something
+- Some cards that could out someone, push them to undress or send something
   intimate, or make light of phone checking or of being hurt say something
   kinder, in the same place, at the same level."""
 
@@ -23,6 +23,22 @@ KINDER = {
     "Send me your sexiest selfie or describe your pose.": "Strike the pose you'd use on a magazine cover for me.",
     "When did you first realise I could hurt you, and why did you stay?":
         "When did you first feel you could be completely yourself with me?",
+    "Remove one piece of clothing right here and now.":
+        "Take off one thing you're wearing, only if you want to.",
+    "Have you ever sent nudes? Who to?":
+        "What's the boldest message you've ever sent me?",
+    "Have you ever sent nudes? How did you feel afterward?":
+        "What's the boldest picture you've ever wanted to send?",
+    "Do your best sexy walk and send a video.":
+        "Do your best runway walk across the room.",
+    "Send me a photo showing more skin than you'd ever share anywhere else. For my eyes only.":
+        "Tell me the part of you that you wish I'd kiss more often.",
+    "Send me a photo in the underwear you'd most like me to take off you.":
+        "Describe the outfit you'd most like me to notice you in.",
+    "What’s a secret desire you’ve had since you were a teenager?":
+        "What's a secret wish you've never told me?",
+    "Would you rather try public s*x or s*x in a moving car?":
+        "Would you rather spend a night in a hotel or a night under the stars?",
 }
 # Never a Daily Question, or not one for the first days.
 NOT_DAILY = ["When did you first realise I could hurt you, and why did you stay?"]

@@ -16,7 +16,7 @@ SW-014	friends_ok	A party must-have	jollof=jollof rice=party jollof; drinks=drin
 SW-015	friends_ok	Small chops: the one everybody picks first	puff puff=puff-puff; spring rolls=spring roll; chicken=peppered chicken; gizzard=peppered gizzard
 SW-016	friends_ok	A Nigerian musician everyone knows	burna boy=burna; davido=obo; wizkid=wiz=big wiz; tiwa savage=tiwa; 2face=2baba=tuface
 SW-017	friends_ok	A dream holiday spot	dubai=uae; maldives=the maldives; paris=france; zanzibar=tanzania; santorini=greece; london=uk=england; new york=nyc=usa=america
-SW-018	friends_ok	Something you'd save first if the house was on fire	phone=my phone; people=family=my family; documents=certificates=my certificates=passport; money=cash; laptop=my laptop=computer; pet=dog=cat=my cat=my dog
+SW-018	friends_ok	Something you'd save first if the house was on fire	phone=my phone; people=family=my family; documents=certificates=my certificates=passport; money=cash; laptop=my laptop=computer; pet=my pet
 SW-019	friends_ok	A chore everyone avoids	washing plates=dishes=washing dishes=doing the dishes=plates; laundry=washing clothes; toilet=washing the toilet=cleaning the bathroom=bathroom
 SW-020	friends_ok	A famous excuse for not replying a text	i was sleeping=i slept off=sleeping=slept off; i was busy=busy; my battery died=low battery=battery=phone died=my phone died; i didnt see it=just seeing this=i just saw it=didnt see it; no data=network=bad network
 SW-021	friends_ok	Something you can never have too much of	money=cash=owo; sleep=rest; peace=peace of mind
@@ -27,7 +27,7 @@ SW-025	friends_ok	A film everybody has seen	the lion king=lion king; black panth
 SW-026	friends_ok	A drink at a Nigerian party	coke=coca cola=cocacola; malt=maltina=malta guinness=amstel; palm wine=palmwine; water=bottled water
 SW-027	friends_ok	Who shouts the loudest in a family group chat	mum=mummy=mom=my mum=mother; auntie=aunty=aunt=the aunties; uncle=an uncle; dad=daddy=father; grandma=grandmother
 SW-028	friends_ok	A superpower you'd pick	invisibility=being invisible=be invisible; flying=fly=flight; mind reading=reading minds=read minds=telepathy; teleportation=teleport=teleporting; super strength=strength
-SW-029	friends_ok	Something you'd buy with sudden money	car=a car=new car; house=a house=land; phone=new phone=iphone; clothes=shoes; trip=holiday=travel=vacation
+SW-029	friends_ok	Something you'd buy with sudden money	car=a car=new car; house=a house; phone=new phone=iphone; clothes=new clothes; trip=holiday=travel=vacation
 SW-030	friends_ok	A pet you'd actually keep	dog=puppy=a dog; cat=kitten=a cat; parrot=bird
 SW-031	friends_ok	The most annoying sound	alarm=alarm clock; generator=gen=i better pass my neighbour; snoring=someone snoring; mosquito=mosquitoes; car horn=horn=horns=honking; baby crying=crying baby
 SW-032	friends_ok	Something you do when you're nervous	talk too much=talking=talk; laugh=laughing=smile; bite my nails=bite nails=nails; sweat=sweating; shake my leg=shaking=shake
@@ -87,7 +87,7 @@ SW-085	friends_ok	Something you buy in traffic	gala=gala and lacasera; plantain 
 SW-086	friends_ok	The first thing people do on a plane	take pictures=take a picture=selfie; look out the window=window
 SW-087	friends_ok	Something every Nigerian mother has	prayer=prayers; ice cream bowl with stew=ice cream bowl; nylon=nylon bag
 SW-088	friends_ok	A place with bad network	village=the village; lift=elevator
-SW-089	friends_ok	What you'd save first in a fire	phone=my phone; documents=certificates
+SW-089	friends_ok	What you'd rescue first from a flooded room	phone=my phone; documents=certificates
 SW-090	friends_ok	A food that smells better than it tastes	
 SW-091	friends_ok	Something people pretend to like	vegetables=salad; their job=work; gym=exercise
 SW-092	friends_ok	A reason to leave a party early	tired=im tired; no food=food finished; boring=its boring; work tomorrow=work

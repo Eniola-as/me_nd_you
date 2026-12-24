@@ -21,6 +21,8 @@ DONE_CONFIRMED = "done_confirmed"
 TURN_KINDS = (TRUTH_ANSWERED, DONE_CLAIMED, DONE_NOT_YET, DONE_CONFIRMED)
 # A turn-based game waits for the other: Who Knows Who Best, Would You Rather.
 YOUR_TURN = "your_turn"
+# The other made the last move of a game played at their own pace.
+GAME_OVER = "game_over"
 # The person who was invited has joined the space.
 JOINED = "partner_joined"
 # Moments (play.notes): good news, a thank-you, an answer to either.
@@ -52,6 +54,7 @@ PUSH_TEXT = {
     DONE_NOT_YET: "Your partner says not yet.",
     DONE_CONFIRMED: "Your partner confirmed it.",
     YOUR_TURN: "Your partner played. Your turn.",
+    GAME_OVER: "Your game is finished. See how it went.",
     JOINED: "Your partner joined your space. Time to play.",
     WIN_SHARED: "Your partner shared some good news.",
     THANKED: "Your partner sent you a thank-you.",
@@ -170,6 +173,7 @@ def describe(note, partner_name):
         DONE_NOT_YET: f"{partner_name} says not yet in {label}",
         DONE_CONFIRMED: f"{partner_name} confirmed it in {label}",
         YOUR_TURN: f"{partner_name} played in {label}. Your turn.",
+        GAME_OVER: f"{label} is finished. See how it went",
         JOINED: f"{partner_name} joined your space",
         WIN_SHARED: f"{partner_name} shared some good news",
         THANKED: f"{partner_name} sent you a thank-you",
@@ -205,6 +209,6 @@ def url_for(kind, mode="", space_id=None):
         return f"{space}moments/"
     if kind in DAILY_KINDS:
         return f"{space}daily/"
-    if kind in (ANSWERED, REVEALED, YOUR_TURN, *TURN_KINDS, MODE_SWITCHED) and mode:
+    if kind in (ANSWERED, REVEALED, YOUR_TURN, GAME_OVER, *TURN_KINDS, MODE_SWITCHED) and mode:
         return f"{space}play/?mode={mode}"
     return space

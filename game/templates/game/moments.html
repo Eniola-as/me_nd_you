@@ -81,7 +81,7 @@
             </form>
           </details>
         {% endif %}
-        <form method="post" style="margin-top: 4px">
+        <form method="post" style="margin-top: 4px" data-ask="Delete this for both of you? It can't be undone.">
           {% csrf_token %}
           <input type="hidden" name="id" value="{{ note.id }}" />
           {% if note.goes_on %}<span class="help-text" style="display: inline">Here until {{ note.goes_on|date:"j F" }} · </span>{% endif %}
@@ -124,4 +124,10 @@
     {% endif %}
     <p class="links"><a href="{{ space_url }}answers/">Your saved answers</a></p>
   {% endif %}
+<script nonce="{{ request.csp_nonce }}">
+    // It goes for both, so one tap isn't enough.
+    document.querySelectorAll("form[data-ask]").forEach((form) => form.addEventListener("submit", (e) => {
+      if (!window.confirm(form.dataset.ask)) e.preventDefault();
+    }));
+  </script>
 {% endblock %}

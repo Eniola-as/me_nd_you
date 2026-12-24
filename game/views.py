@@ -200,7 +200,7 @@ def play_page(request):
     if current != mode:
         return redirect(space_url(request.space, f"play/?mode={current}"))
     # Opening the game shows what these said (who answered, what's playing).
-    for kind in (notifications.ANSWERED, notifications.REVEALED, notifications.YOUR_TURN, *notifications.TURN_KINDS,
+    for kind in (notifications.ANSWERED, notifications.REVEALED, notifications.YOUR_TURN, notifications.GAME_OVER, *notifications.TURN_KINDS,
                  notifications.MODE_SWITCHED):
         notifications.mark_read(request.user, kind=kind, couple_id=request.space.pk, mode=mode)
     game = modes.MODE_GAMES[mode]

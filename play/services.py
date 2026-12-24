@@ -382,13 +382,17 @@ def _notify_own_pace(room, user, slot, action, before, after):
     come in (in Ayo that's their turn too)."""
     game, partner = games.get_game(room.game), 3 - slot
     couple_id, mode = room.couple_id, room.variant
-    for kind in (notifications.YOUR_TURN, notifications.REVEALED):
+    for kind in (notifications.YOUR_TURN, notifications.REVEALED, notifications.GAME_OVER):
         notifications.mark_read(user, kind=kind, couple_id=couple_id, mode=mode)
     if action in ("start", "new_game", "reset", "hide"):
+        # In Ayo the first move may be theirs, and they aren't here to see it.
+        if action in ("start", "new_game") and getattr(game, "turns", False) and str(partner) == after["turn"]:
+            notifications.notify_partner(user, couple_id, notifications.YOUR_TURN, mode)
         return
     was, now = (game.view(state, viewer_slot=partner)["screen"] for state in (before, after))
     if was == "waiting" and now != "waiting":
-        kind = notifications.YOUR_TURN if getattr(game, "turns", False) else notifications.REVEALED
+        kind = (notifications.GAME_OVER if now == "end" else notifications.YOUR_TURN) if getattr(game, "turns", False) \
+            else notifications.REVEALED
         notifications.notify_partner(user, couple_id, kind, mode)
     elif now not in ("waiting", "end") and game.view(after, viewer_slot=slot)["screen"] == "waiting":
         notifications.notify_partner(user, couple_id, notifications.YOUR_TURN, mode)

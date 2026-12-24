@@ -23,7 +23,7 @@ from . import ActionInvalid, new_seed
 from . import play_style as ps
 
 CHOOSING, PLAYING, ROUND_OVER = "choosing", "playing", "round_over"
-SIDE, SEEDS, TO_WIN, QUIET_MOVES = 6, 4, 25, 60
+SIDE, SEEDS, TO_WIN, QUIET_MOVES = 6, 4, 25, 16
 SLOTS = ps.SLOTS
 WIDE, CLOSE_ONE = "big_harvest", "photo_finish"
 
@@ -108,6 +108,7 @@ class AyoGame:
     def _choosing(seed):
         return {"seed": seed, "phase": CHOOSING, "style": ps.RACE, "round": 1, "pits": [SEEDS] * (2 * SIDE),
                 "won": {s: 0 for s in SLOTS}, "turn": None, "first": None, "quiet": 0, "last": None,
+                "finished": None,  # {slot, game}: the last game, for whoever hasn't said they've seen its end.
                 "scores": {s: 0 for s in SLOTS}, "totals": {s: 0 for s in SLOTS}, "results": [], "round_scores": []}
 
     def apply(self, state, action, actor_slot, cards=None, payload=None, seed=None, now=None, present=None):
@@ -115,13 +116,22 @@ class AyoGame:
         seed = seed if seed is not None else new_seed()
         if action == "reset":
             return self._choosing(seed)
+        if state.get("finished") and state["finished"]["slot"] == slot and action in ("next", "new_game"):
+            return dict(state, finished=None)
         if (action == "start" and state["phase"] == CHOOSING) or (action == "new_game" and state["phase"] == ROUND_OVER):
             # A coin toss, then whoever went second goes first.
             first = _other(state["first"]) if state["first"] else random.Random(seed).choice(SLOTS)
-            return dict(self._choosing(seed), phase=PLAYING, turn=first, first=first)
+            new = dict(self._choosing(seed), phase=PLAYING, turn=first, first=first)
+            if action == "new_game":  # The other still gets to see how the last one ended.
+                new["finished"] = {"slot": _other(slot), "game": {k: v for k, v in state.items() if k != "finished"}}
+            return new
+        if action == "give_up" and state["phase"] == PLAYING:
+            # The rest of the seeds go to the other player.
+            won = dict(state["won"], **{_other(slot): state["won"][_other(slot)] + sum(state["pits"])})
+            return self._over(dict(state, won=won, pits=[0] * (2 * SIDE), last=None))
         if action == "sow" and state["phase"] == PLAYING:
             return self._sow(state, slot, payload.get("pit"))
-        if action in ("start", "new_game", "sow"):
+        if action in ("start", "new_game", "sow", "give_up", "next"):
             raise ActionInvalid("Not now.")
         raise ActionInvalid("Unknown action.")
 
@@ -154,6 +164,9 @@ class AyoGame:
     def view(self, state, viewer_slot):
         mine = str(viewer_slot)
         theirs = _other(mine)
+        finished = state.get("finished")
+        if finished and finished["slot"] == mine:
+            return dict(self.view(finished["game"], viewer_slot), last_game=True)
         offset = _side(mine)[0]
 
         def place(pit):  # 0 to 5 mine, 6 to 11 theirs, for whoever is looking.

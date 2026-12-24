@@ -66,16 +66,16 @@
   {% for game in own_pace_turns %}
     <a class="today turn" href="{{ space_url }}play/?mode={{ game.mode }}"><strong>{{ game.label }}</strong><span>Your turn</span></a>
   {% endfor %}
-  <a class="button" href="{{ space_url }}modes/">Play together</a>
+  {% if partner and not taste.answered %}
+    <a class="today turn" href="{{ space_url }}topics/"><strong>What do you like to talk about?</strong><span>Only you see it</span></a>
+  {% endif %}
+  <a class="button{% if not partner %} secondary{% endif %}" href="{{ space_url }}modes/">{% if partner %}Games{% else %}See the games{% endif %}</a>
   {% if partner %}<a class="button secondary" href="{{ space_url }}moments/">Moments</a>
   <form method="post">
     {% csrf_token %}
     <button type="submit" name="action" value="thought" class="secondary">Let {{ partner_name }} know you're thinking of them</button>
   </form>
   {% include "game/_tree.html" %}{% endif %}
-  {% if not taste.answered %}
-    <p class="links" style="margin-bottom: 0"><a href="{{ space_url }}topics/">Choose what you like to talk about</a></p>
-  {% endif %}
   {% include "notifications/_panel.html" %}
 
   <p class="links"><a class="button secondary" href="{{ space_url }}settings/">Settings</a></p>

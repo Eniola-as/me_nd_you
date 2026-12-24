@@ -81,6 +81,8 @@ class OwnPaceTests(TestCase):
 
     def test_a_whole_game_beside_questions_with_turn_alerts(self):
         self.act(self.ann, "start")
+        first = {(n.user, n.kind) for n in Notification.objects.filter(read_at__isnull=True)}
+        self.assertEqual(first, {(self.ben, "your_turn")} if self.room.state["turn"] == "2" else set())
         users = {"1": self.ann, "2": self.ben}
         rng, told = random.Random(4), 0
         while self.room.state["phase"] == "playing":
@@ -88,12 +90,23 @@ class OwnPaceTests(TestCase):
             view = services.snapshot(self.room, users[slot])["state"]
             self.act(users[slot], "sow", pit=rng.choice(view["playable"]))
             unread = Notification.objects.filter(read_at__isnull=True)
-            self.assertEqual({(n.user, n.kind, n.mode) for n in unread}, {(users["2" if slot == "1" else "1"], "your_turn", "ayo")})
+            self.assertEqual({(n.user, n.kind, n.mode) for n in unread}, {(users["2" if slot == "1" else "1"], "your_turn" if self.room.state["phase"] == "playing" else "game_over", "ayo")})
             told += 1
         self.assertGreater(told, 10)
         record = StyleRecord.objects.get(game="ayo")
         self.assertEqual((record.solved, record.race_wins_1 + record.race_wins_2 + record.race_ties), (1, 1))
         self.assertEqual(modes.current_mode(self.ann, self.couple), "questions")
+
+    def test_playing_again_still_shows_the_other_how_it_ended(self):
+        self.act(self.ann, "start")
+        self.act(self.ann, "give_up")
+        end = services.snapshot(self.room, self.ben)["state"]
+        self.assertEqual((end["screen"], end["winner"], end["my_score"]), ("end", "you", 48))
+        self.act(self.ann, "new_game")
+        self.assertNotEqual(services.snapshot(self.room, self.ann)["state"]["screen"], "end")
+        self.assertTrue(services.snapshot(self.room, self.ben)["state"]["last_game"])
+        self.act(self.ben, "next")
+        self.assertIn(services.snapshot(self.room, self.ben)["state"]["screen"], ("play", "waiting"))
 
     def test_the_pages(self):
         client = Client()

@@ -31,7 +31,9 @@
 
   function notice(text) {
     const el = banner && banner.querySelector(".mode-notice");
-    if (el) el.textContent = text;
+    if (!el) return;
+    el.textContent = text;
+    if (el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); // The tile tapped may be far below.
   }
 
   function button(label, action, secondary) {
@@ -97,12 +99,14 @@
   // game, from whatever member page they're on (owner, 2026-10-29).
   function goToGame(mode) {
     if (!mode || document.body.dataset.playMode === mode) return;
+    // In a game of their own pace (maybe in the middle of writing): they stay.
+    if (document.body.dataset.ownPace) return;
     window.location.assign(playUrl(mode));
   }
 
   async function refresh() {
-    const response = await fetch(`${SPACE_API}mode/`, { credentials: "same-origin" });
-    if (response.ok) apply(await response.json());
+    const response = await fetch(`${SPACE_API}mode/`, { credentials: "same-origin" }).catch(() => null);
+    if (response && response.ok) apply(await response.json());
   }
 
   async function send(body) {
@@ -111,7 +115,11 @@
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
       body: JSON.stringify(body),
-    });
+    }).catch(() => null);
+    if (!response) {
+      notice("You're offline. Nothing was sent; please try again.");
+      return;
+    }
     const data = await response.json().catch(() => ({}));
     if (response.ok) {
       apply(data);

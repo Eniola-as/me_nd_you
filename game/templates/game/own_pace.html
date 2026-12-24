@@ -11,6 +11,8 @@
     .own-top { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
     .own-top p { flex: 1; margin: 0; font-size: 14px; line-height: 1.35; }
     .own-top strong { display: block; color: #fff; font-size: 16px; }
+    /* This game isn't the one "now playing": the banner shows only for a switch request. */
+    .mode-banner:not(:has(button)), .mode-banner .mode-now { display: none; }
     .own-screen h2:focus { outline: none; }
     .own-top button { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; }
     .own-screen { min-height: 300px; display: flex; flex-direction: column; }
@@ -51,6 +53,7 @@
   </style>
 {% endblock %}
 {% block content %}
+  <script nonce="{{ request.csp_nonce }}">document.body.dataset.ownPace = "{{ game_mode }}";</script>
   {% include "game/_mode_banner.html" %}
   {% include "notifications/_link.html" %}
   <p id="connection-line" role="status" hidden><span id="connection-text"></span>
@@ -63,6 +66,7 @@
            data-ws="{{ space_ws }}room/{{ game }}/{{ game_mode }}/" data-modes="{{ space_url }}modes/">
     <p class="own-lead">Loading…</p>
   </section>
+  <p id="own-nudge" class="links" hidden><a href="{{ space_url }}settings/#settings-notifications">Get an alert when it's your turn</a></p>
   <p id="own-feedback" class="error-text" role="alert" style="text-align: center"></p>
   <p class="links"><a href="{{ space_url }}modes/">Back to games</a> · <button type="button" class="link-button" id="own-restart-open" style="min-height: 44px">Start over</button></p>
   <dialog id="own-restart" class="database-reset-dialog" aria-labelledby="own-restart-title">
@@ -70,6 +74,11 @@
     <p>This clears the game for both of you, with anything not looked at yet.</p>
     <button type="button" id="own-restart-yes">Start over</button>
     <button type="button" class="secondary" id="own-restart-no">Keep playing</button>
+  </dialog>
+  <dialog id="own-ask" class="database-reset-dialog" aria-labelledby="own-ask-text">
+    <p id="own-ask-text"></p>
+    <button type="button" id="own-ask-yes"></button>
+    <button type="button" class="secondary" id="own-ask-no">Keep playing</button>
   </dialog>
   <dialog id="own-howto" class="database-reset-dialog" aria-labelledby="own-howto-title">
     <h1 id="own-howto-title">How to play</h1>

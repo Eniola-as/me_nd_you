@@ -49,7 +49,7 @@
         buttons: asking ? [] : [next] };
     }
     if (s.screen === "waiting") {
-      return { ...top, title: s.waiting_votes ? "Nearly there" : "All ten sent", parts: [
+      return { ...top, title: s.waiting_votes ? "Nearly there" : "All ten sent", nudge: true, parts: [
         { p: s.waiting_votes ? `A close one is waiting for ${partner} to say if it counts.`
           : `Now it's ${partner}'s turn. We'll show the matches as they answer.` },
         { p: s.partner_answered && !s.waiting_votes ? `${partner} has answered ${s.partner_answered} of ${s.total}.` : "" }],
@@ -96,7 +96,7 @@
         buttons: [{ label: "Next", act: ["next", { round: c.round }] }] };
     }
     if (s.screen === "waiting") {
-      return { ...top, title: `Over to ${partner}`, parts: [{ p: `We'll tell you when ${partner} has played.` }],
+      return { ...top, title: `Over to ${partner}`, nudge: true, parts: [{ p: "Your game is safe here until then." }],
         buttons: s.can_write_ahead ? [{ label: "Write my next three now", page: { writeAhead: true, round: s.written }, secondary: true }] : [] };
     }
     const title = s.winner === "you" ? "You win!" : s.winner === "partner" ? `${partner} wins!` : "It's a tie!";
@@ -125,12 +125,14 @@
     if (s.screen === "end") {
       const title = s.winner === "you" ? "You win!" : s.winner === "partner" ? `${partner} wins!` : "It's a tie!";
       return { ...top, score: "", title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
-        parts: [{ p: newsLine(s.news) }],
+        board: last ? board : null, parts: [{ p: said }, { p: newsLine(s.news) }],
         share: { game: "Ayo", score: `${s.my_score} : ${s.partner_score}`, of: "", line: "seeds won" },
-        buttons: [{ label: "Play again", act: ["new_game"] }] };
+        buttons: [s.last_game ? { label: "On to the new game", act: ["next"] } : { label: "Play again", act: ["new_game"] }] };
     }
     return { ...top, title: s.screen === "play" ? "Your move" : `${partner}'s move`, board, celebrate: false,
-      parts: [{ p: said }, { p: s.screen === "play" ? "Tap one of your pits to sow it." : `We'll tell you when ${partner} has played.` }] };
+      nudge: s.screen !== "play",
+      parts: [{ p: said }, { p: s.screen === "play" ? "Tap one of your pits to sow it." : "Your game is safe here until then." }],
+      buttons: [{ label: "Give up this game", act: ["give_up"], secondary: true, ask: `${partner} wins this one if you give up.` }] };
   }
 
   const GAMES = { wavelength: wave, two_truths: truths, ayo };
@@ -151,9 +153,9 @@
     return node;
   }
 
-  function draw(doc, view, act, setPage, shareResult) {
+  function draw(doc, view, act, setPage, shareResult, askFirst) {
     const button = (b) => el(doc, "button", { type: "button", class: b.secondary ? "secondary" : "", textContent: b.label,
-      on: ["click", () => (b.page ? setPage(b.page) : act(...b.act))] });
+      on: ["click", () => (b.page ? setPage(b.page) : b.ask ? askFirst(b) : act(...b.act))] });
     const row = (r) => el(doc, "div", { class: `own-row${r.good ? " good" : r.bad ? " bad" : ""}` },
       el(doc, "span", { textContent: r.text }), el(doc, "small", { textContent: r.who }));
     const out = [];
@@ -197,7 +199,8 @@
     }
     if (view.write) {
       let lie = null;
-      const inputs = [0, 1, 2].map((i) => el(doc, "input", { type: "text", maxLength: view.write.max, autocomplete: "off", "aria-label": `Thing ${i + 1}` }));
+      const inputs = [0, 1, 2].map((i) => el(doc, "input", { type: "text", maxLength: view.write.max, autocomplete: "off",
+        placeholder: ["Something true", "Something else true", "And a lie, in any order"][i], "aria-label": `Thing ${i + 1}` }));
       const lies = inputs.map((_, i) => el(doc, "button", { type: "button", textContent: "Lie", "aria-pressed": "false", "aria-label": `Thing ${i + 1} is the lie` }));
       const send = el(doc, "button", { type: "button", textContent: view.write.button, disabled: true });
       const check = () => { send.disabled = lie === null || inputs.some((x) => !x.value.trim()); };
@@ -260,8 +263,34 @@
     const act = (action, payload, tries = 0) => {
       feedback.textContent = "";
       const at = room.version;
+      if (action === "answer" || action === "write") { drafts[draftKey] = null; boxes().forEach((input) => { input.dataset.sent = "1"; }); }
       sent = { id: room.act(action, payload), action, payload, at, tries, stale: false };
     };
+    // What's being typed comes back when its question does: a reveal that
+    // arrives in the middle never costs anyone their words.
+    const drafts = {};
+    let draftKey = null;
+    const boxes = () => [...box.querySelectorAll("input[type=text]")];
+    function keepDrafts() {
+      const typed = boxes().filter((input) => !input.dataset.sent).map((input) => input.value);
+      if (draftKey !== null && typed.some(Boolean)) drafts[draftKey] = typed;
+    }
+    function restoreDrafts() {
+      const typed = drafts[draftKey];
+      if (typed) boxes().forEach((input, i) => { input.value = typed[i] || ""; input.dispatchEvent(new Event("input")); });
+    }
+    // Push alerts can still be turned on here (Settings has the button).
+    const canAskForAlerts = () => "Notification" in win && win.Notification.permission === "default";
+    const question = doc.getElementById("own-ask");
+    let answerYes = null;
+    function askFirst(b) {
+      doc.getElementById("own-ask-text").textContent = b.ask;
+      doc.getElementById("own-ask-yes").textContent = b.label;
+      answerYes = () => act(...b.act);
+      question.showModal();
+    }
+    doc.getElementById("own-ask-no").addEventListener("click", () => question.close());
+    doc.getElementById("own-ask-yes").addEventListener("click", () => { question.close(); answerYes(); });
     const again = () => {
       if (sent.tries < 3) act(sent.action, sent.payload, sent.tries + 1);
     };
@@ -272,8 +301,12 @@
       const here = sameScreen(message.state, page);
       if (here === shown) return; // Nothing changed for this player: keep what's being typed.
       const first = shown === null;
+      keepDrafts();
       shown = here;
-      box.replaceChildren(...draw(doc, view, act, (next) => { page = next; show(); }, win.resultCard && win.resultCard.share));
+      draftKey = `${message.state.number}:${view.form ? message.state.current.prompt : view.write ? view.write.round : ""}`;
+      box.replaceChildren(...draw(doc, view, act, (next) => { page = next; show(); }, win.resultCard && win.resultCard.share, askFirst));
+      restoreDrafts();
+      doc.getElementById("own-nudge").hidden = !(view.nudge && canAskForAlerts());
       const at = view.focus || view.heading;
       if (at && !first) at.focus({ preventScroll: true });
       if (view.celebrate && !first) {

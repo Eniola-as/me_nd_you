@@ -1302,7 +1302,7 @@
             <option value="questions">Questions</option>
             <option value="truth">Truth or Dare</option>
             <option value="challenge">Challenge</option>
-            <option value="spicy">Spicy Only</option>
+            {% if space.kind != "friends" %}<option value="spicy">Spicy Only</option>{% endif %}
             <option value="would">Would You Rather</option>
           </select>
         </div>
@@ -1409,10 +1409,17 @@
       // something (private answers are deleted on Next). The server accepts
       // Next either way; the warning just gives a chance to wait.
       const nextWarning = document.getElementById("next-warning");
+      let lastPickState = null; // The same, in Would You Rather.
       let lastAnswerState = null; // { state, partner } from the last update.
       function nextWarningText() {
         if (mixed && lastTurns && lastTurns.state.type !== "question") {
           return turnAnswers.moveOnWarning(lastTurns.state, lastTurns.partner);
+        }
+        if (picking && lastPickState) {
+          const { state, partner } = lastPickState;
+          if (!state.current || state.finished || state.phase === "revealed") return null;
+          if (state.my_pick) return `${partner} hasn't picked yet. Moving on skips this one for both of you.`;
+          return state.partner_picked ? `${partner} has picked and is waiting for you. Moving on drops their pick.` : null;
         }
         if (!(answering || mixed) || !lastAnswerState) return null;
         const { state, partner } = lastAnswerState;
@@ -1636,7 +1643,7 @@
             // state arrives, if it's still the same card.
             pendingAnswer.stale = true;
           } else if (error.reason === "forbidden") {
-            showFeedback("You no longer have access to this couple space.");
+            showFeedback("You no longer have access to this space.");
           } else if (error.reason === "invalid" && error.detail) {
             showFeedback(error.detail);
           }
@@ -2096,6 +2103,7 @@
       let wkScreen = null;
       let wkKey = null; // The question the taps below are for.
       let wkPicks = {}; // This page's taps, until Send.
+      const wkDrafts = {}; // By question, for one left half done.
       let wkFromChoice = false;
       let pendingWk = null; // { id, card, payload, stale } until the server answers.
 
@@ -2118,6 +2126,7 @@
         box.hidden = !typed;
         box.disabled = locked;
         if (typed && box.value !== (picks.text || "")) box.value = picks.text || "";
+        const focused = [...emojiEl("wk-steps").querySelectorAll("button")].indexOf(document.activeElement);
         emojiEl("wk-steps").replaceChildren(...view.steps.filter((step) => step.kind !== "text").map((step) => {
           const box = document.createElement("div");
           const hint = document.createElement("p");
@@ -2147,6 +2156,8 @@
           box.append(hint, row);
           return box;
         }));
+        // The buttons are new: whoever uses a keyboard stays where they were.
+        if (focused >= 0) (emojiEl("wk-steps").querySelectorAll("button")[focused] || document.body).focus();
         const count = view.steps.length ? view.steps[0].options.length : 0;
         const ready = window.whoKnows.payloadFor(view.steps, wkPicks, view.rank, count);
         emojiEl("wkSendBtn").hidden = view.sent || !view.steps.length; // Nothing to send when it's about you.
@@ -2199,8 +2210,9 @@
         }
         const key = state.current ? state.current.key : null;
         if (key !== wkKey) {
+          if (wkKey) wkDrafts[wkKey] = wkPicks; // A reveal may interrupt: the taps come back with their question.
           wkKey = key;
-          wkPicks = {};
+          wkPicks = (key && state.phase === "answering" && wkDrafts[key]) || {};
           if (key) card.showMessage(wkView().question.text); // Face up: there's nothing to flip. (Quoted for a Daily guesser.)
         }
         const view = wkView();
@@ -2524,6 +2536,7 @@
         renderRoomState(message);
         const { state, names } = message;
         const partner = (names && names.partner) || "Your partner";
+        lastPickState = { state, partner };
         const current = state.current;
         pickPanel.hidden = !current || state.finished;
         if (!current) return;
@@ -2834,11 +2847,15 @@
       // Show guide on first visit
       function showGuide() {
         if (styled) return; // Race / Team up games have their own "How to play".
-        const hasSeenGuide = localStorage.getItem("hasSeenGuide");
-        if (!hasSeenGuide) {
-          document.getElementById("guide-modal").showModal();
-          localStorage.setItem("hasSeenGuide", "true");
+        const seen = `hasSeenGuide:${game}`; // Each way of playing has its own.
+        let hasSeenGuide = false;
+        try {
+          hasSeenGuide = Boolean(localStorage.getItem(seen));
+          localStorage.setItem(seen, "true");
+        } catch (e) {
+          // Storage blocked: it shows again next time.
         }
+        if (!hasSeenGuide) document.getElementById("guide-modal").showModal();
       }
 
       function closeGuide() {
