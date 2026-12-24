@@ -402,7 +402,7 @@ OWN_PACE_KEEP = timedelta(days=30)
 
 
 def expire_own_pace(now=None):
-    """What was typed in a Same Wavelength or Two Truths and a Lie nobody has
+    """What was typed or drawn in a game at your own pace that nobody has
     touched for OWN_PACE_KEEP goes, as when a space closes (play.daily_push's
     hourly job). Returns how many games."""
     old = GameRoom.objects.filter(variant__in=OWN_PACE, status=GameRoom.ACTIVE,
@@ -475,7 +475,7 @@ def _event_payload(kind, payload):
     # until the card (or the round) moves on.
     # Bet round hearts too: hidden until the reveal (play.games.bet).
     return {} if kind in ("answer", "react", "pick", "respond", "guess", "submit", "judge", "bet",
-                           "write", "vote", "hide") else (payload or {})
+                           "write", "vote", "hide", "sketch") else (payload or {})
 
 
 def _membership(user, room):

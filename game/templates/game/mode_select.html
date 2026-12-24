@@ -147,10 +147,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             {% if game.mode == "wave" %}<path d="M3 13.5c1.6 0 1.6-5 3.2-5s1.6 7 3.2 7 1.6-9 3.2-9 1.6 9 3.2 9 1.6-5 3.2-5V13c-.6 0-1.3 5-3.2 5-2.4 0-2.2-8-3.2-8s-.8 8-3.2 8-2.2-6-3.2-6S4.900 16 3 16z" />
             {% elif game.mode == "truths" %}<path d="M4 5h16v3H4zM4 10.500h16v3H4zM4 16h9v3H4zM16 15.500l1.400-1.400 1.600 1.600 1.600-1.600L22 15.500l-1.600 1.600 1.600 1.600-1.400 1.400-1.600-1.600-1.600 1.600-1.400-1.400 1.600-1.600z" />
+            {% elif game.mode == "draw" %}<path d="M3 17.300V21h3.700L17.800 9.900l-3.700-3.700L3 17.300zM20.700 7a1 1 0 0 0 0-1.400l-2.300-2.300a1 1 0 0 0-1.400 0l-1.800 1.800 3.700 3.700L20.700 7z" />
             {% else %}<path fill-rule="evenodd" d="M6 4h12a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM7 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM12 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM7 13a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM12 13a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 13a2 2 0 1 0 0 4a2 2 0 1 0 0-4z" />{% endif %}
           </svg>
           <span>{{ game.label }}</span>
-          <span class="mode-note">{% if game.line %}{{ game.line }}{% elif game.mode == "wave" %}Say the same thing, score together{% elif game.mode == "truths" %}Catch the lie, hear the stories{% else %}Sow, capture, win the seeds{% endif %}</span>
+          <span class="mode-note">{% if game.line %}{{ game.line }}{% elif game.mode == "wave" %}Say the same thing, score together{% elif game.mode == "truths" %}Catch the lie, hear the stories{% elif game.mode == "draw" %}Draw it, let them guess it{% else %}Sow, capture, win the seeds{% endif %}</span>
         </button>
       {% endfor %}
     </div>

@@ -46,13 +46,14 @@ MODE_GAMES = {
     "wave": "wavelength",  # Same Wavelength.
     "truths": "two_truths",  # Two Truths and a Lie.
     "ayo": "ayo",  # Ayo, the seed game.
+    "draw": "draw_guess",  # Draw & Guess.
     "who_knows": "who_knows",  # Who Knows Who Best (docs/WHO_KNOWS_PLAN.md).
 }
 
 # Played at each player's own pace, over days if they like, so they're never
 # the space's current mode: they're open beside whatever it's playing, and
 # nobody has to accept a switch (2026-12-24).
-OWN_PACE = ("wave", "truths", "ayo")
+OWN_PACE = ("wave", "draw", "truths", "ayo")
 
 
 class ModeError(Exception):

@@ -10,7 +10,7 @@
     who_knows: "Who Knows Who Best",
   };
   // Open beside the current game, with no switch to accept (play.modes.OWN_PACE).
-  const OWN_PACE = ["wave", "truths", "ayo"];
+  const OWN_PACE = ["wave", "draw", "truths", "ayo"];
   // The couple's comfort level (play.comfort): the lower of the two settings.
   const LEVEL_LABELS = { sweet: "Sweet", spicy: "Spicy" };
   const LOCKED_MESSAGE = "Spicy Only opens when neither of you has Keep it sweet on.";

@@ -890,6 +890,7 @@ class MixedGame(DoneFlow, QuestionsGame):
 
 
 from .ayo import AyoGame  # noqa: E402 (it uses the helpers above)
+from .draw_guess import DrawGuessGame  # noqa: E402
 from .emoji_decoder import EmojiDecoderGame  # noqa: E402
 from .two_truths import TwoTruthsGame  # noqa: E402
 from .wavelength import WavelengthGame  # noqa: E402
@@ -897,7 +898,7 @@ from .who_knows import WhoKnowsGame  # noqa: E402
 
 GAMES = {game.key: game for game in (QuestionsGame(), AnswerRevealGame(), PickRevealGame(), TruthOrDareGame(),
                                      ChallengeTurnsGame(), MixedGame(), EmojiDecoderGame(),
-                                     WhoKnowsGame(), WavelengthGame(), TwoTruthsGame(), AyoGame())}
+                                     WhoKnowsGame(), WavelengthGame(), TwoTruthsGame(), AyoGame(), DrawGuessGame())}
 
 
 def get_game(key):

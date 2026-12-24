@@ -196,6 +196,21 @@ class WavelengthCards:
         return next((card for card in self.all() if card["key"] == key), None)
 
 
+class DrawingCards:
+    """Draw & Guess's words for one space's kind (game.drawing)."""
+
+    def __init__(self, couple, mode=None, level=None, explicit=None, without=None):
+        self.couple = couple
+
+    def all(self):
+        from game import drawing
+
+        return drawing.for_couple(_is_friends(self.couple))
+
+    def get(self, key):
+        return next((card for card in self.all() if card["key"] == key), None)
+
+
 class NoCards:
     """Two Truths and a Lie, where the players write everything, and Ayo."""
 
@@ -211,9 +226,11 @@ class NoCards:
 
 def cards_for(couple, mode, level=None, explicit=None, without=None):
     """The card source of a room of this mode."""
+    from game.drawing import MODE as DRAW
     from game.emoji import MODE as EMOJI
     from game.wavelength import MODE as WAVE
     from game.who_knows import MODE as WHO_KNOWS
 
-    source = {EMOJI: EmojiCards, WHO_KNOWS: WhoKnowsCards, WAVE: WavelengthCards, "truths": NoCards, "ayo": NoCards}.get(mode, DatabaseCards)
+    source = {EMOJI: EmojiCards, WHO_KNOWS: WhoKnowsCards, WAVE: WavelengthCards,
+              DRAW: DrawingCards, "truths": NoCards, "ayo": NoCards}.get(mode, DatabaseCards)
     return source(couple, mode, level=level, explicit=explicit, without=without)

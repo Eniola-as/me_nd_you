@@ -1,0 +1,306 @@
+ref	word	difficulty	audience	alternatives
+DR-001	Sun	easy	friends_ok	
+DR-002	Moon	easy	friends_ok	crescent moon
+DR-003	Star	easy	friends_ok	
+DR-004	Tree	easy	friends_ok	
+DR-005	Flower	easy	friends_ok	
+DR-006	House	easy	friends_ok	home
+DR-007	Umbrella	easy	friends_ok	
+DR-008	Cat	easy	friends_ok	
+DR-009	Dog	easy	friends_ok	
+DR-010	Fish	easy	friends_ok	
+DR-011	Bird	easy	friends_ok	
+DR-012	Snake	easy	friends_ok	
+DR-013	Spider	easy	friends_ok	
+DR-014	Butterfly	easy	friends_ok	
+DR-015	Elephant	easy	friends_ok	
+DR-016	Goat	easy	friends_ok	
+DR-017	Chicken	easy	friends_ok	hen; fowl
+DR-018	Cow	easy	friends_ok	
+DR-019	Snail	easy	friends_ok	
+DR-020	Tortoise	easy	friends_ok	turtle
+DR-021	Banana	easy	friends_ok	bananas
+DR-022	Orange	easy	friends_ok	
+DR-023	Pineapple	easy	friends_ok	
+DR-024	Mango	easy	friends_ok	
+DR-025	Watermelon	easy	friends_ok	
+DR-026	Coconut	easy	friends_ok	
+DR-027	Egg	easy	friends_ok	eggs
+DR-028	Bread	easy	friends_ok	loaf
+DR-029	Cake	easy	friends_ok	birthday cake
+DR-030	Ice cream	easy	friends_ok	cone
+DR-031	Pizza	easy	friends_ok	
+DR-032	Burger	easy	friends_ok	hamburger
+DR-033	Yam	easy	friends_ok	
+DR-034	Corn	easy	friends_ok	maize; roasted corn
+DR-035	Pepper	easy	friends_ok	chilli
+DR-036	Car	easy	friends_ok	motor
+DR-037	Bicycle	easy	friends_ok	bike
+DR-038	Aeroplane	easy	friends_ok	plane; airplane
+DR-039	Boat	easy	friends_ok	ship
+DR-040	Bus	easy	friends_ok	
+DR-041	Train	easy	friends_ok	
+DR-042	Keke	easy	friends_ok	keke napep; tricycle
+DR-043	Okada	easy	friends_ok	motorcycle; bike; motorbike
+DR-044	Danfo	easy	friends_ok	yellow bus; bus
+DR-045	Chair	easy	friends_ok	
+DR-046	Bed	easy	friends_ok	
+DR-047	Door	easy	friends_ok	
+DR-048	Table	easy	friends_ok	
+DR-049	Window	easy	friends_ok	
+DR-050	Ladder	easy	friends_ok	
+DR-051	Key	easy	friends_ok	keys
+DR-052	Clock	easy	friends_ok	wall clock
+DR-053	Book	easy	friends_ok	
+DR-054	Pencil	easy	friends_ok	pen
+DR-055	Cup	easy	friends_ok	mug
+DR-056	Spoon	easy	friends_ok	
+DR-057	Fork	easy	friends_ok	
+DR-058	Bucket	easy	friends_ok	
+DR-059	Broom	easy	friends_ok	
+DR-060	Fan	easy	friends_ok	standing fan
+DR-061	Kettle	easy	friends_ok	
+DR-062	Pot	easy	friends_ok	cooking pot
+DR-063	Bulb	easy	friends_ok	light bulb; lightbulb
+DR-064	Candle	easy	friends_ok	
+DR-065	Torch	easy	friends_ok	flashlight
+DR-066	Phone	easy	friends_ok	smartphone; mobile phone
+DR-067	Television	easy	friends_ok	tv; telly
+DR-068	Laptop	easy	friends_ok	computer
+DR-069	Camera	easy	friends_ok	
+DR-070	Headphones	easy	friends_ok	headset
+DR-071	Football	easy	friends_ok	ball; soccer ball
+DR-072	Drum	easy	friends_ok	talking drum
+DR-073	Guitar	easy	friends_ok	
+DR-074	Balloon	easy	friends_ok	balloons
+DR-075	Gift	easy	friends_ok	present
+DR-076	Crown	easy	friends_ok	
+DR-077	Ring	easy	friends_ok	
+DR-078	Hat	easy	friends_ok	cap
+DR-079	Shoe	easy	friends_ok	shoes
+DR-080	Shirt	easy	friends_ok	
+DR-081	Trousers	easy	friends_ok	pants
+DR-082	Glasses	easy	friends_ok	sunglasses
+DR-083	Eye	easy	friends_ok	
+DR-084	Hand	easy	friends_ok	
+DR-085	Nose	easy	friends_ok	
+DR-086	Ear	easy	friends_ok	
+DR-087	Smile	easy	friends_ok	smiley
+DR-088	Heart	easy	friends_ok	
+DR-089	Rain	easy	friends_ok	
+DR-090	Rainbow	easy	friends_ok	
+DR-091	Cloud	easy	friends_ok	clouds
+DR-092	Lightning	easy	friends_ok	thunder
+DR-093	Fire	easy	friends_ok	flame
+DR-094	Mountain	easy	friends_ok	hill
+DR-095	Island	easy	friends_ok	
+DR-096	Generator	medium	friends_ok	gen; i better pass my neighbour
+DR-097	Jollof rice	medium	friends_ok	jollof; rice
+DR-098	Suya	medium	friends_ok	stick meat
+DR-099	Pounded yam	medium	friends_ok	swallow; pounded yam and soup
+DR-100	Puff puff	medium	friends_ok	puffpuff
+DR-101	Boli	medium	friends_ok	roasted plantain
+DR-102	Palm tree	medium	friends_ok	coconut tree
+DR-103	Palm wine	medium	friends_ok	palmwine
+DR-104	Calabash	medium	friends_ok	
+DR-105	Agbada	medium	friends_ok	
+DR-106	Gele	medium	friends_ok	head tie; headtie
+DR-107	Beads	medium	friends_ok	waist beads; necklace
+DR-108	Cowrie	medium	friends_ok	cowry; cowries
+DR-109	Mosquito	medium	friends_ok	
+DR-110	Mosquito net	medium	friends_ok	net
+DR-111	Lizard	medium	friends_ok	agama
+DR-112	Masquerade	medium	friends_ok	masquerader
+DR-113	Drummer	medium	friends_ok	
+DR-114	Tailor	medium	friends_ok	fashion designer
+DR-115	Barber	medium	friends_ok	barbing
+DR-116	Hairdresser	medium	friends_ok	braiding hair; plaiting hair
+DR-117	Fisherman	medium	friends_ok	fishing
+DR-118	Farmer	medium	friends_ok	farming
+DR-119	Hawker	medium	friends_ok	street hawker
+DR-120	Policeman	medium	friends_ok	police; police officer
+DR-121	Doctor	medium	friends_ok	
+DR-122	Teacher	medium	friends_ok	
+DR-123	Footballer	medium	friends_ok	football player
+DR-124	Dancer	medium	friends_ok	dancing
+DR-125	Singer	medium	friends_ok	singing
+DR-126	Pilot	medium	friends_ok	
+DR-127	Chef	medium	friends_ok	cook; cooking
+DR-128	King	medium	friends_ok	oba
+DR-129	Queen	medium	friends_ok	
+DR-130	Ghost	medium	friends_ok	
+DR-131	Robot	medium	friends_ok	
+DR-132	Pirate	medium	friends_ok	
+DR-133	Mermaid	medium	friends_ok	mami wata
+DR-134	Dragon	medium	friends_ok	
+DR-135	Dinosaur	medium	friends_ok	
+DR-136	Astronaut	medium	friends_ok	
+DR-137	Beach	medium	friends_ok	seaside
+DR-138	Bridge	medium	friends_ok	third mainland bridge
+DR-139	Market	medium	friends_ok	stall
+DR-140	Church	medium	friends_ok	
+DR-141	Mosque	medium	friends_ok	
+DR-142	School	medium	friends_ok	classroom
+DR-143	Hospital	medium	friends_ok	
+DR-144	Airport	medium	friends_ok	
+DR-145	Cinema	medium	friends_ok	movie theatre; movies
+DR-146	Swimming pool	medium	friends_ok	pool; swimming
+DR-147	Waterfall	medium	friends_ok	
+DR-148	Volcano	medium	friends_ok	
+DR-149	Desert	medium	friends_ok	
+DR-150	Farm	medium	friends_ok	
+DR-151	Castle	medium	friends_ok	
+DR-152	Tent	medium	friends_ok	camping
+DR-153	Playground	medium	friends_ok	swing; swings
+DR-154	Traffic light	medium	friends_ok	traffic lights
+DR-155	Filling station	medium	friends_ok	petrol station; fuel station
+DR-156	Barbecue	medium	friends_ok	bbq; grill
+DR-157	Picnic	medium	friends_ok	
+DR-158	Parachute	medium	friends_ok	skydiving
+DR-159	Rocket	medium	friends_ok	spaceship
+DR-160	Submarine	medium	friends_ok	
+DR-161	Helicopter	medium	friends_ok	
+DR-162	Ambulance	medium	friends_ok	
+DR-163	Fire engine	medium	friends_ok	fire truck
+DR-164	Tractor	medium	friends_ok	
+DR-165	Sleeping	medium	friends_ok	sleep; asleep
+DR-166	Crying	medium	friends_ok	cry; tears
+DR-167	Laughing	medium	friends_ok	laugh
+DR-168	Running	medium	friends_ok	run; jogging
+DR-169	Reading	medium	friends_ok	read
+DR-170	Praying	medium	friends_ok	prayer
+DR-171	Brushing teeth	medium	friends_ok	toothbrush; brush teeth
+DR-172	Taking a selfie	medium	friends_ok	selfie
+DR-173	Ironing	medium	friends_ok	iron
+DR-174	Sweeping	medium	friends_ok	
+DR-175	Washing plates	medium	friends_ok	washing dishes; dishes
+DR-176	Shower	medium	friends_ok	showering; bathing
+DR-177	Snoring	medium	friends_ok	snore
+DR-178	Sneezing	medium	friends_ok	sneeze
+DR-179	Whistle	medium	friends_ok	
+DR-180	Birthday party	medium	friends_ok	birthday; party
+DR-181	Wedding	medium	friends_ok	marriage
+DR-182	Popcorn	medium	friends_ok	
+DR-183	Tea	medium	friends_ok	cup of tea
+DR-184	Smoothie	medium	friends_ok	milkshake
+DR-185	Noodles	medium	friends_ok	indomie
+DR-186	Spaghetti	medium	friends_ok	pasta
+DR-187	Sandwich	medium	friends_ok	
+DR-188	Chocolate	medium	friends_ok	chocolate bar
+DR-189	Zobo	medium	friends_ok	
+DR-190	Treasure chest	medium	friends_ok	treasure
+DR-191	Magnet	medium	friends_ok	
+DR-192	Scissors	medium	friends_ok	
+DR-193	Hammer	medium	friends_ok	
+DR-194	Paintbrush	medium	friends_ok	painting
+DR-195	Microphone	medium	friends_ok	mic
+DR-196	Piano	medium	friends_ok	keyboard
+DR-197	Trumpet	medium	friends_ok	
+DR-198	Suitcase	medium	friends_ok	luggage; box
+DR-199	Backpack	medium	friends_ok	school bag; bag
+DR-200	Wallet	medium	friends_ok	purse
+DR-201	Lipstick	medium	friends_ok	
+DR-202	Comb	medium	friends_ok	
+DR-203	Mirror	medium	friends_ok	
+DR-204	Pillow	medium	friends_ok	
+DR-205	Toothpaste	medium	friends_ok	
+DR-206	Remote control	medium	friends_ok	remote
+DR-207	Charger	medium	friends_ok	phone charger
+DR-208	Snowman	medium	friends_ok	
+DR-209	Kite	medium	friends_ok	
+DR-210	Chess	medium	friends_ok	chess board
+DR-211	Trophy	medium	friends_ok	cup
+DR-212	Medal	medium	friends_ok	
+DR-213	No light	hard	friends_ok	nepa; power cut; blackout; up nepa
+DR-214	Traffic jam	hard	friends_ok	traffic; go slow; hold up
+DR-215	Owambe	hard	friends_ok	party
+DR-216	Spraying money	hard	friends_ok	money spray; spraying
+DR-217	Fuel queue	hard	friends_ok	fuel scarcity
+DR-218	Network	hard	friends_ok	no network; signal; bad network
+DR-219	Harmattan	hard	friends_ok	dust
+DR-220	Rainy season	hard	friends_ok	rain
+DR-221	Road trip	hard	friends_ok	travelling
+DR-222	Queue	hard	friends_ok	line
+DR-223	Late	hard	friends_ok	running late
+DR-224	Deadline	hard	friends_ok	
+DR-225	Monday	hard	friends_ok	
+DR-226	Weekend	hard	friends_ok	
+DR-227	Holiday	hard	friends_ok	vacation
+DR-228	Salary	hard	friends_ok	payday; money
+DR-229	Jealous	hard	friends_ok	jealousy
+DR-230	Shy	hard	friends_ok	shyness
+DR-231	Bored	hard	friends_ok	boredom
+DR-232	Hungry	hard	friends_ok	hunger
+DR-233	Surprise	hard	friends_ok	
+DR-234	Secret	hard	friends_ok	
+DR-235	Dream	hard	friends_ok	dreaming
+DR-236	Nightmare	hard	friends_ok	bad dream
+DR-237	Memory	hard	friends_ok	memories
+DR-238	Echo	hard	friends_ok	
+DR-239	Gravity	hard	friends_ok	
+DR-240	Shadow	hard	friends_ok	
+DR-241	Reflection	hard	friends_ok	
+DR-242	Time travel	hard	friends_ok	time machine
+DR-243	Haunted house	hard	friends_ok	ghost house
+DR-244	Treasure map	hard	friends_ok	map
+DR-245	Shooting star	hard	friends_ok	falling star
+DR-246	Eclipse	hard	friends_ok	
+DR-247	Earthquake	hard	friends_ok	
+DR-248	Flood	hard	friends_ok	
+DR-249	Hide and seek	hard	friends_ok	
+DR-250	Tug of war	hard	friends_ok	
+DR-251	Musical chairs	hard	friends_ok	
+DR-252	Karaoke	hard	friends_ok	singing
+DR-253	Stage fright	hard	friends_ok	
+DR-254	Hiccups	hard	friends_ok	hiccup
+DR-255	Yawn	hard	friends_ok	yawning
+DR-256	Tickle	hard	friends_ok	tickling
+DR-257	Wink	hard	friends_ok	winking
+DR-258	High five	hard	friends_ok	
+DR-259	Handshake	hard	friends_ok	
+DR-260	Whisper	hard	friends_ok	whispering
+DR-261	Gossip	hard	friends_ok	gist
+DR-262	Argument	hard	friends_ok	quarrel; fight
+DR-263	Sharing food	hard	friends_ok	sharing
+DR-264	Leftovers	hard	friends_ok	
+DR-265	Midnight snack	hard	friends_ok	snack
+DR-266	Alarm clock	hard	friends_ok	alarm
+DR-267	Morning person	hard	friends_ok	morning
+DR-268	Couch potato	hard	friends_ok	
+DR-269	Bookworm	hard	friends_ok	
+DR-270	Butterflies in your stomach	hard	friends_ok	butterflies
+DR-271	Cold feet	hard	friends_ok	
+DR-272	Sweet tooth	hard	friends_ok	
+DR-273	Broken heart	hard	friends_ok	heartbreak
+DR-274	Rainy day	hard	friends_ok	
+DR-275	Pillow fight	hard	friends_ok	
+DR-276	Group photo	hard	friends_ok	photograph; family photo
+DR-277	Bad haircut	hard	friends_ok	haircut
+DR-278	Lost keys	hard	friends_ok	keys
+DR-279	Wrong number	hard	friends_ok	
+DR-280	Selfie stick	hard	friends_ok	
+DR-281	Traffic warden	hard	friends_ok	lastma
+DR-282	Danfo conductor	hard	friends_ok	conductor
+DR-283	Suya spot	hard	friends_ok	mallam; suya
+DR-284	Best friend	hard	friends_ok	friends; friendship
+DR-285	Graduation	hard	friends_ok	convocation; graduate
+DR-286	New house	hard	friends_ok	moving house; moving
+DR-287	First day at work	hard	friends_ok	new job; work
+DR-288	Date night	medium	couple_only	date; dinner date
+DR-289	First date	hard	couple_only	date
+DR-290	Love letter	easy	couple_only	letter
+DR-291	Holding hands	medium	couple_only	hand in hand
+DR-292	Hug	easy	couple_only	hugging; cuddle
+DR-293	Honeymoon	hard	couple_only	
+DR-294	Proposal	medium	couple_only	engagement; marry me
+DR-295	Bouquet	easy	couple_only	flowers; roses
+DR-296	Candlelit dinner	medium	couple_only	dinner
+DR-297	Couple goals	hard	couple_only	couple
+DR-298	Good morning text	hard	couple_only	text message; text
+DR-299	Anniversary	hard	couple_only	
+DR-300	Forehead kiss	medium	couple_only	kiss
+DR-301	Long distance	hard	couple_only	far apart
+DR-302	Dancing in the kitchen	hard	couple_only	dancing
+DR-303	Matching outfits	medium	couple_only	aso ebi; matching clothes
+DR-304	Slow dance	medium	couple_only	dancing
+DR-305	Love song	hard	couple_only	song

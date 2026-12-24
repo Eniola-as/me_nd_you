@@ -46,7 +46,7 @@ class AccessibilityTests(TestCase):
 
     def test_mode_choices_are_buttons(self):
         html = self.html("/modes/")
-        self.assertEqual(len(re.findall(r'<button[^>]*class="mode-card"', html)), 11)  # With the three own-pace games.
+        self.assertEqual(len(re.findall(r'<button[^>]*class="mode-card"', html)), 12)  # With the four own-pace games.
 
     def test_flip_card_is_a_button(self):
         self.assertRegex(self.html("/play/?mode=questions"), r'<button[^>]*id="flip-container"')

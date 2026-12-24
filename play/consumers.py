@@ -23,6 +23,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 from .groups import room_group_name, user_group_name
 
 MAX_MESSAGE_CHARS = 2_000
+MAX_DRAWING_CHARS = 24_000  # Draw & Guess only: a full drawing (play.games.draw_guess) is about 22,000.
 FORBIDDEN_CLOSE_CODE = 4403
 
 
@@ -95,6 +96,7 @@ class RoomConsumer(AsyncWebsocketConsumer):
     group = None
     user_group = None
     last_version = 0
+    draws = False
 
     async def connect(self):
         kwargs = self.scope["url_route"]["kwargs"]
@@ -104,6 +106,7 @@ class RoomConsumer(AsyncWebsocketConsumer):
             await self.close()
             return
         self.room_id, snapshot = opened
+        self.draws = kwargs["game"] == "draw_guess"
         self.group = room_group_name(self.room_id)
         await self.channel_layer.group_add(self.group, self.channel_name)
         self.user_group = user_group_name(self.user.pk)
@@ -120,7 +123,8 @@ class RoomConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data=None, bytes_data=None):
         from . import services
 
-        if text_data is None or len(text_data) > MAX_MESSAGE_CHARS:
+        limit = MAX_DRAWING_CHARS if self.draws else MAX_MESSAGE_CHARS
+        if text_data is None or len(text_data) > limit:
             await self.send_error("invalid", detail="Message too large.")
             return
         message = parse_action(text_data)

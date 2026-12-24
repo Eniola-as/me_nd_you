@@ -6,6 +6,7 @@ from .emoji import DIFFICULTIES, LABEL as EMOJI_LABEL, MODE as EMOJI_MODE
 from .levels import LEVELS, SPICY, SWEET
 from .card_types import MIXED, MIXED_KINDS
 from .truth_or_dare import KINDS, MODE as TRUTH_OR_DARE
+from .drawing import LABEL as DRAW_LABEL, MODE as DRAW_MODE
 from .wavelength import LABEL as WAVE_LABEL, MODE as WAVE_MODE
 from .who_knows import LABEL as WHO_KNOWS_LABEL, MODE as WHO_KNOWS_MODE, BANK_CHOICES as WHO_KNOWS_ROUNDS
 
@@ -131,7 +132,7 @@ class CustomQuestion(models.Model):
 # The play modes: the question modes, and Emoji Decoder, which has puzzles
 # instead of questions (game.emoji).
 PLAY_MODES = [*Question.MODES, (EMOJI_MODE, EMOJI_LABEL), (WHO_KNOWS_MODE, WHO_KNOWS_LABEL),
-              (WAVE_MODE, WAVE_LABEL), ("truths", "Two Truths and a Lie"), ("ayo", "Ayo")]
+              (WAVE_MODE, WAVE_LABEL), ("truths", "Two Truths and a Lie"), ("ayo", "Ayo"), (DRAW_MODE, DRAW_LABEL)]
 
 
 class EmojiPuzzle(models.Model):

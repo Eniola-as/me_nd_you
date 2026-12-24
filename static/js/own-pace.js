@@ -1,5 +1,6 @@
-// Same Wavelength, Two Truths and a Lie, and Ayo (game/own_pace.html). The
-// server (play.games.wavelength, two_truths and ayo) says which screen this
+// Same Wavelength, Draw & Guess, Two Truths and a Lie, and Ayo
+// (game/own_pace.html), on screens that look like Questions' and Who Knows
+// Who Best's (game/play.html). The server (play.games) says which screen this
 // player is on; `screen` turns its state into parts to draw, and `draw`
 // makes them. Everything anyone typed is set as text, never as HTML.
 (function (root, factory) {
@@ -32,16 +33,16 @@
     top.score = `Matches so far: ${s.score}`;
     const lastGame = s.last_game ? [{ p: "From your last game, before the new one." }] : [];
     if (s.screen === "answer") {
-      return { ...top, where: `Prompt ${c.prompt + 1} of ${s.total}`, title: c.text, form: {
+      return { ...top, where: `Prompt ${c.prompt + 1} of ${s.total}`, card: c.text, form: {
         label: `Your answer. ${partner} sees it once you've both answered.`, max: s.max_chars, button: "Send",
         act: (text) => ["answer", { prompt: c.prompt, text }] } };
     }
     if (s.screen === "reveal") {
-      const rows = [{ text: c.my_answer, who: "You", good: c.matched === true }, { text: c.partner_answer, who: partner, good: c.matched === true }];
+      const boxes = [{ who: "You", text: c.my_answer }, { who: partner, text: c.partner_answer }];
       const asking = c.verdict === "close" && c.my_vote == null && c.matched !== false;
       const title = c.matched === true ? "Same wavelength!" : asking || c.matched === null ? "So close!" : "Not this time";
       const next = { label: "Next", act: ["next", { prompt: c.prompt }] };
-      return { ...top, where: `Prompt ${c.prompt + 1} of ${s.total}`, lead: c.text, title, rows, celebrate: c.matched === true,
+      return { ...top, where: `Prompt ${c.prompt + 1} of ${s.total}`, card: c.text, title, boxes, celebrate: c.matched === true,
         parts: [...lastGame, ...(asking ? [{ p: "Count it? You both have to agree." }]
           : c.matched === null ? [{ p: `You said it counts. It scores if ${partner} agrees.` }] : [])],
         two: asking ? [{ label: "Count it", act: ["vote", { prompt: c.prompt, count: true }] },
@@ -67,7 +68,9 @@
 
   // Two Truths and a Lie. `page` is {writeAhead, round} while this player is
   // writing a later round's three, until the server has them.
-  const writingAhead = (s, page) => Boolean(page.writeAhead) && s.phase === "playing" && s.written === page.round;
+  // In Draw & Guess `word` is the one being drawn, while it's still on offer.
+  const writingAhead = (s, page) => Boolean(page.writeAhead || page.word) && s.phase === "playing" && s.written === page.round
+    && (!page.word || s.offers.some((offer) => offer.key === page.word));
   function truths(s, partner, page = {}) {
     const top = { where: `Round ${s.number} of ${s.rounds}`, score: `You ${s.my_score} · ${partner} ${s.partner_score}` };
     const c = s.current;
@@ -79,12 +82,12 @@
     }
     if (writing) {
       const round = s.written;
-      return { ...top, where: `Round ${round + 1} of ${s.rounds}`, title: "Three things about you",
+      return { ...top, where: `Round ${round + 1} of ${s.rounds}`, card: "Three things about you",
         lead: `Two true, one a lie. Tap the one that's a lie: ${partner} sees which only after guessing.`,
         write: { round, max: s.max_chars, button: `Send to ${partner}` } };
     }
     if (s.screen === "guess") {
-      return { ...top, title: `Which one is ${partner}'s lie?`,
+      return { ...top, card: `Which one is ${partner}'s lie?`,
         picks: c.lines.map((text, i) => ({ text: text || "Hidden", hidden: !text, id: i })),
         pickAct: (pick) => ["guess", { round: c.round, pick }], hideAct: (line) => ["hide", { round: c.round, line }] };
     }
@@ -104,6 +107,60 @@
       parts: [{ p: newsLine(s.news) }],
       details: { label: "How your lies did", rows: (s.results || []).map((r) => ({ text: r.lie, who: r.caught ? "Caught" : "Got away", good: !r.caught })) },
       share: { game: "Two Truths and a Lie", score: `${s.my_score} : ${s.partner_score}`, of: "", line: "lies caught" },
+      buttons: [{ label: "Play again", act: ["new_game"] }] };
+  }
+
+  // Draw & Guess. While drawing, `page` is {word, round}: the word this player picked.
+  const hidden = (c) => c.letters.map((n, i) => (i === 0 && c.first ? [c.first, ...Array(n - 1).fill("_")] : Array(n).fill("_")).join(" ")).join("   ");
+  function tryLine(c) {
+    const last = c.tried[c.tried.length - 1];
+    const left = `${c.tries_left} ${c.tries_left === 1 ? "try" : "tries"} left`;
+    return !last ? left : last.close ? `So close! One letter out. ${left}` : `Not that one. ${left}`;
+  }
+  function drawing(s, partner, page = {}) {
+    const top = { where: `Drawing ${s.number} of ${s.rounds}`, score: `You two: ${s.score}` };
+    const c = s.current;
+    if (s.screen === "choose") {
+      return { where: "Draw & Guess", score: "", title: "Draw & Guess", parts: [
+        { p: `Pick a word, draw it, and ${partner} guesses what it is. Three drawings each, one score for the two of you.` },
+        { p: "Draw together, or draw now and let them guess later." },
+      ], buttons: [{ label: "Start", act: ["start"] }] };
+    }
+    if (s.screen === "write" || writingAhead(s, page)) {
+      const round = s.written;
+      const word = (s.offers || []).find((offer) => offer.key === page.word);
+      if (!word) {
+        return { ...top, where: `Drawing ${round + 1} of ${s.rounds}`, card: "Pick one to draw",
+          choices: s.offers.map((offer) => ({ label: offer.text, page: { word: offer.key, round } })),
+          parts: [{ p: `${partner} won't see the word until the guessing is done.` }], buttons: [] };
+      }
+      return { ...top, where: `Drawing ${round + 1} of ${s.rounds}`, lead: `Draw: ${word.text}`,
+        pad: { back: { label: "Pick another word", page: { writeAhead: true, round }, ask: "Your drawing goes if you pick another word." },
+          label: `Your drawing of ${word.text}`, limits: s.limits, button: `Send to ${partner}`,
+          act: (strokes) => ["sketch", { round, word: word.key, strokes }] } };
+    }
+    if (s.screen === "guess") {
+      return { ...top, title: `What did ${partner} draw?`, paper: { strokes: c.strokes, label: `${partner}'s drawing`, play: true },
+        live: { letters: hidden(c), line: tryLine(c), tried: c.tried },
+        form: { label: "Your guess", max: s.max_chars, button: "Guess", again: true, act: (text) => ["guess", { round: c.round, text }] },
+        buttons: [{ label: "Show me", act: ["show", { round: c.round }], secondary: true, ask: "This shows the word, and this drawing won't score." }] };
+    }
+    if (s.screen === "reveal") {
+      return { ...top, small: c.solved ? "You got it!" : "It was", title: c.word, celebrate: c.solved,
+        paper: { strokes: c.strokes, label: `${partner}'s drawing of ${c.word}` },
+        parts: [{ p: s.last_game ? "From your last game, before the new one." : "" }],
+        buttons: [{ label: "Next", act: ["next", { round: c.round }] }] };
+    }
+    if (s.screen === "waiting") {
+      return { ...top, title: `Over to ${partner}`, nudge: true, parts: [{ p: "Your game is safe here until then." }],
+        buttons: s.can_write_ahead ? [{ label: "Draw my next one now", page: { writeAhead: true, round: s.written }, secondary: true }] : [] };
+    }
+    return { ...top, where: "Draw & Guess", score: "", small: s.score === s.total ? "Perfect!" : s.score >= 3 ? "Nice drawing, you two" : "Modern art",
+      big: `${s.score} of ${s.total}`, stars: STARS(s.stars || 0), celebrate: s.score >= 3,
+      parts: [{ p: s.new_best ? "New best for the two of you!" : "" }, { p: newsLine(s.news) }],
+      gallery: (s.results || []).map((r) => ({ strokes: r.strokes, word: r.word, label: `${r.yours ? "Your" : `${partner}'s`} drawing of ${r.word}`,
+        line: r.solved ? "Guessed" : "Not guessed", guesses: r.guesses.filter((_, i) => !r.solved || i < r.guesses.length - 1).join(", ") })),
+      share: { game: "Draw & Guess", score: String(s.score), of: `of ${s.total}`, line: "drawings guessed" },
       buttons: [{ label: "Play again", act: ["new_game"] }] };
   }
 
@@ -135,7 +192,7 @@
       buttons: [{ label: "Give up this game", act: ["give_up"], secondary: true, ask: `${partner} wins this one if you give up.` }] };
   }
 
-  const GAMES = { wavelength: wave, two_truths: truths, ayo };
+  const GAMES = { wavelength: wave, two_truths: truths, ayo, draw_guess: drawing };
   function screen(game, state, names, page) {
     const partner = (names && names.partner) || "Your partner";
     return GAMES[game](state, partner, page);
@@ -153,17 +210,40 @@
     return node;
   }
 
-  function draw(doc, view, act, setPage, shareResult, askFirst) {
-    const button = (b) => el(doc, "button", { type: "button", class: b.secondary ? "secondary" : "", textContent: b.label,
+  // `tools`: {act, setPage, shareResult, askFirst, win}.
+  function draw(doc, view, tools) {
+    const { act, setPage, shareResult, askFirst, win } = tools;
+    const button = (b) => el(doc, "button", { type: "button", class: b.secondary ? "secondary" : "primary", textContent: b.label,
       on: ["click", () => (b.page ? setPage(b.page) : b.ask ? askFirst(b) : act(...b.act))] });
-    const row = (r) => el(doc, "div", { class: `own-row${r.good ? " good" : r.bad ? " bad" : ""}` },
-      el(doc, "span", { textContent: r.text }), el(doc, "small", { textContent: r.who }));
+    const row = (r) => el(doc, "li", { class: r.good ? "is-right" : "" },
+      el(doc, "span", { textContent: r.text }), el(doc, "span", { class: "mark", textContent: r.who }));
+    const list = (rows) => el(doc, "ul", { class: "answer-box own-list" }, ...rows.map(row));
     const out = [];
-    if (view.lead) out.push(el(doc, "p", { class: "own-lead", textContent: view.lead }));
+    const moment = el(doc, "div", { class: "moment" });
     // Focused when the screen changes, so a keyboard or screen reader follows.
-    if (view.title) out.push(view.heading = el(doc, "h2", { textContent: view.title, tabIndex: -1 }));
-    if (view.big) out.push(el(doc, "p", { class: "own-big", textContent: view.big }));
-    if (view.stars) out.push(el(doc, "p", { class: "own-lead", textContent: view.stars }));
+    const heading = (tag, text, cls) => (view.heading = el(doc, tag, { class: cls, textContent: text, tabIndex: -1 }));
+    if (view.card) out.push(heading("h2", view.card, "own-card"));
+    if (view.small) moment.append(el(doc, "h3", { textContent: view.small }));
+    if (view.title) moment.append(heading("h2", view.title, ""));
+    if (view.big) moment.append(el(doc, "p", { class: "own-big", textContent: view.big }));
+    if (view.stars) moment.append(el(doc, "p", { class: "stars", textContent: view.stars }));
+    if (view.lead) moment.append(el(doc, "p", { class: "own-lead", textContent: view.lead }));
+    if (view.paper) {
+      const { strokes, label, play } = view.paper;
+      const canvas = win.sketch.paper(doc, label);
+      const still = win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let stop = () => {};
+      const again = () => { stop(); stop = win.sketch.play(canvas, strokes, win); };
+      if (play && !still) again();
+      else win.sketch.show(canvas, strokes);
+      moment.append(canvas);
+      if (play) moment.append(el(doc, "button", { type: "button", class: "link-button", textContent: "Watch it again", on: ["click", again] }));
+    }
+    if (view.live) {
+      view.parts = [...(view.parts || [])];
+      moment.append(el(doc, "p", { id: "own-letters", class: "own-letters" }), el(doc, "p", { id: "own-try", class: "own-lead", role: "status" }),
+        el(doc, "ul", { id: "own-tried", class: "own-tried", "aria-label": "Guesses so far" }));
+    }
     if (view.board) {
       const { pits, playable, last, partner, act: sow } = view.board;
       const pit = (i) => {
@@ -178,21 +258,42 @@
         if (step >= 0) node.style.setProperty("--step", String(Math.min(step, 24)));
         return node;
       };
-      out.push(el(doc, "div", { class: "ayo-board", role: "group", "aria-label": "The board" },
+      moment.append(el(doc, "div", { class: "ayo-board", role: "group", "aria-label": "The board" },
         el(doc, "small", { textContent: partner }),
         el(doc, "div", { class: "ayo-row" }, ...[11, 10, 9, 8, 7, 6].map(pit)),
         el(doc, "div", { class: "ayo-row mine" }, ...[0, 1, 2, 3, 4, 5].map(pit)),
         el(doc, "small", { textContent: "You" })));
     }
-    for (const r of view.rows || []) out.push(row(r));
-    for (const part of view.parts || []) if (part.p) out.push(el(doc, "p", { class: "own-lead", textContent: part.p }));
+    for (const box of view.boxes || []) {
+      moment.append(el(doc, "div", { class: "answer-box" }, el(doc, "h3", { textContent: box.who }), el(doc, "p", { textContent: box.text })));
+    }
+    if (view.rows) moment.append(list(view.rows));
+    for (const part of view.parts || []) if (part.p) moment.append(el(doc, "p", { class: "own-lead", textContent: part.p }));
+    if (view.gallery && view.gallery.length) {
+      moment.append(el(doc, "div", { class: "own-gallery" }, ...view.gallery.map((g) => {
+        const canvas = win.sketch.paper(doc, g.label, 320);
+        win.sketch.show(canvas, g.strokes);
+        return el(doc, "figure", {}, canvas, el(doc, "figcaption", {}, el(doc, "strong", { textContent: g.word }),
+          el(doc, "small", { textContent: g.line }), g.guesses ? el(doc, "small", { textContent: `Also tried: ${g.guesses}` }) : ""));
+      })));
+    }
+    // A screen with something to do starts at the top; a moment sits in the middle.
+    if (view.card || view.form || view.paper || view.board) moment.className = "moment is-top";
+    if (moment.childNodes.length) out.push(moment);
+    if (view.choices) {
+      out.push(el(doc, "div", { class: "own-choices" }, ...view.choices.map((c) => button({ ...c, secondary: true }))));
+    }
+    if (view.pad) out.push(...padParts(doc, tools, view.pad));
     if (view.form) {
       const input = el(doc, "input", { type: "text", id: "own-answer", maxLength: view.form.max, autocomplete: "off", enterKeyHint: "send", required: true });
-      const form = el(doc, "form", {}, el(doc, "label", { htmlFor: "own-answer", textContent: view.form.label }), input,
-        el(doc, "button", { type: "submit", textContent: view.form.button }));
+      const form = el(doc, "form", {}, el(doc, "label", { htmlFor: "own-answer", textContent: view.form.label }),
+        el(doc, "div", { class: "answer-row" }, input, el(doc, "button", { type: "submit", class: "primary", textContent: view.form.button })));
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        if (input.value.trim()) act(...view.form.act(input.value.trim()));
+        const text = input.value.trim();
+        if (!text) return;
+        act(...view.form.act(text));
+        if (view.form.again) input.value = ""; // The next guess goes in the same box.
       });
       out.push(form);
       view.focus = input;
@@ -202,7 +303,7 @@
       const inputs = [0, 1, 2].map((i) => el(doc, "input", { type: "text", maxLength: view.write.max, autocomplete: "off",
         placeholder: ["Something true", "Something else true", "And a lie, in any order"][i], "aria-label": `Thing ${i + 1}` }));
       const lies = inputs.map((_, i) => el(doc, "button", { type: "button", textContent: "Lie", "aria-pressed": "false", "aria-label": `Thing ${i + 1} is the lie` }));
-      const send = el(doc, "button", { type: "button", textContent: view.write.button, disabled: true });
+      const send = el(doc, "button", { type: "button", class: "primary", textContent: view.write.button, disabled: true });
       const check = () => { send.disabled = lie === null || inputs.some((x) => !x.value.trim()); };
       lies.forEach((b, i) => b.addEventListener("click", () => {
         lie = i;
@@ -211,11 +312,11 @@
       }));
       inputs.forEach((x) => x.addEventListener("input", check));
       send.addEventListener("click", () => act("write", { round: view.write.round, lines: inputs.map((x) => x.value.trim()), lie }));
-      out.push(...inputs.map((x, i) => el(doc, "div", { class: "own-line" }, x, lies[i])), send);
+      out.push(...inputs.map((x, i) => el(doc, "div", { class: "own-line" }, x, lies[i])), el(doc, "div", { class: "own-actions" }, send));
     }
     if (view.picks) {
       let pick = null;
-      const lock = el(doc, "button", { type: "button", textContent: "Lock it in", disabled: true, on: ["click", () => act(...view.pickAct(pick))] });
+      const lock = el(doc, "button", { type: "button", class: "primary", textContent: "Lock it in", disabled: true, on: ["click", () => act(...view.pickAct(pick))] });
       const options = view.picks.map((p) => el(doc, "button", { type: "button", class: "own-pick", textContent: p.text, "aria-pressed": "false",
         on: ["click", () => {
           pick = p.id;
@@ -225,23 +326,68 @@
       const hide = el(doc, "details", {}, el(doc, "summary", { class: "help-text", textContent: "Hide one of these" }),
         ...view.picks.filter((p) => !p.hidden).map((p) => el(doc, "button", { type: "button", class: "own-pick", textContent: `Hide: ${p.text}`,
           on: ["click", () => act(...view.hideAct(p.id))] })));
-      out.push(...options, lock, hide);
+      out.push(...options, hide, el(doc, "div", { class: "own-actions" }, lock));
     }
     if (view.details && view.details.rows.length) {
-      out.push(el(doc, "details", {}, el(doc, "summary", { textContent: view.details.label }), ...view.details.rows.map(row)));
+      out.push(el(doc, "details", {}, el(doc, "summary", { textContent: view.details.label }), list(view.details.rows)));
     }
     const actions = el(doc, "div", { class: "own-actions" });
     if (view.two) actions.append(el(doc, "div", { class: "own-two" }, ...view.two.map(button)));
     actions.append(...(view.buttons || []).map(button));
     if (view.share && shareResult) actions.append(el(doc, "button", { type: "button", class: "secondary", textContent: "Share this result", on: ["click", () => shareResult(view.share)] }));
-    out.push(actions);
+    if (actions.childNodes.length) out.push(actions);
     return out;
+  }
+
+  // The pad, its colours and what goes with it.
+  function padParts(doc, { act, setPage, askFirst, win }, { label, limits, button, back, act: send }) {
+    const { COLOURS, NAMES, pad: makePad } = win.sketch;
+    const go = el(doc, "button", { type: "button", class: "primary", textContent: button, disabled: true });
+    const line = el(doc, "p", { class: "own-lead", role: "status" });
+    const undo = el(doc, "button", { type: "button", textContent: "Undo", disabled: true });
+    const clear = el(doc, "button", { type: "button", textContent: "Clear", disabled: true });
+    const pad = makePad(doc, label, limits, (p) => {
+      go.disabled = clear.disabled = !p.strokes().length;
+      undo.disabled = !p.canUndo();
+      line.textContent = p.full() ? "That's all the ink for this one. Undo a line to add another." : "";
+    });
+    const thick = el(doc, "button", { type: "button", textContent: "Thick", "aria-pressed": "false" });
+    const rubber = el(doc, "button", { type: "button", textContent: "Rubber", "aria-pressed": "false" });
+    const colours = NAMES.map((name, i) => el(doc, "button", { type: "button", class: "own-colour", "aria-label": name, "aria-pressed": String(i === 0) }));
+    const pressed = () => {
+      colours.forEach((b, i) => b.setAttribute("aria-pressed", String(!pad.tool.rubber && pad.tool.colour === i)));
+      thick.setAttribute("aria-pressed", String(pad.tool.thick));
+      rubber.setAttribute("aria-pressed", String(pad.tool.rubber));
+    };
+    colours.forEach((b, i) => {
+      b.style.setProperty("--ink", COLOURS[i]);
+      b.addEventListener("click", () => { Object.assign(pad.tool, { colour: i, rubber: false }); pressed(); });
+    });
+    thick.addEventListener("click", () => { pad.tool.thick = !pad.tool.thick; pressed(); });
+    rubber.addEventListener("click", () => { pad.tool.rubber = !pad.tool.rubber; pressed(); });
+    undo.addEventListener("click", () => pad.undo());
+    clear.addEventListener("click", () => pad.clear());
+    go.addEventListener("click", () => act(...send(pad.strokes())));
+    const other = el(doc, "button", { type: "button", class: "link-button", textContent: back.label,
+      on: ["click", () => (pad.strokes().length ? askFirst(back) : setPage(back.page))] });
+    return [pad.canvas, el(doc, "div", { class: "own-colours", role: "group", "aria-label": "Colour" }, ...colours),
+      el(doc, "div", { class: "own-tools" }, thick, rubber, undo, clear), line, el(doc, "div", { class: "own-actions" }, go, other)];
+  }
+
+  // The parts of a guessing screen that change with each try, in place, so
+  // the drawing isn't started again and the keyboard stays up.
+  function refresh(doc, { letters, line, tried }) {
+    doc.getElementById("own-letters").textContent = letters;
+    doc.getElementById("own-letters").setAttribute("aria-label", `The word: ${letters.split("   ").map((w) => `${w.split(" ").length} letters`).join(", ")}`);
+    doc.getElementById("own-try").textContent = line;
+    doc.getElementById("own-tried").replaceChildren(...tried.map((t) => el(doc, "li", { class: t.close ? "close" : "", textContent: t.text })));
   }
 
   // What decides whether the screen is drawn again. A form being written on
   // stays as it is when the other plays: what's typed is never lost.
   function sameScreen(s, page) {
-    if (writingAhead(s, page)) return `writing ${page.round}`;
+    if (writingAhead(s, page)) return `writing ${page.round} ${page.word || ""}`;
+    if (s.screen === "guess" && s.current.strokes) return `guessing ${s.current.round} ${s.last_game || ""} ${s.current.strokes[0].p}`;
     return JSON.stringify([s.screen, s.current, s.number, page, s.last_game, s.pits, s.playable, s.open_vote, s.written,
       s.screen === "waiting" ? s.partner_answered : null]);
   }
@@ -286,11 +432,12 @@
     function askFirst(b) {
       doc.getElementById("own-ask-text").textContent = b.ask;
       doc.getElementById("own-ask-yes").textContent = b.label;
-      answerYes = () => act(...b.act);
+      answerYes = () => (b.page ? setPage(b.page) : act(...b.act));
       question.showModal();
     }
     doc.getElementById("own-ask-no").addEventListener("click", () => question.close());
     doc.getElementById("own-ask-yes").addEventListener("click", () => { question.close(); answerYes(); });
+    const setPage = (next) => { page = next; show(); };
     const again = () => {
       if (sent.tries < 3) act(sent.action, sent.payload, sent.tries + 1);
     };
@@ -299,12 +446,15 @@
       doc.getElementById("own-where").textContent = view.where;
       doc.getElementById("own-score").textContent = view.score;
       const here = sameScreen(message.state, page);
+      if (here === shown && view.live) refresh(doc, view.live);
       if (here === shown) return; // Nothing changed for this player: keep what's being typed.
       const first = shown === null;
       keepDrafts();
       shown = here;
-      draftKey = `${message.state.number}:${view.form ? message.state.current.prompt : view.write ? view.write.round : ""}`;
-      box.replaceChildren(...draw(doc, view, act, (next) => { page = next; show(); }, win.resultCard && win.resultCard.share, askFirst));
+      draftKey = `${message.state.number}:${view.form ? message.state.current.prompt ?? message.state.current.round : view.write ? view.write.round : ""}`;
+      box.replaceChildren(...draw(doc, view, { act, setPage, askFirst, win,
+        shareResult: win.resultCard && win.resultCard.share }));
+      if (view.live) refresh(doc, view.live);
       restoreDrafts();
       doc.getElementById("own-nudge").hidden = !(view.nudge && canAskForAlerts());
       const at = view.focus || view.heading;
@@ -341,6 +491,10 @@
     win.addEventListener("online", () => room.retry());
     const howto = doc.getElementById("own-howto");
     doc.getElementById("own-help").addEventListener("click", () => howto.showModal());
+    const menu = doc.getElementById("own-menu");
+    doc.getElementById("own-menu-open").addEventListener("click", () => menu.showModal());
+    menu.addEventListener("click", (event) => { if (event.target.closest("button, a")) menu.close(); });
+    doc.getElementById("own-menu-help").addEventListener("click", () => howto.showModal());
     doc.getElementById("own-howto-ok").addEventListener("click", () => howto.close());
     // Starting over clears the game for both, so it asks first.
     const restart = doc.getElementById("own-restart");
@@ -350,5 +504,5 @@
     room.connect();
   }
 
-  return { screen, draw, run };
+  return { screen, draw, refresh, run, sameScreen, writingAhead };
 });
