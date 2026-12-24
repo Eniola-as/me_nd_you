@@ -35,7 +35,7 @@ visit https://me-nd-you.onrender.com
 - No third parties in the page: the Outfit font is served by the app itself
 - Private couple chat from a floating icon on the play page, space page and mode menu: unread badge, partner presence ("Playing Truth or Dare", "Last seen 5 min ago"), typing indicator, and deleting your own messages, and replying to a message (swipe right on phones, "Reply" on computers)
 - Emoji reactions on chat messages and revealed answers, with a quick row and "+" for any emoji
-- Chat messages encrypted at rest (not end-to-end; see Known Limitations)
+- End-to-end encrypted chat: only the two people's phones can open the messages (see Known Limitations)
 - Mobile-friendly, installable PWA; offline it opens to an offline page, and nothing personal is stored on the device
 
 ## Screenshots
@@ -223,7 +223,6 @@ In this order, each with its own plan and approval first:
 
 ## Future Improvements
 
-- End-to-end encryption for chat
 - An app lock (PIN)
 - Disappearing messages
 - Improve multiplayer syncing for more reliable real-time play
@@ -250,7 +249,7 @@ Email verification, password reset and account/closure email notices work once a
 
 Signing up with an email that already has an account shows a generic message. Because sign-up signs new users in straight away, the page still differs from a successful sign-up, so checking whether an email is registered is slowed (5 attempts per minute per client), not prevented.
 
-Chat messages are encrypted at rest with the key in `CHAT_ENCRYPTION_KEYS`. This is **not end-to-end encryption**: the server decrypts messages to deliver them, so anyone with both the server's configuration and the database could read them. **Losing every key in `CHAT_ENCRYPTION_KEYS` permanently loses every chat message**; there is no recovery (see docs/DEPLOYMENT.md).
+Chat messages are end-to-end encrypted (`chat/keys.py`, `static/js/chat-keys.js`) once both people have opened a version with it: phones hold the keys, and the server stores only locked messages and locked keys. It doesn't hide who wrote when, replies, read receipts or emoji reactions; it has no per-message forward secrecy; there's no code to compare, so a new phone is only announced in the chat; the password backup is as strong as the password; and people still trust the server to send them honest code. Messages from before that, saved answers, Daily answers and Moments are encrypted at rest with the key in `CHAT_ENCRYPTION_KEYS`, which the server holds. **Losing every key in `CHAT_ENCRYPTION_KEYS` permanently loses those**; there is no recovery (see docs/DEPLOYMENT.md).
 
 Chat presence ("online", "Playing …") is tracked in the server's memory, in the one Daphne process, like the channel layer. If a phone loses its connection without closing it (for example out of signal), the partner may keep seeing "online" until the server notices the connection has dropped. Closing or leaving the page updates it at once. "Last seen" is stored.
 

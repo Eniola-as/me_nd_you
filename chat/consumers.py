@@ -14,6 +14,14 @@ Protocol (JSON):
   {"type": "presence", "where": "space" | "menu" | "play:<mode>"}
   {"type": "typing"}  (never stored)
   {"type": "react", "id": n, "emoji": "<one emoji>" | null}
+- keys for end-to-end encryption (chat.keys, static/js/chat-keys.js):
+  {"type": "device", "id", "public"}  (this phone; answered with
+  {"type": "keys", ...}), {"type": "backup", "id", "public", "secret"},
+  {"type": "key", "id", "copies": [...]}, {"type": "share", "copies"},
+  {"type": "older"} (answered with {"type": "older", "items"}) and
+  {"type": "seal", "items"}. A locked "send" has "key" and "data" in place
+  of "text". Everyone's phones get {"type": "keys-changed"} when a device or
+  a copy was added, and ask again.
 - server -> one member about the other: {"type": "presence", "partner":
   {"online": bool, "where": ..., "lastSeen": iso | null}},
   {"type": "typing"} and {"type": "seen", "upTo": n} (read receipts: your
@@ -21,7 +29,7 @@ Protocol (JSON):
 - server -> both members: {"type": "message", "message": {...}} and
   {"type": "deleted", "id": n}.
 - server -> sender only: {"type": "error", "reason": "invalid" |
-  "rate_limited" | "unavailable" | "forbidden", "requestId": ..., "detail":
+  "rate_limited" | "unavailable" | "forbidden" | "keys", "requestId": ..., "detail":
   ...}. "forbidden" closes the connection.
 
 Membership is re-checked on every message and every broadcast, so a member
@@ -40,6 +48,7 @@ from play.groups import mode_group_name, user_group_name
 from . import presence
 
 MAX_MESSAGE_CHARS = 5_000
+MAX_LOCKED_CHARS = 64_000  # Keys, and ten older messages at once.
 FORBIDDEN_CLOSE_CODE = 4403
 
 
@@ -75,6 +84,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
     reader_group = None
     mode_group = None
     counted = False
+    told = False
 
     async def connect(self):
         from .groups import chat_group_name, chat_reader_group_name
@@ -132,7 +142,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         try:
             if message["type"] == "send":
                 await call(services.send, self.user, self.couple_id, message.get("text"), message.get("requestId"),
-                           message.get("replyTo"))
+                           message.get("replyTo"), message.get("key"), message.get("data"))
+            elif message["type"] in KEY_MESSAGES:
+                await self.receive_keys(message)
             elif message["type"] == "delete":
                 await call(services.delete, self.user, self.couple_id, message.get("id"))
             elif message["type"] == "presence":
@@ -153,12 +165,43 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 await self.send_json({"type": "history", **older})
         except services.Forbidden:
             await self.revoke(request_id)
+        except services.KeysChanged:
+            await self.send_error("keys", request_id, "Reload the page to send this.")
         except services.RateLimited as error:
             await self.send_error("rate_limited", request_id, str(error))
         except services.Invalid as error:
             await self.send_error("invalid", request_id, str(error))
         except crypto.ChatKeyMissing:
             await self.send_error("unavailable", request_id, "Chat isn't set up on this server yet.")
+
+    async def receive_keys(self, message):
+        from . import keys
+
+        me, kind, changed = (self.user, self.couple_id), message["type"], True
+        if kind == "device":
+            # Told once per connection, or two phones that both lack a key
+            # would keep answering each other.
+            changed = await call(keys.hello, *me, message.get("id"), message.get("public")) and not self.told
+            self.told = True
+            await self.send_json({"type": "keys", **await call(keys.shown, *me, message.get("id"))})
+        elif kind == "backup":
+            await call(keys.keep_backup, *me, message.get("id"), message.get("public"), message.get("secret"))
+        elif kind == "key":
+            await call(keys.add_key, *me, message.get("id"), message.get("copies"))
+        elif kind == "share":
+            await call(keys.share, *me, message.get("copies"))
+        elif kind == "older":
+            changed = False
+            await self.send_json({"type": "older", "items": await call(keys.older, *me)})
+        elif kind == "seal":
+            changed = False
+            await call(keys.seal, *me, message.get("items"))
+            await self.send_json({"type": "sealed"})
+        if changed:
+            await self.channel_layer.group_send(self.group, {"type": "chat.keys"})
+
+    async def chat_keys(self, event):
+        await self.send_json({"type": "keys-changed"})
 
     # Broadcasts carry only ids; each connection re-checks its own user's
     # membership before sending anything.
@@ -264,13 +307,18 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.close(code=FORBIDDEN_CLOSE_CODE)
 
 
+KEY_MESSAGES = {"device", "backup", "key", "share", "older", "seal"}
+
+
 def _parse(text_data):
-    if text_data is None or len(text_data) > MAX_MESSAGE_CHARS:
+    if text_data is None or len(text_data) > MAX_LOCKED_CHARS:
         return None
     try:
         message = json.loads(text_data)
     except ValueError:
         return None
-    if not isinstance(message, dict) or message.get("type") not in {"send", "delete", "history", "read", "presence", "typing", "react"}:
+    if not isinstance(message, dict) or message.get("type") not in {"send", "delete", "history", "read", "presence", "typing", "react", *KEY_MESSAGES}:
+        return None
+    if len(text_data) > MAX_MESSAGE_CHARS and message["type"] not in KEY_MESSAGES and "data" not in message:
         return None
     return message

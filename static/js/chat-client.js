@@ -29,6 +29,8 @@
     // "menu" or "play:<mode>". Sent on every (re)connection.
     where = null,
     now = () => Date.now(),
+    // End-to-end encryption (static/js/chat-keys.js); null: this browser can't.
+    keys = null,
     ...socketOptions
   }) {
     let messages = []; // From the server, sorted by id.
@@ -59,12 +61,24 @@
     let lastTypingSent = -Infinity;
     const schedule = socketOptions.schedule || ((fn, ms) => setTimeout(fn, ms));
 
+    // Locking and opening take a moment, so they happen one after another.
+    const opened = new Map(); // Message id -> { data, text }, once opened.
+    let turn = keys ? keys.start().catch(() => { keys = null; }) : Promise.resolve();
+    const inTurn = (work) => {
+      turn = turn.then(work).catch((e) => console.error("Chat encryption:", e));
+      return turn;
+    };
+    let sealing = null; // Locking your own older messages: "asked", "done" or null.
+    let sealTries = 0;
+
     const socket = socketModule.createSocketClient({
       url,
       ...socketOptions,
       onMessage: handle,
       onOpen() {
         if (where) socket.send({ type: "presence", where });
+        sealing = sealing === "done" ? sealing : null;
+        askForKeys();
       },
       onGiveUp() {
         connected = false;
@@ -72,6 +86,65 @@
         onChange();
       },
     });
+
+    function askForKeys() {
+      if (keys) inTurn(() => keys && socket.send(keys.hello()));
+    }
+
+    const CLOSED_TO_US = keys ? "Waiting for this message. It opens once {name} opens Me & You."
+      : "This browser can't open encrypted messages. Try another one.";
+
+    // Open what's locked and not open yet; what can't be opened says why.
+    async function openLocked() {
+      for (const m of [...messages]) {
+        if (m.locked) {
+          const before = opened.get(m.id);
+          if (!before || before.data !== m.locked.data) {
+            const text = keys ? await keys.openMessage(m.locked) : null;
+            if (typeof text === "string") opened.set(m.id, { data: m.locked.data, text });
+            else if (text === false) opened.set(m.id, { data: m.locked.data, text: null });
+          }
+        }
+        if (m.replyTo && m.replyTo.locked && !m.replyTo.preview) {
+          const text = keys ? await keys.openMessage(m.replyTo.locked) : null;
+          if (typeof text === "string") m.replyTo = { ...m.replyTo, preview: preview(text) };
+        }
+      }
+    }
+    function asShown(m) {
+      if (!m.locked) return m;
+      const found = opened.get(m.id);
+      if (found && found.text !== null) return { ...m, text: found.text, unreadable: false };
+      if (found) return { ...m, text: "This message can't be shown.", unreadable: true };
+      const soon = keys && !keys.known;
+      return { ...m, text: soon ? "…" : CLOSED_TO_US.replace("{name}", partner || "the other person"), unreadable: true };
+    }
+
+    // Hand a message over: locked if this chat is, once the keys are known.
+    function handOver(p) {
+      const extra = p.replyTo ? { replyTo: p.replyTo.id } : {};
+      if (!keys) {
+        socket.send({ type: "send", text: p.text, requestId: p.requestId, ...extra });
+        return;
+      }
+      inTurn(async () => {
+        p.held = Boolean(keys && !keys.known); // Goes when they arrive (sendHeld).
+        if (p.held) return;
+        const body = keys && keys.locked ? await keys.lockMessage(p.text, `r:${p.requestId}`) : { text: p.text };
+        socket.send({ type: "send", ...body, requestId: p.requestId, ...extra });
+      });
+    }
+    function sendHeld() {
+      for (const p of pending) if (p.held && !p.failed) handOver(p);
+    }
+
+    // Your own messages from before this came: a few at a time, and only
+    // once someone's backup could bring them back.
+    function sealOlder() {
+      if (!keys || !keys.locked || !keys.safe || sealing) return;
+      sealing = "asked";
+      socket.send({ type: "older" });
+    }
 
     function newest() {
       return messages.length ? messages[messages.length - 1].id : null;
@@ -81,6 +154,7 @@
       const byId = new Map(messages.map((m) => [m.id, m]));
       for (const m of list) byId.set(m.id, m);
       messages = [...byId.values()].sort((a, b) => a.id - b.id);
+      if (list.some((m) => m.locked || (m.replyTo && m.replyTo.locked))) inTurn(openLocked).then(onChange);
     }
 
     function isUnread(m) {
@@ -148,6 +222,49 @@
           replyingTo = null;
           error = "That message was deleted.";
         }
+      } else if (data.type === "keys-changed") {
+        askForKeys();
+        return;
+      } else if (data.type === "keys") {
+        if (!keys) return;
+        inTurn(async () => {
+          await keys.take(data);
+          await openLocked();
+        }).then(() => {
+          sendHeld();
+          sealOlder();
+          onChange();
+        });
+        return;
+      } else if (data.type === "older") {
+        if (!data.items.length) {
+          sealing = "done";
+          return;
+        }
+        inTurn(async () => {
+          const items = [];
+          for (const m of data.items) items.push({ id: m.id, ...(await keys.lockMessage(m.text, `m:${m.id}`)) });
+          socket.send({ type: "seal", items });
+        });
+        return;
+      } else if (data.type === "sealed") {
+        schedule(() => {
+          sealing = null;
+          sealOlder();
+        }, 1500);
+        return;
+      } else if (data.type === "error" && data.reason === "keys" && keys) {
+        // A phone came or went meanwhile: look again, then try once more.
+        keys.keyMissing();
+        const p = pending.find((x) => x.requestId === data.requestId);
+        if (p) {
+          p.tries = (p.tries || 0) + 1;
+          p.held = p.tries < 4;
+          p.failed = !p.held;
+          if (p.failed) error = "That didn't send. Check your connection.";
+        }
+        if (!p && sealing === "asked" && ++sealTries < 5) sealing = null; // Those older ones: once more too.
+        if (!p || p.held) askForKeys();
       } else if (data.type === "mode") {
         onMode(data);
       } else if (data.type === "seen" && Number.isInteger(data.upTo)) {
@@ -184,11 +301,11 @@
       if (!trimmed || closed) return false;
       const requestId = newRequestId();
       const reply = replyingTo;
-      pending.push({ requestId, text: trimmed, failed: false,
-                     replyTo: reply && { id: reply.id, fromYou: reply.mine, preview: reply.preview } });
+      const p = { requestId, text: trimmed, failed: false,
+                  replyTo: reply && { id: reply.id, fromYou: reply.mine, preview: reply.preview } };
+      pending.push(p);
       error = null;
-      socket.send(reply ? { type: "send", text: trimmed, requestId, replyTo: reply.id }
-        : { type: "send", text: trimmed, requestId });
+      handOver(p);
       replyingTo = null;
       onChange();
       return true;
@@ -199,8 +316,9 @@
       const p = pending.find((x) => x.requestId === requestId && x.failed);
       if (!p || closed) return;
       p.failed = false;
+      p.tries = 0;
       error = null;
-      socket.send({ type: "send", text: p.text, requestId, ...(p.replyTo ? { replyTo: p.replyTo.id } : {}) });
+      handOver(p);
       onChange();
     }
 
@@ -211,8 +329,8 @@
     }
 
     function startReply(id) {
-      const m = messages.find((x) => x.id === id);
-      if (!m) return;
+      const m = messages.map(asShown).find((x) => x.id === id);
+      if (!m || (m.locked && m.unreadable)) return;
       replyingTo = { id: m.id, mine: Boolean(m.mine), preview: preview(m.text) };
       onChange();
     }
@@ -268,6 +386,25 @@
       if (hasMore && messages.length) socket.send({ type: "history", before: messages[0].id });
     }
 
+    // Everything you wrote here, oldest first, for "Save your messages".
+    async function yours() {
+      while (hasMore && !closed) {
+        const before = messages[0].id;
+        loadOlder();
+        for (let i = 0; i < 100 && hasMore && messages[0].id === before; i++) await new Promise((r) => schedule(r, 100));
+        if (messages[0].id === before && hasMore) break;
+      }
+      await inTurn(openLocked);
+      return messages.map(asShown).filter((m) => m.mine && !m.unreadable).map((m) => ({ text: m.text, sentAt: m.sentAt }));
+    }
+
+    // The password was typed in the chat itself: make the backup with it.
+    async function backUp(passwordKey) {
+      if (!keys) return;
+      await keys.passwordGiven(passwordKey);
+      askForKeys();
+    }
+
     function setOpen(value) {
       open = Boolean(value);
       if (open && visible) markRead();
@@ -305,12 +442,15 @@
       cancelReply,
       jumpTo,
       clearJump,
+      yours,
+      backUp,
+      hand: (message) => socket.send(message),
       setOpen,
       setVisible,
       get state() {
         return {
           items: [
-            ...messages.map((m) => {
+            ...messages.map(asShown).map((m) => {
               const tapped = pendingReactions.get(m.id);
               const reactions = tapped
                 ? { ...(m.reactions || { mine: null, partner: null }), mine: tapped.emoji }
@@ -331,6 +471,8 @@
           partnerTyping: now() < partnerTypingUntil,
           replyingTo: replyingTo && { ...replyingTo },
           jump: jump && { ...jump },
+          lock: keys && keys.known
+            ? { on: keys.locked, waiting: keys.waiting, backedUp: keys.backedUp, newPhones: keys.newPhones } : null,
         };
       },
     };

@@ -15,10 +15,10 @@ from chat.models import ChatMessage
 from play.models import AnswerRecord, DailyAnswer, NotePhoto, SavedAnswer, SpaceDate, SpaceNote
 
 
-def _rotate_all(model, field, rotate=crypto.rotate):
+def _rotate_all(model, field, rotate=crypto.rotate, only=None):
     """(re-encrypted, unreadable) for one encrypted field of every row."""
     done = unreadable = 0
-    for row_id in model.objects.values_list("pk", flat=True).iterator():
+    for row_id in model.objects.filter(**(only or {})).values_list("pk", flat=True).iterator():
         with transaction.atomic():
             row = model.objects.select_for_update().filter(pk=row_id).first()
             if row is None:
@@ -41,7 +41,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not settings.CHAT_ENCRYPTION_KEYS:
             raise CommandError("CHAT_ENCRYPTION_KEYS is not set; nothing can be re-encrypted.")
-        done, unreadable = _rotate_all(ChatMessage, "body")
+        done, unreadable = _rotate_all(ChatMessage, "body", only={"chat_key": None})  # Not the ones only phones can open.
         summary = f"Re-encrypted {done} messages"
         if unreadable:
             summary += f"; {unreadable} could not be decrypted and were left as they are"

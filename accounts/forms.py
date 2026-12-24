@@ -74,7 +74,7 @@ def consent_box_labels():
         "agree_sensitive": (
             "I consent to Me & You storing and processing the intimate and sensitive things I share "
             "(such as answers and messages about my relationship and sex life), only to run the app "
-            "for me and the people I share a space with. Chat messages are encrypted when stored. Answers in games, including "
+            "for me and the people I share a space with. Chat messages are end-to-end encrypted, so only the two of you can open them. Answers in games, including "
             "typed answers to truths, aren't encrypted, but they're deleted as soon as the card moves on or "
             "the game is reset. In the games you play at your own pace, what you write or draw stays until that game is over "
             "and a new one starts, or for 30 days if nobody touches it. Wins, thank-yous, photos and dates in Moments are "

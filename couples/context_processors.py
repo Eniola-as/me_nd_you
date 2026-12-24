@@ -4,7 +4,10 @@ def space(request):
     current = getattr(request, "space", None)
     if current is None:
         return {}
-    return {"space": current, "space_url": f"/s/{current.pk}/", "space_api": f"/api/s/{current.pk}/",
+    from chat.keys import mark
+
+    user = getattr(request, "user", None)
+    return {"chat_mark": mark(user.email) if user and user.is_authenticated else "", "space": current, "space_url": f"/s/{current.pk}/", "space_api": f"/api/s/{current.pk}/",
             "space_ws": f"/ws/s/{current.pk}/",
             # "partner" in a couple space, "friend" in a friends space.
             "mate": current.other_word, "space_noun": current.noun}

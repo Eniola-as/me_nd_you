@@ -125,16 +125,17 @@ values never enter the repository.
 
 ## Chat encryption key
 
-> **Warning: losing `CHAT_ENCRYPTION_KEYS` permanently loses every chat
-> message.** There is no recovery: not by us, not by Render, not from a
+> **Warning: losing `CHAT_ENCRYPTION_KEYS` permanently loses every saved
+> answer, Daily answer and Moment, and chat messages from before end-to-end
+> encryption (`chat/keys.py`).** There is no recovery: not by us, not by Render, not from a
 > backup, because backups hold only the encrypted text. Render is not a backup
 > of the key. Keep your own copy outside Render, for example in a password
 > manager, and update it whenever the key changes.
 
 - **What it protects:** a leaked database, dump or backup doesn't reveal any
-  message text. **What it doesn't:** anyone with both the app's environment
-  (the Render dashboard) and the database can read messages. It is not
-  end-to-end encryption.
+  of that text. **What it doesn't:** anyone with both the app's environment
+  (the Render dashboard) and the database can read it. Newer chat messages
+  are end-to-end encrypted and don't use this key at all.
 - **If a key leaks, or to rotate routinely:**
   1. Generate a new key (command above) and save it in your password manager.
   2. Set `CHAT_ENCRYPTION_KEYS` to `new,old` (the new key first) and deploy.

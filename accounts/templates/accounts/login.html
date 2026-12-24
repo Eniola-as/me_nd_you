@@ -1,4 +1,5 @@
 {% extends "accounts/base.html" %}
+{% load static %}
 {% block title %}Sign in{% endblock %}
 {% block card_class %} door{% endblock %}
 {% block head_extra %}{% include "accounts/_share.html" %}{% include "accounts/_door.html" %}
@@ -51,4 +52,6 @@
       {% include "accounts/_install_guide.html" %}
     </details>
   </div>
+  {# Your chat's backup opens with your password (chat/keys.py). #}
+  <script src="{% static 'js/chat-keys.js' %}" data-email="{{ form.username.id_for_label }}" data-password="{{ form.password.id_for_label }}"></script>
 {% endblock %}

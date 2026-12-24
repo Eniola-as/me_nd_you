@@ -79,8 +79,9 @@ class LegalPagesTests(TestCase):
     def test_the_notice_opens_with_a_short_version(self):
         text = " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
         start, end = text.index("The short version What we keep"), text.index("The full notice Me & You is in beta.")
-        self.assertLess(end - start, 1500)
-        for line in ["They never see your email.", "It's not end-to-end encryption, because our server holds the key.",
+        self.assertLess(end - start, 1800)
+        for line in ["They never see your email.", "chat messages are end-to-end encrypted, so only the two of you can open them",
+                     "but our server holds that key", "under a code instead of your name, for 30 days",
                      "anyone who opens it sees your name, and your three quick picks if you made them",
                      "no ads, no selling your data, no trackers", "it's the one that counts"]:
             self.assertIn(line, text[start:end])
@@ -142,7 +143,7 @@ class LegalPagesTests(TestCase):
             "Questions or the Daily Question), both your answers with who wrote each, and the emoji reactions on "
             "them. Each of you can see whether the other has it on.",
             "your saved answers (if you both turned saving on), whether you've seen",
-            "Chat messages, saved answers and Daily Question answers are encrypted when stored, but this is not "
+            "Saved answers, Daily Question answers and Moments are encrypted when stored, but this is not "
             "end-to-end encryption: "
             # The games in brackets grew with Who Knows Who Best (2026-12-13, WhoKnowsNoticeTests).
             "the server holds the key so it can deliver and show them. Answers in games before they're saved "
@@ -235,10 +236,17 @@ class LegalPagesTests(TestCase):
 
     def test_encryption_is_described_accurately(self):
         text = re.sub(r"<[^>]+>", "", Client().get("/privacy/").content.decode())
+        # Only chat messages are (chat.keys); everything else says it isn't.
         self.assertIn("not end-to-end encryption", text)
         claims = re.findall(r"[^.]*end-to-end[^.]*\.", text)
-        self.assertTrue(claims)
-        self.assertTrue(all("not" in claim for claim in claims), claims)
+        self.assertGreater(len(claims), 3)
+        for claim in claims:
+            self.assertTrue("not end-to-end" in claim or "messages" in claim.lower(), claim)
+        # And what it can't do is said too.
+        for limit in ["We can still see that a message was sent, when, by whom",
+                      "Anyone who can sign in as you can read your chat",
+                      "you still trust us to send you an honest app"]:
+            self.assertIn(limit, text)
 
 
 
@@ -334,7 +342,7 @@ class DailyQuestionNoticeTests(TestCase):
             "notification was sent to you (kept a week, so we never send more than two a day).",
             "your Daily Question answer and reaction (only after you've both answered), the days you both "
             "answered, the space's time zone,",
-            "Chat messages, saved answers and Daily Question answers are encrypted when stored",
+            "Saved answers, Daily Question answers and Moments are encrypted when stored",
             "Mozilla for Firefox, Microsoft for Edge on Windows)",
             "GitHub (Microsoft), USA: scheduled jobs on GitHub's servers call the app about once an hour, to send "
             "Daily Question reminders and to run cleanups such as deleting expired data. They send only a secret "
@@ -424,8 +432,7 @@ class UsageCountsNoticeTests(TestCase):
             "Usage counts: We count how Me & You is used in total, for example how many people use it each day, "
             "how many pages are opened, how often the app is opened from the home screen, how often each game is "
             "played, and how many people who sign up go on to play with someone (and how soon), so we can keep "
-            "it running and improve it. These are totals, not a record of what you do: we don't record which "
-            "pages you open or your IP address for this. To count active and returning users we note the days "
+            "it running and improve it. These are totals, and your IP address isn't recorded for this. To count active and returning users we note the days "
             "you used the app and keep that for 35 days. We also count which kind of link brought visitors here "
             "(for example a link shared on TikTok or WhatsApp) and how many of them sign up. Nothing you write is "
             "ever counted or read for this, and we use no third-party analytics or advertising trackers.",

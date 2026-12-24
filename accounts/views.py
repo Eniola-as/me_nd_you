@@ -267,6 +267,16 @@ def download_my_data(request):
 
 
 @login_required
+@rate_limited("account_login")
+@require_POST
+def password_check(request):
+    """Is this your password? Asked by the chat before it locks your backup
+    with it (static/js/chat-keys.js). Counts toward the sign-in limit."""
+    right = request.user.check_password(request.POST.get("password", ""))
+    return JsonResponse({"right": right}, status=200 if right else 400)
+
+
+@login_required
 @require_http_methods(["GET", "POST"])
 def consent(request):
     """Existing accounts (and everyone after a policy change) accept the

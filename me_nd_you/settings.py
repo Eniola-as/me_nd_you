@@ -343,7 +343,9 @@ POLICY_VERSION = "beta-2026-12-24-3"
 # half is his approved wording of 13 December). Re-date both to the day it ships.
 POLICY_WHATS_NEW = (
     "a short version at the top of the privacy notice, terms of use, emails to reset a forgotten password (sent by Brevo, "
-    "in the European Union), and a line on our two cookies. If you last agreed before 24 December, also: a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn that on, hearts you can "
+    "in the European Union), a line on our two cookies, chat messages that are end-to-end encrypted, so that only the two of "
+    "you can open them, and a note of which screens and buttons you use, under a code and never what you write, so we can fix "
+    "problems. If you last agreed before 24 December, also: a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn that on, hearts you can "
     "put on a guess in the last round of both guessing games, three games that keep what you write or draw until the game ends "
     "(Same Wavelength, Two Truths and a Lie, and the drawing game), Moments for wins, thank-yous, photos and dates, three quick "
     "picks that anyone with your invitation link can guess, and telling us privately what you like to talk about"

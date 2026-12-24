@@ -864,6 +864,105 @@
   #chat-panel .reaction-picker .emoji-type button {
     font-size: 14px;
   }
+  /* End-to-end encryption: one small line in the chat, and what it opens. */
+  #chat-messages .chat-pill {
+    align-self: center;
+    max-width: 290px;
+    margin: 8px auto;
+  }
+  #chat-panel .chat-pill button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 12px;
+    background: #1b1617;
+    color: #ccc;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+    text-align: center;
+  }
+  #chat-panel .chat-pill svg {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin: 0 4px 0 0;
+    vertical-align: -2px;
+    fill: none;
+    stroke: #ff8391;
+    stroke-width: 2.2;
+  }
+  #chat-panel .chat-pill b {
+    color: #ff8391;
+    font-weight: 600;
+  }
+  #chat-lock {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: rgba(0, 0, 0, 0.6);
+  }
+  #chat-lock[hidden] {
+    display: none;
+  }
+  #chat-lock > div {
+    max-height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    border-radius: 22px 22px 0 0;
+    background: #1c1718;
+    text-align: left;
+  }
+  #chat-lock h3,
+  #chat-lock h4 {
+    margin: 0 0 8px;
+    color: #fff;
+    font-size: 19px;
+  }
+  #chat-lock h4 {
+    margin-top: 18px;
+    font-size: 16px;
+  }
+  #chat-lock p {
+    margin: 0 0 12px;
+    color: #ccc;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  #chat-lock input[type="password"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    margin: 0 0 8px;
+    padding: 0 14px;
+    border: 1px solid #444;
+    border-radius: 12px;
+    background: #111;
+    color: #fff;
+    font-size: 16px;
+  }
+  #chat-panel #chat-lock button {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin: 8px 0 0;
+    border: 1px solid #444;
+    border-radius: 12px;
+    background: none;
+    color: #fff;
+    font-size: 16px;
+  }
+  #chat-panel #chat-lock .go {
+    border-color: #de3148;
+    background: #de3148;
+  }
   .chat-sr {
     position: absolute;
     width: 1px;
@@ -987,9 +1086,28 @@
     </form>
   </div>
   <div id="chat-menu" role="dialog" aria-modal="true" aria-label="This message" hidden></div>
+  <div id="chat-lock" role="dialog" aria-modal="true" aria-labelledby="chat-lock-title" hidden>
+    <div>
+      <h3 id="chat-lock-title">End-to-end encrypted</h3>
+      <p>Your messages are locked on your phone and only open on yours and <span data-name></span>'s. We store them, but can't read them. It covers chat messages; games, the Daily Question, Moments and emoji reactions are stored the usual way.</p>
+      <form id="chat-keep" hidden>
+        <h4>Keep this chat if you lose your phone</h4>
+        <p>Type your Me &amp; You password once. Then a new phone gets your messages back when you sign in.</p>
+        <input type="text" autocomplete="username" value="{{ user.email }}" hidden />
+        <label class="chat-sr" for="chat-password">Your password</label>
+        <input type="password" id="chat-password" autocomplete="current-password" placeholder="Your password" required />
+        <p id="chat-keep-says" role="status" hidden></p>
+        <button type="submit" class="go">Keep my chat</button>
+      </form>
+      <p id="chat-kept" hidden>✓ If you lose your phone, sign in on a new one and your messages come back.</p>
+      <button type="button" id="chat-save">Save what I wrote as a file</button>
+      <button type="button" id="chat-lock-close">Close</button>
+    </div>
+  </div>
   <p class="chat-sr" id="chat-note" role="status"></p>
 </section>
 <template id="chat-icons">
+  <svg data-icon="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.500" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
   <svg data-icon="react" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8.500 14.500a4.500 4.500 0 0 0 7 0M9 9.500v.1M15 9.500v.1" /></svg>
   <svg data-icon="reply" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7 4 12l6 5M4 12h10a6 6 0 0 1 6 6" /></svg>
   <svg data-icon="more" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12v.1M12 12v.1M19 12v.1" /></svg>
@@ -999,6 +1117,7 @@
 
 {% if load_socket %}<script src="{% static 'js/socket-client.js' %}"></script>{% endif %}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
+<script src="{% static 'js/chat-keys.js' %}"></script>
 <script src="{% static 'js/chat-client.js' %}"></script>
 <script src="{% static 'js/chat-reply.js' %}"></script>
 <script src="{% static 'js/chat-swipe.js' %}"></script>
@@ -1047,7 +1166,15 @@
     let open = false;
     let stick = true; // At the newest message: stay there as more arrive.
 
+    // End-to-end encryption, where this browser can (static/js/chat-keys.js).
+    const tools = window.meYouKeys.here(window);
+    const MARK = "{{ chat_mark }}";
+    const keys = tools && window.meYouKeys.createKeyRing({
+      ...tools, space: "{{ space.pk }}", user: MARK, send: (m) => chat.hand(m),
+    });
+
     const chat = createChatClient({
+      keys,
       url: `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}{{ space_ws }}chat/`,
       onChange: render,
       where,
@@ -1144,7 +1271,8 @@
     document.getElementById("chat-close").addEventListener("click", () => setOpen(false));
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || !open) return;
-      if (!menu.hidden) closeMenu(); // The message's menu first, then a reply, then the chat.
+      if (!lockSheet.hidden) showLock(false);
+      else if (!menu.hidden) closeMenu(); // The message's menu first, then a reply, then the chat.
       else if (chat.state.replyingTo) chat.cancelReply();
       else setOpen(false);
     });
@@ -1306,6 +1434,82 @@
       if (window.matchMedia("(pointer: coarse)").matches) e.preventDefault();
     });
 
+    // What end-to-end encryption means, the backup, and a copy of what you wrote.
+    const lockSheet = document.getElementById("chat-lock");
+    const keepForm = document.getElementById("chat-keep");
+    const keepSays = document.getElementById("chat-keep-says");
+    const password = document.getElementById("chat-password");
+    function showLock(show) {
+      lockSheet.hidden = !show;
+      if (show) {
+        lockSheet.querySelector("[data-name]").textContent = chat.state.partner || "your {{ mate }}";
+        drawLock(chat.state);
+        document.getElementById("chat-lock-close").focus({ preventScroll: true });
+      } else {
+        password.value = "";
+        keepSays.hidden = true;
+        panel.focus({ preventScroll: true });
+      }
+    }
+    function drawLock(state) {
+      const kept = Boolean(state.lock && state.lock.backedUp);
+      keepForm.hidden = kept;
+      document.getElementById("chat-kept").hidden = !kept;
+    }
+    lockSheet.addEventListener("click", (e) => {
+      if (e.target === lockSheet) showLock(false);
+    });
+    document.getElementById("chat-lock-close").addEventListener("click", () => showLock(false));
+    keepForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const says = (text) => {
+        keepSays.hidden = false;
+        keepSays.textContent = text;
+      };
+      says("One moment…");
+      try {
+        const body = new FormData();
+        body.append("password", password.value);
+        const answer = await fetch("/accounts/password/check/", {
+          method: "POST", body, headers: { "X-CSRFToken": (document.cookie.match(/(?:^|; )csrftoken=([^;]+)/) || [])[1] || "" }, credentials: "same-origin",
+        });
+        if (answer.status === 400) {
+          says("That password isn't right.");
+          return;
+        }
+        if (!answer.ok) throw new Error(answer.status);
+        await chat.backUp(await tools.crypto.fromPassword(password.value, MARK));
+        password.value = "";
+        keepSays.hidden = true;
+      } catch (err) {
+        says("That didn't work. Try again in a minute.");
+      }
+    });
+    document.getElementById("chat-save").addEventListener("click", async () => {
+      const mine = await chat.yours();
+      const text = mine.map((m) => `${new Date(m.sentAt).toLocaleString()}\n${m.text}\n`).join("\n");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+      link.download = "what-i-wrote.txt";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    });
+    function pill(text, more) {
+      const li = document.createElement("li");
+      li.className = "chat-pill";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.append(document.getElementById("chat-icons").content.querySelector('[data-icon="lock"]').cloneNode(true), text);
+      if (more) {
+        const strong = document.createElement("b");
+        strong.textContent = ` ${more}`;
+        b.append(strong);
+      }
+      b.addEventListener("click", () => showLock(true));
+      li.append(b);
+      return li;
+    }
+
     const itemOf = (id) => chat.state.items.find((item) => item.id === id);
     function startReply(id) {
       chat.startReply(id);
@@ -1359,6 +1563,7 @@
       typingLine.hidden = !state.partnerTyping;
       document.getElementById("chat-typing-text").textContent = state.partnerTyping ? `${partner} is typing…` : "";
 
+      if (!lockSheet.hidden) drawLock(state);
       errorLine.hidden = !(state.error || state.closed);
       errorLine.textContent = state.closed ? "Chat is no longer available." : state.error || "";
       input.disabled = sendButton.disabled = state.closed;
@@ -1379,18 +1584,39 @@
       older.hidden = !state.hasMore;
       if (menuFor !== null && !itemOf(menuFor)) closeMenu(); // Deleted meanwhile.
       const rows = VIEW.layout(state.items);
-      const now = JSON.stringify([state.partner, state.items, rows]);
+      const now = JSON.stringify([state.partner, state.items, rows, state.lock]);
       if (now === drawn) return;
       drawn = now;
       const first = state.items.length ? state.items[0].id : null;
       const last = state.items.length ? state.items[state.items.length - 1] : null;
       const fromBottom = list.scrollHeight - list.scrollTop;
       const lines = [];
+      // Where end-to-end encryption starts in what's shown, and each time
+      // one of you came with a new phone.
+      const lock = state.lock && state.lock.on ? state.lock : null;
+      const from = lock ? state.items.findIndex((item) => item.locked || item.pending) : -1;
+      const phones = lock ? [...lock.newPhones] : [];
+      const partner = state.partner || "Your {{ mate }}";
+      const phoneLines = (until) => {
+        while (phones.length && (until === null || phones[0].at < until)) {
+          lines.push(textLine("chat-day", phones.shift().mine ? "You signed in on a new phone or browser" : `${partner} is on a new phone or browser`));
+        }
+      };
+      if (state.items.length && phones.length) while (phones.length && phones[0].at < state.items[0].sentAt) phones.shift();
+      const lockLines = (all) => {
+        lines.push(pill(all ? "Messages are end-to-end encrypted. Only you two can read them."
+          : "From here, messages are end-to-end encrypted. Only you two can read them.",
+          lock.backedUp ? "" : "Keep this chat if you lose your phone."));
+      };
       state.items.forEach((item, i) => {
+        if (i === from) lockLines(from === 0 && !state.hasMore);
+        if (item.sentAt) phoneLines(item.sentAt);
         if (rows[i].when) lines.push(textLine("chat-day", rows[i].when));
         lines.push(renderItem(item, rows[i]));
         if (item.pending && item.failed) lines.push(retryLine(item));
       });
+      phoneLines(null);
+      if (lock && from < 0) lockLines(!state.items.length);
       // Only under your last message, and only while it's the last one.
       if (last && last.mine && !last.failed) {
         lines.push(textLine("chat-status", { sending: "Sending…", sent: "Sent", seen: "Seen" }[last.status]));

@@ -59,7 +59,7 @@ class SignUpConsentTests(TestCase):
             "I consent to Me & You storing and processing the intimate and sensitive things I share (such as "
             "answers and messages about my relationship and sex life), only to run the app for me and the people "
             "I share a space with. "
-            "Chat messages are encrypted when stored. Answers in games, including typed answers to truths, "
+            "Chat messages are end-to-end encrypted, so only the two of you can open them. Answers in games, including typed answers to truths, "
             "aren't encrypted, but they're deleted as soon as the card moves on or the game is reset. "
             # Proposed 2026-12-24 with the own-pace games and Moments: the owner reads it before launch.
             "In the games you play at your own pace, what you write or draw stays until that game is over and a new one "

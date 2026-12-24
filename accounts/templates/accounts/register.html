@@ -53,4 +53,6 @@
       two.addEventListener("input", check);
     })();
   </script>
+  {# Your chat's backup opens with your password (chat/keys.py). After steps.js, whose steps come first. #}
+  <script src="{% static 'js/chat-keys.js' %}" data-email="{{ form.email.id_for_label }}" data-password="{{ form.password1.id_for_label }}"></script>
 {% endblock %}

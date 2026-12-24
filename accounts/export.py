@@ -123,7 +123,9 @@ def _space(user, membership):
     space["three_quick_picks"] = starter.export_for(user, couple)
     space["chat_messages"] = [
         # A reply: only the id of the message it answers (never its text).
-        {"id": m.pk, "text": crypto.decrypt(m.body), "sent_at": _time(m.created_at), "reply_to": m.replies_to}
+        # A locked one only opens on your phone (chat.keys).
+        {"id": m.pk, "text": None if m.chat_key else crypto.decrypt(m.body),
+         **({"end_to_end_encrypted": True} if m.chat_key else {}), "sent_at": _time(m.created_at), "reply_to": m.replies_to}
         for m in ChatMessage.objects.filter(couple=couple, author=user).order_by("pk")
     ]
     space["chat_reactions"] = [

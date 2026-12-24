@@ -15,7 +15,7 @@ from accounts.consents import with_consents
 from couples.models import Membership
 from notifications import services as notifications
 
-from . import crypto, presence
+from . import crypto, keys, presence
 from .groups import chat_group_name, chat_reader_group_name
 from .models import ChatMessage, ChatReaction
 from .reaction_emoji import is_single_emoji
@@ -42,6 +42,10 @@ class RateLimited(ChatError):
     pass
 
 
+class KeysChanged(ChatError):
+    """The phone has to look at the chat's keys again first (chat.keys)."""
+
+
 def membership(user, couple_id, lock=False):
     """The user's active membership of this couple, or Forbidden."""
     if not getattr(user, "is_authenticated", False):
@@ -57,11 +61,15 @@ def membership(user, couple_id, lock=False):
     return found
 
 
-def send(user, couple_id, text, request_id, reply_to=None):
+def send(user, couple_id, text, request_id, reply_to=None, key=None, data=None):
     """Save a message, optionally a reply to an earlier one in this chat
-    (`reply_to`, its id; only the id is stored)."""
+    (`reply_to`, its id; only the id is stored). `key` and `data` instead of
+    `text`: the sender's phone locked it (chat.keys)."""
     request_id = _uuid_or_none(request_id)
-    if not isinstance(text, str) or not text.strip() or len(text.strip()) > MAX_LENGTH:
+    locked = key is not None or data is not None
+    if locked and request_id is None:
+        raise Invalid("Bad request id.")
+    if not locked and (not isinstance(text, str) or not text.strip() or len(text.strip()) > MAX_LENGTH):
         raise Invalid(f"Messages need 1 to {MAX_LENGTH} characters.")
     if reply_to is not None and (type(reply_to) is not int or reply_to < 1):
         raise Invalid("That message isn't in this chat.")
@@ -80,8 +88,14 @@ def send(user, couple_id, text, request_id, reply_to=None):
         # same answer, so it never tells whether an id exists elsewhere.
         if reply_to is not None and not ChatMessage.objects.filter(pk=reply_to, couple_id=couple_id).exists():
             raise Invalid("That message was deleted.")
+        if locked:
+            chat_key, body = keys.check(couple_id, key, data)
+        elif keys.ready(couple_id):
+            raise KeysChanged()  # Never the older way again once both can lock.
+        else:
+            chat_key, body = None, crypto.encrypt(text.strip())
         message = ChatMessage.objects.create(
-            couple_id=couple_id, author=user, body=crypto.encrypt(text.strip()), request_id=request_id,
+            couple_id=couple_id, author=user, body=body, chat_key=chat_key, request_id=request_id,
             replies_to=reply_to,
         )
         # "<name> sent you a message" (never the text), stored for later.
@@ -94,7 +108,7 @@ def message_for(user, couple_id, message_id):
     """One message as this user may see it; None if it no longer exists."""
     membership(user, couple_id)
     message = ChatMessage.objects.filter(pk=message_id, couple_id=couple_id).prefetch_related("reactions").first()
-    return serialize(message, user, _originals(couple_id, [message])) if message else None
+    return serialize(message, user, _originals(couple_id, [message]), _slots(couple_id)) if message else None
 
 
 def history(user, couple_id, before=None):
@@ -108,9 +122,9 @@ def history(user, couple_id, before=None):
         messages = messages.filter(pk__lt=before)
     page = list(messages.order_by("-id").prefetch_related("reactions")[: PAGE_SIZE + 1])
     shown = page[:PAGE_SIZE]
-    originals = _originals(couple_id, shown)
+    originals, slots = _originals(couple_id, shown), _slots(couple_id)
     result = {
-        "messages": [serialize(m, user, originals) for m in reversed(shown)],
+        "messages": [serialize(m, user, originals, slots) for m in reversed(shown)],
         "has_more": len(page) > PAGE_SIZE,
     }
     if before is None:
@@ -190,11 +204,26 @@ def _originals(couple_id, messages):
     return ChatMessage.objects.filter(couple_id=couple_id, pk__in=ids).in_bulk() if ids else {}
 
 
-def _quote(original_id, original, viewer):
+def _slots(couple_id):
+    """{user id: 1 or 2}: who wrote a locked message, as the phones say it."""
+    return dict(Membership.objects.filter(couple_id=couple_id).values_list("user_id", "slot"))
+
+
+def _locked(message, slots):
+    """A locked message as it was handed in, for the phones to open."""
+    return {"key": str(message.chat_key), "data": message.body, "by": slots.get(message.author_id),
+            "ref": f"m:{message.pk}" if message.sealed_later else f"r:{message.request_id}"}
+
+
+def _quote(original_id, original, viewer, slots):
     """A reply's quote, worked out when shown and never stored: whose the
-    earlier message is and its first line, or that it's gone."""
+    earlier message is and its first line, or that it's gone. The phone
+    works out the first line of a locked one."""
     if original is None:
         return {"id": original_id, "gone": True}
+    if original.chat_key:
+        return {"id": original_id, "fromYou": original.author_id == viewer.pk, "preview": "",
+                "locked": _locked(original, slots)}
     text = crypto.decrypt(original.body)
     first = (text if text is not None else crypto.UNREADABLE).strip().splitlines()[0].strip()
     if len(first) > QUOTE_LENGTH:
@@ -202,8 +231,10 @@ def _quote(original_id, original, viewer):
     return {"id": original_id, "fromYou": original.author_id == viewer.pk, "preview": first}
 
 
-def serialize(message, viewer, originals=None):
-    text = crypto.decrypt(message.body)
+def serialize(message, viewer, originals=None, slots=None):
+    slots = slots or {}
+    # A page from before this shows the words here; every newer one opens it.
+    text = "Reload the page to read this." if message.chat_key else crypto.decrypt(message.body)
     shown = {
         "id": message.pk,
         "mine": message.author_id == viewer.pk,
@@ -212,12 +243,14 @@ def serialize(message, viewer, originals=None):
         "sentAt": message.created_at.isoformat(),
         "reactions": {"mine": None, "partner": None},
     }
+    if message.chat_key:
+        shown["locked"] = _locked(message, slots)
     for reaction in message.reactions.all():
         shown["reactions"]["mine" if reaction.user_id == viewer.pk else "partner"] = reaction.emoji
     if shown["mine"] and message.request_id:
         shown["requestId"] = str(message.request_id)  # Lets the sender match it.
     if message.replies_to:
-        shown["replyTo"] = _quote(message.replies_to, (originals or {}).get(message.replies_to), viewer)
+        shown["replyTo"] = _quote(message.replies_to, (originals or {}).get(message.replies_to), viewer, slots)
     return shown
 
 
