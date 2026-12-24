@@ -12,7 +12,7 @@
   {% endif %}
   {% if three.about_them %}
     <h2>You got {{ three.about_them.score }} out of {{ three.about_them.out_of }} about {{ partner_name }}</h2>
-    {% include "couples/_went.html" with went=three.about_them whose=partner_name %}
+    {% if not joined %}{# They saw which on their way in. #}{% include "couples/_went.html" with went=three.about_them whose=partner_name %}{% endif %}
   {% endif %}
   {% if three.about_me %}
     <h2>{{ partner_name }} got {{ three.about_me.score }} out of {{ three.about_me.out_of }} about you</h2>
