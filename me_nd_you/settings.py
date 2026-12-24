@@ -312,9 +312,9 @@ PURGE_TOKEN = config("PURGE_TOKEN", default="")
 # The version of the privacy notice and terms that sign-up consents refer to.
 # Change it when the policy changes so everyone is asked to agree again. A
 # version containing "draft" marks the pages as under review.
-POLICY_VERSION = "beta-2026-12-11-1"
-# Said on the re-consent screen when the version changes (owner, 2026-12-11).
-POLICY_WHATS_NEW = "we now count how the app is used, as totals only, with no third-party trackers"
+POLICY_VERSION = "beta-2026-12-24-1"
+# Said on the re-consent screen when the version changes (owner, 2026-12-24).
+POLICY_WHATS_NEW = "the database has moved from Render to Neon, still in Oregon, USA"
 # Temporary beta notice shown after replacing the PostgreSQL database. Set to
 # false after users have had time to create accounts on the new database.
 DATABASE_RESET_NOTICE = config("DATABASE_RESET_NOTICE", default=True, cast=bool)

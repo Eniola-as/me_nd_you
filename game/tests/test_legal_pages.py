@@ -51,9 +51,10 @@ class LegalPagesTests(TestCase):
         self.assertIn("Never your email address.", text)
         self.assertIn("Either of you can skip a prompt or stop playing at any time.", text)
         self.assertIn("not relationship, medical or psychological advice.", text)
-        self.assertIn("web service and PostgreSQL database are in Oregon, USA", text)
-        self.assertIn("web service and PostgreSQL database are in Oregon, USA", text)
-        self.assertIn("1 GB limit, no backups, expires 30 days after creation", text)
+        self.assertIn("the web service is in Oregon, USA", text)
+        self.assertIn("PostgreSQL database is on Neon, hosted on Amazon Web Services in Oregon, USA", text)
+        self.assertIn("Neon's free plan, which doesn't expire. It has a 1 GB limit.", text)
+        self.assertIn("6 hours of change history", text)
         self.assertIn("14-day log retention", text)
         self.assertIn("5 GB of bandwidth", text)
         self.assertIn("$0.15/GB", text)
@@ -332,8 +333,7 @@ class DailyQuestionNoticeTests(TestCase):
         client.force_login(ann)
         html = " ".join(client.get("/accounts/consent/").content.decode().split())
         self.assertIn("We've updated our", html)  # Template text: apostrophes aren't escaped.
-        self.assertIn("What's new: we now count how the app is used, as totals only, with no third-party "
-                      "trackers.", html)
+        self.assertIn("What's new: the database has moved from Render to Neon, still in Oregon, USA.", html)
 
 
 class ExplicitScoreboardNoticeTests(TestCase):
@@ -409,6 +409,6 @@ class UsageCountsNoticeTests(TestCase):
             self.text())
 
     def test_one_new_version_everyone_agrees_to(self):
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-11-1")  # The day it ships (owner): re-date if later.
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-24-1")  # The day it ships (owner): re-date if later.
         self.assertEqual(settings.POLICY_WHATS_NEW,
-                         "we now count how the app is used, as totals only, with no third-party trackers")
+                         "the database has moved from Render to Neon, still in Oregon, USA")

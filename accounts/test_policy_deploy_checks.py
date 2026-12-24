@@ -61,7 +61,8 @@ class PublishedNoticeTextTests(SimpleTestCase):
     def test_unknown_provider_and_database_details_are_disclosed_without_guessing(self):
         notice = published_notice_text()
         self.assertIn("account email delivery is disabled", notice)
-        self.assertIn("web service and PostgreSQL database are in Oregon, USA", notice)
+        self.assertIn("the web service is in Oregon, USA", notice)
+        self.assertIn("PostgreSQL database is on Neon", notice)
         self.assertIn("14-day log retention", notice)
         self.assertIn("5 GB of bandwidth", notice)
         self.assertNotIn("[CHECK", notice)
