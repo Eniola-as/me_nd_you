@@ -15,11 +15,15 @@ Counts are in this one process's memory (docs/DEPLOYMENT.md)."""
 
 import hashlib
 import ipaddress
+import logging
 import time
 
 from django.conf import settings
 from django.core.cache import cache
 from rest_framework.throttling import SimpleRateThrottle
+
+logger = logging.getLogger(__name__)
+_told = {"yet": False}
 
 # Wrong passwords for one account, from anywhere.
 ACCOUNT_TRIES, ACCOUNT_WINDOW = 20, 15 * 60
@@ -30,8 +34,12 @@ def address_of(request):
     IPv6 addresses count as one."""
     if not settings.BEHIND_CLOUDFLARE:
         return None
+    given = request.META.get("HTTP_CF_CONNECTING_IP", "").strip()
+    if not _told["yet"]:  # Once per start, and never the address itself.
+        _told["yet"] = True
+        logger.info("Rate limits tell visitors apart: %s", "yes" if given else "no, Cloudflare's header is missing")
     try:
-        address = ipaddress.ip_address(request.META.get("HTTP_CF_CONNECTING_IP", "").strip())
+        address = ipaddress.ip_address(given)
     except ValueError:
         return None
     if address.version == 6:

@@ -80,3 +80,18 @@ class VisitorsAreToldApartTests(TestCase):
                     self.client.post("/accounts/profile/", {"display_name": "Ann"}, HTTP_CF_CONNECTING_IP="203.0.113.7")
             self.assertEqual(self.client.post("/accounts/profile/", {"display_name": "Ann"},
                                               HTTP_CF_CONNECTING_IP="203.0.113.7").status_code, expected)
+
+
+class ToldOnceTests(TestCase):
+    @override_settings(BEHIND_CLOUDFLARE=True)
+    def test_the_log_says_once_whether_visitors_can_be_told_apart_and_no_address(self):
+        limits._told["yet"] = False
+        with self.assertLogs("accounts.limits", "INFO") as logs:
+            for _ in range(2):
+                limits.address_of(RequestFactory().get("/", HTTP_CF_CONNECTING_IP="203.0.113.9"))
+        self.assertEqual(logs.output, ["INFO:accounts.limits:Rate limits tell visitors apart: yes"])
+
+
+class LinkColourTests(TestCase):
+    def test_a_plain_link_is_never_the_browsers_dark_blue(self):
+        self.assertContains(self.client.get("/invite/"), ":where(a) {\n        color: #ff8391;")
