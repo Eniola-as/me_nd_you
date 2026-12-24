@@ -1,4 +1,5 @@
 {% extends "accounts/base.html" %}
+{% load static %}
 {% block title %}Moments{% endblock %}
 {% block head_extra %}
   <style>
@@ -11,6 +12,10 @@
     .moment.thanks .help-text, .moment.thanks .link-button { color: #5b5470; }
     .moment.thanks .quick button { border-color: #25213d; background: transparent; color: #25213d; }
     .moment.thanks summary, .moment.thanks label { color: #25213d; }
+    .moment-photo, .photo-pick img { display: block; width: 100%; max-height: 420px; object-fit: contain; margin: 8px 0; border-radius: 12px; background: #1e1e1e; }
+    .photo-pick input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+    .photo-pick label.button { min-height: 44px; margin-top: 10px; font-size: 16px; color: #fff; cursor: pointer; }
+    .photo-pick input:focus-visible + label { outline: 2px solid #fff; outline-offset: 2px; }
     .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .quick button { flex: 1 1 auto; width: auto; min-height: 44px; margin: 0; padding: 8px 14px; font-size: 15px; }
     .date-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
@@ -30,19 +35,21 @@
   {% else %}
     <details class="write" id="write-win"{% if open_form == "win" %} open{% endif %}>
       <summary>Share a win</summary>
-      <form method="post">
+      <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <label for="win-text">Big or small. {{ partner_name }} will see it.</label>
-        <textarea id="win-text" name="text" maxlength="{{ max_note }}" required></textarea>
+        <textarea id="win-text" name="text" maxlength="{{ max_note }}" required>{% if open_form == "win" %}{{ draft }}{% endif %}</textarea>
+        {% include "game/_photo_pick.html" with id="win-photo" %}
         <button type="submit" name="action" value="win">Share it</button>
       </form>
     </details>
     <details class="write" id="write-thanks"{% if open_form == "thanks" %} open{% endif %}>
       <summary>Say thank you</summary>
-      <form method="post">
+      <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <label for="thanks-text">What did {{ partner_name }} do, and why did it matter?</label>
-        <textarea id="thanks-text" name="text" maxlength="{{ max_note }}" required placeholder="Thank you for staying on the phone till I got home."></textarea>
+        <textarea id="thanks-text" name="text" maxlength="{{ max_note }}" required placeholder="Thank you for staying on the phone till I got home.">{% if open_form == "thanks" %}{{ draft }}{% endif %}</textarea>
+        {% include "game/_photo_pick.html" with id="thanks-photo" %}
         <button type="submit" name="action" value="thanks">Send the card</button>
       </form>
     </details>
@@ -59,6 +66,7 @@
       {% if forloop.first %}<h2>Between you two</h2>{% endif %}
       <section class="moment {{ note.kind }}">
         <p class="help-text">{% if note.kind == "win" %}{% if note.yours %}You{% else %}{{ partner_name }}{% endif %} shared a win{% else %}{% if note.yours %}Your thank-you to {{ partner_name }}{% else %}A thank-you from {{ partner_name }}{% endif %}{% endif %}</p>
+        {% if note.photo %}<img class="moment-photo" src="{{ space_url }}moments/{{ note.id }}/photo/" loading="lazy" alt="{% if note.yours %}Your photo{% else %}A photo from {{ partner_name }}{% endif %}" />{% endif %}
         <p class="words">{{ note.text }}</p>
         {% if note.reply %}
           <p><strong>{% if note.yours %}{{ partner_name }}{% else %}You{% endif %}:</strong> {{ note.reply }}</p>
@@ -124,6 +132,7 @@
     {% endif %}
     <p class="links"><a href="{{ space_url }}answers/">Your saved answers</a></p>
   {% endif %}
+<script src="{% static 'js/photo-pick.js' %}"></script>
 <script nonce="{{ request.csp_nonce }}">
     // It goes for both, so one tap isn't enough.
     document.querySelectorAll("form[data-ask]").forEach((form) => form.addEventListener("submit", (e) => {

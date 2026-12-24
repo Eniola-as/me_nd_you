@@ -1,0 +1,8 @@
+{# One photo to go with a win or a thank-you (static/js/photo-pick.js makes it small). Hidden until the script is there. #}
+<div class="photo-pick" data-max="200000" hidden>
+  <input type="file" name="photo" id="{{ id }}" accept="image/*" />
+  <label class="button secondary" for="{{ id }}">Add a photo</label>
+  <img alt="The photo you picked" hidden />
+  <p class="help-text" role="status"></p>
+  <button type="button" class="link-button" style="min-height: 44px" hidden>Remove photo</button>
+</div>

@@ -12,10 +12,10 @@ from django.db import transaction
 
 from chat import crypto
 from chat.models import ChatMessage
-from play.models import AnswerRecord, DailyAnswer, SavedAnswer, SpaceDate, SpaceNote
+from play.models import AnswerRecord, DailyAnswer, NotePhoto, SavedAnswer, SpaceDate, SpaceNote
 
 
-def _rotate_all(model, field):
+def _rotate_all(model, field, rotate=crypto.rotate):
     """(re-encrypted, unreadable) for one encrypted field of every row."""
     done = unreadable = 0
     for row_id in model.objects.values_list("pk", flat=True).iterator():
@@ -26,7 +26,7 @@ def _rotate_all(model, field):
             if not getattr(row, field):
                 continue  # Nothing there yet (a note without a reply).
             try:
-                setattr(row, field, crypto.rotate(getattr(row, field)))
+                setattr(row, field, rotate(getattr(row, field)))
             except (InvalidToken, ValueError):
                 unreadable += 1
                 continue
@@ -58,7 +58,8 @@ class Command(BaseCommand):
             summary += f"; {daily_unreadable} could not be decrypted and were left as they are"
         self.stdout.write(summary + ".")
         moments = [_rotate_all(SpaceNote, "body"), _rotate_all(SpaceNote, "reply"), _rotate_all(SpaceDate, "name")]
-        summary = f"Moments: re-encrypted {sum(done for done, _ in moments)} notes, replies and dates"
+        moments.append(_rotate_all(NotePhoto, "data", crypto.rotate_bytes))
+        summary = f"Moments: re-encrypted {sum(done for done, _ in moments)} notes, replies, photos and dates"
         if sum(bad for _, bad in moments):
             summary += f"; {sum(bad for _, bad in moments)} could not be decrypted and were left as they are"
         self.stdout.write(summary + ".")

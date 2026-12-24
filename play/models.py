@@ -263,6 +263,18 @@ class SpaceNote(models.Model):
         return f"{self.get_kind_display()} {self.pk} in {self.couple}"  # Never the text.
 
 
+class NotePhoto(models.Model):
+    """The one picture a win or a thank-you may carry (play.photos):
+    encrypted with the chat keys, and gone when its note is."""
+
+    note = models.OneToOneField(SpaceNote, on_delete=models.CASCADE, related_name="photo")
+    data = models.BinaryField()  # Encrypted.
+    size = models.PositiveIntegerField()  # As stored, for the limits.
+
+    def __str__(self):
+        return f"Photo of note {self.note_id}"  # Never the picture.
+
+
 class SpaceDate(models.Model):
     """A day the two of them want to remember or look forward to
     (play.moments): when they met, a birthday, the next time they're

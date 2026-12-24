@@ -21,6 +21,7 @@ space_urlpatterns = [
     path("daily/", views.daily_page, name="daily"),
     path("topics/", views.topics_page, name="topics"),
     path("moments/", views.moments_page, name="moments"),
+    path("moments/<int:note_id>/photo/", views.moment_photo, name="moment_photo"),
 ]
 space_api_urlpatterns = [
     path("daily/", views.space_daily, name="space_daily"),

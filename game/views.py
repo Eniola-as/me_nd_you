@@ -363,7 +363,11 @@ def moments_page(request):
         action, item = request.POST.get("action"), request.POST.get("id", "")
         try:
             if action in ("win", "thanks"):
-                notes.send(user, couple, action, request.POST.get("text"))
+                try:
+                    notes.send(user, couple, action, request.POST.get("text"), request.FILES.get("photo"))
+                except notes.NoteError as error:  # What they wrote stays on the page.
+                    messages.error(request, str(error))
+                    return _moments(request, open_form=action, draft=request.POST.get("text", ""), status=400)
                 messages.success(request, "Sent.")
             elif action == "reply" and item.isdigit():
                 notes.reply(user, couple, int(item), request.POST.get("quick") or request.POST.get("text"))
@@ -382,13 +386,37 @@ def moments_page(request):
         return redirect(space_url(couple, "moments/"))
     for kind in notifications.NOTE_KINDS:  # Opening it shows what these said.
         notifications.mark_read(user, kind=kind, couple_id=couple.pk)
+    return _moments(request, open_form=request.GET.get("write", ""))
+
+
+def _moments(request, open_form, draft="", status=200):
     from couples.services import partner_in
+    from play import moments
+
+    user, couple = request.user, request.space
 
     partner = partner_in(user, couple)
     return _no_store(render(request, "game/moments.html", {
         **moments.page_for(user, couple), "partner_name": partner.name_in(couple) if partner else None,
-        "open_form": request.GET.get("write", ""),
-    }))
+        "open_form": open_form, "draft": draft,
+    }, status=status))
+
+
+@require_GET
+@space_member_required
+def moment_photo(request, note_id):
+    """A note's picture, for the two members only (play.photos). Never kept
+    by the browser, and never anything but a JPEG."""
+    from play import photos
+
+    data = photos.read(request.space, note_id)
+    if data is None:
+        raise Http404
+    response = HttpResponse(data, content_type="image/jpeg")
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Security-Policy"] = "default-src 'none'"
+    response["Cross-Origin-Resource-Policy"] = "same-origin"
+    return _no_store(response)
 
 
 @space_member_required

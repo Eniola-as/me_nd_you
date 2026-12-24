@@ -6,8 +6,10 @@ or their own words. No counts, no streaks, no reminders, no pushes beyond
 
 How long: with "Save our answers" on for both when it's sent, it's kept
 until either deletes it. Otherwise it goes SEEN_FOR after the other has seen
-it, or UNSEEN_FOR after it was sent. Text is encrypted (chat.crypto)."""
+it, or UNSEEN_FOR after it was sent. Text is encrypted (chat.crypto), and
+so is the picture it may carry (play.photos), which goes when it does."""
 
+import base64
 from datetime import timedelta
 
 from django.db import transaction
@@ -16,7 +18,8 @@ from django.utils import timezone
 
 from chat import crypto
 
-from .models import SpaceNote
+from . import photos
+from .models import NotePhoto, SpaceNote
 
 MAX_LENGTH = 280
 A_DAY = 5  # Notes per person per space per day.
@@ -54,7 +57,8 @@ def _clean(text):
     return text.strip()
 
 
-def send(user, couple, kind, text):
+def send(user, couple, kind, text, photo=None):
+    """`photo`: an uploaded picture to go with it (play.photos), or None."""
     from couples.services import partner_in
     from notifications import services as notifications
 
@@ -66,11 +70,22 @@ def send(user, couple, kind, text):
     if partner_in(user, couple) is None:
         raise NoteError(f"You can send this once your {couple.other_word} has joined.")
     body = crypto.encrypt(_clean(text))
+    try:
+        picture = photos.prepare(photo)
+    except photos.PhotoError as error:
+        raise NoteError(str(error)) from None
     since = timezone.now() - timedelta(days=1)
     with transaction.atomic():
         if SpaceNote.objects.filter(couple=couple, author=user, created_at__gt=since).count() >= A_DAY:
             raise NoteError(f"That's {A_DAY} today. Save the next one for tomorrow.")
+        if picture:
+            try:
+                photos.room_for(couple, picture)
+            except photos.PhotoError as error:
+                raise NoteError(str(error)) from None
         note = SpaceNote.objects.create(couple=couple, author=user, kind=kind, body=body, kept=saving_on(couple.pk))
+        if picture:
+            photos.attach(note, picture)
         notifications.notify_partner(user, couple.pk,
                                      notifications.WIN_SHARED if kind == SpaceNote.WIN else notifications.THANKED)
     return note
@@ -115,18 +130,24 @@ def shown(user, couple, now=None):
     couple = _membership(user, couple).couple
     expire(now, couple)
     SpaceNote.objects.filter(couple=couple, seen_at__isnull=True).exclude(author=user).update(seen_at=now)
+    notes = list(SpaceNote.objects.filter(couple=couple).order_by("-created_at", "-pk")[:SHOWN])
+    pictured = set(NotePhoto.objects.filter(note__in=[note.pk for note in notes]).values_list("note_id", flat=True))
     return [{
-        "id": note.pk, "kind": note.kind, "yours": note.author_id == user.pk, "sent_at": note.created_at,
+        "id": note.pk, "photo": note.pk in pictured, "kind": note.kind, "yours": note.author_id == user.pk, "sent_at": note.created_at,
         "text": crypto.decrypt(note.body) or "This one can't be shown.",
         "reply": (crypto.decrypt(note.reply) or "This one can't be shown.") if note.reply else "",
         "quick": QUICK_REPLIES[note.kind], "kept": note.kept,
         "goes_on": None if note.kept or note.seen_at is None else note.seen_at + SEEN_FOR,
-    } for note in SpaceNote.objects.filter(couple=couple).order_by("-created_at", "-pk")[:SHOWN]]
+    } for note in notes]
 
 
 def export_for(user, couple):
     """Notes this member wrote, and their replies to the other's."""
-    return [{"kind": n.kind, "you_wrote": crypto.decrypt(n.body if n.author_id == user.pk else n.reply),
+    def picture(note):
+        data = photos.read(couple, note.pk) if note.author_id == user.pk else None
+        return {"your_photo_jpeg_base64": base64.b64encode(data).decode()} if data else {}
+
+    return [{"kind": n.kind, **picture(n), "you_wrote": crypto.decrypt(n.body if n.author_id == user.pk else n.reply),
              "as": "note" if n.author_id == user.pk else "reply",
              "at": (n.created_at if n.author_id == user.pk else n.replied_at).isoformat()}
             for n in SpaceNote.objects.filter(couple=couple).order_by("created_at", "pk")

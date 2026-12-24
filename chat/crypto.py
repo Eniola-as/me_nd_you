@@ -4,6 +4,7 @@ from the repository or SECRET_KEY: the first key encrypts and every key
 decrypts, so keys can be rotated (manage.py rotate_chat_keys). Losing every
 key loses every message; there is no recovery."""
 
+import base64
 from functools import lru_cache
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
@@ -40,6 +41,25 @@ def decrypt(token):
         return _current().decrypt(token.encode("ascii")).decode("utf-8")
     except (ChatKeyMissing, InvalidToken, UnicodeError, ValueError):
         return None
+
+
+def encrypt_bytes(data):
+    """A picture (play.photos): the same keys, kept as raw bytes, since the
+    usual text form is a third larger."""
+    return base64.urlsafe_b64decode(_current().encrypt(data))
+
+
+def decrypt_bytes(blob):
+    """The bytes, or None if no key can decrypt them (or none is set)."""
+    try:
+        return _current().decrypt(base64.urlsafe_b64encode(bytes(blob)))
+    except (ChatKeyMissing, InvalidToken, ValueError):
+        return None
+
+
+def rotate_bytes(blob):
+    """Re-encrypt with the first key. Raises InvalidToken if unreadable."""
+    return base64.urlsafe_b64decode(_current().rotate(base64.urlsafe_b64encode(bytes(blob))))
 
 
 def rotate(token):

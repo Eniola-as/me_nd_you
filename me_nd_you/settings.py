@@ -210,6 +210,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # to have none, 2026-12-11, WHO_KNOWS_PLAN §7). WHO_KNOWS_ALERTS=0 stops them.
 WHO_KNOWS_ALERTS = config("WHO_KNOWS_ALERTS", default=True, cast=bool)
 
+# The most that photos on wins and thank-yous may take up in the database
+# (play.photos), whose free plan holds 1 GB in all. 0 turns new photos off.
+PHOTOS_TOTAL_MB = config("PHOTOS_TOTAL_MB", default=300, cast=int)
+
 # Daily Question depth (owner, 2026-12-01; play.daily): depth 2 unlocks after
 # this many days both answered at depth 1, depth 3 after this many more at 2.
 DAILY_DEPTH_UNLOCK = (10, 10)
