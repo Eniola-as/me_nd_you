@@ -8,17 +8,13 @@ when it becomes final (the purge) is the other partner told that their
 partner deleted their account (approved 2026-10-29). The one deleting gets
 only their account-deletion email. No notice ever names the partner."""
 
-import logging
-
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from accounts.emails import send_account_email
+from accounts.emails import send_soon
 
 from .models import CLOSED_SPACE_RETENTION, FRIENDS, Couple, Membership
-
-logger = logging.getLogger(__name__)
 
 DOWNLOAD_PATH = "/accounts/profile/#download"
 
@@ -33,12 +29,8 @@ def _context(couple, link):
 
 
 def _send(user, template, context):
-    if not settings.EMAIL_ENABLED:
-        return
-    try:
-        send_account_email(user, template, context)
-    except Exception:
-        logger.exception("Could not send a %s email.", template)
+    if settings.EMAIL_ENABLED:
+        send_soon(user, template, context)
 
 
 def _ended_memberships(couple):

@@ -205,7 +205,7 @@ Built:
 Still to do by the owner before launch:
 
 - Set `DATABASE_URL` in the Render dashboard to the Oregon database's internal connection string; keep it private
-- Email goes through Brevo once its key is set (docs/DEPLOYMENT.md). Without a provider, verification and password recovery are off; the app fails closed instead of writing email contents to logs
+- Email goes out through the owner's Gmail once the script is set up (docs/DEPLOYMENT.md, "Email through Gmail"). Without a provider, verification and password recovery are off; the app fails closed instead of writing email contents to logs
 - The polished Terms of Use and the full legal review (deferred for the beta)
 - Set `PRIVACY_CONTACT_EMAIL` in the Render dashboard (`accounts.E004` until it is)
 - A short data-breach response plan: affected users told at once for high-risk breaches, and the Nigeria Data Protection Commission (NDPC) notified within 72 hours (described in the privacy policy, section 11)

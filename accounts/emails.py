@@ -28,6 +28,10 @@ SIGNUP_ALERT_COOLDOWN = 24 * 60 * 60
 SENT, COOLDOWN, ALREADY_VERIFIED, FAILED = "sent", "cooldown", "already_verified", "failed"
 DISABLED = "disabled"
 
+# Someone is stuck or losing something without these, so they go even when
+# Gmail's daily limit is nearly used up (accounts.gmail_backend).
+URGENT = {"password_reset", "account_deletion"}
+
 
 class EmailDeliveryDisabled(RuntimeError):
     """Raised if code tries to send an account email without a provider."""
@@ -49,6 +53,7 @@ def send_account_email(user, template, context):
         # only if "per-contact pixel tracking consent" is on in the account;
         # otherwise Brevo ignores it.
         message.esp_extra = {"to": [{"email": user.email, "contactPixelTrackingConsent": False}]}
+    message.urgent = template in URGENT
     message.attach_alternative(render_to_string(f"accounts/email/{template}.html", context), "text/html")
     message.send()
 
@@ -66,6 +71,19 @@ def send_in_background(user, template, context):
             logger.exception("Could not send a %s email.", template)
 
     threading.Thread(target=run, name="account-email", daemon=True).start()
+
+
+def send_soon(user, template, context):
+    """For emails nobody is waiting on. Gmail's script takes seconds, so the
+    page doesn't wait for it; an API provider answers at once."""
+    if settings.EMAIL_PROVIDER == "gmail":
+        return send_in_background(user, template, context)
+    try:
+        send_account_email(user, template, context)
+    except EmailDeliveryDisabled:
+        pass
+    except Exception:
+        logger.exception("Could not send a %s email.", template)
 
 
 def verification_token(user):
@@ -93,7 +111,8 @@ def mark_verified(user):
     )
 
 
-def send_verification_email(request, user):
+def send_verification_email(request, user, wait=True):
+    """With wait=False (sign-up) nobody is told whether it went."""
     if not settings.EMAIL_ENABLED:
         return DISABLED
     if user.email_verified_at:
@@ -102,6 +121,9 @@ def send_verification_email(request, user):
     if not cache.add(cooldown_key, True, RESEND_COOLDOWN):
         return COOLDOWN
     link = request.build_absolute_uri("/accounts/verify/") + "#" + verification_token(user)
+    if not wait:
+        send_soon(user, "verify", {"link": link})
+        return SENT
     try:
         send_account_email(user, "verify", {"link": link})
     except Exception:

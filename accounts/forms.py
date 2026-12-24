@@ -52,7 +52,8 @@ CONSENT_BOX_KINDS = {
 
 def consent_box_labels():
     provider = email_provider_name()
-    role = "account email delivery" + ("; France, with data in the European Union" if provider == "Brevo" else "")
+    role = "account email delivery" + {"Brevo": "; France, with data in the European Union",
+                                       "Google": "; USA, through our Gmail"}.get(provider, "")
     github = "GitHub (USA) for scheduled jobs that send no personal data"
     hosts = (
         "Render (web service in Oregon, USA), "

@@ -99,7 +99,7 @@ def register(request):
             record_consents(user, ticked_consents(form))
         insight_counting.count_signup(request.visit_source)
         login(request, user)  # Starts a fresh session (new session key).
-        emails.send_verification_email(request, user)  # A failure doesn't stop sign-up.
+        emails.send_verification_email(request, user, wait=False)  # A failure doesn't stop sign-up.
         from couples.views import begin_from_picks  # It imports this module.
 
         # From the three picks (/start/): straight to their new space.
@@ -223,17 +223,14 @@ def delete_account(request):
     for couple in closed:
         send_closure_notices(request, couple)
     if settings.EMAIL_ENABLED:
-        try:
-            emails.send_account_email(user, "account_deletion", {
-                "date": deletion.deletion_date(user),
-                "link": request.build_absolute_uri("/accounts/login/"),
-                "contact_email": settings.PRIVACY_CONTACT_EMAIL,
-                "closed_couple": bool(closed),
-                "closed_count": len(closed),
-                "closed_friends": all(space.kind == "friends" for space in closed),
-            })
-        except Exception:
-            logger.exception("Could not send an account deletion email.")
+        emails.send_soon(user, "account_deletion", {
+            "date": deletion.deletion_date(user),
+            "link": request.build_absolute_uri("/accounts/login/"),
+            "contact_email": settings.PRIVACY_CONTACT_EMAIL,
+            "closed_couple": bool(closed),
+            "closed_count": len(closed),
+            "closed_friends": all(space.kind == "friends" for space in closed),
+        })
     logout(request)
     return redirect("/accounts/deleted/")
 

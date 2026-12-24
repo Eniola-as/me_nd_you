@@ -164,7 +164,7 @@ users get stuck should be recorded so we will be able to fix bug").
   Stuck, one problem, People, one person, Games, Health. The earlier pages of
   totals moved to `/insights/numbers/`, unchanged. Access is as in section 1.
 - **What is noted** (`insights/steps.py`, `static/js/trail.js`): for someone
-  signed in who agreed to the notice that says so (`beta-2026-12-24-3`): the
+  signed in who agreed to the notice that says so (`beta-2026-12-24-3` or later): the
   screens they open, the buttons they press by the button's own name in the
   code, errors, kind of phone, and when. Under a code (Trail), never beside a
   name or email. Never anything written, drawn or sent, and no IP address.

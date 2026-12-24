@@ -289,10 +289,12 @@ REST_FRAMEWORK = {
     "NUM_PROXIES": TRUSTED_PROXY_COUNT or 0,
 }
 
-# Email. EMAIL_PROVIDER picks one of django-anymail's HTTPS API backends;
-# EMAIL_API_KEY is that provider's key. There is deliberately no SMTP option:
-# Render's free tier blocks outgoing SMTP. Locally, mail is printed to the
-# console; production fails closed when no provider is configured.
+# Email. EMAIL_PROVIDER picks one of django-anymail's HTTPS API backends, or
+# "gmail": the owner's own Gmail, through their Apps Script at EMAIL_SCRIPT_URL
+# (accounts.gmail_backend). EMAIL_API_KEY is that provider's key. There is
+# deliberately no SMTP option: Render's free tier blocks outgoing SMTP.
+# Locally, mail is printed to the console; production fails closed when no
+# provider is configured.
 EMAIL_PROVIDERS = {
     # name: (backend, the ANYMAIL setting that holds its key)
     "brevo": ("anymail.backends.brevo.EmailBackend", "BREVO_API_KEY"),
@@ -301,6 +303,7 @@ EMAIL_PROVIDERS = {
 }
 EMAIL_PROVIDER = config("EMAIL_PROVIDER", default="").strip().lower()
 EMAIL_API_KEY = config("EMAIL_API_KEY", default="")
+EMAIL_SCRIPT_URL = config("EMAIL_SCRIPT_URL", default="").strip()
 EMAIL_ENABLED = bool(EMAIL_PROVIDER) or DEBUG or TESTING
 if not EMAIL_PROVIDER:
     if DEBUG:
@@ -310,12 +313,15 @@ if not EMAIL_PROVIDER:
     else:
         EMAIL_BACKEND = "accounts.email_backend.DisabledEmailBackend"
     ANYMAIL = {}
+elif EMAIL_PROVIDER == "gmail":
+    EMAIL_BACKEND = "accounts.gmail_backend.EmailBackend"
+    ANYMAIL = {}
 elif EMAIL_PROVIDER in EMAIL_PROVIDERS:
     EMAIL_BACKEND, _key_setting = EMAIL_PROVIDERS[EMAIL_PROVIDER]
     ANYMAIL = {_key_setting: EMAIL_API_KEY}
 else:
     raise ImproperlyConfigured(
-        f"EMAIL_PROVIDER must be one of {', '.join(sorted(EMAIL_PROVIDERS))}, or unset for the console."
+        f"EMAIL_PROVIDER must be one of {', '.join(sorted([*EMAIL_PROVIDERS, 'gmail']))}, or unset for the console."
     )
 DEFAULT_FROM_EMAIL_ADDRESS = config("DEFAULT_FROM_EMAIL", default="")
 DEFAULT_FROM_EMAIL = formataddr(("Me & You", DEFAULT_FROM_EMAIL_ADDRESS or "no-reply@localhost"))
@@ -339,12 +345,12 @@ PURGE_TOKEN = config("PURGE_TOKEN", default="")
 # The version of the privacy notice and terms that sign-up consents refer to.
 # Change it when the policy changes so everyone is asked to agree again. A
 # version containing "draft" marks the pages as under review.
-POLICY_VERSION = "beta-2026-12-24-3"
+POLICY_VERSION = "beta-2026-12-24-4"
 # Said on the re-consent screen when the version changes (2026-12-24, draft for the owner; the first
 # half is his approved wording of 13 December). Re-date both to the day it ships.
 POLICY_WHATS_NEW = (
-    "a short version at the top of the privacy notice, terms of use, emails to reset a forgotten password (sent by Brevo, "
-    "in the European Union), a line on our two cookies, chat messages that are end-to-end encrypted, so that only the two of "
+    "a short version at the top of the privacy notice, terms of use, emails to reset a forgotten password (sent from our "
+    "Gmail, by Google), a line on our two cookies, chat messages that are end-to-end encrypted, so that only the two of "
     "you can open them, and a note of which screens and buttons you use, under a code and never what you write, so we can fix "
     "problems. If you last agreed before 24 December, also: a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn that on, hearts you can "
     "put on a guess in the last round of both guessing games, three games that keep what you write or draw until the game ends "
@@ -354,7 +360,7 @@ POLICY_WHATS_NEW = (
 # The database plan's size (Neon's free plan), for the admin site's Health page.
 # Times there, until the owner's own zone is known.
 OWNER_TIME_ZONE = config("OWNER_TIME_ZONE", default="Africa/Lagos")
-DATABASE_LIMIT_MB = config("DATABASE_LIMIT_MB", default=512, cast=int)
+DATABASE_LIMIT_MB = config("DATABASE_LIMIT_MB", default=1024, cast=int)
 # Temporary beta notice shown after replacing the PostgreSQL database. Set to
 # false after users have had time to create accounts on the new database.
 DATABASE_RESET_NOTICE = config("DATABASE_RESET_NOTICE", default=True, cast=bool)

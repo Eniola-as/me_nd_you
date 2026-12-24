@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 
+from .gmail_backend import valid_script_url
+
 
 @register(Tags.security, deploy=True)
 def check_email_delivery(app_configs, **kwargs):
@@ -28,6 +30,14 @@ def check_email_delivery(app_configs, **kwargs):
                 "DEFAULT_FROM_EMAIL is not set, so mail would come from no-reply@localhost.",
                 hint="Set DEFAULT_FROM_EMAIL to an address the provider lets you send from.",
                 id="accounts.W003",
+            )
+        )
+    if settings.EMAIL_PROVIDER == "gmail" and not valid_script_url(settings.EMAIL_SCRIPT_URL):
+        warnings.append(
+            Warning(
+                "EMAIL_PROVIDER is gmail but EMAIL_SCRIPT_URL isn't an Apps Script web app address.",
+                hint="Set EMAIL_SCRIPT_URL to the address that ends in /exec (docs/DEPLOYMENT.md).",
+                id="accounts.W007",
             )
         )
     return warnings

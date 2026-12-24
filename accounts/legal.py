@@ -3,7 +3,7 @@ one place so they can't drift apart."""
 
 from django.conf import settings
 
-EMAIL_PROVIDER_NAMES = {"brevo": "Brevo", "resend": "Resend", "postmark": "Postmark"}
+EMAIL_PROVIDER_NAMES = {"gmail": "Google", "brevo": "Brevo", "resend": "Resend", "postmark": "Postmark"}
 
 
 def email_provider_name():

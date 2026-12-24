@@ -65,8 +65,9 @@ question lists reset on every restart.
 | `DATABASE_POOL` | Optional: how many database connections are kept open and shared (default 8; 0 turns the pool off). PostgreSQL only. | Dashboard |
 | `TRUSTED_PROXY_COUNT` | Number of proxies in front of the app. **Verify with Render; don't guess.** Until set, all visitors share one rate-limit bucket (`game.W001`). On Render, sign-in, sign-up and invitation limits tell visitors apart by Cloudflare's `CF-Connecting-IP` instead (`accounts/limits.py`), so they don't wait for it. | Dashboard |
 | `ADMIN_URL` | A hard-to-guess path ending in `/` | Dashboard |
-| `EMAIL_PROVIDER` | Optional: `brevo`, `resend` or `postmark`. Mail goes through the provider's HTTPS API; there is no SMTP option. Without a provider, outbound email is safely disabled (`accounts.W001`); no email contents are written to logs. | Dashboard |
+| `EMAIL_PROVIDER` | Optional: `gmail` (the owner's own, see "Email through Gmail"), `brevo`, `resend` or `postmark`. Mail goes through the provider's HTTPS API; there is no SMTP option. Without a provider, outbound email is safely disabled (`accounts.W001`); no email contents are written to logs. | Dashboard |
 | `EMAIL_API_KEY` | The provider's API key (Postmark: the server token) (`accounts.W002` if a provider is selected). | Dashboard |
+| `EMAIL_SCRIPT_URL` | With `gmail` only: the Apps Script web app's address, ending in `/exec` (`accounts.W007`). | Dashboard |
 | `DEFAULT_FROM_EMAIL` | The sending address, e.g. `hello@your-domain`; it must be verified with the provider (`accounts.W003` if a provider is selected). | Dashboard |
 | `CHAT_ENCRYPTION_KEYS` | One or more Fernet keys, comma-separated; the first encrypts new messages, all can decrypt. **Required:** the app refuses to start in production without it. **Losing it loses every chat message** (see "Chat encryption key" below). | Dashboard only |
 | `PRIVACY_CONTACT_EMAIL` | The owner's privacy contact. The address that answers privacy requests; shown on `/privacy/`, `/terms/` and in account emails (`accounts.W004`). | Dashboard |
@@ -96,19 +97,12 @@ values never enter the repository.
    after the grace period it is deleted. Do not treat it as durable storage.
    Use a paid database with backups if beta data must be retained.
 4. **Find out the proxy count** for `TRUSTED_PROXY_COUNT`.
-5. **Email goes through Brevo** (owner, 2026-12-24: password reset). Set
-   `EMAIL_API_KEY` first, then `EMAIL_PROVIDER=brevo` and
-   `DEFAULT_FROM_EMAIL` (an address confirmed in Brevo under Settings >
-   Senders) together with the deploy whose `POLICY_VERSION` names Brevo:
-   people agree to it before any email goes out. In Brevo, turn on
-   Settings > Contacts > "Per-contact pixel tracking consent", with unknown
-   contacts not tracked: the app sends each email with that consent set to
-   false, as the privacy notice says. A key that makes no successful call for
-   90 days is switched off by Brevo, and the free plan sends 300 emails a day.
-   Without a web address of our own, Brevo swaps the sender for one of its
-   own, so mail can land in spam. Unset `EMAIL_PROVIDER` to turn email off
-   again: the pages then say that reset is unavailable, and nothing is
-   printed or logged.
+5. **Email goes out through the owner's Gmail** (owner, 2026-12-24: password
+   reset; Brevo closed the account for sending the same day). See "Email
+   through Gmail" below. Turn it on together with the deploy whose
+   `POLICY_VERSION` names Google: people agree to it before any email goes
+   out. Unset `EMAIL_PROVIDER` to turn email off again: the pages then say
+   that reset is unavailable, and nothing is printed or logged.
 6. **Create the chat encryption key** on your own computer, put it in
    `CHAT_ENCRYPTION_KEYS` in the dashboard, and **store a copy outside
    Render** (a password manager) before the first chat message exists:
@@ -122,6 +116,31 @@ values never enter the repository.
    `POLICY_VERSION` contains "draft" (`accounts.E001`), or while
    `PRIVACY_CONTACT_EMAIL` is unset (`accounts.E004`). Changing
    `POLICY_VERSION` later asks every user to accept again.
+
+
+## Email through Gmail
+
+A small script in the owner's Google account does the sending
+(`tools/gmail_sender.gs`, called by `accounts/gmail_backend.py`). It holds one
+permission, "Send email as you": it can't read mail. Every request is signed
+with a key that is only in the script and in Render, and works once.
+
+1. On script.google.com, signed in to the Gmail that should send, make a new
+   project and paste `tools/gmail_sender.gs` over what's there. Save.
+2. Choose `makeKey` and press Run. Allow it (Google warns that it hasn't
+   checked the app, because you wrote it yourself). The log shows the key:
+   put it in Render as `EMAIL_API_KEY`.
+3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
+   Put the address, which ends in `/exec`, in Render as `EMAIL_SCRIPT_URL`.
+4. Set `EMAIL_PROVIDER=gmail` and `DEFAULT_FROM_EMAIL` to that Gmail.
+
+Google allows 100 recipients a day. The script keeps the last 30 for password
+resets and account deletions, so sign-ups can't use them up. When an email
+can't go, the log says "Could not send a ... email" with one word: `bad_signature`
+(the two keys differ), `not_the_script` (access isn't Anyone, or the permission
+was removed), `daily_limit`, `gmail_refused` or `too_old`. After changing the
+script, use Deploy > Manage deployments > Edit > New version, which keeps the
+address. A web address of our own is the way past 100 a day.
 
 ## Chat encryption key
 

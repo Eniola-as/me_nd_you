@@ -108,6 +108,18 @@ class LegalPagesTests(TestCase):
                     "If an email provider is enabled later"]:
             self.assertNotIn(old, text)
 
+    @override_settings(EMAIL_PROVIDER="gmail")
+    def test_with_gmail_on_the_notice_says_what_google_gets_and_what_stays(self):
+        text = " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+        for words in ["Account emails go out through our Gmail.",
+                      "are sent from our own Gmail account, run by Google, in the USA and other countries. Google gets your "
+                      "email address and the email itself, never your answers, messages or photos.",
+                      "A copy stays in that account's Sent folder.",
+                      "Emails we sent you: stay in our Gmail's Sent folder until we clear it."]:
+            self.assertIn(words, text)
+        for old in ["Brevo", "Email delivery is disabled", "no email provider is configured"]:
+            self.assertNotIn(old, text)
+
     def test_the_comfort_setting_is_described_and_everyone_agrees_again(self):
         """Comfort levels (owner, 2026-11-26): the setting is collected, and
         with two people the level can reveal the partner's choice."""
@@ -528,10 +540,10 @@ class WhoKnowsNoticeTests(TestCase):
             "\"Not now\". Your phone's private chat key is there too. These stay in your browser and are never sent to us.", text)
 
     def test_one_new_version_everyone_agrees_to(self):
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-24-3")  # The day it ships: re-date if later.
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-24-4")  # The day it ships: re-date if later.
         self.assertEqual(settings.POLICY_WHATS_NEW,
                          "a short version at the top of the privacy notice, terms of use, emails to reset a forgotten "
-                         "password (sent by Brevo, in the European Union), a line on our two cookies, chat messages "
+                         "password (sent from our Gmail, by Google), a line on our two cookies, chat messages "
                          "that are end-to-end encrypted, so that only the two of you can open them, and a note of which "
                          "screens and buttons you use, under a code and never what you write, so we can fix problems. If you last "
                          "agreed before 24 December, also: a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn "
