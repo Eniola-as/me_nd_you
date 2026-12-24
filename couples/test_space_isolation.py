@@ -9,7 +9,6 @@ The spaces: A is Ann and Ben's couple space, B is Cy and Dee's, and F is a
 friends space of Ann and Cy, so Ann and Cy each belong to two spaces and
 share one."""
 
-import asyncio
 import importlib
 import json
 import re
@@ -24,6 +23,8 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
+
+from accounts.testing import in_a_thread
 
 import me_nd_you.asgi
 from accounts.export import export_for
@@ -519,7 +520,7 @@ class SocketTests(Spaces, TransactionTestCase):
             in_f = self.page(app, self.ann, f"/ws/s/{self.f.pk}/chat/")
             assert (await in_a.connect())[0] and (await in_f.connect())[0]
             await self.frames(in_a), await self.frames(in_f)
-            await asyncio.get_running_loop().run_in_executor(None, modes.start, self.ben, self.a, "truth")
+            await in_a_thread(modes.start, self.ben, self.a, "truth")
             got = {"a": await self.frames(in_a), "f": await self.frames(in_f)}
             await in_a.disconnect(), await in_f.disconnect()
             return got
@@ -580,7 +581,7 @@ class SocketTests(Spaces, TransactionTestCase):
             for page in pages.values():
                 while not await page.receive_nothing(timeout=0.5):  # Settle first.
                     await page.receive_output(timeout=1)
-            await asyncio.get_running_loop().run_in_executor(None, act)
+            await in_a_thread(act)
             result = {key: await self.ends(page) for key, page in pages.items()}
             refused = {}
             for space in {self.a, self.f}:
@@ -632,7 +633,7 @@ class SocketTests(Spaces, TransactionTestCase):
             assert (await in_a.connect())[0] and (await in_f.connect())[0]
             await self.messages(in_a), await self.messages(in_f)
             import asyncio
-            await asyncio.get_running_loop().run_in_executor(None, couples.close_couple, self.ben, self.a)
+            await in_a_thread(couples.close_couple, self.ben, self.a)
             closed = await in_a.receive_output(timeout=2), await in_a.receive_output(timeout=2)
             await in_f.send_json_to({"type": "send", "text": "Still here", "requestId": str(uuid.uuid4())})
             still = await self.messages(in_f)

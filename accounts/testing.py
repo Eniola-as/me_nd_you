@@ -5,12 +5,27 @@ give their consents at sign-up, so the runner gives every user a test
 creates the current consents too. Tests about consent itself switch this off
 with `without_auto_consent()`."""
 
+import asyncio
 from contextlib import contextmanager
 
+from django.db import connections
 from django.db.models.signals import post_save
 from django.test.runner import DiscoverRunner
 
 _auto_consent = {"on": True}
+
+
+async def in_a_thread(fn, *args):
+    """Run database work beside an open socket, as another request would. Its
+    connection goes back afterwards, or the pool would run out of them."""
+
+    def work():
+        try:
+            return fn(*args)
+        finally:
+            connections.close_all()
+
+    return await asyncio.get_running_loop().run_in_executor(None, work)
 
 
 @contextmanager

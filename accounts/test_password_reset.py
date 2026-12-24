@@ -4,7 +4,6 @@ for 1 hour. The request page answers identically whether or not the email
 has an account. A reset signs the user out everywhere and closes their open
 game connections."""
 
-import asyncio
 import datetime
 import importlib
 import re
@@ -21,6 +20,8 @@ from django.core import mail
 from django.core.cache import cache
 from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase, override_settings
+
+from accounts.testing import in_a_thread
 
 import me_nd_you.asgi
 from couples import services as couples
@@ -258,7 +259,7 @@ class OpenGameConnectionTests(TransactionTestCase):
                 assert (await page.connect())[0]
                 await page.receive_json_from(timeout=2)  # The snapshot.
                 pages.append(page)
-            await asyncio.get_running_loop().run_in_executor(None, reset_ann)
+            await in_a_thread(reset_ann)
             ann, ben = pages
             reply = await ann.receive_json_from(timeout=2)
             closed = await ann.receive_output(timeout=2)

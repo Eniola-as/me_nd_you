@@ -2,7 +2,6 @@
 membership re-checked on every message, and cut off at once when the
 couple closes or a password is reset."""
 
-import asyncio
 import importlib
 import json
 import uuid
@@ -10,6 +9,8 @@ import uuid
 from asgiref.sync import async_to_sync
 from channels.testing import WebsocketCommunicator
 from django.test import Client, TransactionTestCase, override_settings
+
+from accounts.testing import in_a_thread
 
 import me_nd_you.asgi
 from accounts.sessions import sign_out_everywhere
@@ -214,7 +215,7 @@ class ChatSocketTests(TransactionTestCase):
             # in-memory SQLite test database refuses a write while another
             # thread is still reading the same table ("table is locked").
             await self.everything(a), await self.everything(b)
-            await asyncio.get_running_loop().run_in_executor(None, couples.close_couple, self.ann, self.couple)
+            await in_a_thread(couples.close_couple, self.ann, self.couple)
             replies = []
             for page in [a, b]:
                 replies.append(await self.next_frame(page))
@@ -233,8 +234,7 @@ class ChatSocketTests(TransactionTestCase):
             (a, _), (b, _) = await self.open(app, "ann"), await self.open(app, "ben")
             await self.everything(a), await self.everything(b)  # Settled first (see above).
             # Ben's membership ends without any notification reaching the socket.
-            await asyncio.get_running_loop().run_in_executor(
-                None, lambda: Membership.objects.filter(user=self.ben).update(left_at="2026-10-28T00:00:00Z"))
+            await in_a_thread(lambda: Membership.objects.filter(user=self.ben).update(left_at="2026-10-28T00:00:00Z"))
             await b.send_json_to(send("Am I still here?"))
             reply = await self.next_frame(b)
             closed = await self.next_frame(b)
@@ -252,7 +252,7 @@ class ChatSocketTests(TransactionTestCase):
         async def scenario(app):
             (a, _), (b, _) = await self.open(app, "ann"), await self.open(app, "ben")
             await self.everything(a), await self.everything(b)  # Settled first (see above).
-            await asyncio.get_running_loop().run_in_executor(None, sign_out_everywhere, self.ann)
+            await in_a_thread(sign_out_everywhere, self.ann)
             reply = await self.next_frame(a)
             closed = await self.next_frame(a)
             ben_quiet = not await self.everything(b, timeout=0.5)

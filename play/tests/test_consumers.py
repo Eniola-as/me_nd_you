@@ -11,6 +11,8 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TransactionTestCase, override_settings
 from django.utils import timezone
 
+from accounts.testing import in_a_thread
+
 import me_nd_you.asgi
 from couples import services as couples
 from couples.models import Membership
@@ -179,8 +181,7 @@ class RoomSocketTests(TransactionTestCase):
     def test_revoked_member_is_refused_and_gets_no_more_updates(self):
         async def scenario(app):
             (a, sa), (b, _) = await self.open(app, "ann"), await self.open(app, "ben")
-            await asyncio.get_running_loop().run_in_executor(
-                None, lambda: Membership.objects.filter(user=self.ben).update(left_at=timezone.now()))
+            await in_a_thread(lambda: Membership.objects.filter(user=self.ben).update(left_at=timezone.now()))
             await a.send_json_to(action("next", sa["version"]))
             await self.latest_state(a)
             b_messages = []
@@ -196,8 +197,7 @@ class RoomSocketTests(TransactionTestCase):
     def test_revoked_member_cannot_act(self):
         async def scenario(app):
             b, sb = await self.open(app, "ben")
-            await asyncio.get_running_loop().run_in_executor(
-                None, lambda: Membership.objects.filter(user=self.ben).update(left_at=timezone.now()))
+            await in_a_thread(lambda: Membership.objects.filter(user=self.ben).update(left_at=timezone.now()))
             await b.send_json_to(action("next", sb["version"]))
             reply = await b.receive_json_from(timeout=1)
             closed = await b.receive_output(timeout=1)
@@ -211,8 +211,7 @@ class RoomSocketTests(TransactionTestCase):
     def test_closed_room_refuses_connections_and_actions(self):
         async def scenario(app):
             a, sa = await self.open(app, "ann")
-            await asyncio.get_running_loop().run_in_executor(
-                None, lambda: GameRoom.objects.update(status=GameRoom.CLOSED))
+            await in_a_thread(lambda: GameRoom.objects.update(status=GameRoom.CLOSED))
             await a.send_json_to(action("next", sa["version"]))
             reply = await a.receive_json_from(timeout=1)
             return reply
@@ -285,7 +284,7 @@ class RoomSocketTests(TransactionTestCase):
             ben_saw += await self.everything(b)
             await b.send_json_to(action("answer", sa["version"], payload={"text": "Too late", "card": card}))
             ben_saw += await self.everything(b)  # "stale", then the current state.
-            await asyncio.get_running_loop().run_in_executor(None, lambda: services.add_custom_card(
+            await in_a_thread(lambda: services.add_custom_card(
                 CustomQuestion.objects.create(space=self.couple, text="Ours?", mode="questions")))
             ben_saw += await self.everything(b)
             await b.disconnect()

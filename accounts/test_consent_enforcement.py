@@ -21,7 +21,7 @@ from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase, o
 import me_nd_you.asgi
 from accounts.consents import CONSENT_KINDS, record_consents
 from accounts.models import Consent
-from accounts.testing import without_auto_consent
+from accounts.testing import in_a_thread, without_auto_consent
 from chat.models import ChatMessage
 from chat.tests import with_chat_key
 from couples import services as couples
@@ -93,7 +93,7 @@ class OpenSocketConsentTests(TransactionTestCase):
     async def in_thread(function, *args):
         import asyncio
 
-        return await asyncio.get_running_loop().run_in_executor(None, function, *args)
+        return await in_a_thread(function, *args)
 
     def test_a_game_action_without_consent_is_refused_and_the_socket_closes(self):
         async def scenario(app):

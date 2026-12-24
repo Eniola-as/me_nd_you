@@ -14,6 +14,8 @@ from django.core.cache import cache
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
+from accounts.testing import in_a_thread
+
 import me_nd_you.asgi
 from couples import services
 from couples.models import Couple, Invitation, Membership
@@ -193,7 +195,7 @@ class LiveConnectionTests(TransactionTestCase):
             assert (await page.connect())[0]
             await page.receive_json_from(timeout=2)  # The snapshot.
             import asyncio
-            await asyncio.get_running_loop().run_in_executor(None, services.close_couple, ann, couple)
+            await in_a_thread(services.close_couple, ann, couple)
             reply = await page.receive_json_from(timeout=2)
             closed = await page.receive_output(timeout=2)
             return reply, closed

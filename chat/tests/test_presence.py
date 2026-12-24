@@ -8,6 +8,8 @@ from asgiref.sync import async_to_sync
 from channels.testing import WebsocketCommunicator
 from django.test import Client, SimpleTestCase, TransactionTestCase, override_settings
 
+from accounts.testing import in_a_thread
+
 import me_nd_you.asgi
 from chat import presence
 from chat.models import ChatMessage
@@ -164,9 +166,7 @@ class PresenceSocketTests(TransactionTestCase):
         async def scenario(app):
             a, b = await self.open(app, "ann", "space"), await self.open(app, "ben", "space")
             await self.everything(a), await self.everything(b)
-            from asyncio import get_running_loop
-            await get_running_loop().run_in_executor(
-                None, lambda: Membership.objects.filter(user=self.ben).update(left_at="2026-10-28T00:00:00Z"))
+            await in_a_thread(lambda: Membership.objects.filter(user=self.ben).update(left_at="2026-10-28T00:00:00Z"))
             await a.send_json_to({"type": "typing"})
             ben_got = []
             while True:
