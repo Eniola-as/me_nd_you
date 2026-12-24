@@ -1109,11 +1109,16 @@
     // resizing the page, and an iPhone also pushes the page up, which would
     // take the name off the top. So while you type, the chat fills exactly
     // the part you can see (chat-view.js), and its box sits on the keyboard.
+    // An app on an iPhone's home screen shrinks window.innerHeight together
+    // with the part you can see, so the page's own height is remembered from
+    // before the keyboard came up (owner's iPhone, 2026-12-24).
+    const tallest = VIEW.tallest();
     function liftAboveKeyboard() {
       const view = window.visualViewport;
       const at = document.activeElement;
+      const page = tallest(window.innerWidth, Math.max(window.innerHeight, document.documentElement.clientHeight));
       const place = view && open && phone.matches ? VIEW.fit({
-        page: window.innerHeight, height: view.height, top: view.offsetTop, scale: view.scale,
+        page, height: view.height, top: view.offsetTop, scale: view.scale,
         typing: panel.contains(at) && /^(INPUT|TEXTAREA)$/.test(at.tagName),
       }) : null;
       panel.classList.toggle("typing", Boolean(place));
@@ -1126,7 +1131,13 @@
       window.visualViewport.addEventListener("resize", liftAboveKeyboard);
       window.visualViewport.addEventListener("scroll", liftAboveKeyboard);
     }
-    panel.addEventListener("focusin", liftAboveKeyboard);
+    // The keyboard slides in after the tap, and not every iPhone says when
+    // it's done, so look again a few times.
+    panel.addEventListener("focusin", () => {
+      for (const wait of [0, 100, 250, 400, 700, 1100]) setTimeout(liftAboveKeyboard, wait);
+    });
+    window.addEventListener("resize", liftAboveKeyboard);
+    liftAboveKeyboard(); // Notes the page's height before any keyboard.
     panel.addEventListener("focusout", () => setTimeout(liftAboveKeyboard, 50));
 
     fab.addEventListener("click", () => setOpen(!open));

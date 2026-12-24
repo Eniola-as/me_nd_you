@@ -70,6 +70,21 @@
     return { top: Math.max(0, Math.round(top)), height: Math.round(height) };
   }
 
+  // The page's height with no keyboard: the tallest seen at this width, so
+  // turning the phone starts again.
+  function tallest() {
+    let width = null;
+    let height = 0;
+    return (nowWidth, nowHeight) => {
+      if (nowWidth !== width) {
+        width = nowWidth;
+        height = 0;
+      }
+      height = Math.max(height, nowHeight);
+      return height;
+    };
+  }
+
   // The phone or computer is set to reduce motion.
   function wantsCalm(win) {
     return Boolean(win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -81,5 +96,5 @@
     return first ? first.toUpperCase() : "?";
   }
 
-  return { whenLabel, layout, isBigEmoji, fit, wantsCalm, initial };
+  return { whenLabel, layout, isBigEmoji, fit, tallest, wantsCalm, initial };
 });

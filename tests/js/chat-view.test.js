@@ -2,7 +2,7 @@
 // where there was a pause, big emoji, and fitting above the keyboard.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { layout, whenLabel, isBigEmoji, fit, initial } = require("../../static/js/chat-view.js");
+const { layout, whenLabel, isBigEmoji, fit, tallest, initial } = require("../../static/js/chat-view.js");
 
 const at = (h, m, day = 24) => new Date(2026, 11, day, h, m).toISOString();
 const now = new Date(2026, 11, 24, 20, 0);
@@ -57,4 +57,12 @@ test("without a keyboard, or when zoomed in, the chat keeps its own place", () =
 
 test("the letter for a name", () => {
   assert.deepEqual([initial("ada"), initial(" Élodie"), initial("🦊 Fox"), initial("")], ["A", "É", "🦊", "?"]);
+});
+
+test("an iPhone app that shrinks its window for the keyboard still gets a chat that fits", () => {
+  const page = tallest();
+  page(390, 844); // Before typing.
+  // The owner's iPhone, 2026-12-24: the window says 448 too, so comparing the two saw no keyboard.
+  assert.deepEqual(fit({ page: page(390, 448), height: 448, top: 396, typing: true }), { top: 396, height: 448 });
+  assert.equal(fit({ page: page(844, 390), height: 390, top: 0, typing: true }), null); // Turned sideways: starts again.
 });
