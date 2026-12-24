@@ -259,4 +259,5 @@ class BothStartedTests(Base):
         page = ann.get(f"/s/{self.space.pk}/").content.decode()
         pending = services.pending_invitation(self.ann, self.space)
         self.assertIn(f'data-invite="{pending.pk}" hidden', page)
+        self.assertIn('id="invite-url"></p>', page)  # The server only has its fingerprint.
         self.assertNotIn("/invite/#", page.replace("/invite/#…", ""))

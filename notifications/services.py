@@ -89,7 +89,8 @@ def notify(recipient_id, couple_id, kind, mode=""):
             return False
         try:
             with transaction.atomic():
-                Notification.objects.create(user_id=recipient_id, couple_id=couple_id, kind=kind, mode=mode)
+                Notification.objects.create(user_id=recipient_id, couple_id=couple_id, kind=kind, mode=mode,
+                                            alerted_at=timezone.now())
         except IntegrityError:
             return False  # Made by a simultaneous event; one is enough.
     if kind not in IN_APP_ONLY:
