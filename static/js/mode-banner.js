@@ -76,7 +76,9 @@
       pendingText.textContent = `Waiting for ${partner} to accept a switch to ${LABELS[pending.mode]}.`;
       actions.replaceChildren(button("Cancel", "cancel", true));
     } else {
-      pendingText.textContent = `${partner} wants to switch to ${LABELS[pending.mode]}.`;
+      // Leaving a game deletes what the other hasn't seen yet (play.modes._leave).
+      const clears = ["truth", "challenge"].includes(state.mode) ? "" : " Answers you haven't both seen in this game will go.";
+      pendingText.textContent = `${partner} wants to switch to ${LABELS[pending.mode]}.${clears}`;
       actions.replaceChildren(button("Switch", "accept"), button("Keep playing", "decline", true));
     }
   }
