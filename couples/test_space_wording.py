@@ -16,6 +16,7 @@ from couples.notices import send_closure_notices
 from couples.test_space_isolation import make_user, signed_in
 from notifications import services as notifications
 from play import modes
+from play.models import DailyDay
 
 FRIENDS_PAGES = ["", "modes/", "play/?mode=questions", "play/?mode=would", "answers/", "settings/"]
 
@@ -49,8 +50,15 @@ class FriendsWordingTests(TestCase):
                 modes.request_switch(self.ann, self.f, "would", modes.snapshot(self.f, self.ann)["version"])
                 modes.respond(self.cy, self.f, True, modes.snapshot(self.f, self.cy)["version"])
             pages[page] = visible(self.client.get(f"/s/{self.f.pk}/{page}").content.decode())
+        # The day's question is picked at random, and a hot take about dating
+        # may say "partner"; this is about the app's own words.
+        asked = [visible(text) for text in
+                 DailyDay.objects.filter(couple=self.f).values_list("question__text", flat=True)]
+        self.assertTrue(asked)
         for page, text in pages.items():
             with self.subTest(page=page):
+                for question in asked:
+                    text = text.replace(question, "")
                 self.assertNotRegex(text, r"(?i)\bpartners?\b")
                 self.assertNotRegex(text, r"(?i)couple space")
         self.assertIn("Your friends space", pages[""])
