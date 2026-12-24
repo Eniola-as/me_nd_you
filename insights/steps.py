@@ -21,7 +21,7 @@ from accounts.consents import SESSION_KEY as CONSENT_SESSION_KEY
 from .models import Problem, Step, Trail
 
 KEPT = datetime.timedelta(days=30)
-A_DAY = 400  # Steps per person; more is a stuck page, not a person.
+A_DAY = 200  # Steps per person; more is a stuck page, not a person.
 AT_ONCE = 40
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # No 0, 1, I or O to mix up.
 
@@ -163,9 +163,7 @@ def note_round(user, mode):
     only for someone who has agreed."""
     trail = Trail.objects.filter(user=user).first() if user is not None else None
     if trail is not None:
-        latest = trail.steps.order_by("-at", "-id").values_list("phone", "home_screen").first() or ("Other", False)
-        Step.objects.create(trail=trail, kind=Step.ROUND, screen=_modes().get(mode, "A game"), at=timezone.now(),
-                            phone=latest[0], home_screen=latest[1])
+        Step.objects.create(trail=trail, kind=Step.ROUND, screen=_modes().get(mode, "A game"), at=timezone.now())
 
 
 def from_page(request, sent):

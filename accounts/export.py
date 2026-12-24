@@ -213,7 +213,7 @@ def export_for(user):
         ],
         # The screens and buttons you used (kept 30 days), for fixing problems.
         "screens_and_buttons": [
-            {"at": _time(s.at), "screen": s.screen, "what": s.what or s.kind, "device": s.phone}
+            {"at": _time(s.at), "screen": s.screen, "what": s.what or s.kind, "device": s.phone or None}
             for s in Step.objects.filter(trail__user=user)
         ],
         # The days you used the app (kept 35 days), for usage counting.

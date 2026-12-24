@@ -6,8 +6,9 @@
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.meYouTrail = factory();
 })(typeof self !== "undefined" ? self : this, function () {
-  const SEND_AT = 20;
-  const SEND_EVERY_MS = 20000;
+  // Seldom, because each one costs the server as much as a page.
+  const SEND_AT = 40;
+  const SEND_EVERY_MS = 2 * 60 * 1000;
   const MOST = 200; // On one page.
   const DEAD_TAPS = 3;
   const DEAD_WITHIN_MS = 1500;

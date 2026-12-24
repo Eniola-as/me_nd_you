@@ -175,4 +175,4 @@ users get stuck should be recorded so we will be able to fix bug").
 - **Kept** 30 days, or until the account goes. In the person's own download.
 - **Looking someone up** needs their email address, and each look-up is noted.
 - A problem marked as fixed comes back by itself if it happens again.
-- At most 400 steps a person a day.
+- At most 200 steps a person a day.
