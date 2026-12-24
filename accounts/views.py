@@ -288,9 +288,18 @@ def consent(request):
 
 @require_http_methods(["GET"])
 def privacy_notice(request):
-    """The beta privacy notice (public). The full policy and the terms stay
-    unpublished until their legal review."""
-    return render(request, "accounts/privacy.html", {
+    """The beta privacy notice (public)."""
+    return _legal_page(request, "accounts/privacy.html")
+
+
+@require_http_methods(["GET"])
+def terms_of_use(request):
+    """The terms of use (public since 2026-12-24)."""
+    return _legal_page(request, "accounts/terms.html")
+
+
+def _legal_page(request, template):
+    return render(request, template, {
         "contact_email": settings.PRIVACY_CONTACT_EMAIL or "[contact email not set yet]",
         "policy_version": settings.POLICY_VERSION,
         "is_draft": "draft" in settings.POLICY_VERSION.lower(),
@@ -435,7 +444,7 @@ def password_reset_confirm(request):
         emails.mark_verified(user)  # The link proved they read this inbox.
         logout(request)  # This browser too; also drops the stored token.
         sign_out_everywhere(user)
-    messages.success(request, "Your password is changed. Sign in with your new password.")
+    messages.success(request, "Your password is changed. Sign in with it here, or open Me & You from your home screen and sign in there.")
     return redirect("/accounts/login/")
 
 

@@ -43,7 +43,7 @@ class SignUpConsentTests(TestCase):
             self.assertIn(f'name="{box}"', html)
         self.assertIn("I confirm I&#x27;m 18 or older.", html)
         self.assertIn('href="/privacy/"', html)
-        self.assertNotIn('href="/terms/"', html)  # Deferred for the beta.
+        self.assertIn('href="/terms/"', html)
         self.assertNotIn(" checked", html)  # Nothing is ticked for you.
 
     @override_settings(EMAIL_PROVIDER="brevo")
@@ -54,7 +54,8 @@ class SignUpConsentTests(TestCase):
         labels = [" ".join(unescape(strip_tags(str(box.label))).split()) for box in RegistrationForm().consent_boxes()]
         self.assertEqual(labels, [
             "I confirm I'm 18 or older.",
-            "I've read the beta privacy notice and its safety rules and understand Me & You is a beta.",
+            "I agree to the terms of use. I've read the beta privacy notice and its safety rules, and understand "
+            "Me & You is a beta.",
             "I consent to Me & You storing and processing the intimate and sensitive things I share (such as "
             "answers and messages about my relationship and sex life), only to run the app for me and the people "
             "I share a space with. "
@@ -74,7 +75,7 @@ class SignUpConsentTests(TestCase):
             "deletes their account.",
             "I consent to Me & You using Render (web service in Oregon, USA), Neon (PostgreSQL database on "
             "Amazon Web Services in Oregon, USA), GitHub (USA) for scheduled jobs that send no personal data, "
-            "and Brevo (account email delivery). If I turn on notifications, my browser's push service "
+            "and Brevo (account email delivery; France, with data in the European Union). If I turn on notifications, my browser's push service "
             "(Google, Apple, Mozilla or Microsoft) delivers them. "
             "Render and Neon may process my data outside Nigeria, where protections may differ from Nigerian law.",
         ])

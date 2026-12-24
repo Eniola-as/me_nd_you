@@ -2,7 +2,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Django](https://img.shields.io/badge/Django-5.2-green)
-![License](https://img.shields.io/badge/License-MIT-lightgrey)
+![License](https://img.shields.io/badge/License-All%20rights%20reserved-lightgrey)
 
 ## Project Overview
 
@@ -205,7 +205,7 @@ Built:
 Still to do by the owner before launch:
 
 - Set `DATABASE_URL` in the Render dashboard to the Oregon database's internal connection string; keep it private
-- Decide later whether to configure an email provider. Without one, verification and password recovery are disabled; the app fails closed instead of writing email contents to logs
+- Email goes through Brevo once its key is set (docs/DEPLOYMENT.md). Without a provider, verification and password recovery are off; the app fails closed instead of writing email contents to logs
 - The polished Terms of Use and the full legal review (deferred for the beta)
 - Set `PRIVACY_CONTACT_EMAIL` in the Render dashboard (`accounts.E004` until it is)
 - A short data-breach response plan: affected users told at once for high-risk breaches, and the Nigeria Data Protection Commission (NDPC) notified within 72 hours (described in the privacy policy, section 11)
@@ -244,9 +244,9 @@ Live updates between partners use Channels' in-memory layer, which works within 
 
 Changing an account's email address isn't possible yet.
 
-Accounts whose 7-day cancellation window has ended and couple spaces closed more than 30 days ago are eligible for permanent deletion. Cleanup runs at most once an hour per server process on an app request; the Render build does not run cleanup. If the beta is idle, cleanup can happen later than those eligibility periods; once the daily purge trigger is set up, it also runs once a day (GitHub can start that run late). Email notices are disabled in the beta.
+Accounts whose 7-day cancellation window has ended and couple spaces closed more than 30 days ago are eligible for permanent deletion. Cleanup runs at most once an hour per server process on an app request; the Render build does not run cleanup. If the beta is idle, cleanup can happen later than those eligibility periods; once the daily purge trigger is set up, it also runs once a day (GitHub can start that run late). Email notices need an email provider.
 
-Email verification, password reset and account/closure email notices are intentionally disabled for this beta because no email provider is configured. Users who forget their password currently cannot recover their account. Local development uses the console email backend.
+Email verification, password reset and account/closure email notices work once an email provider is configured. Until then, people who forget their password can't recover their account. Local development uses the console email backend.
 
 Signing up with an email that already has an account shows a generic message. Because sign-up signs new users in straight away, the page still differs from a successful sign-up, so checking whether an email is registered is slowed (5 attempts per minute per client), not prevented.
 
@@ -262,19 +262,9 @@ Would You Rather buttons show the two options when the question splits cleanly i
 
 Emoji show in each device's own style (Apple, Samsung, Google, Microsoft): no font in the app overrides them. Only in Emoji Decoder, a device that can't draw a flag (Windows shows 🇳🇬 as "NG") gets Google's Noto images instead (static/emoji/noto/); Apple devices never do. Elsewhere in the app, Windows still shows flags as two letters.
 
-## Contributing
-
-Contributions are welcome. If you would like to improve this project, please follow these steps:
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Commit your work
-5. Open a pull request
-
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+All rights reserved. You may read this code, but not copy, change, share or run it without permission. See [LICENSE](LICENSE).
 
 ## Author
 

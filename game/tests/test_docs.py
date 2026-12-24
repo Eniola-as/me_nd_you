@@ -33,5 +33,8 @@ class SetupDocsTests(SimpleTestCase):
 
     def test_readme_license_matches_license_file(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("MIT License", (ROOT / "LICENSE").read_text(encoding="utf-8"))
-        self.assertNotIn("License-Unlicensed", readme)
+        # All rights reserved since 2026-12-24 (owner: "remove the MIT license").
+        self.assertIn("All rights reserved.", (ROOT / "LICENSE").read_text(encoding="utf-8"))
+        self.assertIn("All rights reserved.", readme)
+        self.assertNotIn("MIT", readme)
+        self.assertNotIn("Contributions are welcome", readme)

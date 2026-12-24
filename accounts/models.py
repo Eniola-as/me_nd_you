@@ -111,8 +111,8 @@ class Consent(models.Model):
     TRANSFER = "data_transfer"
     KIND_CHOICES = [
         (AGE, "Confirmed being 18 or older"),
-        # The key predates the beta; the box now asks about the beta notice.
-        (TERMS, "Read the beta privacy notice and understood Me & You is a beta"),
+        # One box for both: the terms came back on 2026-12-24.
+        (TERMS, "Read the beta privacy notice and, from 24 December 2026, agreed to the terms of use"),
         (SENSITIVE, "Consented to intimate and sensitive content being stored and processed"),
         (TRANSFER, "Consented to data being stored and processed outside Nigeria"),
     ]

@@ -41,7 +41,14 @@ def send_account_email(user, template, context):
     context = {"user": user, **context}
     subject = render_to_string(f"accounts/email/{template}_subject.txt", context).strip()
     body = render_to_string(f"accounts/email/{template}.txt", context)
-    message = EmailMultiAlternatives(subject, body, None, [user.email])
+    message = EmailMultiAlternatives(
+        subject, body, None, [user.email],
+        reply_to=[settings.PRIVACY_CONTACT_EMAIL] if settings.PRIVACY_CONTACT_EMAIL else None)
+    if settings.EMAIL_PROVIDER == "brevo":
+        # Tell Brevo not to tie opens or link taps to this person. It counts
+        # only if "per-contact pixel tracking consent" is on in the account;
+        # otherwise Brevo ignores it.
+        message.esp_extra = {"to": [{"email": user.email, "contactPixelTrackingConsent": False}]}
     message.attach_alternative(render_to_string(f"accounts/email/{template}.html", context), "text/html")
     message.send()
 

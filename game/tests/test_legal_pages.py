@@ -61,11 +61,51 @@ class LegalPagesTests(TestCase):
         self.assertIn("Email delivery is disabled for this beta", text)
         self.assertIn("password recovery is unavailable", text.lower())
 
-    def test_the_unpublished_drafts_stay_unpublished(self):
-        self.assertEqual(Client().get("/terms/").status_code, 404)
-        html = Client().get("/privacy/").content.decode()
-        for draft_only in ["Terms of Use", "Notes for the owner", "Legal basis"]:
-            self.assertNotIn(draft_only, html)
+    def test_the_terms_are_public_short_version_first_with_no_open_notes(self):
+        """The owner's own draft of October 2026, brought up to date and
+        published on their word of 2026-12-24."""
+        response = Client().get("/terms/")
+        self.assertContains(response, "<h1>Terms of Use</h1>", html=True)
+        text = " ".join(strip_tags(unescape(response.content.decode())).split())
+        self.assertLess(text.index("The short version"), text.index("1. Who can use it"))
+        for line in ["You must be 18 or older.", "Either of you can skip or stop at any time, for any reason.",
+                     "Friends spaces never show any of it.", "to share an intimate picture of someone without their permission",
+                     "Nothing here takes away a right that the law gives you.", "Write to privacy@example.com."]:
+            self.assertIn(line, text)
+        for note in ["[CHECK", "[DEPENDS ON", "₦"]:
+            self.assertNotIn(note, text)
+        self.assertNotIn("Notes for the owner", Client().get("/privacy/").content.decode())
+
+    def test_the_notice_opens_with_a_short_version(self):
+        text = " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+        start, end = text.index("The short version What we keep"), text.index("The full notice Me & You is in beta.")
+        self.assertLess(end - start, 1500)
+        for line in ["They never see your email.", "It's not end-to-end encryption, because our server holds the key.",
+                     "anyone who opens it sees your name, and your three quick picks if you made them",
+                     "no ads, no selling your data, no trackers", "it's the one that counts"]:
+            self.assertIn(line, text[start:end])
+
+    def test_the_two_cookies_it_names_are_the_only_ones_set(self):
+        text = " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+        self.assertIn("Me & You sets two cookies, and it can't work without them:", text)
+        client = member_client()
+        for page in PUBLIC_PAGES + MEMBER_PAGES + ["/start/", "/invite/", "/settings/"]:
+            client.get(page, follow=True)
+        client.post("/accounts/verify/resend/", follow=True)  # Leaves a message for the next page.
+        self.assertLessEqual(set(client.cookies), {"sessionid", "csrftoken"})
+        self.assertIn("(sessionid)", text)
+        self.assertIn("(csrftoken)", text)
+        self.assertEqual((settings.SESSION_COOKIE_AGE, settings.CSRF_COOKIE_AGE), (14 * 86400, 364 * 86400))
+        self.assertEqual(settings.MESSAGE_STORAGE, "django.contrib.messages.storage.session.SessionStorage")
+
+    @override_settings(EMAIL_PROVIDER="brevo")
+    def test_with_brevo_on_the_notice_says_what_it_gets(self):
+        text = " ".join(strip_tags(unescape(Client().get("/privacy/").content.decode())).split())
+        self.assertIn("are sent through Brevo, a French company that stores its data in the European Union. It gets your "
+                      "email address and the email itself, never your answers, messages or photos.", text)
+        for old in ["Email delivery is disabled", "password recovery is unavailable", "no email provider is configured",
+                    "If an email provider is enabled later"]:
+            self.assertNotIn(old, text)
 
     def test_the_comfort_setting_is_described_and_everyone_agrees_again(self):
         """Comfort levels (owner, 2026-11-26): the setting is collected, and
@@ -213,7 +253,7 @@ class FooterTests(TestCase):
                 footer = html[html.index('<footer class="site-footer"'):]
                 self.assertIn('href="/privacy/"', footer)
                 self.assertIn("Beta", footer)
-                self.assertNotIn('href="/terms/"', html)
+                self.assertIn('href="/terms/"', footer)
 
     def test_the_landing_and_sign_up_pages_say_it_is_a_beta(self):
         for page in ["/", "/accounts/register/"]:
@@ -481,9 +521,11 @@ class WhoKnowsNoticeTests(TestCase):
             "\"Not now\". These stay in your browser and are never sent to us.", text)
 
     def test_one_new_version_everyone_agrees_to(self):
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-24-2")  # The day it ships: re-date if later.
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-24-3")  # The day it ships: re-date if later.
         self.assertEqual(settings.POLICY_WHATS_NEW,
-                         "a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn "
+                         "a short version at the top of the privacy notice, terms of use, emails to reset a forgotten "
+                         "password (sent by Brevo, in the European Union), and a line on our two cookies. If you last "
+                         "agreed before 24 December, also: a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn "
                          "that on, hearts you can put on a guess in the last round of both guessing games, three games "
                          "that keep what you write or draw until the game ends (Same Wavelength, Two Truths and a Lie, and "
                          "the drawing game), Moments for wins, thank-yous, photos and dates, three quick picks that anyone with "

@@ -44,7 +44,7 @@ class DisplayNameField(forms.CharField):
 # provider, matching the beta privacy notice.
 CONSENT_BOX_KINDS = {
     "confirm_age": Consent.AGE,
-    "agree_terms": Consent.TERMS,  # Now: read the beta privacy notice.
+    "agree_terms": Consent.TERMS,  # The terms of use, and having read the notice.
     "agree_sensitive": Consent.SENSITIVE,
     "agree_transfer": Consent.TRANSFER,
 }
@@ -52,21 +52,24 @@ CONSENT_BOX_KINDS = {
 
 def consent_box_labels():
     provider = email_provider_name()
+    role = "account email delivery" + ("; France, with data in the European Union" if provider == "Brevo" else "")
     github = "GitHub (USA) for scheduled jobs that send no personal data"
     hosts = (
         "Render (web service in Oregon, USA), "
         "Neon (PostgreSQL database on Amazon Web Services in Oregon, USA)"
     )
     transfer_details = (
-        f"{hosts}, {github}, and {provider} (account email delivery)"
+        f"{hosts}, {github}, and {provider} ({role})"
         if provider
         else f"{hosts} and {github}; account email delivery is disabled because no email provider is configured"
     )
     return {
         "confirm_age": "I confirm I'm 18 or older.",
         "agree_terms": mark_safe(
-            "I've read the <a href=\"/privacy/#playing-safely\" target=\"_blank\">beta privacy notice "
-            "and its safety rules</a> and understand Me &amp; You is a beta."
+            "I agree to the <a href=\"/terms/\" target=\"_blank\">terms of use</a>. I've read the "
+            "<a href=\"/privacy/\" target=\"_blank\">beta privacy notice</a> and its "
+            "<a href=\"/privacy/#playing-safely\" target=\"_blank\">safety rules</a>, and understand "
+            "Me &amp; You is a beta."
         ),
         "agree_sensitive": (
             "I consent to Me & You storing and processing the intimate and sensitive things I share "
@@ -96,7 +99,8 @@ def consent_box_labels():
 # The full wording above folds open under it, and is what's agreed to.
 CONSENT_BOX_SHORT = {
     "confirm_age": ("I'm 18 or older", "Me & You is for adults only."),
-    "agree_terms": ("I've read the privacy notice", "And I know this is a beta, so things may change."),
+    "agree_terms": ("I agree to the terms, and I've read the privacy notice",
+                    "There's a one-minute version of each. This is a beta, so things may change."),
     "agree_sensitive": ("Keep the private things I share",
                         "Answers and messages, even about our sex life, only to run the app for the two of us. "
                         "Answers in games aren't encrypted, but they're deleted as you go."),
@@ -120,6 +124,8 @@ def consent_box_fields(form):
     boxes = [form[name] for name in CONSENT_BOX_KINDS if name in form.fields]
     for box in boxes:
         box.short = CONSENT_BOX_SHORT[box.name]
+        if box.name == "agree_transfer" and email_provider_name():
+            box.short = (box.short[0], f"{box.short[1][:-1]}. Account emails go through {email_provider_name()}.")
     return boxes
 
 

@@ -24,7 +24,7 @@ import couples.urls
 import game.urls
 import notifications.urls
 from insights.views import insights_no_slash, insights_page
-from accounts.views import daily_trigger, privacy_notice, purge_trigger, rate_limited, settings_page, space_settings_page
+from accounts.views import daily_trigger, privacy_notice, purge_trigger, rate_limited, settings_page, space_settings_page, terms_of_use
 
 # Everything that acts on a space names it: /s/<id>/… pages and
 # /api/s/<id>/… APIs (the sockets: /ws/s/<id>/…). Each view checks the
@@ -48,6 +48,7 @@ urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("privacy/", privacy_notice, name="privacy"),
+    path("terms/", terms_of_use, name="terms"),
     path("settings/", settings_page, name="settings"),
     path("internal/purge/", purge_trigger, name="purge_trigger"),
     path("internal/daily/", daily_trigger, name="daily_trigger"),

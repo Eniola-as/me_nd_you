@@ -2,6 +2,7 @@
 environment variables. Locally the console backend prints mail instead;
 there is no SMTP path (Render's free tier blocks SMTP)."""
 
+import json
 import os
 import subprocess
 import sys
@@ -80,6 +81,20 @@ class ProviderTransportTests(SimpleTestCase):
                 url = request.call_args.kwargs.get("url") or request.call_args.args[1]
                 self.assertTrue(url.startswith(f"https://{host}/"), url)
                 smtp.assert_not_called()
+
+
+    @override_settings(EMAIL_BACKEND="anymail.backends.brevo.EmailBackend", ANYMAIL={"BREVO_API_KEY": "fake"},
+                       EMAIL_PROVIDER="brevo", PRIVACY_CONTACT_EMAIL="hello@example.com")
+    def test_brevo_is_told_not_to_track_the_person_and_replies_reach_us(self):
+        from accounts.emails import send_account_email
+        from accounts.models import User
+
+        with mock.patch("requests.Session.request", side_effect=_Sent) as request, self.assertRaises(_Sent):
+            send_account_email(User(email="ann@example.com"), "password_reset", {"link": "https://x.test/#a.b"})
+        sent = json.loads(request.call_args.kwargs["data"])
+        self.assertEqual(sent["to"], [{"email": "ann@example.com", "contactPixelTrackingConsent": False}])
+        self.assertEqual(sent["replyTo"]["email"], "hello@example.com")
+        self.assertIn("https://x.test/#a.b", sent["textContent"])
 
 
 class TestRunnerTests(SimpleTestCase):

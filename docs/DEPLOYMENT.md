@@ -69,7 +69,7 @@ question lists reset on every restart.
 | `EMAIL_API_KEY` | The provider's API key (Postmark: the server token) (`accounts.W002` if a provider is selected). | Dashboard |
 | `DEFAULT_FROM_EMAIL` | The sending address, e.g. `hello@your-domain`; it must be verified with the provider (`accounts.W003` if a provider is selected). | Dashboard |
 | `CHAT_ENCRYPTION_KEYS` | One or more Fernet keys, comma-separated; the first encrypts new messages, all can decrypt. **Required:** the app refuses to start in production without it. **Losing it loses every chat message** (see "Chat encryption key" below). | Dashboard only |
-| `PRIVACY_CONTACT_EMAIL` | `meandyouonlineandenquiry@gmail.com` (the owner's privacy contact). The address that answers privacy requests; shown on `/privacy/`, `/terms/` and in account emails (`accounts.W004`). | Dashboard |
+| `PRIVACY_CONTACT_EMAIL` | The owner's privacy contact. The address that answers privacy requests; shown on `/privacy/`, `/terms/` and in account emails (`accounts.W004`). | Dashboard |
 | `VAPID_PUBLIC_KEY` | Optional: turns on push notifications (alerts when the app is closed). Generate the pair once with `python manage.py generate_vapid_keys`. Without both keys push is off and in-app notifications still work. | Dashboard |
 | `VAPID_PRIVATE_KEY` | The private half of that pair. **Keep it secret and stable:** a new pair unsubscribes every device. | Dashboard only |
 | `VAPID_SUBJECT` | Optional; defaults to `mailto:` + `PRIVACY_CONTACT_EMAIL`. A contact push services may use about problems. | Dashboard |
@@ -96,13 +96,19 @@ values never enter the repository.
    after the grace period it is deleted. Do not treat it as durable storage.
    Use a paid database with backups if beta data must be retained.
 4. **Find out the proxy count** for `TRUSTED_PROXY_COUNT`.
-5. **Email is deferred for this beta.** Leave `EMAIL_PROVIDER`,
-   `EMAIL_API_KEY` and `DEFAULT_FROM_EMAIL` unset. Production then refuses to
-   send email through the console or logs. Email verification, password
-   recovery and account/closure email notices are unavailable; users must
-   keep their passwords safe. `accounts.W001` is expected in `check --deploy`.
-   Before enabling a provider later, verify delivery and its processing terms,
-   update the privacy/consent text and bump `POLICY_VERSION`.
+5. **Email goes through Brevo** (owner, 2026-12-24: password reset). Set
+   `EMAIL_API_KEY` first, then `EMAIL_PROVIDER=brevo` and
+   `DEFAULT_FROM_EMAIL` (an address confirmed in Brevo under Settings >
+   Senders) together with the deploy whose `POLICY_VERSION` names Brevo:
+   people agree to it before any email goes out. In Brevo, turn on
+   Settings > Contacts > "Per-contact pixel tracking consent", with unknown
+   contacts not tracked: the app sends each email with that consent set to
+   false, as the privacy notice says. A key that makes no successful call for
+   90 days is switched off by Brevo, and the free plan sends 300 emails a day.
+   Without a web address of our own, Brevo swaps the sender for one of its
+   own, so mail can land in spam. Unset `EMAIL_PROVIDER` to turn email off
+   again: the pages then say that reset is unavailable, and nothing is
+   printed or logged.
 6. **Create the chat encryption key** on your own computer, put it in
    `CHAT_ENCRYPTION_KEYS` in the dashboard, and **store a copy outside
    Render** (a password manager) before the first chat message exists:

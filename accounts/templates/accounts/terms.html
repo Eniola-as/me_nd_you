@@ -1,0 +1,52 @@
+{% extends "accounts/base.html" %}
+{% comment %}
+  The terms of use, from the owner's own draft of October 2026 (it had open
+  notes), brought up to date and published on their word of 2026-12-24.
+  A lawyer still has to look at them, above all "What we can promise".
+{% endcomment %}
+{% block title %}Terms of Use{% endblock %}
+{% block head_extra %}{% include "accounts/_share.html" %}{% endblock %}
+{% block card_class %} wide{% endblock %}
+{% block content %}
+  <h1>Terms of Use</h1>
+  {% if is_draft %}
+    <p class="draft-banner">Draft: under review. This text is not final yet.</p>
+  {% endif %}
+  <p class="help-text">Version: {{ policy_version }}</p>
+  <h2>The short version</h2>
+  <ul>
+    <li>You're 18 or older, and you play because you both want to.</li>
+    <li>You can skip anything, or leave, at any time.</li>
+    <li>What you write stays yours. Be kind with what the other person shares.</li>
+    <li>It's free and it's a beta, so things can break.</li>
+  </ul>
+  <p>The full terms are below, and they're the ones that count.</p>
+  <h2>1. Who can use it</h2>
+  <p>You must be 18 or older. One account per person, and only for yourself.</p>
+  <h2>2. Your account</h2>
+  <p>Keep your password private. Tell us at {{ contact_email }} if you think someone else has got into your account.</p>
+  <h2>3. Your spaces</h2>
+  <p>A space is for you and one other person, who joins by your invitation. You can have one couple space and up to five friends spaces. Either of you can leave at any time, and that closes the space for both of you. A closed space is deleted, with everything in it, 30 days or more after it closes. Until then, each of you can download your own data from it.</p>
+  <h2>4. Sexual content</h2>
+  <p>A couple space can show romantic and sexual questions. It starts at Sweet, and moves to Spicy only if you both choose it. Explicit questions show only if you both turn them on. Friends spaces never show any of it.</p>
+  <h2>5. Consent between you</h2>
+  <p>Questions and dares are suggestions, never obligations. Only do what you both freely agree to. Either of you can skip or stop at any time, for any reason. Don't share what the other person writes, draws or sends here with anyone else unless they say you can.</p>
+  <h2>6. Your safety</h2>
+  <p>Skip any dare that could hurt you or anyone else. Me &amp; You is a game. It isn't relationship, medical or psychological advice.</p>
+  <h2>7. What you write and add</h2>
+  <p>Your questions, answers, messages, drawings and photos stay yours. You let us store them and show them to the other person in that space, only to run the app. Don't use Me &amp; You to harass, threaten or harm anyone, to share anything illegal, to share an intimate picture of someone without their permission, or to involve anyone under 18 in sexual content.</p>
+  <h2>8. What belongs to us</h2>
+  <p>The app, its design and its questions belong to Me &amp; You. You can use them inside the app, but please don't copy or sell them.</p>
+  <h2>9. Keeping it running</h2>
+  <p>Don't try to break the app, get into someone else's account, or use it to send spam.</p>
+  <h2>10. Ending it</h2>
+  <p>You can delete your account in Settings whenever you like. We may close an account that breaks these terms. Unless it's urgent, we'll tell you why first and hear your side.</p>
+  <h2>11. What we can promise</h2>
+  <p>Me &amp; You is free and in beta. We do our best to keep it running and your data safe, but we can't promise that it will always work or that nothing will ever be lost. As far as the law allows, we aren't responsible for indirect losses that come from using it. Nothing here takes away a right that the law gives you.</p>
+  <h2>12. Changes</h2>
+  <p>If we change these terms in a way that matters to you, the app tells you and asks you to agree again. If you don't agree, you can download your data and delete your account.</p>
+  <h2>13. Law</h2>
+  <p>These terms follow the laws of Nigeria, and its courts decide disputes. If the law where you live protects you further, you keep that protection. Please write to us first, because most things can be sorted out that way.</p>
+  <h2>14. Contact</h2>
+  <p>Me &amp; You is run by Adewale Saheed, based in Nigeria. Write to <strong>{{ contact_email }}</strong>. What we do with your data is in the <a href="/privacy/">privacy notice</a>.</p>
+{% endblock %}

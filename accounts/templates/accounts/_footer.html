@@ -1,5 +1,5 @@
 {% comment %}
-  The beta label and the privacy notice link, at the end of every page's content
+  The beta label and the privacy and terms links, at the end of every page's content
   (the chat widget's page padding keeps it clear of the chat icon).
 {% endcomment %}
 <style>
@@ -25,4 +25,5 @@
 <footer class="site-footer">
   <span>Me &amp; You Beta</span>
   <a href="{% url 'privacy' %}">Privacy notice</a>
+  <a href="{% url 'terms' %}">Terms</a>
 </footer>
