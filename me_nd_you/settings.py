@@ -353,8 +353,8 @@ POLICY_VERSION = "beta-2026-12-26-1"
 # half is his approved wording of 13 December). Re-date both to the day it ships.
 POLICY_WHATS_NEW = (
     "links you can send from a game, which let anyone who has one try a question of ours or, only if you choose to share it, "
-    "see a drawing you made, for 30 days. If you last agreed before 26 December, also: a short version at the top of the privacy notice, terms of use, emails to reset a forgotten password (sent from our "
-    "Gmail, by Google), a line on our two cookies, chat messages that are end-to-end encrypted, so that only the two of "
+    "see a drawing you made, for 30 days. If you last agreed before 26 December, also: a short version at the top of the privacy notice, terms of use, emails to reset a forgotten password (once "
+    "switched on, sent from our Gmail, by Google), a line on our two cookies, chat messages that are end-to-end encrypted, so that only the two of "
     "you can open them, and a note of which screens and buttons you use, under a code and never what you write, so we can fix "
     "problems. If you last agreed before 24 December, also: a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn that on, hearts you can "
     "put on a guess in the last round of both guessing games, three games that keep what you write or draw until the game ends "
