@@ -69,7 +69,7 @@
       parts: [{ p: s.new_best ? "New best for the two of you!" : "" }, { p: newsLine(s.news) }],
       details: { label: "See every prompt", rows: (s.results || []).map((r) => ({
         text: `${r.text} You said ${r.my_answer}, ${partner} said ${r.partner_answer}.`, who: r.matched ? "✓" : "✗", good: r.matched })) },
-      share: { game: "Same Wavelength", score: String(s.score), of: `of ${s.total}`, line: "on the same wavelength" },
+      share: { game: "wave", n: s.score, of: s.total },
       buttons: [playAgain(s)] };
   }
 
@@ -96,7 +96,7 @@
     if (writing) {
       const round = s.written;
       return { ...top, where: `Round ${round + 1} of ${s.rounds}`, card: "Three things about you",
-        lead: `Two true, one a lie. Tap the one that's a lie: ${partner} sees which only after guessing.`,
+        lead: `Two true, one a lie. Write your own, or load three and change what doesn't fit. ${partner} sees which is the lie only after guessing.`,
         write: { round, max: s.max_chars, button: `Send to ${partner}` } };
     }
     if (s.screen === "guess") {
@@ -119,7 +119,7 @@
     return { ...top, seats: null, where: "", title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
       parts: [{ p: newsLine(s.news) }],
       details: { label: "How your lies did", rows: (s.results || []).map((r) => ({ text: r.lie, who: r.caught ? "Caught" : "Got away", good: !r.caught })) },
-      share: { game: "Two Truths and a Lie", score: `${s.my_score} : ${s.partner_score}`, of: "", line: "lies caught" },
+      share: { game: "truths", me: s.my_score, them: s.partner_score },
       buttons: [playAgain(s)] };
   }
 
@@ -189,7 +189,7 @@
       parts: [{ p: s.new_best ? "New best for the two of you!" : "" }, { p: newsLine(s.news) }],
       gallery: (s.results || []).map((r) => ({ strokes: r.strokes, word: r.word, label: `${r.yours ? "Your" : `${partner}'s`} drawing of ${r.word}`,
         clue: r.clue, line: r.solved ? "Guessed" : "Not guessed", guesses: r.guesses.filter((_, i) => !r.solved || i < r.guesses.length - 1).join(", ") })),
-      share: { game: "Draw & Guess", score: String(s.score), of: `of ${s.total}`, line: "drawings guessed" },
+      share: { drawings: s.results, n: s.score, of: s.total },
       buttons: [playAgain(s)] };
   }
 
@@ -219,7 +219,7 @@
       const title = s.winner === "you" ? "You win!" : s.winner === "partner" ? `${partner} wins!` : "It's a tie!";
       return { ...top, title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
         board: last ? board : null, parts: [{ p: said }, { p: newsLine(s.news) }],
-        share: { game: "Ayo", score: `${s.my_score} : ${s.partner_score}`, of: "", line: "seeds won" },
+        share: { game: "ayo", me: s.my_score, them: s.partner_score },
         buttons: [playAgain(s)] };
     }
     const won = s.screen !== "play" && last && last.by_you && last.gain;
@@ -354,19 +354,51 @@
     }
     if (view.write) {
       let lie = null;
-      const inputs = [0, 1, 2].map((i) => el(doc, "input", { type: "text", maxLength: view.write.max, autocomplete: "off",
+      const ideas = (win && win.truthIdeas) || [];
+      const ours = [false, false, false]; // A ready-made line, not their own words.
+      const inputs = [0, 1, 2].map((i) => el(doc, "textarea", { rows: 2, maxLength: view.write.max, autocomplete: "off",
         placeholder: ["Something true", "Something else true", "And a lie, in any order"][i], "aria-label": `Thing ${i + 1}` }));
-      const lies = inputs.map((_, i) => el(doc, "button", { type: "button", textContent: "Lie", "aria-pressed": "false", "aria-label": `Thing ${i + 1} is the lie` }));
+      const lies = inputs.map((_, i) => el(doc, "button", { type: "button", class: "own-lie", textContent: "This one's the lie", "aria-pressed": "false", "aria-label": `This one's the lie: thing ${i + 1}` }));
       const send = el(doc, "button", { type: "button", class: "primary", textContent: view.write.button, disabled: true });
-      const check = () => { send.disabled = lie === null || inputs.some((x) => !x.value.trim()); };
-      lies.forEach((b, i) => b.addEventListener("click", () => {
-        lie = i;
-        lies.forEach((other, j) => other.setAttribute("aria-pressed", String(i === j)));
+      const text = (x) => x.value.replace(/\s+/g, " ").trim();
+      const mark = (at) => {
+        lie = at;
+        lies.forEach((other, j) => other.setAttribute("aria-pressed", String(j === at)));
         check();
-      }));
-      inputs.forEach((x) => x.addEventListener("input", check));
-      send.addEventListener("click", () => act("write", { round: view.write.round, lines: inputs.map((x) => x.value.trim()), lie }));
-      out.push(...inputs.map((x, i) => el(doc, "div", { class: "own-line" }, x, lies[i])), el(doc, "div", { class: "own-actions" }, send));
+      };
+      const check = () => { send.disabled = lie === null || inputs.some((x) => !text(x)); };
+      // A line nobody has seen yet, on any of the three.
+      const seen = new Set();
+      const fresh = () => {
+        const taken = new Set(inputs.map(text));
+        let left = ideas.filter((x) => !seen.has(x) && !taken.has(x));
+        if (!left.length) { seen.clear(); left = ideas.filter((x) => !taken.has(x)); }
+        const idea = left[Math.floor(Math.random() * left.length)];
+        seen.add(idea);
+        return idea;
+      };
+      const load = (i) => {
+        inputs[i].value = fresh();
+        ours[i] = true;
+        if (lie === i) mark(null); // A new line: they say again which is the lie.
+        else check();
+      };
+      const three = el(doc, "button", { type: "button", class: "secondary own-load", textContent: "Give me three",
+        on: ["click", () => {
+          // Words they typed stay. Only empty boxes and ready-made lines change.
+          inputs.forEach((x, i) => { if (!text(x) || ours[i]) load(i); });
+          three.textContent = "Three new ones";
+        }] });
+      lies.forEach((b, i) => b.addEventListener("click", () => mark(i)));
+      inputs.forEach((x, i) => {
+        x.addEventListener("input", () => { ours[i] = ideas.includes(text(x)); check(); });
+        x.addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault(); });
+      });
+      send.addEventListener("click", () => act("write", { round: view.write.round, lines: inputs.map(text), lie }));
+      if (ideas.length > 3) out.push(three);
+      out.push(...inputs.map((x, i) => el(doc, "div", { class: "own-line" }, x,
+        ideas.length > 3 ? el(doc, "button", { type: "button", class: "own-swap", "aria-label": `Swap thing ${i + 1} for another`, textContent: "Swap", on: ["click", () => load(i)] }) : null,
+        lies[i])), el(doc, "div", { class: "own-actions" }, send));
     }
     if (view.picks) {
       let pick = null;
@@ -388,7 +420,7 @@
     const actions = el(doc, "div", { class: "own-actions" });
     if (view.two) actions.append(el(doc, "div", { class: "own-two" }, ...view.two.map(button)));
     actions.append(...(view.buttons || []).map(button));
-    if (view.share && shareResult) actions.append(el(doc, "button", { type: "button", class: "secondary", textContent: "Share this result", on: ["click", () => shareResult(view.share)] }));
+    if (view.share && shareResult) actions.append(el(doc, "button", { type: "button", class: "secondary", textContent: "Post it to your story", on: ["click", () => shareResult(view.share)] }));
     if (actions.childNodes.length) out.push(actions);
     return out;
   }
@@ -453,6 +485,8 @@
     const box = doc.getElementById("own-screen");
     if (!box) return;
     const game = box.dataset.game;
+    const ideas = doc.getElementById("truth-ideas");
+    if (ideas) win.truthIdeas = JSON.parse(ideas.textContent);
     const feedback = doc.getElementById("own-feedback");
     const line = (text, retry) => {
       doc.getElementById("connection-text").textContent = text;
@@ -473,7 +507,7 @@
     // arrives in the middle never costs anyone their words.
     const drafts = {};
     let draftKey = null;
-    const boxes = () => [...box.querySelectorAll("input[type=text]")];
+    const boxes = () => [...box.querySelectorAll("input[type=text], .own-line textarea")];
     function keepDrafts() {
       const typed = boxes().filter((input) => !input.dataset.sent).map((input) => input.value);
       if (draftKey !== null && typed.some(Boolean)) drafts[draftKey] = typed;
@@ -513,7 +547,8 @@
       shown = here;
       draftKey = `${message.state.number}:${view.form ? (message.state.current ? message.state.current.prompt ?? message.state.current.round : `clue${page.round}`) : view.write ? view.write.round : ""}`;
       box.replaceChildren(...draw(doc, view, { act, setPage, askFirst, win,
-        shareResult: win.resultCard && win.resultCard.share }));
+        shareResult: win.story && ((share) => win.story.open(win, { friends: "friends" in doc.body.dataset,
+          ...(share.drawings ? win.story.fromDrawings(share.drawings, share.n, share.of) : share) })) }));
       if (view.live) refresh(doc, view.live);
       restoreDrafts();
       doc.getElementById("own-nudge").hidden = !(view.nudge && canAskForAlerts());

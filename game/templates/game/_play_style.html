@@ -151,6 +151,76 @@
   dialog.sheet .sheet-row.is-danger {
     color: #ff7182;
   }
+  /* A picture for your story (js/story.js): the picture, then what to do with it. */
+  dialog.story {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border: none;
+    border-radius: 0;
+    background: #0d0d0d;
+    text-align: center;
+  }
+  dialog.story[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  .story-picture {
+    flex: 0 1 auto;
+    min-height: 0;
+    height: calc(100dvh - 270px);
+    max-width: 100%;
+    aspect-ratio: 9 / 16;
+    object-fit: contain;
+    border-radius: 16px;
+  }
+  .story-tools {
+    flex: none;
+    width: 100%;
+    max-width: 400px;
+  }
+  .story-tools button {
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+  }
+  .story-two {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .story-tools .story-close {
+    border: none;
+    background: none;
+    color: #ccc;
+  }
+  .story-note {
+    margin: 8px 0 0;
+    color: #bbb;
+    font-size: 14px;
+  }
+  .story-tools [hidden] {
+    display: none;
+  }
+  /* On its side, and on laptops: the picture beside its buttons. */
+  @media (min-width: 700px) {
+    dialog.story[open] {
+      flex-direction: row;
+      gap: 40px;
+    }
+    .story-picture {
+      height: min(calc(100dvh - 48px), 860px);
+    }
+    .story-tools {
+      width: 320px;
+    }
+  }
   /* How to play. */
   dialog.how {
     width: min(400px, 92vw);

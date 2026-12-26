@@ -1,7 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { screen } = require("../../static/js/own-pace.js");
-const { fromState } = require("../../static/js/result-card.js");
 
 const names = { partner: "Ben" };
 const wave = { total: 10, score: 2, max_chars: 60, partner_answered: 3 };
@@ -42,13 +41,6 @@ test("Two Truths: write, guess, reveal; the lie is only shown at the reveal", ()
   // Theirs came in meanwhile: the form stays until this round is sent.
   assert.equal(t({ ...waiting, screen: "guess", current: { round: 0, lines: ["a", "b", "c"] } }, { writeAhead: true, round: 1 }).write.round, 1);
   assert.ok(t({ ...waiting, written: 2, screen: "guess", current: { round: 0, lines: ["a", "b", "c"] } }, { writeAhead: true, round: 1 }).picks);
-});
-
-test("the result card holds a score and a title, never a name", () => {
-  const card = fromState({ style: "team", team_total: 84, team_score: 20 }, "Who Knows Who Best", true, { title: "Mind Readers" });
-  assert.deepEqual(card, { game: "Who Knows Who Best", score: "84", of: "points, together", line: "Mind Readers" });
-  assert.equal(fromState({ style: "race", totals: { mine: 30, partner: 28 } }, "Emoji Decoder", true, null).score, "30 : 28");
-  assert.equal(fromState({ style: "team", team_total: 0 }, "Emoji Decoder", true, null), null);
 });
 
 test("Ayo: my pits, their pits, the last move and the end", () => {

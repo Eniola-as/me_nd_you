@@ -212,7 +212,8 @@
         color: #ddd;
         margin: 14px 0 6px;
       }
-      input[type="text"] {
+      input[type="text"],
+      .own-line textarea {
         width: 100%;
         min-width: 0;
         padding: 14px;
@@ -225,10 +226,12 @@
         color-scheme: dark;
         transition: border-color 0.2s ease;
       }
-      input[type="text"]::placeholder {
+      input[type="text"]::placeholder,
+      .own-line textarea::placeholder {
         color: #888;
       }
-      input[type="text"]:focus {
+      input[type="text"]:focus,
+      .own-line textarea:focus {
         outline: none;
         border-color: var(--accent);
       }
@@ -289,18 +292,35 @@
         background: var(--accent-fill);
         color: #fff;
       }
+      /* Two Truths: a line, a button to swap it, and "This one's the lie". */
       .own-line {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px;
-        align-items: stretch;
-        margin-top: 10px;
+        margin-top: 14px;
+      }
+      .own-line textarea {
+        display: block;
+        margin: 0;
+        height: auto;
+        min-height: 66px;
+        line-height: 1.35;
+        resize: none;
+      }
+      .own-line textarea:not(:has(+ .own-swap)) {
+        grid-column: 1 / -1;
       }
       .own-line button {
-        flex: none;
-        width: 64px;
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 15px;
+      }
+      .own-line .own-lie {
+        grid-column: 1 / -1;
+      }
+      .own-load {
         min-height: 48px;
-        padding: 0;
-        font-size: 14px;
+        margin-top: 4px;
       }
       details {
         margin-top: 12px;
@@ -622,15 +642,16 @@
       }
     </style>
   </head>
-  <body data-game="{{ game }}" data-own-pace="{{ game_mode }}">
+  <body data-game="{{ game }}" data-own-pace="{{ game_mode }}"{% if space.kind == "friends" %} data-friends{% endif %}>
     {% include "game/_play_bar.html" with name=game_name %}
     <p id="connection-line" role="status" hidden><span id="connection-text"></span>
       <button type="button" id="connectionRetry" hidden>Try again</button></p>
     {% include "game/_mode_banner.html" %}
     <p id="own-top" class="own-top" hidden><span id="own-where" role="status"></span><span id="own-score"></span></p>
     {% include "game/_seats.html" %}
+    {% if ideas %}{{ ideas|json_script:"truth-ideas" }}{% endif %}
     <main id="own-screen" class="own-screen" data-game="{{ game }}" data-name="{{ game_name }}"
-             data-ws="{{ space_ws }}room/{{ game }}/{{ game_mode }}/" data-modes="{{ space_url }}modes/">
+             data-ws="{{ space_ws }}room/{{ game }}/{{ game_mode }}/" data-modes="{{ space_url }}">
       <p class="own-lead">Loading…</p>
     </main>
     <p id="own-feedback" role="alert"></p>
@@ -640,7 +661,7 @@
     <dialog id="game-menu" class="sheet" aria-labelledby="game-menu-title">
       <h2 id="game-menu-title">Game menu</h2>
       <button type="button" id="howBtn" class="sheet-row">How to play</button>
-      <a class="sheet-row" href="{{ space_url }}modes/">Switch game</a>
+      <a class="sheet-row" href="{{ space_url }}">Switch game</a>
       <button type="button" id="resetBtn" class="sheet-row is-danger">Start this game again</button>
       <button type="button" class="sheet-row">Close</button>
     </dialog>
@@ -661,7 +682,7 @@
     <script src="{% static 'js/socket-client.js' %}"></script>
     <script src="{% static 'js/room-client.js' %}"></script>
     <script src="{% static 'js/confetti.js' %}"></script>
-    <script src="{% static 'js/result-card.js' %}"></script>
+    <script src="{% static 'js/story.js' %}"></script>
     {% if game == "draw_guess" %}<script src="{% static 'js/sketch.js' %}"></script>{% endif %}
     <script src="{% static 'js/how-to.js' %}"></script>
     <script src="{% static 'js/play-seats.js' %}"></script>

@@ -1207,7 +1207,7 @@
       }
     </style>
   </head>
-  <body data-game="{{ game }}" data-play-mode="{{ mode_state.mode }}">
+  <body data-game="{{ game }}" data-play-mode="{{ mode_state.mode }}"{% if space.kind == "friends" %} data-friends{% endif %}>
     {% include "game/_play_bar.html" with name=mode_state.label %}
     <p id="connection-line" role="status" hidden><span id="connection-text"></span>
       <button type="button" id="connectionRetry" hidden>Try again</button></p>
@@ -1326,7 +1326,7 @@
         <p id="emoji-picked" role="status"></p>
         <div class="emoji-actions">
           <button type="button" id="emojiStartBtn" class="emoji-primary">Start</button>
-          <a class="emoji-link" href="{{ space_url }}modes/">Back to games</a>
+          <a class="emoji-link" href="{{ space_url }}">Back to games</a>
         </div>
       </section>
       <section id="emoji-game" class="emoji-screen" hidden>
@@ -1417,7 +1417,7 @@
         </div>
         <div class="emoji-actions">
           <button type="button" id="emojiEndBtn" class="emoji-primary"></button>
-          <button type="button" id="emojiShareBtn" class="secondary" hidden>Share this result</button>
+          <button type="button" id="emojiShareBtn" class="secondary" hidden>Post it to your story</button>
           <div id="emoji-end-more"></div>
         </div>
       </section>
@@ -1438,6 +1438,7 @@
       </div>
       <button type="button" id="drawBtn" class="is-main" hidden>Draw a challenge</button>
       <button type="button" id="nextBtn" disabled>Next card</button>
+      <button type="button" id="storyBtn" class="emoji-link" hidden>Post it to your story</button>
       <button type="button" id="skipBtn" class="is-quiet" hidden>Skip this one</button>
     </div>
 
@@ -1468,8 +1469,9 @@
           <button type="button" data-depth="deep" aria-pressed="false">Deep</button>
         </div>
       {% endif %}
+      {% if not style_rules %}<button type="button" id="storyRow" class="sheet-row">Make a picture for your story</button>{% endif %}
       <button type="button" id="howBtn" class="sheet-row">How to play</button>
-      <a id="switchBtn" class="sheet-row" href="{{ space_url }}modes/">Switch game</a>
+      <a id="switchBtn" class="sheet-row" href="{{ space_url }}">Switch game</a>
       <button type="button" id="resetBtn" class="sheet-row is-danger">{% if style_rules %}Start over and change how you play{% else %}Start this game again{% endif %}</button>
       <button type="button" id="menuCloseBtn" class="sheet-row">Close</button>
     </dialog>
@@ -1538,7 +1540,7 @@
     <script src="{% static 'js/play-style-screens.js' %}"></script>
     <script src="{% static 'js/emoji-decoder.js' %}"></script>
     <script src="{% static 'js/who-knows.js' %}"></script>
-    <script src="{% static 'js/result-card.js' %}"></script>
+    <script src="{% static 'js/story.js' %}"></script>
     {% if game == "who_knows" %}<script src="{% static 'js/confetti.js' %}"></script>{% endif %}
     {% if game == "emoji_decoder" %}
       <script src="{% static 'js/sound/engine.js' %}"></script>
@@ -1997,7 +1999,7 @@
       // choice; the game is over, so nothing to confirm), or another game.
       function emojiEndMore(action) {
         if (action === "change") room.act("reset");
-        else window.location.href = "{{ space_url }}modes/";
+        else window.location.href = "{{ space_url }}";
       }
 
       // The timer, from the server's deadline; at 0 the page nudges the
@@ -2197,17 +2199,17 @@
         }));
       }
 
-      // A picture of the result to share: a score and a title, never a name or an answer.
+      // A picture to post: something about the two of them and the score, never a name or an answer.
+      const postStory = (facts) => window.story.open(window, { friends: "friends" in document.body.dataset, ...facts });
       let endCard = null;
       let wkCelebrated = true; // Nothing to celebrate until a question has been played on this page.
       const gameEnd = (view) => view.screen === "game_end";
-      emojiEl("emojiShareBtn").addEventListener("click", () => endCard && window.resultCard.share(endCard));
+      emojiEl("emojiShareBtn").addEventListener("click", () => endCard && postStory(endCard));
 
       // A round's or the game's end, for either game on these screens.
       function drawEnd(view) {
         window.dispatchEvent(new Event("meyou:round-end")); // For the home-screen card.
-        endCard = window.resultCard.fromState(decoding ? emojiState : wkState, modeMap[mode], view.screen === "game_end",
-          (decoding ? emojiMessage : wkMessage).shelf);
+        endCard = window.story.fromState(decoding ? emojiState : wkState, mode, view.screen === "game_end");
         emojiEl("emojiShareBtn").hidden = !endCard;
         if (knowing && view.end.celebrate && !wkCelebrated && window.meYouConfetti) { // Once per end, not on a reload.
           window.meYouConfetti.burst(gameEnd(view) ? "big" : "small", { highlight: emojiEl("emoji-end") });
@@ -2238,7 +2240,7 @@
           const link = document.createElement("a");
           link.className = "emoji-link";
           link.textContent = item.label;
-          link.href = item.action === "games" ? "{{ space_url }}modes/" : "#";
+          link.href = item.action === "games" ? "{{ space_url }}" : "#";
           if (item.action !== "games") {
             link.addEventListener("click", (e) => {
               e.preventDefault();
@@ -3054,6 +3056,17 @@
       // Content-Security-Policy doesn't allow.
       document.querySelector("#add-modal form").addEventListener("submit", submitQuestion);
       document.querySelector("#add-modal .close-btn").addEventListener("click", closeModal);
+      // The card games never end, so the picture is offered after a few cards.
+      if (!decoding && !knowing) {
+        let cards = 0;
+        window.addEventListener("meyou:card", () => { cards += 1; document.getElementById("storyBtn").hidden = cards < 5; });
+        for (const id of ["storyBtn", "storyRow"]) {
+          document.getElementById(id).addEventListener("click", () => {
+            document.getElementById("game-menu").close();
+            postStory({ game: mode });
+          });
+        }
+      }
       const openHowTo = window.howTo.setUp(document, mode, emojiStorage());
       document.getElementById("howBtn").addEventListener("click", openHowTo);
 
