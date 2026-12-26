@@ -50,6 +50,7 @@
       const title = c.matched === true ? "Same wavelength!" : asking || c.matched === null ? "So close!" : "Not this time";
       const next = { label: "Next", act: ["next", { prompt: c.prompt }] };
       return { ...top, where: `Prompt ${c.prompt + 1} of ${s.total}`, card: c.text, title, boxes, celebrate: c.matched === true,
+        friend: asking ? null : { label: "Ask a friend this one" },
         parts: [...lastGame, ...(asking ? [{ p: "Count it? You both have to agree." }]
           : c.matched === null ? [{ p: `You said it counts. It scores if ${partner} agrees.` }] : [])],
         two: asking ? [{ label: "Count it", act: ["vote", { prompt: c.prompt, count: true }] },
@@ -69,7 +70,7 @@
       parts: [{ p: s.new_best ? "New best for the two of you!" : "" }, { p: newsLine(s.news) }],
       details: { label: "See every prompt", rows: (s.results || []).map((r) => ({
         text: `${r.text} You said ${r.my_answer}, ${partner} said ${r.partner_answer}.`, who: r.matched ? "✓" : "✗", good: r.matched })) },
-      share: { game: "wave", n: s.score, of: s.total },
+      share: { game: "wave", n: s.score, of: s.total }, friend: { label: "Send a friend one to try" },
       buttons: [playAgain(s)] };
   }
 
@@ -119,7 +120,7 @@
     return { ...top, seats: null, where: "", title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
       parts: [{ p: newsLine(s.news) }],
       details: { label: "How your lies did", rows: (s.results || []).map((r) => ({ text: r.lie, who: r.caught ? "Caught" : "Got away", good: !r.caught })) },
-      share: { game: "truths", me: s.my_score, them: s.partner_score },
+      share: { game: "truths", me: s.my_score, them: s.partner_score }, friend: { label: "Dare your friends to play" },
       buttons: [playAgain(s)] };
   }
 
@@ -130,6 +131,8 @@
     const left = `${c.tries_left} ${c.tries_left === 1 ? "try" : "tries"} left`;
     return !last ? left : last.close ? `So close! One letter out. ${left}` : `Not that one. ${left}`;
   }
+  // Your latest drawing, for a friend to guess: it goes out only from the sheet that says who can see it.
+  const myDrawing = (drawn) => (drawn ? { label: "Let a friend guess your drawing", drawing: true } : { label: "Dare your friends to play" });
   // The drawing itself, or the clue written in place of one.
   const art = (c, label, play) => (c.clue ? { big: `\u201c${c.clue}\u201d` } : { paper: { strokes: c.strokes, label, play } });
   function drawing(s, partner, page = {}) {
@@ -181,6 +184,7 @@
       const said = w && w.tried.map((t) => t.text).join(", ");
       return { ...top, title: !w ? `Over to ${partner}` : w.solved ? `${partner} got it: ${w.word}` : w.over ? `${partner} didn't get ${w.word}` : `${partner} is guessing ${w.word}`,
         nudge: true, celebrate: Boolean(w && w.solved), ...(w ? art(w, `Your drawing of ${w.word}`) : {}),
+        friend: w && w.strokes && w.strokes.length ? myDrawing(true) : null,
         parts: [{ p: said ? `${partner} said: ${said}` : "" }, { p: "Your game is safe here until then." }],
         buttons: s.can_write_ahead ? [{ label: "Draw my next one now", page: { writeAhead: true, round: s.written }, secondary: true }] : [] };
     }
@@ -189,7 +193,7 @@
       parts: [{ p: s.new_best ? "New best for the two of you!" : "" }, { p: newsLine(s.news) }],
       gallery: (s.results || []).map((r) => ({ strokes: r.strokes, word: r.word, label: `${r.yours ? "Your" : `${partner}'s`} drawing of ${r.word}`,
         clue: r.clue, line: r.solved ? "Guessed" : "Not guessed", guesses: r.guesses.filter((_, i) => !r.solved || i < r.guesses.length - 1).join(", ") })),
-      share: { drawings: s.results, n: s.score, of: s.total },
+      share: { drawings: s.results, n: s.score, of: s.total }, friend: myDrawing((s.results || []).some((r) => r.yours && r.strokes && r.strokes.length)),
       buttons: [playAgain(s)] };
   }
 
@@ -219,7 +223,7 @@
       const title = s.winner === "you" ? "You win!" : s.winner === "partner" ? `${partner} wins!` : "It's a tie!";
       return { ...top, title, big: `${s.my_score} : ${s.partner_score}`, celebrate: s.winner !== "partner",
         board: last ? board : null, parts: [{ p: said }, { p: newsLine(s.news) }],
-        share: { game: "ayo", me: s.my_score, them: s.partner_score },
+        share: { game: "ayo", me: s.my_score, them: s.partner_score }, friend: { label: "Dare your friends to play" },
         buttons: [playAgain(s)] };
     }
     const won = s.screen !== "play" && last && last.by_you && last.gain;
@@ -256,9 +260,9 @@
     return node;
   }
 
-  // `tools`: {act, setPage, shareResult, askFirst, win}.
+  // `tools`: {act, setPage, shareResult, sendLink, askFirst, win}.
   function draw(doc, view, tools) {
-    const { act, setPage, shareResult, askFirst, win } = tools;
+    const { act, setPage, shareResult, sendLink, askFirst, win } = tools;
     const button = (b) => el(doc, "button", { type: "button", class: b.quiet ? "link-button" : b.secondary ? "secondary" : "primary", textContent: b.label,
       on: ["click", () => (b.page ? setPage(b.page) : b.ask ? askFirst(b) : act(...b.act))] });
     const row = (r) => el(doc, "li", { class: r.good ? "is-right" : "" },
@@ -421,6 +425,8 @@
     if (view.two) actions.append(el(doc, "div", { class: "own-two" }, ...view.two.map(button)));
     actions.append(...(view.buttons || []).map(button));
     if (view.share && shareResult) actions.append(el(doc, "button", { type: "button", class: "secondary", textContent: "Post it to your story", on: ["click", () => shareResult(view.share)] }));
+    if (view.nudge && sendLink) actions.append(el(doc, "button", { type: "button", class: "secondary", textContent: "Nudge them on WhatsApp", on: ["click", () => sendLink({ nudge: true })] }));
+    if (view.friend && sendLink) actions.append(el(doc, "button", { type: "button", class: "link-button", textContent: view.friend.label, on: ["click", () => sendLink(view.friend)] }));
     if (actions.childNodes.length) out.push(actions);
     return out;
   }
@@ -547,6 +553,7 @@
       shown = here;
       draftKey = `${message.state.number}:${view.form ? (message.state.current ? message.state.current.prompt ?? message.state.current.round : `clue${page.round}`) : view.write ? view.write.round : ""}`;
       box.replaceChildren(...draw(doc, view, { act, setPage, askFirst, win,
+        sendLink: win.shareLink && ((what) => win.shareLink.open(win, { mode: doc.body.dataset.ownPace, partner: message.names && message.names.partner, ...what })),
         shareResult: win.story && ((share) => win.story.open(win, { friends: "friends" in doc.body.dataset,
           ...(share.drawings ? win.story.fromDrawings(share.drawings, share.n, share.of) : share) })) }));
       if (view.live) refresh(doc, view.live);

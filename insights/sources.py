@@ -3,7 +3,7 @@ under that source. The source travels on to sign-up only in links and a
 hidden form field (?from=<source>), never in a cookie or session, so a
 sign-up is counted under it only if it happens in that same visit."""
 
-SOURCES = ("tiktok", "instagram", "whatsapp", "x")
+SOURCES = ("tiktok", "instagram", "whatsapp", "x", "card")
 OTHER = "other"
 VISIT_PARAM = "ref"  # Counted as a visit.
 CARRY_PARAM = "from"  # Carried on from a counted visit; not counted again.

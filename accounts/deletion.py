@@ -25,6 +25,7 @@ from couples import services as couples
 from couples.models import CLOSED_SPACE_RETENTION, Couple
 from game.models import CustomQuestion
 from insights.models import ActivityDay, Trail
+from play import links
 
 from .sessions import sign_out_everywhere
 
@@ -51,6 +52,7 @@ def request_deletion(user):
         user.is_active = False
         user.deletion_requested_at = timezone.now()
         user.save(update_fields=["is_active", "deletion_requested_at"])
+        user.shared_drawings.all().delete()  # Links to their drawings stop at once.
         ActivityDay.objects.filter(user=user).delete()  # Usage counting's days go now (insights).
         Trail.objects.filter(user=user).delete()  # And the screens and buttons they used.
         sign_out_everywhere(user)
@@ -101,6 +103,7 @@ def purge_due(now=None):
     # Visits that ran out, with what waited in them: three quick picks made
     # without signing up (couples.starter), an invitation never answered.
     Session.objects.filter(expire_date__lt=now).delete()
+    links.delete_old(now)  # Drawings shared by link, 30 days on.
     if accounts or spaces:
         logger.info("Purged %s deleted accounts and %s closed couple spaces.", accounts, spaces)
     return {"accounts": accounts, "couple_spaces": spaces}

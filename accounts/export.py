@@ -211,6 +211,11 @@ def export_for(user):
             {"kind": p.kind, "sent_at": _time(p.sent_at)}
             for p in DailyPush.objects.filter(user=user).order_by("sent_at", "pk")
         ],
+        # Drawings of yours you shared by link, until they come down.
+        "shared_drawings": [
+            {"shared_at": _time(d.created_at), "word": d.word, "strokes": d.strokes}
+            for d in user.shared_drawings.order_by("created_at", "pk")
+        ],
         # The screens and buttons you used (kept 30 days), for fixing problems.
         "screens_and_buttons": [
             {"at": _time(s.at), "screen": s.screen, "what": s.what or s.kind, "device": s.phone or None}

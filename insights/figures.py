@@ -20,7 +20,7 @@ from .counting import ROUND_ACTIONS
 from .models import ActivityDay, Counter, Milestone
 
 PLAY_MODE_LABELS = dict(PLAY_MODES)
-SOURCE_LABELS = {"tiktok": "TikTok", "instagram": "Instagram", "whatsapp": "WhatsApp", "x": "X", "other": "Other"}
+SOURCE_LABELS = {"tiktok": "TikTok", "instagram": "Instagram", "whatsapp": "WhatsApp", "x": "X", "card": "A shared game", "other": "Other"}
 STYLE_LABELS = {"team": "Team up", "race": "Race"}
 RANGES = (7, 30)
 DEFAULT_RANGE = 30

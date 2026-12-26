@@ -23,6 +23,7 @@ from django.conf.urls.static import static
 import couples.urls
 import game.urls
 import notifications.urls
+import play.urls
 from insights import views as insights
 from accounts.views import daily_trigger, privacy_notice, purge_trigger, rate_limited, settings_page, space_settings_page, terms_of_use
 
@@ -39,6 +40,7 @@ space_api_urlpatterns = [
     *couples.urls.space_api_urlpatterns,
     *game.urls.space_api_urlpatterns,
     *notifications.urls.space_api_urlpatterns,
+    *play.urls.space_api_urlpatterns,
 ]
 
 # The admin's own sign-in form has the same limits as the app's.
@@ -66,6 +68,7 @@ urlpatterns = [
     path("s/<uuid:space_id>/", include(space_urlpatterns)),
     path("api/s/<uuid:space_id>/", include(space_api_urlpatterns)),
     path("", include("couples.urls")),
+    path("", include("play.urls")),
     path("", include("notifications.urls")),
     path("", include("game.urls")),
 ]

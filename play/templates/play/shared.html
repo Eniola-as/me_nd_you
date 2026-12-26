@@ -1,0 +1,69 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}{% if gone %}Gone{% else %}{{ game_name }}{% endif %}{% endblock %}
+{% block card_class %} door{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex" />{% include "accounts/_share.html" %}{% include "accounts/_door.html" %}{% include "play/_link_style.html" %}{% endblock %}
+{% block content %}
+  {% include "accounts/_door_side.html" %}
+  <div class="door-main">
+    <p class="door-logo">Me &amp; You</p>
+    {% if gone %}
+      <h1 class="door-title">This one has gone</h1>
+      <p class="door-sub">Drawings come down after 30 days, or when whoever shared them says so. You can still play your own.</p>
+    {% else %}
+      <div id="shared" data-kind="{{ link.kind }}" data-tries="{{ tries }}" data-guess="/q/{{ given }}/guess/">
+        <h1 class="sr">{{ game_name }}</h1>
+        {% if link.kind == "game" %}
+          <img class="shared-art" src="{{ share_picture }}" width="1200" height="630" alt="" />
+          <p class="shared-text">{{ game_name }}</p>
+          <p class="shared-side">A game for the two of you, each on your own phone. Pick your person and start.</p>
+        {% elif link.mode == "draw" %}
+          <p class="shared-text">What's this?</p>
+          <p class="shared-side">Somebody drew it. You have {{ tries }} tries.</p>
+          <canvas class="shared-paper" id="shared-paper" width="640" height="640" role="img" aria-label="Somebody's drawing"></canvas>
+          {{ link.strokes|json_script:"shared-strokes" }}
+          <p class="shared-letters" aria-label="{% for n in link.letters %}{{ n }}{% if not forloop.last %} and {% endif %}{% endfor %} letters">{% for n in link.letters %}{{ "______________________________"|slice:n }}{% if not forloop.last %}&nbsp; {% endif %}{% endfor %}</p>
+        {% elif link.mode == "emoji" %}
+          <p class="shared-side" style="margin-bottom: 4px">Can you decode this? You have {{ tries }} tries.</p>
+          <p class="shared-emoji">{{ link.text }}</p>
+          <details><summary class="help-text">Hint</summary><p>{{ link.hint }}</p></details>
+        {% else %}
+          {% if link.mode == "wave" %}<p class="shared-tag">They got {{ link.score }} of {{ link.of }} so far</p>{% elif link.split %}<p class="shared-tag">They didn't agree</p>{% endif %}
+          <p class="shared-text">{{ link.text }}</p>
+          <p class="shared-side">{% if link.mode == "wave" %}What would your person say?{% elif link.kind == "pick" %}Pick yours.{% else %}Answer it first. Nobody else sees this.{% endif %}</p>
+        {% endif %}
+
+        {% if link.kind == "pick" %}
+          <div class="shared-picks" role="group" aria-label="Pick one">
+            {% for option in link.options %}<button type="button" aria-pressed="false">{{ option }}</button>{% endfor %}
+          </div>
+        {% elif link.kind != "game" %}
+          <form id="shared-form">
+            <label for="shared-answer">{% if link.kind == "guess" %}Your guess{% else %}Your answer{% endif %}</label>
+            <input type="text" id="shared-answer" maxlength="80" autocomplete="off" enterkeyhint="{% if link.kind == "guess" %}go{% else %}done{% endif %}" required />
+            <button type="submit">{% if link.kind == "guess" %}Guess{% else %}Lock it in{% endif %}</button>
+          </form>
+        {% endif %}
+        <p class="shared-said" id="shared-said" role="status"></p>
+      </div>
+      {% if yours %}
+        <form method="post" action="/q/{{ given }}/down/" class="shared-next">
+          {% csrf_token %}
+          <p>This is your drawing. Anyone with the link can see it until {{ until|date:"j F" }}.</p>
+          <button type="submit" class="secondary">Take it down</button>
+        </form>
+      {% endif %}
+    {% endif %}
+    <div class="shared-next" id="shared-next">
+      {% if user.is_authenticated %}
+        <a class="button{% if not gone and link.kind != "game" %} secondary{% endif %}" id="shared-go" href="/space/">Play it in your space</a>
+      {% else %}
+        <p id="shared-why">{% if gone or link.kind == "game" %}Twelve games for the two of you.{% elif link.mode == "draw" %}Now draw one for your person.{% elif link.mode == "emoji" %}Now decode some with your person.{% else %}See if your person says the same.{% endif %} It's free, and takes about a minute.</p>
+        <a class="button{% if not gone and link.kind != "game" %} secondary{% endif %}" id="shared-go" href="/start/?ref=card">Play it with my person</a>
+        <p class="door-links">Already here? <a href="/accounts/login/">Sign in</a></p>
+      {% endif %}
+    </div>
+  </div>
+  {% if link.mode == "draw" %}<script src="{% static 'js/sketch.js' %}" defer></script>{% endif %}
+  {% if not gone %}<script src="{% static 'js/shared.js' %}" defer></script>{% endif %}
+{% endblock %}

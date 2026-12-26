@@ -424,5 +424,5 @@
     return sheet;
   }
 
-  return { says, paint, fromState, fromDrawings, open, GAMES: Object.keys(SAYS) };
+  return { says, paint, fromState, fromDrawings, open, GAMES: Object.keys(SAYS), ART, LOOKS };
 });

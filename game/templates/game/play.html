@@ -1418,6 +1418,7 @@
         <div class="emoji-actions">
           <button type="button" id="emojiEndBtn" class="emoji-primary"></button>
           <button type="button" id="emojiShareBtn" class="secondary" hidden>Post it to your story</button>
+          <button type="button" class="emoji-link" data-send-link>Send a friend one to try</button>
           <div id="emoji-end-more"></div>
         </div>
       </section>
@@ -1438,7 +1439,10 @@
       </div>
       <button type="button" id="drawBtn" class="is-main" hidden>Draw a challenge</button>
       <button type="button" id="nextBtn" disabled>Next card</button>
-      <button type="button" id="storyBtn" class="emoji-link" hidden>Post it to your story</button>
+      <div class="share-pair">
+        {% if mode_state.mode != "spicy" %}<button type="button" class="emoji-link" data-send-link hidden>Send this to a friend</button>{% endif %}
+        <button type="button" id="storyBtn" class="emoji-link" hidden>Post it to your story</button>
+      </div>
       <button type="button" id="skipBtn" class="is-quiet" hidden>Skip this one</button>
     </div>
 
@@ -1469,6 +1473,7 @@
           <button type="button" data-depth="deep" aria-pressed="false">Deep</button>
         </div>
       {% endif %}
+      {% if mode_state.mode != "spicy" %}<button type="button" class="sheet-row" data-send-link>Send a friend one to try</button>{% endif %}
       {% if not style_rules %}<button type="button" id="storyRow" class="sheet-row">Make a picture for your story</button>{% endif %}
       <button type="button" id="howBtn" class="sheet-row">How to play</button>
       <a id="switchBtn" class="sheet-row" href="{{ space_url }}">Switch game</a>
@@ -1541,6 +1546,7 @@
     <script src="{% static 'js/emoji-decoder.js' %}"></script>
     <script src="{% static 'js/who-knows.js' %}"></script>
     <script src="{% static 'js/story.js' %}"></script>
+    <script src="{% static 'js/share-link.js' %}"></script>
     {% if game == "who_knows" %}<script src="{% static 'js/confetti.js' %}"></script>{% endif %}
     {% if game == "emoji_decoder" %}
       <script src="{% static 'js/sound/engine.js' %}"></script>
@@ -3056,10 +3062,19 @@
       // Content-Security-Policy doesn't allow.
       document.querySelector("#add-modal form").addEventListener("submit", submitQuestion);
       document.querySelector("#add-modal .close-btn").addEventListener("click", closeModal);
+      for (const button of document.querySelectorAll("[data-send-link]")) {
+        button.addEventListener("click", () => {
+          document.getElementById("game-menu").close();
+          window.shareLink.open(window, { mode });
+        });
+      }
       // The card games never end, so the picture is offered after a few cards.
       if (!decoding && !knowing) {
         let cards = 0;
-        window.addEventListener("meyou:card", () => { cards += 1; document.getElementById("storyBtn").hidden = cards < 5; });
+        window.addEventListener("meyou:card", () => {
+          cards += 1;
+          for (const button of document.querySelectorAll(".share-pair button")) button.hidden = cards < 3;
+        });
         for (const id of ["storyBtn", "storyRow"]) {
           document.getElementById(id).addEventListener("click", () => {
             document.getElementById("game-menu").close();

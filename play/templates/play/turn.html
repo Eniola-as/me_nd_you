@@ -1,0 +1,14 @@
+{% extends "accounts/base.html" %}
+{% block title %}Your turn{% endblock %}
+{% block card_class %} door{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex" />{% include "accounts/_share.html" %}{% include "accounts/_door.html" %}{% include "play/_link_style.html" %}{% endblock %}
+{% block content %}
+  {% include "accounts/_door_side.html" %}
+  <div class="door-main">
+    <p class="door-logo">Me &amp; You</p>
+    <img class="shared-art" src="{{ share_picture }}" width="1200" height="630" alt="" />
+    <h1 class="door-title">It's your turn in {{ game_name }}</h1>
+    <p class="door-sub">Sign in and it opens where you left it. Only the two of you can get in.</p>
+    <a class="button" href="/accounts/login/?next={{ next|urlencode:"" }}">Sign in and play</a>
+  </div>
+{% endblock %}

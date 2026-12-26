@@ -291,3 +291,20 @@ class SpaceDate(models.Model):
 
     def __str__(self):
         return f"Date {self.pk} in {self.couple}"  # Never its name.
+
+
+class SharedDrawing(models.Model):
+    """A copy of a Draw & Guess drawing that the person who drew it chose to
+    share by link (play.links, 2026-12-26). Anyone with the link can see it
+    and guess, for 30 days, or until they take it down or delete their
+    account. It holds the drawing and which word it is, nothing else about
+    the game; the page never says who drew it."""
+
+    code = models.CharField(max_length=16, unique=True)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shared_drawings")
+    word = models.CharField(max_length=20)  # The word's key, "d:DR-001".
+    strokes = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    def __str__(self):
+        return f"Shared drawing {self.pk}"

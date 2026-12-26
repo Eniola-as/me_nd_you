@@ -131,7 +131,7 @@ class FigureTests(TestCase):
         put(ago(1), "signups_from:tiktok", 1)
         put(ago(1), "visits_from:other", 3)
         sources = figures.build()["sources"]
-        self.assertEqual([s["source"] for s in sources], ["tiktok", "instagram", "whatsapp", "x", "other"])
+        self.assertEqual([s["source"] for s in sources], ["tiktok", "instagram", "whatsapp", "x", "card", "other"])
         tiktok = sources[0]
         self.assertEqual((tiktok["visits"], tiktok["signups"], tiktok["signup_rate"]), (10, 1, 10))
         self.assertIsNone(sources[1]["signup_rate"])

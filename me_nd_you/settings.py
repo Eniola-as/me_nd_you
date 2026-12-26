@@ -274,6 +274,9 @@ REST_FRAMEWORK = {
         "space_mode": "30/min",
         "space_daily": "30/min",
         "invite_link": "60/min",
+        # Guesses on a shared link's page, and making links (play.link_views).
+        "shared_guess": "30/min",
+        "share_link": "20/min",
         # The daily purge trigger; one shared bucket until TRUSTED_PROXY_COUNT is set.
         "purge_trigger": "5/min",
         # The Daily Question's hourly job (same token as the purge).
@@ -345,11 +348,12 @@ PURGE_TOKEN = config("PURGE_TOKEN", default="")
 # The version of the privacy notice and terms that sign-up consents refer to.
 # Change it when the policy changes so everyone is asked to agree again. A
 # version containing "draft" marks the pages as under review.
-POLICY_VERSION = "beta-2026-12-24-4"
+POLICY_VERSION = "beta-2026-12-26-1"
 # Said on the re-consent screen when the version changes (2026-12-24, draft for the owner; the first
 # half is his approved wording of 13 December). Re-date both to the day it ships.
 POLICY_WHATS_NEW = (
-    "a short version at the top of the privacy notice, terms of use, emails to reset a forgotten password (sent from our "
+    "links you can send from a game, which let anyone who has one try a question of ours or, only if you choose to share it, "
+    "see a drawing you made, for 30 days. If you last agreed before 26 December, also: a short version at the top of the privacy notice, terms of use, emails to reset a forgotten password (sent from our "
     "Gmail, by Google), a line on our two cookies, chat messages that are end-to-end encrypted, so that only the two of "
     "you can open them, and a note of which screens and buttons you use, under a code and never what you write, so we can fix "
     "problems. If you last agreed before 24 December, also: a new game, Who Knows Who Best, which can use your saved Daily answers only if you turn that on, hearts you can "

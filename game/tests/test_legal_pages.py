@@ -540,9 +540,11 @@ class WhoKnowsNoticeTests(TestCase):
             "\"Not now\". Your phone's private chat key is there too. These stay in your browser and are never sent to us.", text)
 
     def test_one_new_version_everyone_agrees_to(self):
-        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-24-4")  # The day it ships: re-date if later.
+        self.assertEqual(settings.POLICY_VERSION, "beta-2026-12-26-1")  # The day it ships: re-date if later.
         self.assertEqual(settings.POLICY_WHATS_NEW,
-                         "a short version at the top of the privacy notice, terms of use, emails to reset a forgotten "
+                         "links you can send from a game, which let anyone who has one try a question of ours or, only "
+                         "if you choose to share it, see a drawing you made, for 30 days. If you last agreed before 26 "
+                         "December, also: a short version at the top of the privacy notice, terms of use, emails to reset a forgotten "
                          "password (sent from our Gmail, by Google), a line on our two cookies, chat messages "
                          "that are end-to-end encrypted, so that only the two of you can open them, and a note of which "
                          "screens and buttons you use, under a code and never what you write, so we can fix problems. If you last "

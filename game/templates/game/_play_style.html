@@ -221,6 +221,72 @@
       width: 320px;
     }
   }
+  /* Sending a link (js/share-link.js). */
+  #share-link button:not(.sheet-row),
+  #share-link .share-main {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 12px;
+    background: none;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    text-align: center;
+    text-decoration: none;
+  }
+  #share-link .share-main {
+    margin-bottom: 10px;
+    border-color: var(--accent-fill, #de3148);
+    background: var(--accent-fill, #de3148);
+    font-weight: 600;
+  }
+  .share-two {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .share-picture {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px 14px 0 0;
+  }
+  .share-words {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-radius: 0 0 14px 14px;
+    background: #2b2326;
+    color: #fff;
+    font-size: 15px;
+  }
+  .share-note {
+    margin: 6px 0 14px;
+    color: #ccc;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .share-note:empty {
+    display: none;
+  }
+  /* Two ways to share, side by side. */
+  .share-pair {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 18px;
+  }
+  .share-pair button {
+    flex: none;
+    border: none;
+    background: none;
+  }
+  .share-pair [hidden] {
+    display: none;
+  }
   /* How to play. */
   dialog.how {
     width: min(400px, 92vw);

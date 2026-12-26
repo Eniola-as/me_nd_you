@@ -206,7 +206,7 @@ class RangeFigureTests(TestCase):
         put(ago(1), "visits_from:instagram", 8)
         put(ago(1), "signups_from:instagram", 2)
         ranked = figures.build()["sources_ranked"]
-        self.assertEqual([r["name"] for r in ranked], ["Instagram", "X", "TikTok", "WhatsApp", "Other"])
+        self.assertEqual([r["name"] for r in ranked], ["Instagram", "X", "TikTok", "WhatsApp", "A shared game", "Other"])
         self.assertEqual((ranked[0]["value"], ranked[0]["note"], ranked[0]["w"]), (8, "· 2 sign-ups · 25%", 100))
         self.assertEqual(ranked[2]["note"], "· 0 sign-ups")  # No visits: no rate.
 
