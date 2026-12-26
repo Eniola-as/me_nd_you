@@ -270,7 +270,7 @@ class RoomTests(TestCase):
                 page = client.get(f"/s/{self.couple.pk}/play/?mode={mode}")
                 self.assertContains(page, "own-pace.js")
                 self.assertContains(page, name)
-                self.assertContains(client.get(f"/s/{self.couple.pk}/modes/"), f'data-mode="{mode}"')
+                self.assertContains(client.get(f"/s/{self.couple.pk}/"), f'data-mode="{mode}"')
                 self.assertContains(client.get(f"/s/{self.couple.pk}/"), name)
 
     def test_a_friends_space_never_gets_couple_prompts(self):

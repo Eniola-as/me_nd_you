@@ -238,7 +238,7 @@ class ModePageTests(TestCase):
         with mock.patch("play.modes.notify"), self.captureOnCommitCallbacks(execute=True):
             version = modes.start(self.ben, self.couple, "truth")["version"]
             modes.request_switch(self.ben, self.couple, "would", version)
-        for page in ["", "modes/", "play/?mode=truth"]:
+        for page in ["", "us/", "play/?mode=truth"]:
             with self.subTest(page):
                 html = " ".join(strip_tags(self.client.get(f"/s/{self.couple.pk}/{page}").content.decode())
                                 .split())  # Visible text.

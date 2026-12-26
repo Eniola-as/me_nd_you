@@ -12,14 +12,13 @@ from django.views.decorators.http import require_http_methods
 from accounts.views import rate_limited
 from insights import sources as insight_sources
 from notifications import services as notifications
-from game.levels import suggest
 from play import comfort, daily, history, modes, taste
 from play.tree import tree
 
 from . import services, starter
 from .access import landing_space, open_memberships, space_member_required, space_url
 from .models import COUPLE, FRIENDS
-from .notices import closure_notice_for, send_closure_notices
+from .notices import closure_notice_for, closure_seen, send_closure_notices
 
 logger = logging.getLogger(__name__)
 
@@ -147,7 +146,8 @@ def _new_space(request, kind):
 
 
 # What can be done without a space: start one, or join one.
-SPACELESS_ACTIONS = {"create_couple", "create_friends", "accept_invite", "use_invite_link", "dismiss_invite"}
+SPACELESS_ACTIONS = {"create_couple", "create_friends", "accept_invite", "use_invite_link", "dismiss_invite",
+                      "closure_seen"}
 
 
 @login_required
@@ -258,51 +258,82 @@ def three_page(request):
 
 
 @space_member_required
+@ensure_csrf_cookie  # The mode API needs the CSRF token for POSTs.
 @rate_limited("space_action")
 @require_http_methods(["GET", "POST"])
 def space_page(request):
-    """/s/<id>/: one space. Its forms act on this space only."""
-    couple = request.space
+    """/s/<id>/: one space, games first (owner, 2026-12-26): what's waiting for
+    you, then every game. Its forms act on this space only."""
+    user, couple = request.user, request.space
     if request.method == "POST":
-        now_in = _handle_action(request, couple)
-        if now_in is None:  # Closed: it's gone for both.
-            return redirect("/spaces/")
-        settings_page = space_url(couple, "settings/")
-        # The same forms on this space's Settings page come back there; nothing else.
-        if now_in == couple and request.POST.get("next") == settings_page:
-            return redirect(settings_page)
-        return redirect(_home_of(request, now_in))
-
-    user = request.user
-    partner = services.partner_in(user, couple)
-    three = starter.state(user, couple)
-    notifications.mark_read(user, kind=notifications.THOUGHT, couple_id=couple.pk)
+        return _act(request, couple)
+    context = _space_context(request)
+    partner, three = context["partner"], context["three"]
     return render(request, "couples/space.html", {
-        "today": daily.glance(user, couple) if partner else None,
-        "tree": tree(daily.rhythm(couple)["days_connected"] if partner else 0),
-        "own_pace_turns": [game for game in modes.own_pace(user, couple) if game["your_turn"]],
-        "membership": request.membership,
-        "partner": partner,
-        "three": three,
+        **context,
+        **modes.menu(user, couple),
         # Until it's played through, and the week after a guess comes in.
         "three_news": bool(partner) and (
             bool(three["mine"] or three["theirs"]) and three["todo"] is not None
             or bool(three["mine"] and three["mine"].guessed_at and not three["mine"].guess_is_old)),
-        "partner_name": _partner_name(user, couple),
         "pending_invitation": services.pending_invitation(user, couple),
         # Shown once, right after it was created.
         "new_invite_url": request.session.pop(NEW_INVITE_URL, None),
         "invite": _pending_invite(request),
+    })
+
+
+@space_member_required
+@rate_limited("space_action")
+@require_http_methods(["GET", "POST"])
+def us_page(request):
+    """/s/<id>/us/: the two of you: the tree, moments, settings and the rest
+    that isn't a game."""
+    if request.method == "POST":
+        return _act(request, request.space, stay="us/")
+    return render(request, "couples/us.html", _space_context(request))
+
+
+def _act(request, couple, stay=""):
+    """A form on this space's pages, and where it leaves the person."""
+    now_in = _handle_action(request, couple)
+    if now_in is None:  # Closed: it's gone for both.
+        return redirect("/spaces/")
+    settings_page = space_url(couple, "settings/")
+    # The same forms on this space's Settings page come back there; nothing else.
+    if now_in == couple and request.POST.get("next") == settings_page:
+        return redirect(settings_page)
+    if now_in == couple and stay:
+        return redirect(space_url(couple, stay))
+    return redirect(_home_of(request, now_in))
+
+
+def _space_context(request):
+    """What Games and Us both show: the two of you, the tree, today's
+    question, the bell, and whether something on Us wants a look."""
+    user, couple = request.user, request.space
+    partner = services.partner_in(user, couple)
+    notifications.mark_read(user, kind=notifications.THOUGHT, couple_id=couple.pk)
+    state = modes.page_context(user, couple)
+    closed = closure_notice_for(user)
+    # Only while it plays Sweet: at Spicy, questions not reviewed yet play anyway.
+    to_review = len(comfort.reviewable_questions(user, couple)) if state["mode_state"]["level"] == "sweet" else 0
+    ask_taste = bool(partner) and request.membership.comfort_picked and not taste.mine(request.membership)["answered"]
+    return {
+        "today": daily.glance(user, couple) if partner else None,
+        "tree": tree(daily.rhythm(couple)["days_connected"] if partner else 0),
+        "membership": request.membership,
+        "partner": partner,
+        "partner_name": _partner_name(user, couple),
+        "three": starter.state(user, couple),
         # (The unread count comes from notifications.context_processors.)
         "notification_items": notifications.recent(user, couple),
-        "closure_notice": closure_notice_for(user),
-        # Custom questions from before comfort levels, with a first guess.
-        "taste": taste.mine(request.membership),
-        "review_questions": [(q, suggest(q.text)) for q in comfort.reviewable_questions(user, couple)],
-        # "Save our answers": each partner's own choice, seen by both.
-        "save_answers": history.choices(user, couple),
-        **modes.page_context(user, couple),
-    })
+        "closure_notice": closed,
+        "review_count": to_review,
+        "ask_taste": ask_taste,
+        "us_news": bool(closed or to_review or ask_taste or not user.display_name),
+        **state,
+    }
 
 
 def _new_invite(request, couple):
@@ -414,6 +445,8 @@ def _handle_action(request, couple):
                 request.session[PENDING_INVITE] = token
         elif action == "dismiss_invite":
             request.session.pop(PENDING_INVITE, None)
+        elif action == "closure_seen":
+            closure_seen(user, request.POST.get("space"))
         elif action == "review_questions":
             choices = {}
             for name, value in request.POST.items():

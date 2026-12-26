@@ -110,7 +110,7 @@ class PageTests(TestCase):
             self.assertContains(response, escape(line))
 
     def test_the_game_picker_has_it(self, _):
-        response = self.client.get(space_url(self.couple, "modes/"))
+        response = self.client.get(space_url(self.couple))
         self.assertContains(response, f'data-mode="{MODE}"')
         self.assertContains(response, "Who Knows Who Best")
 

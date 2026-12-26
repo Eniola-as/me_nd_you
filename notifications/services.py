@@ -220,7 +220,7 @@ def url_for(kind, mode="", space_id=None):
     if kind == CHAT:
         return f"{space}?chat=1"
     if kind in (MODE_REQUESTED, JOINED):
-        return f"{space}modes/"
+        return space
     if kind == DAY_ZONE_CHANGED:
         return f"{space}settings/#space-day"
     if kind in NOTE_KINDS:

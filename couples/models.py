@@ -86,6 +86,9 @@ class Membership(models.Model):
     joined_at = models.DateTimeField(auto_now_add=True)
     # Set when a member leaves. Kept rather than deleted, so history stays.
     left_at = models.DateTimeField(null=True, blank=True)
+    # When this member pressed OK on the notice that the space closed
+    # (couples.notices); it never shows again.
+    closure_seen_at = models.DateTimeField(null=True, blank=True)
     # The newest chat message this member has seen: their unread badge, and
     # the partner's "Seen" receipts (owner, 2026-10-29).
     chat_read_up_to = models.BigIntegerField(null=True, blank=True)

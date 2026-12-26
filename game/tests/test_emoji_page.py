@@ -40,15 +40,15 @@ class PageTests(TestCase):
         return response.content.decode()
 
     def test_the_menu_has_the_tile_in_couple_and_friends_spaces(self, _):
-        self.assertIn('data-mode="emoji"', self.client.get(f"/s/{self.space.pk}/modes/").content.decode())
+        self.assertIn('data-mode="emoji"', self.client.get(f"/s/{self.space.pk}/").content.decode())
         friends = couples.create_space(self.ann, FRIENDS)
-        self.assertIn('data-mode="emoji"', self.client.get(f"/s/{friends.pk}/modes/").content.decode())
+        self.assertIn('data-mode="emoji"', self.client.get(f"/s/{friends.pk}/").content.decode())
 
     def test_the_tile_has_a_picture_like_the_others(self, _):
         """The "Pictures" menu (owner, 2026-12-24): two of the game's own emoji
         images and a question mark, hidden from screen readers, with no emoji
         characters (they'd look different on every phone)."""
-        html = self.client.get(f"/s/{self.space.pk}/modes/").content.decode()
+        html = self.client.get(f"/s/{self.space.pk}/").content.decode()
         tile = html[html.index('data-mode="emoji"'):]
         tile = tile[:tile.index("</button>")]
         self.assertRegex(tile, r'<svg class="art"[^>]*aria-hidden="true">')
@@ -88,7 +88,7 @@ class PageTests(TestCase):
         self.assertIn('value="team"', choose)
         self.assertIn('id="emoji-picked"', choose)  # "Ben picked Team up", live.
         self.assertIn('id="emojiStartBtn" class="emoji-primary"', choose)
-        self.assertIn(f'href="/s/{self.space.pk}/modes/"', choose)  # Back to games.
+        self.assertIn(f'href="/s/{self.space.pk}/"', choose)  # Back to games.
         self.assertNotIn("emoji-guess", choose)  # Nothing of the game on it.
         for screen in ("emoji-game", "emoji-reveal", "emoji-ready", "emoji-end"):
             self.assertIn(f'id="{screen}" class="emoji-screen"', html)

@@ -51,14 +51,17 @@
       details[open] > .page { padding: 0; }
       details[open] > .page > .page-title { display: block; margin: 2px 0 14px; font-size: 26px; line-height: 1.15; color: var(--accent); }
     }
+    /* An opened row is the whole page: one column again. */
+    .set.flow:has(details[open]) { columns: auto; max-width: 560px; margin: 0 auto; }
     .page select { width: 100%; padding: 14px; margin-top: 6px; border: none; border-radius: 12px; background: #1e1e1e; color: #fff; font: inherit; font-size: 16px; }
   </style>
 {% endblock %}
+{% block card_class %} roomy{% endblock %}
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
-  <div class="set">
-  <a class="back" href="{% firstof space_url "/space/" %}">&lsaquo; Your {% firstof space_noun "spaces" %}</a>
-  <h1>Settings</h1>
+  <div class="set flow">
+  <a class="back across" href="{% firstof space_url "/space/" %}">&lsaquo; Your {% firstof space_noun "spaces" %}</a>
+  <h1 class="across">Settings</h1>
 
   {% if membership %}
     <section id="settings-game">

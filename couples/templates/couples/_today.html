@@ -1,0 +1,7 @@
+{% if today %}
+  <a class="day{% if today.state == "both" or today.state == "waiting" %} done{% endif %}" href="{{ space_url }}daily/">
+    <span><small>Today's question{% if today.state == "both" %} · you've both answered{% elif today.state == "waiting" %} · waiting for {{ partner_name }}{% elif today.partner_answered %} · {{ partner_name }} has answered{% endif %}</small>
+      <strong>{{ today.question }}</strong></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+  </a>
+{% endif %}

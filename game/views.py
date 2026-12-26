@@ -22,7 +22,7 @@ from couples.access import landing_space, space_for, space_member_required, spac
 from couples.models import FRIENDS
 from game.levels import SWEET
 from notifications import services as notifications
-from play import comfort, history, howto, modes
+from play import comfort, history, howto, modes, truth_ideas
 from play.games import get_game
 from play.services import add_custom_card
 
@@ -133,10 +133,10 @@ def old_space_page(page):
 
 
 @space_member_required
-@ensure_csrf_cookie  # The mode API needs the CSRF token for POSTs.
 def mode_select_page(request):
-    return render(request, "game/mode_select.html", {**modes.page_context(request.user, request.space),
-                                                     "games": modes.menu(request.user, request.space)})
+    """The games had a page of their own until 2026-12-26; they're the space's
+    page now. Old links still land there."""
+    return redirect(space_url(request.space))
 
 
 class SpaceActionThrottle(ClientRateThrottle):
@@ -180,13 +180,13 @@ def play_page(request):
     request the partner accepts, from the mode menu)."""
     mode = request.GET.get("mode")
     if mode not in modes.MODE_GAMES:
-        return redirect(space_url(request.space, "modes/"))
+        return redirect(space_url(request.space))
     current = mode if mode in modes.OWN_PACE else modes.current_mode(request.user, request.space)
     if current is None:
         try:
             current = modes.start(request.user, request.space, mode)["mode"]
         except modes.Invalid:  # Spicy Only, below Spicy: its tile explains.
-            return redirect(space_url(request.space, "modes/"))
+            return redirect(space_url(request.space))
     if current != mode:
         return redirect(space_url(request.space, f"play/?mode={current}"))
     # Opening the game shows what these said (who answered, what's playing).
@@ -197,7 +197,9 @@ def play_page(request):
     if mode in modes.OWN_PACE:  # A lighter page of their own; the space's current mode stays as it is.
         return render(request, "game/own_pace.html", {
             **modes.page_context(request.user, request.space), "game": game, "game_mode": mode, "game_name": modes.LABELS[mode],
-            "how_steps": howto.STEPS[mode], "rules": get_game(game).rules})
+            "how_steps": howto.STEPS[mode], "rules": get_game(game).rules,
+            # Two Truths: lines to load instead of starting from empty boxes.
+            "ideas": truth_ideas.for_space(request.space, comfort.couple_level(request.space.pk)) if mode == "truths" else None})
     # A Race / Team up game's "How to play", for each style (play.games.play_style).
     rules = getattr(get_game(game), "rules", None)
     # Spicy Only, while explicit questions are off for this couple space: one

@@ -144,47 +144,57 @@ def own_pace(user, couple):
     return out
 
 
-# The menu's tiles, in order, with one line on each. The own-pace games say so.
+# Every game, in order, with one line on each, in the two ways there are to
+# play (owner, 2026-12-26, "games first").
 MENU = [
-    ("who_knows", "How well do you know each other?"),
-    ("questions", "Answer privately, reveal together"),
-    ("would", "Pick yours, guess theirs"),
-    ("emoji", "Race to decode the emoji"),
-    ("truth", "Take turns: tell it or do it"),
-    ("draw", "Draw it now, they guess any time"),
-    ("wave", "Say the same thing, any time"),
-    ("truths", "Catch the lie, any time"),
-    ("ayo", "Sow and capture, any time"),
-    ("challenge", "Dares you do for each other"),
-    ("mixed", "A bit of everything"),
-    ("spicy", ""),  # Its line is why it's locked (play.comfort).
+    ("Take turns", "Play any time, even when one of you is busy", [
+        ("ayo", "Sow, capture, win"),
+        ("truths", "Two are true. Catch the lie"),
+        ("draw", "Draw it, they guess it"),
+        ("wave", "Can you say the same thing?"),
+    ]),
+    ("Together", "Both on your phones, at the same time", [
+        ("questions", "Answer privately, reveal together"),
+        ("would", "Pick yours, guess theirs"),
+        ("who_knows", "How well do you know each other?"),
+        ("truth", "Take turns: tell it or do it"),
+        ("emoji", "Race to decode the emoji"),
+        ("challenge", "Dares you do for each other"),
+        ("mixed", "A bit of everything"),
+        ("spicy", ""),  # Its line is why it's locked (play.comfort).
+    ]),
 ]
 
 
 def menu(user, couple):
-    """The page for picking a game: what's waiting for this member first, big;
-    then the game both are in; then the rest, always in the same order.
-    [{mode, label, note, tag, your_turn, playing, hero}]"""
+    """The games on a space's page: {first, games}. `first` is the big one: a
+    game where it's this member's turn, or the one both are in, or a good one
+    to start with. `games` is every game, always in the same place:
+    [{title, line, games: [{mode, label, note, tag, your_turn, playing}]}]"""
     if membership_in(user, couple) is None:
-        return []
+        return {"first": None, "games": []}
     now = current_mode(user, couple)
     open_ones = {game["mode"]: game for game in own_pace(user, couple)}
-    tiles = []
-    for mode, note in MENU:
-        if mode == "spicy" and couple.kind == "friends":
-            continue
-        own = open_ones.get(mode, {})
-        playing = mode == now
-        tiles.append({"mode": mode, "label": LABELS[mode], "note": own.get("line") or note, "tag": "",
-                      "your_turn": bool(own.get("your_turn")), "playing": playing, "hero": False})
-    tiles.sort(key=lambda tile: 0 if tile["your_turn"] else 1 if tile["playing"] else 2)  # Stable: the rest keep their order.
-    first = tiles[0]
-    first["hero"] = True
-    if not first["playing"] and not first["your_turn"]:
-        first["note"] = "New here? Start with this one."  # Nothing is on yet.
-    for tile in tiles:
-        tile["tag"] = "Playing now" if tile["playing"] else ""
-    return tiles
+    groups = []
+    for title, line, entries in MENU:
+        tiles = []
+        for mode, note in entries:
+            if mode == "spicy" and couple.kind == "friends":
+                continue
+            own = open_ones.get(mode, {})
+            turn, playing = bool(own.get("your_turn")), mode == now
+            tiles.append({"mode": mode, "label": LABELS[mode], "note": note if turn else own.get("line") or note,
+                          "tag": "Your turn" if turn else "Playing now" if playing else "",
+                          "your_turn": turn, "playing": playing})
+        groups.append({"title": title, "line": line, "games": tiles})
+    tiles = [tile for group in groups for tile in group["games"]]
+    first = (next((tile for tile in tiles if tile["your_turn"]), None)
+             or next((tile for tile in tiles if tile["playing"]), None))
+    if first:
+        first = {**first, "note": "It's your turn" if first["your_turn"] else "You two are in this one"}
+    else:
+        first = {**next(tile for tile in tiles if tile["mode"] == "who_knows"), "note": "New here? Start with this one"}
+    return {"first": first, "games": groups}
 
 
 def current_mode(user, couple):

@@ -19,6 +19,7 @@ space_api_urlpatterns = [
 # Under /s/<space_id>/ (me_nd_you/urls.py).
 space_urlpatterns = [
     path("", views.space_page, name="space_page"),
+    path("us/", views.us_page, name="space_us"),
     path("welcome/", views.welcome_page, name="space_welcome"),
     path("three/", views.three_page, name="space_three"),
 ]

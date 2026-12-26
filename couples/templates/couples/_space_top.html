@@ -1,0 +1,6 @@
+{% load l10n %}{% comment %}The bar on top of Games and Us: the tree, small, the two of you, and the bell.{% endcomment %}
+<div class="top">
+  {% localize off %}<svg class="mini" viewBox="10 14 200 182" aria-hidden="true">{% include "game/_tree_shape.html" %}</svg>{% endlocalize %}
+  <div class="who">{{ user.display_name|default:"You" }} &amp; {% if partner %}{{ partner_name }}<span id="partner-status" class="help-text"></span>{% else %}<span style="color: var(--accent)" aria-label="nobody yet">?</span>{% endif %}</div>
+  {% include "notifications/_panel.html" %}
+</div>

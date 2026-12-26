@@ -40,7 +40,7 @@ from play import modes
 from play.models import AnswerRecord, CoupleMode, GameRoom
 
 PASSWORD = "a-long-passphrase-1"
-PAGES = ["", "modes/", "play/?mode=questions", "answers/", "settings/"]
+PAGES = ["", "us/", "play/?mode=questions", "answers/", "settings/"]
 # (method, path under /api/s/<id>/, body)
 APIS = [
     ("get", "mode/", None),
@@ -157,8 +157,8 @@ class PageTests(Spaces, TestCase):
 
     def test_a_pages_unread_count_is_that_spaces(self, _):
         Notification.objects.create(user=self.ann, couple=self.a, kind=notifications.CHAT)
-        self.assertEqual(self.client.get(f"/s/{self.a.pk}/modes/").context["notification_unread"], 1)
-        self.assertEqual(self.client.get(f"/s/{self.f.pk}/modes/").context["notification_unread"], 0)
+        self.assertEqual(self.client.get(f"/s/{self.a.pk}/").context["notification_unread"], 1)
+        self.assertEqual(self.client.get(f"/s/{self.f.pk}/").context["notification_unread"], 0)
 
     def test_another_spaces_page_shows_nothing_of_it(self, _):
         for page in PAGES:
@@ -217,7 +217,7 @@ class PageTests(Spaces, TestCase):
 
     def test_pages_link_within_their_own_space(self, _):
         html = self.client.get(f"/s/{self.f.pk}/").content.decode()
-        self.assertIn(f'href="/s/{self.f.pk}/modes/"', html)
+        self.assertIn(f'href="/s/{self.f.pk}/"', html)
         settings_page = self.client.get(f"/s/{self.f.pk}/settings/").content.decode()
         self.assertIn(f'action="/s/{self.f.pk}/"', settings_page)
         self.assertNotIn('action="/space/"', settings_page)
@@ -292,7 +292,7 @@ class NotificationLinkTests(Spaces, TestCase):
     def test_a_notification_opens_its_own_space(self):
         note = Notification.objects.create(user=self.cy, couple=self.f, kind=notifications.MODE_REQUESTED)
         response = signed_in(self.cy).post(f"/notifications/{note.pk}/open/")
-        self.assertRedirects(response, f"/s/{self.f.pk}/modes/", fetch_redirect_response=False)
+        self.assertRedirects(response, f"/s/{self.f.pk}/", fetch_redirect_response=False)
 
     def test_one_left_behind_in_a_closed_space_no_longer_opens(self):
         couples.close_couple(self.cy, self.b)
@@ -349,6 +349,9 @@ class OldAddressTests(Spaces, TestCase):
             with self.subTest(old):
                 self.assertRedirects(self.client.get(old), f"/s/{self.f.pk}/{new}",
                                      fetch_redirect_response=False)
+
+    def test_the_games_page_of_before_is_the_space_page_now(self):
+        self.assertRedirects(self.client.get(f"/s/{self.f.pk}/modes/"), f"/s/{self.f.pk}/")
 
     def test_without_a_space_the_old_pages_lead_to_the_hub(self):
         loner = signed_in(make_user("lo@example.com"))

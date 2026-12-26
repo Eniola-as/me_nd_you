@@ -232,7 +232,7 @@ class RoomTests(TestCase):
             page = client.get(f"/s/{self.couple.pk}/play/?mode=draw")
             self.assertContains(page, "js/sketch.js")
             self.assertContains(page, "Draw &amp; Guess")
-            self.assertContains(client.get(f"/s/{self.couple.pk}/modes/"), 'data-mode="draw"')
+            self.assertContains(client.get(f"/s/{self.couple.pk}/"), 'data-mode="draw"')
             self.assertTrue(cards_for(Couple.objects.get(pk=self.couple.pk), "draw").all())
 
 

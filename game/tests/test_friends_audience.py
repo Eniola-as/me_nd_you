@@ -125,7 +125,7 @@ class FriendsSpaceTests(TestCase):
 
     def test_the_pages_offer_no_spicy_choices(self, _):
         client = signed_in(self.ann)
-        menu = client.get(f"/s/{self.f.pk}/modes/").content.decode()
+        menu = client.get(f"/s/{self.f.pk}/").content.decode()
         self.assertNotIn('data-mode="spicy"', menu)
         settings_page = client.get(f"/s/{self.f.pk}/settings/").content.decode()
         self.assertNotIn('value="set_comfort"', settings_page)
@@ -135,5 +135,5 @@ class FriendsSpaceTests(TestCase):
         self.assertEqual(client.get(f"/s/{self.f.pk}/play/?mode=spicy").status_code, 302)
         # A couple space keeps them all.
         ben = signed_in(self.ben)
-        self.assertIn('data-mode="spicy"', ben.get(f"/s/{self.a.pk}/modes/").content.decode())
+        self.assertIn('data-mode="spicy"', ben.get(f"/s/{self.a.pk}/").content.decode())
         self.assertIn('value="set_comfort"', ben.get(f"/s/{self.a.pk}/settings/").content.decode())

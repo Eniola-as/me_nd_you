@@ -244,7 +244,7 @@ class SweetCoupleTests(ComfortSetup):
     def test_pages_and_api_refuse_spicy_only(self):
         self.client.force_login(self.ann)
         space = f"/s/{self.couple.pk}/"
-        self.assertRedirects(self.client.get(f"{space}play/?mode=spicy"), f"{space}modes/",
+        self.assertRedirects(self.client.get(f"{space}play/?mode=spicy"), f"{space}",
                              fetch_redirect_response=False)
         self.assertFalse(CoupleMode.objects.filter(couple=self.couple).exists())
         response = self.client.post(f"/api/s/{self.couple.pk}/mode/", {"action": "start", "mode": "spicy"},

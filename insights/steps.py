@@ -29,7 +29,7 @@ SCREENS = {
     "landing": "Front page", "start": "Three picks", "register": "Sign up", "login": "Sign in", "consent": "Agree",
     "password_reset": "Forgotten password", "password_reset_sent": "Forgotten password",
     "password_reset_confirm": "New password", "space": "Couple space", "spaces": "Your spaces",
-    "space_page": "Couple space", "space_welcome": "Welcome", "space_three": "Three picks",
+    "space_page": "Pick a game", "space_us": "Us", "space_welcome": "Welcome", "space_three": "Three picks",
     "invitation_page": "Invitation", "invitation_welcome": "Invitation", "invitation_guess": "Three guesses",
     "modes": "Pick a game", "answers": "Saved answers", "daily": "Daily Question", "space_daily": "Daily Question",
     "space_daily_answer": "Daily Question", "space_daily_swap": "Daily Question", "space_daily_react": "Daily Question",

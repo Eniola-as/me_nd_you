@@ -78,8 +78,8 @@ class TasteTests(TestCase):
         self.assertNotContains(ben.get(url), 'value="together" checked')
         self.assertNotContains(ben.get(url), 'value="less" checked')
         both_pick(self.couple)  # Asked one thing at a time: Sweet or Spicy comes first.
-        self.assertContains(ben.get(f"/s/{self.couple.pk}/"), "What do you like to talk about?")
-        self.assertNotContains(ann.get(f"/s/{self.couple.pk}/"), "What do you like to talk about?")
+        self.assertContains(ben.get(f"/s/{self.couple.pk}/us/"), "What do you like to talk about?")
+        self.assertNotContains(ann.get(f"/s/{self.couple.pk}/us/"), "What do you like to talk about?")
         self.assertEqual(export_for(self.ben)["spaces"][0]["your_stage_and_topics"]["less"], [])
         self.assertEqual(export_for(self.ann)["spaces"][0]["your_stage_and_topics"]["less"], ["deep"])
 

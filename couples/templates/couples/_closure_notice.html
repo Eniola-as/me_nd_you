@@ -1,19 +1,30 @@
 {% comment %}
   A space this person was in has closed (space page and the spaces hub).
+  OK puts it away for good.
 {% endcomment %}
-{% if closure_notice.partner_deleted_account %}
-  <p class="banner" role="status">
-    <span>Your {% if closure_notice.friends %}friend{% else %}partner{% endif %} deleted their Me &amp; You account, so your {% if closure_notice.friends %}friends{% else %}couple{% endif %} space has closed.
+{% if closure_notice %}
+<div class="banner" role="status" style="display: block">
+  <p style="margin: 0">
+  {% if closure_notice.partner_deleted_account %}
+    Your {% if closure_notice.friends %}friend{% else %}partner{% endif %} deleted their Me &amp; You account, so your {% if closure_notice.friends %}friends{% else %}couple{% endif %} space has closed.
       Their messages, reactions, saved answers, Daily Question answers and the questions they wrote have been permanently deleted.
       Your own messages and the rest of the space stay until {{ closure_notice.date|date:"j F Y" }}.
       You can download your data until then.
-      <a href="{% firstof space_url "/" %}settings/#download" style="color: var(--accent)">Download my data</a></span>
-  </p>
-{% elif closure_notice %}
-  <p class="banner" role="status">
-    <span>Your {% if closure_notice.friends %}friends{% else %}couple{% endif %} space has closed. If this was a mistake, you and your {% if closure_notice.friends %}friend{% else %}partner{% endif %} can contact us
+  {% elif closure_notice.by_joining %}
+    Your old couple space closed when you joined your new one, because you can only be in one couple space at a time.
+      It's kept until {{ closure_notice.date|date:"j F Y" }}, so you can still download your data from it.
+      If you didn't mean to leave it, contact us before then.
+  {% else %}
+    Your {% if closure_notice.friends %}friends{% else %}couple{% endif %} space has closed. If this was a mistake, you and your {% if closure_notice.friends %}friend{% else %}partner{% endif %} can contact us
       before {{ closure_notice.date|date:"j F Y" }} to ask for it to be restored. You can download your
       data from it until {{ closure_notice.date|date:"j F Y" }}.
-      <a href="{% firstof space_url "/" %}settings/#download" style="color: var(--accent)">Download my data</a></span>
+  {% endif %}
   </p>
+  <form method="post" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 12px 0 0">
+    {% csrf_token %}
+    <input type="hidden" name="space" value="{{ closure_notice.id }}" />
+    <button type="submit" name="action" value="closure_seen" style="width: auto; margin: 0; padding: 0 26px; min-height: 44px">OK</button>
+    <a href="{% firstof space_url "/" %}settings/#download" style="color: var(--accent); display: inline-block; padding: 12px 0">Download my data</a>
+  </form>
+</div>
 {% endif %}

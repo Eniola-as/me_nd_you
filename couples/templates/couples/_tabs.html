@@ -1,0 +1,5 @@
+{% comment %}`tab`: which of the two pages this is. Chat's own button is the third tab (_space_frame.html).{% endcomment %}
+<nav class="tabbar" aria-label="Your space">
+  <a href="{{ space_url }}"{% if tab == "games" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="2" /><path d="M14.5 5l4.5 1.2a2 2 0 0 1 1.4 2.4L17.8 18.2" /></svg>Games</a>
+  <a href="{{ space_url }}us/"{% if tab == "us" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 12c-5 0-7-3-7-7 5 0 7 3 7 7zM12 14c0-4 2-6 7-6 0 4-2 6-7 6z" /></svg>Us{% if us_news and tab != "us" %}<span class="dot"></span><span class="sr">, something to see</span>{% endif %}</a>
+</nav>

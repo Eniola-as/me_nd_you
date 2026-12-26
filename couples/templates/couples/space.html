@@ -2,161 +2,125 @@
 {% load static %}
 {% block title %}Your {{ space_noun }}{% endblock %}
 {% block head_extra %}
+  {# Games first (owner, 2026-12-26): what's waiting for you, then every game. The rest is on Us. #}
+  {% include "couples/_space_frame.html" %}
   <style>
-    /* On a phone the page itself is the card. */
-    @media (max-width: 480px) {
-      body { padding-top: calc(12px + env(safe-area-inset-top, 0px)); justify-content: flex-start; }
-      .card { padding: 0 4px; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .games h2 { margin: 24px 0 10px; font-size: 20px; line-height: 1.2; color: #fff; }
+    .games h2 small { display: block; margin-top: 3px; font-size: 14px; font-weight: 400; color: #c2bcbe; }
+    .mode-card { position: relative; display: block; width: 100%; min-width: 0; margin: 0; padding: 0 0 12px; overflow: hidden; border: 0 solid #ffc857; border-radius: 16px; background: #1c1819; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+    .mode-card .art { display: block; width: 100%; height: 96px; background: #191516; font-family: inherit; }
+    .mode-card .mode-name { display: block; padding: 10px 12px 0; font-size: 16px; font-weight: 600; line-height: 1.2; }
+    .mode-card .mode-note { display: block; margin-top: 3px; padding: 0 12px; font-size: 13px; line-height: 1.3; color: #bbb; }
+    .mode-card .mode-tag { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: 9px; background: #0d0d0d; font-size: 13px; font-weight: 600; }
+    .mode-card.your-turn { box-shadow: 0 0 0 2px #ffc857; }
+    .mode-card.your-turn .mode-tag { background: #ffc857; color: #1a1400; }
+    .hero { display: block; border-radius: 22px; padding-bottom: 16px; background: var(--accent-fill); }
+    .hero .art { height: 176px; margin-bottom: 14px; }
+    .hero > span { display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+    .hero > span > span { flex: 1; min-width: 0; }
+    .hero .mode-name { padding: 0; font-size: 21px; }
+    .hero .mode-note { padding: 0; font-size: 15px; color: #fff; }
+    .hero .mode-play { flex: none; padding: 12px 24px; border-radius: 14px; background: #fff; color: #b81f36; font-weight: 700; }
+    @media (hover: hover) and (pointer: fine) { button.mode-card:hover { background: #2b2326; } button.mode-card.hero:hover { background: #c92a40; } }
+    /* Spicy Only below Spicy (play.comfort): shown, with why, but locked. */
+    .mode-card[aria-disabled="true"] .art { opacity: 0.35; }
+    /* Nobody else yet: getting them in comes first. */
+    .inv { margin: 0 0 8px; padding: 20px; border-radius: 22px; background: var(--accent-fill); }
+    .inv h2 { margin: 0 0 6px; font-size: 24px; line-height: 1.1; color: #fff; }
+    .inv p, .inv .help-text { color: #fff; font-size: 16px; text-align: left; }
+    .inv p { margin: 0 0 10px; }
+    .inv form { margin: 0; }
+    .inv button, .inv .button { min-height: 50px; margin-top: 10px; border-color: #fff; background: #fff; color: #b81f36; font-weight: 700; }
+    .inv .secondary, .inv .button.secondary { background: none; color: #fff; font-weight: 600; }
+    /* With a link made, what's left to do about it is small print. */
+    .inv .small { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 10px; }
+    .inv .small .secondary { display: flex; align-items: center; width: auto; min-height: 44px; margin: 0; padding: 0; border: none; font-size: 15px; text-decoration: underline; }
+    @media (min-width: 600px) {
+      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .hero { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; padding: 0; }
+      .hero .art { height: 200px; margin: 0; }
+      .inv { padding: 26px; }
     }
-    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    /* The bell folds its list open under the bar; the gear is Settings. */
-    .top { position: relative; z-index: 2; display: flex; justify-content: space-between; }
-    .top summary, .top .gear { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 12px; list-style: none; }
-    .top summary::-webkit-details-marker { display: none; }
-    .top summary:focus-visible, .top .gear:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    .top svg { width: 24px; height: 24px; fill: #ddd; }
-    .top .dot { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
-    .bell-list { position: absolute; top: 50px; left: 0; right: 0; max-height: 60vh; overflow-y: auto; padding: 8px 14px 14px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: #181516; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7); }
-    .pair { margin: -30px 0 14px; text-align: center; }
-    .tree { display: block; width: 220px; max-width: 70%; height: auto; margin: 0 auto; }
-    .pair-names { display: flex; justify-content: space-between; gap: 12px; margin-top: -38px; }
-    .pair-names strong { max-width: 36%; font-size: 23px; font-weight: 600; line-height: 1.15; text-align: left; overflow-wrap: anywhere; }
-    .pair-names strong:last-child { text-align: right; }
-    .pair-names .help-text { font-size: 13px; font-weight: 400; margin-top: 3px; }
-    .pair-nobody { color: var(--accent); }
-    .pair-line { margin: 10px 0 0; font-size: 13px; }
-    .today { display: block; margin: 12px 0; padding: 18px; border: 1px solid var(--accent-fill); border-radius: 20px; background: var(--accent-fill); color: #fff; text-decoration: none; }
-    .today small { display: block; font-size: 14px; }
-    .today strong { display: block; margin: 6px 0 12px; font-size: 22px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-    .today span { font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-    /* Nothing left to do on it today: it steps back. */
-    .today.done { border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); }
-    .today.done small { color: #aaa; }
-    .turn { display: flex; align-items: center; gap: 14px; min-height: 66px; margin: 12px 0; overflow: hidden; border: 1px solid #ffc857; border-radius: 16px; background: rgba(255, 255, 255, 0.05); color: #fff; text-decoration: none; }
-    .turn .art { flex: none; width: 104px; height: 66px; background: #191516; }
-    .turn strong { display: block; font-size: 17px; font-weight: 600; line-height: 1.2; }
-    .turn small { display: block; margin-top: 2px; font-size: 14px; color: #ffc857; }
-    .turn.quiet { padding: 10px 16px; border-color: rgba(255, 255, 255, 0.14); }
-    .turn.quiet small { color: #aaa; }
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-    .two form { display: flex; margin: 0; }
-    .soft { display: block; width: 100%; margin: 0; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px; background: rgba(255, 255, 255, 0.05); color: #fff; font: inherit; font-size: 16px; font-weight: 600; text-align: left; text-decoration: none; }
-    .soft small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: #aaa; overflow-wrap: anywhere; }
-    .soft svg { display: block; width: 20px; height: 20px; margin-bottom: 6px; fill: var(--accent); }
-    .waiting { margin: 0 0 16px; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.05); }
-    .waiting h2 { margin: 0 0 4px; font-size: 18px; color: #fff; }
-    .waiting ul { margin: 0; padding: 0; list-style: none; }
-    .waiting li > a, .waiting li > span, .waiting summary { position: relative; display: block; min-height: 44px; padding: 11px 0 11px 34px; color: #fff; text-decoration: none; list-style: none; }
-    .waiting summary::-webkit-details-marker { display: none; }
-    .waiting li > a::before, .waiting li > span::before, .waiting summary::before { content: ""; position: absolute; left: 0; top: 13px; width: 20px; height: 20px; border: 2px solid #888; border-radius: 50%; }
-    .waiting .done > :first-child, .waiting .done > :first-child summary { color: #aaa; }
-    .waiting .done > ::before, .waiting .done summary::before { content: "\2713"; border-color: #5cc88c; background: #5cc88c; color: #0d0d0d; font-size: 14px; font-weight: 700; line-height: 20px; text-align: center; }
-    .waiting small { display: block; font-size: 13px; color: #aaa; }
-    @media (hover: hover) and (pointer: fine) { button.soft:hover { background: rgba(255, 76, 97, 0.15); } }
+    @media (min-width: 860px) {
+      .grid { gap: 16px; }
+      .mode-card:not(.hero) .art { height: 128px; }
+      .hero .art { height: 240px; }
+      .hero .mode-name { font-size: 28px; }
+      .games h2 { font-size: 24px; margin-top: 32px; }
+      .inv { max-width: 640px; }
+    }
   </style>
 {% endblock %}
 {% block content %}
   {% include "accounts/_verify_banner.html" %}
   <h1 class="sr">Your {{ space_noun }}</h1>
-  <div class="top">
-    {% include "notifications/_panel.html" %}
-    <a class="gear" href="{{ space_url }}settings/" aria-label="Settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.600-2-3.5-2.5 1a7.5 7.5 0 0 0-1.700-1L15 3.300h-4l-.4 2.600a7.5 7.5 0 0 0-1.700 1l-2.5-1-2 3.5L6.600 11a7.6 7.6 0 0 0 0 2l-2.200 1.600 2 3.5 2.5-1c.5.4 1.100.7 1.700 1l.4 2.600h4l.4-2.600c.6-.3 1.200-.6 1.700-1l2.5 1 2-3.5zM13 15.500a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" /></svg>
-    </a>
-  </div>
-  {% include "game/_tree.html" %}
+  {% include "couples/_space_top.html" %}
   {% include "game/_mode_banner.html" %}
-  {# Only while it plays Sweet: at Spicy, questions not reviewed yet play anyway. #}
-  {% if review_questions and mode_state.level == "sweet" %}
-    <p class="banner" role="status">
-      <span>You have {{ review_questions|length }} custom question{{ review_questions|length|pluralize }} to review.
-        <a href="{{ space_url }}settings/#review" style="color: var(--accent)">Review now</a></span>
-    </p>
-  {% endif %}
-  {% if not user.display_name %}
-    <p class="messages"><a href="{{ space_url }}settings/#your-name" style="color: var(--accent)">Choose a name</a> so your {{ mate }} sees it instead of "Your {{ mate }}".</p>
-  {% endif %}
-
-  {% include "couples/_closure_notice.html" %}
-
   {% include "couples/_invite.html" %}
 
   {% if not partner %}
-    <h2 style="text-align: center; font-size: 24px">{% if three.mine %}Dare your {{ mate }}{% else %}Invite your {{ mate }}{% endif %}</h2>
-    {% if new_invite_url %}
-      <p style="text-align: center">Send this link to your {{ mate }}. It works once and expires in 7 days.</p>
-    {% elif pending_invitation %}
-      <p style="text-align: center">Your link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>
-    {% endif %}
-    {% if pending_invitation %}{% include "couples/_send_invite.html" %}{% endif %}
-    <form method="post">
-      {% csrf_token %}
-      <button type="submit" name="action" value="create_invite"{% if new_invite_url or pending_invitation %} class="secondary"{% endif %}>
-        {% if pending_invitation %}Create a new link{% else %}Create an invitation link{% endif %}
-      </button>
-      {% if pending_invitation %}
-        <button type="submit" name="action" value="revoke_invites" class="secondary">Cancel the link</button>
+    <section class="inv" aria-labelledby="invite-title">
+      <h2 id="invite-title">{% if three.mine %}Dare your {{ mate }}{% else %}Invite your {{ mate }}{% endif %}</h2>
+      {% if new_invite_url %}
+        <p>Send this link to your {{ mate }}. It works once and expires in 7 days.</p>
+      {% elif pending_invitation %}
+        <p>Your link is waiting to be used (expires {{ pending_invitation.expires_at|date:"j M, H:i" }}).</p>
       {% endif %}
-    </form>
-    <section class="waiting" aria-labelledby="waiting-title" style="margin-top: 18px">
-      <h2 id="waiting-title">While you wait</h2>
-      <ul>
-        <li class="done"><span>Plant your seed</span></li>
-        {% if three.mine %}<li class="done"><a href="{{ space_url }}three/">Pick your three<small>Whoever opens your link guesses them first</small></a></li>
-        {% else %}<li><a href="{{ space_url }}three/">Make it a dare<small>Three quick picks for them to guess</small></a></li>{% endif %}
-        <li data-done-when="sent"><span>Send the link</span></li>
-        <li data-done-when="installed"><details><summary>Put it on your phone<small>So it's one tap away</small></summary>{% include "accounts/_install_guide.html" %}</details></li>
-        <li data-done-when="alerts"><a href="{{ space_url }}settings/#alerts">Turn on alerts<small>So you know when they've joined</small></a></li>
-        <li><a href="{{ space_url }}modes/">Look round the games</a></li>
-      </ul>
-    </section>
-    <script nonce="{{ request.csp_nonce }}">
-      (function () {
-        const done = { installed: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
-                       sent: false, // js/invite-send.js ticks it once you've sent it from here.
-                       alerts: "Notification" in window && Notification.permission === "granted" };
-        for (const item of document.querySelectorAll("[data-done-when]")) item.classList.toggle("done", done[item.dataset.doneWhen]);
-      })();
-    </script>
-    <script src="{% static 'js/waiting.js' %}" data-api="{{ space_api }}here/" data-home="{{ space_url }}" defer></script>
-    {% if not invite %}{% include "couples/_join_form.html" %}{% endif %}
-  {% endif %}
-  {% include "couples/_first_pick.html" %}
-  {% if today %}
-    <a class="today{% if today.state == "both" or today.state == "waiting" %} done{% endif %}" href="{{ space_url }}daily/">
-      <small>Today's question</small>
-      <strong>{{ today.question }}</strong>
-      <span>{% if today.state == "both" %}You've both answered. See them{% elif today.state == "waiting" %}Sent. Waiting for {{ partner_name }}{% elif today.partner_answered %}{{ partner_name }} has answered. Your turn{% else %}Answer it{% endif %}</span>
-    </a>
-  {% endif %}
-  {% if three_news %}
-    <a class="turn" href="{{ space_url }}three/"><span><strong>{% if three.todo == "guess" %}Guess {{ partner_name }}'s three picks{% elif three.todo == "pick" %}Your three for {{ partner_name }} to guess{% else %}{{ partner_name }} got {{ three.about_me.score }} out of {{ three.about_me.out_of }} about you{% endif %}</strong><small>{% if three.todo %}Your turn{% else %}See which{% endif %}</small></span></a>
-  {% endif %}
-  {% for game in own_pace_turns %}
-    <a class="turn" href="{{ space_url }}play/?mode={{ game.mode }}">{% include "game/_art.html" with mode=game.mode %}<span><strong>{{ game.label }}</strong><small>Your turn</small></span></a>
-  {% endfor %}
-  {% if partner and not taste.answered and membership.comfort_picked %}
-    <a class="turn quiet" href="{{ space_url }}topics/"><span><strong>What do you like to talk about?</strong><small>Only you see it</small></span></a>
-  {% endif %}
-  <a class="button{% if not partner %} secondary{% endif %}" href="{{ space_url }}modes/">{% if partner %}Games{% else %}See the games{% endif %}</a>
-  {% if partner %}
-    <div class="two">
-      <a class="soft" href="{{ space_url }}moments/">Moments<small>Wins, thank-yous and dates</small></a>
-      <form method="post">
+      {% if pending_invitation %}{% include "couples/_send_invite.html" %}{% endif %}
+      <form method="post"{% if pending_invitation %} class="small"{% endif %}>
         {% csrf_token %}
-        <button type="submit" name="action" value="thought" class="soft">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2.5 12 2.5 8.5a5 5 0 0 1 9.5-2.300 5 5 0 0 1 9.5 2.300C21.5 12 19 15 12 21z" /></svg>
-          Thinking of you<small>Tells {{ partner_name }}, nothing else</small>
-        </button>
+        {% if not pending_invitation %}<button type="submit" name="action" value="create_invite">Create an invitation link</button>{% endif %}
+        {% if not three.mine %}<a class="button secondary" href="{{ space_url }}three/">Make it a dare first</a>{% endif %}
+        {% if pending_invitation %}
+          <button type="submit" name="action" value="create_invite" class="secondary">Create a new link</button>
+          <button type="submit" name="action" value="revoke_invites" class="secondary">Cancel the link</button>
+        {% endif %}
       </form>
-    </div>
+    </section>
+    <script src="{% static 'js/waiting.js' %}" data-api="{{ space_api }}here/" data-home="{{ space_url }}" defer></script>
   {% endif %}
 
-  <p class="links"><a href="/spaces/" style="display: inline-block; padding: 12px 0">Your spaces</a> ·
-    <button type="button" class="link-button" id="tour-replay" style="min-height: 44px; font-size: inherit">How Me &amp; You works</button></p>
+  {% include "couples/_first_pick.html" %}
+  {% if three_news %}
+    <a class="day" href="{{ space_url }}three/"><span><strong>{% if three.todo == "guess" %}Guess {{ partner_name }}'s three picks{% elif three.todo == "pick" %}Your three for {{ partner_name }} to guess{% else %}{{ partner_name }} got {{ three.about_me.score }} out of {{ three.about_me.out_of }} about you{% endif %}</strong><small>{% if three.todo %}Your turn{% else %}See which{% endif %}</small></span></a>
+  {% endif %}
+
+  <div class="games">
+    {% if partner %}
+      <button type="button" class="mode-card hero" data-mode="{{ first.mode }}">
+        {% include "game/_art.html" with mode=first.mode %}
+        <span><span><span class="mode-name">{{ first.label }}</span><span class="mode-note">{{ first.note }}</span></span><span class="mode-play">Play</span></span>
+      </button>
+    {% endif %}
+    {% include "couples/_today.html" %}
+    {% for group in games %}
+      <h2>{{ group.title }}<small>{{ group.line }}</small></h2>
+      <div class="grid">
+        {% for game in group.games %}
+          <button type="button" class="mode-card{% if game.your_turn %} your-turn{% elif game.playing %} playing{% endif %}" data-mode="{{ game.mode }}"{% if game.mode == "spicy" %}
+            id="mode-card-spicy" aria-describedby="spicy-lock-note"{% if mode_state.level != "spicy" %} aria-disabled="true"{% endif %}{% endif %}>
+            {% include "game/_art.html" with mode=game.mode %}
+            {% if game.tag %}<span class="mode-tag">{{ game.tag }}</span>{% endif %}
+            <span class="mode-name">{{ game.label }}</span>
+            {% if game.mode == "spicy" %}{# Its own line says why it's locked, and goes when it isn't. #}
+            <span class="mode-note" id="spicy-lock-note"{% if mode_state.level == "spicy" %} hidden{% endif %}>{{ locked_mode_message }}</span>
+            {% else %}
+            <span class="mode-note">{{ game.note }}</span>
+            {% endif %}
+          </button>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  <div style="margin-top: 18px">{% include "game/_comfort_level.html" %}</div>
+  <script nonce="{{ request.csp_nonce }}">
+    // Start or open the game, or ask the other person to switch.
+    document.querySelectorAll(".mode-card").forEach((card) => card.addEventListener("click", () => window.modeBanner.choose(card.dataset.mode)));
+  </script>
 {% endblock %}
 {% block after_card %}
+  {% include "couples/_tabs.html" with tab="games" %}
   {% include "accounts/_install_nudge.html" %}
   {% include "chat/_widget.html" with load_socket=True where="space" %}
-  {% include "couples/_tour.html" %}
 {% endblock %}

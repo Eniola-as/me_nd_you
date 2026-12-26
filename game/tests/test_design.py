@@ -8,6 +8,7 @@ import re
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
+from couples.for_tests import page_of
 from couples import services
 
 # Sign-in; also after signing up and on a new space (couples/test_starter.py).
@@ -155,7 +156,7 @@ class OnboardingTests(TestCase):
         services.create_couple(member)
         self.member = Client()
         self.member.force_login(member)
-        self.html = self.member.get("/space/", follow=True).content.decode()
+        self.html = self.member.get(page_of(member, "/us/")).content.decode()
 
     def test_the_space_page_has_a_short_skippable_tour(self):
         self.assertRegex(self.html, r'<dialog[^>]*id="tour"[^>]*aria-labelledby=')

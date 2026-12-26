@@ -197,7 +197,8 @@ class TogetherTests(Base):
     def test_a_space_for_one_has_things_to_do_while_you_wait(self):
         cat = self.named("cat@example.com", "Cat")
         space = services.create_couple(cat)
-        page = signed_in(cat).get(f"/s/{space.pk}/").content.decode()
+        self.assertContains(signed_in(cat).get(f"/s/{space.pk}/"), "Make it a dare")
+        page = signed_in(cat).get(f"/s/{space.pk}/us/").content.decode()
         for words in ("While you wait", "Make it a dare", "Put it on your phone", "Turn on alerts", "Add to Home Screen"):
             self.assertIn(words, page)
         starter.save_picks(cat, space, "bbb")

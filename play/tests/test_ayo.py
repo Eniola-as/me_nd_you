@@ -116,8 +116,8 @@ class OwnPaceTests(TestCase):
         self.act(self.ann, "start")
         turn = self.room.state["turn"]
         client.force_login(self.ann if turn == "1" else self.ben)
-        self.assertContains(client.get(f"/s/{self.couple.pk}/modes/"), "Your turn")
-        self.assertContains(client.get(f"/s/{self.couple.pk}/"), "play/?mode=ayo")
+        self.assertContains(client.get(f"/s/{self.couple.pk}/"), "Your turn")
+        self.assertContains(client.get(f"/s/{self.couple.pk}/"), "It&#x27;s your turn")  # And it's the big one.
 
     def test_they_are_never_asked_for_as_a_switch(self):
         with self.assertRaises(modes.Invalid):

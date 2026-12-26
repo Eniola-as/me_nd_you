@@ -12,7 +12,7 @@ from couples.models import FRIENDS
 
 from . import PASSWORD, make_couple
 
-PAGES = ["/space/", "/modes/", "/play/?mode=questions", "/play/?mode=truth", "/play/?mode=spicy"]
+PAGES = ["/space/", "/us/", "/play/?mode=questions", "/play/?mode=truth", "/play/?mode=spicy"]
 
 
 class WidgetTests(TestCase):
@@ -56,7 +56,7 @@ class WidgetTests(TestCase):
         self.assertNotIn('id="chat-fab"', client.get("/space/").content.decode())
 
     def test_the_panel_starts_hidden_and_the_icon_says_what_it_does(self):
-        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        html = self.client.get(page_of(self.ann, "/")).content.decode()
         self.assertRegex(html, r'<button[^>]*id="chat-fab"[^>]*aria-expanded="false"')
         self.assertRegex(html, r'<section[^>]*id="chat-panel"[^>]*hidden')
         self.assertIn('id="chat-close"', html)
@@ -72,7 +72,7 @@ class WidgetTests(TestCase):
         self.assertIn("height: auto;", html)
 
     def test_the_plus_box_keeps_what_you_typed_across_redraws(self):
-        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        html = self.client.get(page_of(self.ann, "/")).content.decode()
         self.assertIn("function reactionPicker(current, onPick, draft = {})", html)
         self.assertIn("input.value = draft.value", html)
 
@@ -84,19 +84,19 @@ class WidgetTests(TestCase):
         self.assertRegex(html, r"body\.chat-open \{\s*position: fixed;")
 
     def test_the_phones_back_closes_the_chat(self):
-        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        html = self.client.get(page_of(self.ann, "/")).content.decode()
         self.assertIn('history.pushState({ chat: true }, "")', html)
         self.assertIn('window.addEventListener("popstate"', html)
 
     def test_friends_never_get_a_heart_as_the_quick_message(self):
-        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        html = self.client.get(page_of(self.ann, "/")).content.decode()
         self.assertIn('data-quick="❤️"', html)
         friends = services.create_space(self.ann, FRIENDS)
         html = self.client.get(f"/s/{friends.pk}/").content.decode()
         self.assertIn('data-quick="👍"', html)
 
     def test_messages_are_rendered_as_text_never_html(self):
-        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        html = self.client.get(page_of(self.ann, "/")).content.decode()
         widget = html[html.index('id="chat-panel"'):]
         self.assertIn("textContent", widget)
         self.assertNotIn("innerHTML", widget)
@@ -108,20 +108,20 @@ class WidgetTests(TestCase):
         self.assertLess(html.index("</main>"), html.index('id="chat-fab"'))
 
     def test_deleting_asks_inside_the_panel_not_with_a_browser_dialog(self):
-        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        html = self.client.get(page_of(self.ann, "/")).content.decode()
         widget = html[html.index('id="chat-panel"'):]
         self.assertIn("Delete for both?", widget)
         self.assertNotIn("confirm(", widget)
 
     def test_each_page_says_where_you_are_for_presence(self):
-        expected = {"/space/": 'data-chat-where="space"', "/modes/": 'data-chat-where="menu"',
+        expected = {"/space/": 'data-chat-where="space"', "/us/": 'data-chat-where="space"',
                     "/play/?mode=truth": 'data-chat-where="play"'}
         for page, attribute in expected.items():
             with self.subTest(page):
                 self.assertIn(attribute, self.client.get(page_of(self.ann, page)).content.decode())
 
     def test_it_shows_presence_and_typing(self):
-        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        html = self.client.get(page_of(self.ann, "/")).content.decode()
         for element in ['id="chat-presence"', 'id="chat-typing"', 'id="chat-dot"']:
             self.assertIn(element, html)
         for words in ["In your space", "Playing ", "Last seen", "is typing"]:
@@ -129,14 +129,14 @@ class WidgetTests(TestCase):
 
     def test_leaving_a_page_closes_its_chat_connection(self):
         # Otherwise a page kept in the back/forward cache keeps you "online".
-        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        html = self.client.get(page_of(self.ann, "/")).content.decode()
         self.assertIn('addEventListener("pagehide", () => chat.disconnect())', html)
         self.assertIn('addEventListener("pageshow"', html)
 
     def test_messages_have_the_quick_reaction_row_and_a_plus_for_any_emoji(self):
         from chat.reaction_emoji import QUICK_REACTIONS
 
-        html = self.client.get(page_of(self.ann, "/modes/")).content.decode()
+        html = self.client.get(page_of(self.ann, "/")).content.decode()
         self.assertIn("const QUICK_REACTIONS = " + json.dumps(QUICK_REACTIONS, ensure_ascii=False), html)
         self.assertIn('setAttribute("maxlength", "32")', html)
         self.assertIn("chat.react(", html)

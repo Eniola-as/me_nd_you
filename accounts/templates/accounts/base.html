@@ -204,6 +204,17 @@
         padding: 12px 0;
         cursor: pointer;
       }
+      /* iPads, laptops and bigger: more room round everything, and the longer
+         pages (.roomy) set their parts side by side in a .flow. */
+      @media (min-width: 700px) {
+        .card { max-width: 560px; padding: 44px 40px; }
+      }
+      @media (min-width: 860px) {
+        .card.roomy { max-width: 980px; padding: 44px 48px; }
+        .roomy .flow { columns: 2; column-gap: 40px; }
+        .roomy .flow > * { break-inside: avoid; }
+        .roomy .flow > .across { column-span: all; }
+      }
       /* Long reading pages (privacy policy, terms). */
       .card.wide {
         max-width: 760px;

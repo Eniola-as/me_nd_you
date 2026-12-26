@@ -139,16 +139,39 @@ class SpacePageTests(Setup):
     def test_the_space_page_keeps_only_the_essentials(self):
         both_pick(self.couple)  # Until then it asks Sweet or Spicy, once.
         html = self.page("/space/")
-        for kept in (f'href="{self.here}modes/"', f'class="gear" href="{self.here}settings/" aria-label="Settings"',
-                     'id="notifications-bell"',
-                     'id="tour-replay"',
+        for kept in (f'href="{self.here}us/"', 'id="notifications-bell"', 'data-mode="ayo"', 'data-mode="spicy"',
                      'id="partner-status"', "Ben"):
             self.assertIn(kept, html)
+        for on_us in (f'href="{self.here}moments/"', 'value="thought"', 'id="tour-replay"'):
+            self.assertNotIn(on_us, html)  # Games only.
         for moved in ('value="set_comfort"', 'value="save_answers_on"', 'value="leave_couple"', 'id="push-settings"',
                       'action="/accounts/logout/"'):
             self.assertNotIn(moved, html)
         # The chat connection fills in the partner's status ("Online", "Last seen …").
         self.assertIn('getElementById("partner-status")', html)
+
+    def test_us_has_everything_that_is_not_a_game(self):
+        both_pick(self.couple)
+        html = self.page(f"{self.here}us/")
+        for part in (f'href="{self.here}moments/"', f'href="{self.here}topics/"', f'href="{self.here}settings/"',
+                     f'href="{self.here}daily/"', 'href="/spaces/"', 'value="thought"', 'id="tour-replay"',
+                     'id="notifications-bell"', "Your tree."):
+            self.assertIn(part, html)
+        self.assertNotIn('class="mode-card', html)
+
+    def test_a_form_on_us_comes_back_to_us(self):
+        response = self.ann_client.post(f"{self.here}us/", {"action": "thought"})
+        self.assertRedirects(response, f"{self.here}us/", fetch_redirect_response=False)
+
+    def test_the_us_tab_says_when_something_there_wants_a_look(self):
+        for user in (self.ann, self.ben):
+            user.display_name = "Somebody"
+            user.save()
+        news = "something to see"
+        self.assertNotIn(news, self.page("/space/"))
+        CustomQuestion.objects.create(space=self.couple, text="Old one?", mode="questions", author=self.ann)
+        Membership.objects.filter(user=self.ann).update(comfort="sweet")
+        self.assertIn(news, self.page("/space/"))
 
     def test_the_bell_shows_the_unread_count_and_folds_open_the_list(self):
         notifications.notify(self.ann.pk, self.couple.pk, notifications.CHAT)
@@ -161,7 +184,7 @@ class SpacePageTests(Setup):
     def test_the_review_banner_points_to_settings(self):
         CustomQuestion.objects.create(space=self.couple, text="Old one?", mode="questions", author=self.ann)
         Membership.objects.filter(user=self.ann).update(comfort="sweet")  # Shown only while "Keep it sweet" is on.
-        html = self.page("/space/")
+        html = self.page(f"{self.here}us/")
         self.assertIn("You have 1 custom question to review", html)
         self.assertIn(f'href="{self.here}settings/#review"', html)
 
@@ -171,4 +194,5 @@ class SpacePageTests(Setup):
         solo_space = couples.create_couple(solo)
         html = self.page("/space/", client=client_for(solo))
         self.assertIn('value="create_invite"', html)
+        html = self.page(f"/s/{solo_space.pk}/us/", client=client_for(solo))
         self.assertIn(f'href="/s/{solo_space.pk}/settings/"', html)

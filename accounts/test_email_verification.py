@@ -222,7 +222,7 @@ class BannerTests(VerificationTestCase):
 
     def test_it_is_not_on_other_pages(self):
         create_couple(self.user)
-        for page in ["/modes/", "/play/?mode=questions"]:
+        for page in ["/play/?mode=questions", "/play/?mode=truth"]:
             self.assertNotContains(self.client.get(page, follow=True), self.BANNER)  # On to the space's page.
 
     def test_dismissing_hides_it_until_the_next_sign_in(self):

@@ -124,8 +124,8 @@ class HubTests(Setup):
         couples.close_couple(self.ben, self.a)
         Membership.objects.filter(user=self.ann, couple=self.f).update(left_at=timezone.now())
         html = self.hub()
-        self.assertNotIn(str(self.a.pk), html)
-        self.assertNotIn(str(self.f.pk), html)
+        self.assertNotIn(f"/s/{self.a.pk}", html)
+        self.assertNotIn(f"/s/{self.f.pk}", html)
         self.assertIn("Your couple space has closed.", html)  # The closure notice, as before.
 
     def test_starting_a_couple_space_is_offered_only_without_one(self):
@@ -163,5 +163,5 @@ class HubTests(Setup):
         self.assertTrue(response["Location"].startswith("/accounts/login/"))
 
     def test_each_space_page_links_to_the_hub(self):
-        html = self.client.get(f"/s/{self.f.pk}/").content.decode()
-        self.assertRegex(html, r'href="/spaces/"[^>]*>Your spaces</a>')
+        html = self.client.get(f"/s/{self.f.pk}/us/").content.decode()
+        self.assertRegex(html, r'(?s)href="/spaces/".*?Your spaces')

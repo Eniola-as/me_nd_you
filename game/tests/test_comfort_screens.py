@@ -95,15 +95,15 @@ class FirstPickTests(ScreenSetup):
         self.assertEqual(comfort.couple_level(self.couple.pk), SPICY)
 
     def test_settings_counts_as_picking_and_the_menu_leads_back_to_the_question(self):
-        self.assertContains(client_for(self.ann).get(f"{self.here}modes/"), "Pick Sweet or Spicy")
+        self.assertContains(client_for(self.ann).get(f"{self.here}"), "Pick Sweet or Spicy")
         client_for(self.ann).post(self.here, {"action": "set_comfort", "level": SWEET})
         self.assertNotContains(client_for(self.ann).get(self.here), self.ASKED)
-        self.assertNotContains(client_for(self.ann).get(f"{self.here}modes/"), "Pick Sweet or Spicy")
+        self.assertNotContains(client_for(self.ann).get(f"{self.here}"), "Pick Sweet or Spicy")
 
     def test_friends_are_never_asked(self):
         type(self.couple).objects.filter(pk=self.couple.pk).update(kind="friends")
         self.assertNotContains(client_for(self.ann).get(self.here), self.ASKED)
-        self.assertNotContains(client_for(self.ann).get(f"{self.here}modes/"), "Pick Sweet or Spicy")
+        self.assertNotContains(client_for(self.ann).get(f"{self.here}"), "Pick Sweet or Spicy")
 
 
 class SpacePageTests(ScreenSetup):
@@ -172,7 +172,7 @@ class SpacePageTests(ScreenSetup):
 class ModeMenuTests(ScreenSetup):
     def test_with_keep_it_sweet_on_the_spicy_tile_is_locked_with_an_explanation(self):
         self.set_levels(SWEET, SPICY)
-        html = client_for(self.ann).get(page_of(self.ann, "/modes/")).content.decode()
+        html = client_for(self.ann).get(page_of(self.ann, "/")).content.decode()
         self.assertIn(SHOWN, html)
         self.assertIn(PLAYING_AT % "Sweet", html)
         tile = re.search(r'<button[^>]*data-mode="spicy"[^>]*>', html).group(0)
@@ -180,7 +180,7 @@ class ModeMenuTests(ScreenSetup):
         self.assertIn(LOCKED, html)
 
     def test_by_default_the_tile_is_open_and_no_level_line_shows(self):
-        html = client_for(self.ann).get(page_of(self.ann, "/modes/")).content.decode()
+        html = client_for(self.ann).get(page_of(self.ann, "/")).content.decode()
         self.assertIn(HIDDEN, html)
         tile = re.search(r'<button[^>]*data-mode="spicy"[^>]*>', html).group(0)
         self.assertNotIn('aria-disabled="true"', tile)

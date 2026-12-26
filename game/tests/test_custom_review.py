@@ -79,8 +79,8 @@ class ReviewListTests(ReviewSetup):
         self.custom("Ben only?", self.ben)
         self.custom("Whose?")
         self.custom("Already done?", self.ann, level=SWEET)
-        self.assertEqual(self.banner(client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()), 3)
-        self.assertEqual(self.banner(client_for(self.ben).get(page_of(self.ben, "/space/")).content.decode()), 2)
+        self.assertEqual(self.banner(client_for(self.ann).get(page_of(self.ann, "/us/")).content.decode()), 3)
+        self.assertEqual(self.banner(client_for(self.ben).get(page_of(self.ben, "/us/")).content.decode()), 2)
         # The list itself is in Settings → Game.
         ann = client_for(self.ann).get(page_of(self.ann, "/settings/")).content.decode()
         ben = client_for(self.ben).get(page_of(self.ben, "/settings/")).content.decode()
@@ -92,16 +92,16 @@ class ReviewListTests(ReviewSetup):
     def test_the_banner_shows_only_while_keep_it_sweet_is_on(self):
         self.custom("Ann first?", self.ann)
         Membership.objects.filter(couple=self.couple).update(comfort=SPICY)  # Off for both.
-        self.assertIsNone(self.banner(client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()))
+        self.assertIsNone(self.banner(client_for(self.ann).get(page_of(self.ann, "/us/")).content.decode()))
         self.assertIn("Ann first?", client_for(self.ann).get(page_of(self.ann, "/settings/")).content.decode())
         Membership.objects.filter(user=self.ben).update(comfort=SWEET)  # Either one turns it on.
-        self.assertEqual(self.banner(client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()), 1)
+        self.assertEqual(self.banner(client_for(self.ann).get(page_of(self.ann, "/us/")).content.decode()), 1)
 
     def test_one_question_is_singular_and_none_shows_no_banner(self):
         self.custom("Only one?", self.ann)
-        html = client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()
+        html = client_for(self.ann).get(page_of(self.ann, "/us/")).content.decode()
         self.assertIn("You have 1 custom question to review", html)
-        self.assertIsNone(self.banner(client_for(self.ben).get(page_of(self.ben, "/space/")).content.decode()))
+        self.assertIsNone(self.banner(client_for(self.ben).get(page_of(self.ben, "/us/")).content.decode()))
 
     def test_the_suggestion_is_already_chosen(self):
         hot = self.custom("What turns you on?", self.ann)
@@ -122,7 +122,7 @@ class ReviewSaveTests(ReviewSetup):
         one.refresh_from_db()
         two.refresh_from_db()
         self.assertEqual((one.level, two.level), (SWEET, SPICY))
-        self.assertIsNone(self.banner(client_for(self.ann).get(page_of(self.ann, "/space/")).content.decode()))
+        self.assertIsNone(self.banner(client_for(self.ann).get(page_of(self.ann, "/us/")).content.decode()))
 
     def test_either_partner_may_confirm_when_the_author_is_unknown(self):
         whose = self.custom("Whose?")

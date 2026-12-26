@@ -19,6 +19,7 @@ from accounts.deletion import purge_due
 from chat import services as chat
 from chat.models import ChatMessage, ChatReaction
 from chat.tests import with_chat_key
+from couples.for_tests import page_of
 from couples import services
 from couples.models import Couple, Invitation, Membership
 from game.models import CustomQuestion
@@ -269,3 +270,60 @@ class ClosedSpaceRetentionTests(TestCase):
         for kept in (recent, active):
             self.assertTrue(Couple.objects.filter(pk=kept.pk).exists())
             self.assertTrue(CustomQuestion.objects.filter(space=kept).exists())
+
+
+class ClosureNoticeGoesTests(TestCase):
+    """The notice says why when joining another space closed it, only to the
+    one who joined, and OK puts it away (owner, 2026-12-26)."""
+
+    WHY = "Your old couple space closed when you joined your new one"
+    NEUTRAL = "Your couple space has closed."
+
+    def setUp(self):
+        cache.clear()
+        self.ann, self.ben, self.cat = (make_user(f"{n}@example.com", n.title()) for n in ("ann", "ben", "cat"))
+        self.old = services.create_couple(self.ann)
+
+    def page(self, user, path="/space/"):
+        client = Client()
+        client.force_login(user)
+        return client, " ".join(client.get(path, follow=True).content.decode().split())
+
+    def move(self):
+        """Ann joins Cat's space, which closes Ann's old one."""
+        new = services.create_couple(self.cat)
+        services.redeem_invitation(self.ann, services.create_invitation(self.cat, new), switch=True)
+        self.old.refresh_from_db()
+        self.assertIsNotNone(self.old.closed_at)
+
+    def test_whoever_moved_is_told_why_and_the_other_is_not(self):
+        services.redeem_invitation(self.ben, services.create_invitation(self.ann, self.old))
+        self.move()
+        for path in (page_of(self.ann, "/us/"), "/spaces/"):
+            self.assertIn(self.WHY, self.page(self.ann, path)[1])
+        theirs = self.page(self.ben)[1]
+        self.assertIn(self.NEUTRAL, theirs)
+        self.assertNotIn(self.WHY, theirs)
+
+    def test_a_space_nobody_else_was_in_goes_without_a_word(self):
+        self.move()
+        html = self.page(self.ann)[1]
+        self.assertNotIn(self.WHY, html)
+        self.assertNotIn(self.NEUTRAL, html)
+
+    def test_ok_puts_it_away_for_good_and_only_for_them(self):
+        services.redeem_invitation(self.ben, services.create_invitation(self.ann, self.old))
+        self.move()
+        client, _ = self.page(self.ann)
+        client.post("/spaces/", {"action": "closure_seen", "space": str(self.old.pk)})
+        self.assertNotIn(self.WHY, self.page(self.ann)[1])
+        self.assertNotIn(self.NEUTRAL, self.page(self.ann, "/spaces/")[1])
+        self.assertIn(self.NEUTRAL, self.page(self.ben)[1])
+
+    def test_nobody_can_put_away_someone_elses_and_nonsense_is_harmless(self):
+        services.redeem_invitation(self.ben, services.create_invitation(self.ann, self.old))
+        self.move()
+        client, _ = self.page(self.cat)
+        for value in (str(self.old.pk), "nonsense", ""):
+            self.assertLess(client.post("/spaces/", {"action": "closure_seen", "space": value}).status_code, 400)
+        self.assertFalse(Membership.objects.filter(closure_seen_at__isnull=False).exists())

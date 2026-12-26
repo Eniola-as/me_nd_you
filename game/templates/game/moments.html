@@ -27,6 +27,7 @@
     details.write[open] { padding-bottom: 14px; }
   </style>
 {% endblock %}
+{% block card_class %} roomy{% endblock %}
 {% block content %}
   <h1>Moments</h1>
   <p class="links" style="margin-top: 0"><a href="{{ space_url }}">Back to your {{ space_noun }}</a></p>
@@ -62,8 +63,9 @@
       </section>
     {% endif %}
 
+    {% if notes %}<h2>Between you two</h2>{% endif %}
+    <div class="flow">
     {% for note in notes %}
-      {% if forloop.first %}<h2>Between you two</h2>{% endif %}
       <section class="moment {{ note.kind }}">
         <p class="help-text">{% if note.kind == "win" %}{% if note.yours %}You{% else %}{{ partner_name }}{% endif %} shared a win{% else %}{% if note.yours %}Your thank-you to {{ partner_name }}{% else %}A thank-you from {{ partner_name }}{% endif %}{% endif %}</p>
         {% if note.photo %}<img class="moment-photo" src="{{ space_url }}moments/{{ note.id }}/photo/" loading="lazy" alt="{% if note.yours %}Your photo{% else %}A photo from {{ partner_name }}{% endif %}" />{% endif %}
@@ -97,6 +99,7 @@
         </form>
       </section>
     {% endfor %}
+    </div>
     {% if not saving %}
       <p class="help-text">Notes stay for a week after they're read. <a href="{{ space_url }}settings/#save-answers" style="color: var(--accent)">Turn on Save our answers</a>, both of you, to keep new ones.</p>
     {% endif %}

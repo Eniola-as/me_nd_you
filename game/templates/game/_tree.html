@@ -1,24 +1,11 @@
 {% load l10n %}{% localize off %}{% comment %}
-  The space's tree (play.tree), between its two people's names: a leaf for
-  each day both answered. It never loses one. Without the other person yet
-  it's a seedling, and their name is a question mark.
+  The space's tree (play.tree), big, on Us: a leaf for each day both
+  answered. It never loses one.
 {% endcomment %}
 <div class="pair">
   <svg class="tree" viewBox="0 0 {{ tree.width }} {{ tree.height }}" role="img" aria-label="Your tree. {{ tree.line }}">
-    <ellipse cx="110" cy="{{ tree.base }}" rx="62" ry="8" fill="#2a211b" />
-    <path d="M110 {{ tree.base }} V{{ tree.trunk_top }}" stroke="#7a5236" stroke-width="{{ tree.thick }}" stroke-linecap="round" />
-    {% for leaf in tree.leaves %}<ellipse cx="{{ leaf.x }}" cy="{{ leaf.y }}" rx="8" ry="4.5" transform="rotate({{ leaf.turn }} {{ leaf.x }} {{ leaf.y }})" fill="{% if leaf.tone == 0 %}#5cc88c{% elif leaf.tone == 1 %}#3fa673{% else %}#8fdcae{% endif %}" />{% endfor %}
-    {% for flower in tree.flowers %}<circle cx="{{ flower.x }}" cy="{{ flower.y }}" r="6" fill="#ff6b5e" /><circle cx="{{ flower.x }}" cy="{{ flower.y }}" r="2.2" fill="#ffc857" />{% endfor %}
+    {% include "game/_tree_shape.html" %}
   </svg>
-  <div class="pair-names">
-    <strong>{{ user.display_name|default:"You" }}</strong>
-    {% if partner %}
-      {# Filled in by the chat connection: "Online", "Playing Questions", "Last seen 5 min ago". #}
-      <strong>{{ partner_name }}<span id="partner-status" class="help-text"></span></strong>
-    {% else %}
-      <strong class="pair-nobody" aria-label="Nobody yet">?</strong>
-    {% endif %}
-  </div>
   {% if partner %}<p class="help-text pair-line">{{ tree.line }}</p>{% endif %}
 </div>
 {% endlocalize %}
